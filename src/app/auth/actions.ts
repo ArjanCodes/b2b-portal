@@ -1,5 +1,6 @@
 "server-only";
 
+import { validateRequest } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
 import { hash, verify } from "@node-rs/argon2";
@@ -176,4 +177,24 @@ export async function login(_: any, formData: FormData): Promise<ActionResult> {
     sessionCookie.attributes
   );
   return redirect("/");
+}
+
+export async function logout(): Promise<ActionResult> {
+  "use server";
+  const { session } = await validateRequest();
+  if (!session) {
+    return {
+      error: "Unauthorized",
+    };
+  }
+
+  await lucia.invalidateSession(session.id);
+
+  const sessionCookie = lucia.createBlankSessionCookie();
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes
+  );
+  return redirect("/auth/login");
 }
