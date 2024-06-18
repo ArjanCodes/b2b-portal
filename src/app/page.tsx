@@ -7,7 +7,7 @@ import { logout } from "./auth/actions";
 export default async function Page() {
   const { user } = await validateRequest();
   if (!user) {
-    return redirect("/login");
+    return redirect("/auth/login");
   }
   return (
     <div className="p-8 space-y-4">
