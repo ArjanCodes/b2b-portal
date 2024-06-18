@@ -1,3 +1,10 @@
-export default function Home() {
-  return <div>B2B Portal</div>;
+import { validateRequest } from "@/lib/auth";
+import { redirect } from "next/navigation";
+
+export default async function Page() {
+  const { user } = await validateRequest();
+  if (!user) {
+    return redirect("/login");
+  }
+  return <h1>Hi, {user.name}!</h1>;
 }
