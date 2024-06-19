@@ -98,6 +98,7 @@ export async function signup(
       name: input.data.name,
       passwordHash: passwordHash,
       emailVerified: false,
+      twoFactorSecret: null,
     },
   });
 

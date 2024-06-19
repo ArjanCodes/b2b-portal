@@ -2,7 +2,8 @@ import { generateIdFromEntropySize, type Session, type User } from "lucia";
 import { cookies } from "next/headers";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
 import { alphabet, generateRandomString, sha256 } from "oslo/crypto";
-import { encodeHex } from "oslo/encoding";
+import { decodeHex, encodeHex } from "oslo/encoding";
+import { TOTPController, createTOTPKeyURI } from "oslo/otp";
 import { cache } from "react";
 import { lucia } from "./lucia";
 import prisma from "./prisma";
@@ -113,4 +114,42 @@ export async function createPasswordResetToken(
   });
 
   return tokenId;
+}
+
+export async function createTwoFactorUri(user: User): Promise<string> {
+  const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
+  const secret = encodeHex(twoFactorSecret);
+
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      twoFactorSecret: secret,
+    },
+  });
+
+  const uri = createTOTPKeyURI("b2b-portal", user.email, twoFactorSecret);
+
+  return uri;
+}
+
+export async function verifyTwoFactorCode(
+  user: User,
+  otp: string
+): Promise<boolean> {
+  const result = await prisma.user.findUnique({
+    where: {
+      id: user.id,
+    },
+    select: {
+      twoFactorSecret: true,
+    },
+  });
+
+  const validOTP = await new TOTPController().verify(
+    otp,
+    decodeHex(result?.twoFactorSecret ?? "")
+  );
+  return validOTP;
 }

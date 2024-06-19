@@ -17,6 +17,7 @@ export const lucia = new Lucia(adapter, {
       email: attributes.email,
       emailVerified: attributes.emailVerified,
       name: attributes.name,
+      twoFactorSecret: attributes.twoFactorSecret !== null,
     };
   },
 });
@@ -32,4 +33,5 @@ interface DatabaseUserAttributes {
   email: string;
   emailVerified: boolean;
   name: string;
+  twoFactorSecret: string | null;
 }
