@@ -1,11 +1,11 @@
-import { validateRequest } from "@/lib/auth";
+import { validateSession } from "@/lib/auth";
 import Image from "next/image";
 import Link from "next/link";
 import AvatarMenu from "./avatar-menu";
 import { MobileSidebar } from "./mobile-sidebar";
 
 export const Header = async () => {
-  const { user } = await validateRequest();
+  const { user } = await validateSession();
 
   return (
     <header className="sticky top-0 flex h-16 items-center justify-between w-full gap-4 border-b bg-background px-4 md:px-6">

@@ -1,6 +1,8 @@
+import { config } from "@/config";
 import {
+  createPasswordResetToken,
   generateEmailVerificationCode,
-  validateRequest,
+  validateSession,
   verifyVerificationCode,
 } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
@@ -9,6 +11,9 @@ import { hash, verify } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { isWithinExpirationDate } from "oslo";
+import { sha256 } from "oslo/crypto";
+import { encodeHex } from "oslo/encoding";
 import { z } from "zod";
 
 export const SignupFormSchema = z.object({
@@ -190,7 +195,7 @@ export async function login(_: any, formData: FormData): Promise<ActionResult> {
 
 export async function logout(): Promise<ActionResult> {
   "use server";
-  const { session } = await validateRequest();
+  const { session } = await validateSession();
   if (!session) {
     return {
       error: "Unauthorized",
@@ -213,7 +218,7 @@ export async function verifyEmail(
   formData: FormData
 ): Promise<ActionResult> {
   "use server";
-  const { user } = await validateRequest();
+  const { user } = await validateSession();
 
   if (!user) {
     return {
@@ -253,6 +258,136 @@ export async function verifyEmail(
     }
   );
   const sessionCookie = lucia.createSessionCookie(session.id);
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes
+  );
+
+  return redirect("/");
+}
+
+export async function requestResetPassword(
+  _: any,
+  formData: FormData
+): Promise<ActionResult> {
+  "use server";
+  const email = formData.get("email");
+
+  if (typeof email !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const user = await prisma.user.findUnique({
+    where: {
+      email: email.toLowerCase(),
+    },
+  });
+
+  if (!user) {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const verificationCode = await createPasswordResetToken(user.id);
+  const verificationLink =
+    config.app + "/auth/reset-password/" + verificationCode;
+  console.log("Verification link:", verificationLink);
+
+  return {
+    error: "",
+  };
+}
+
+export async function verifyResetPassword(
+  _: any,
+  formData: FormData
+): Promise<ActionResult> {
+  "use server";
+  const password = formData.get("password");
+
+  if (typeof password !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const confirmationPassword = formData.get("confirmPassword");
+
+  if (typeof confirmationPassword !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  if (password !== confirmationPassword) {
+    return {
+      error: "Passwords do not match",
+    };
+  }
+
+  const verificationToken = formData.get("token");
+
+  if (typeof verificationToken !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const tokenHash = encodeHex(
+    await sha256(new TextEncoder().encode(verificationToken))
+  );
+  const token = await prisma.passwordResetToken.findFirst({
+    where: {
+      tokenHash: tokenHash,
+    },
+  });
+
+  if (token) {
+    await prisma.passwordResetToken.delete({
+      where: {
+        id: token.id,
+        tokenHash: tokenHash,
+      },
+    });
+  }
+
+  if (!token || !isWithinExpirationDate(token.expiresAt)) {
+    return {
+      error: "Invalid or expired token",
+    };
+  }
+
+  await lucia.invalidateUserSessions(token.userId);
+  const passwordHash = await hash(password, {
+    // recommended minimum parameters
+    memoryCost: 19456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
+
+  await prisma.user.update({
+    where: {
+      id: token.userId,
+    },
+    data: {
+      passwordHash: passwordHash,
+    },
+  });
+
+  const session = await lucia.createSession(
+    token.userId,
+    {},
+    {
+      sessionId: new ObjectId().toString(),
+    }
+  );
+  const sessionCookie = lucia.createSessionCookie(session.id);
+
   cookies().set(
     sessionCookie.name,
     sessionCookie.value,

@@ -39,7 +39,7 @@ export default async function Page() {
                 <div className="flex items-center">
                   <Label htmlFor="password">Password</Label>
                   <Link
-                    href="#"
+                    href="/auth/reset-password"
                     className="ml-auto inline-block text-sm underline"
                   >
                     Forgot your password?

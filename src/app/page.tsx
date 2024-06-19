@@ -1,11 +1,11 @@
 import { Button } from "@/components/ui/button";
-import { validateRequest } from "@/lib/auth";
+import { validateSession } from "@/lib/auth";
 import { Form } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { logout } from "./auth/actions";
 
 export default async function Page() {
-  const { user } = await validateRequest();
+  const { user } = await validateSession();
   if (!user) {
     return redirect("/auth/login");
   }

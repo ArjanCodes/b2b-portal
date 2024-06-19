@@ -57,6 +57,15 @@ model Organization {
   @@map("organizations")
 }
 
+model PasswordResetToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  tokenHash String   @unique
+  userId    String   @db.ObjectId
+  expiresAt DateTime
+
+  @@map("password_reset_tokens")
+}
+
 enum SeatStatus {
   PENDING
   ASSIGNED

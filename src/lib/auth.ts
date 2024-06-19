@@ -1,13 +1,13 @@
+import { generateIdFromEntropySize, type Session, type User } from "lucia";
 import { cookies } from "next/headers";
-import { cache } from "react";
-
-import type { Session, User } from "lucia";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
-import { alphabet, generateRandomString } from "oslo/crypto";
+import { alphabet, generateRandomString, sha256 } from "oslo/crypto";
+import { encodeHex } from "oslo/encoding";
+import { cache } from "react";
 import { lucia } from "./lucia";
 import prisma from "./prisma";
 
-export const validateRequest = cache(
+export const validateSession = cache(
   async (): Promise<
     { user: User; session: Session } | { user: null; session: null }
   > => {
@@ -92,3 +92,25 @@ export const verifyVerificationCode = async (
   }
   return true;
 };
+
+export async function createPasswordResetToken(
+  userId: string
+): Promise<string> {
+  await prisma.passwordResetToken.deleteMany({
+    where: {
+      userId: userId,
+    },
+  });
+
+  const tokenId = generateIdFromEntropySize(25); // 40 character
+  const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
+  await prisma.passwordResetToken.create({
+    data: {
+      tokenHash,
+      userId,
+      expiresAt: createDate(new TimeSpan(2, "h")),
+    },
+  });
+
+  return tokenId;
+}

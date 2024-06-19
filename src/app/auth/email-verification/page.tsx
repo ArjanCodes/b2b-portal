@@ -1,9 +1,9 @@
-import { validateRequest } from "@/lib/auth";
+import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { OTP } from "./otp";
 
 const Page = async () => {
-  const { user } = await validateRequest();
+  const { user } = await validateSession();
 
   if (user?.emailVerified) {
     redirect("/");
