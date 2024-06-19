@@ -1,5 +1,5 @@
-import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { logout } from "./auth/actions";
@@ -13,7 +13,9 @@ export default async function Page() {
     <div className="p-8 space-y-4">
       <h1>Hi, {user.name}!</h1>
       <Form action={logout}>
-        <Button>Logout</Button>
+        <div>
+          <SubmitButton>Logout</SubmitButton>
+        </div>
       </Form>
     </div>
   );
