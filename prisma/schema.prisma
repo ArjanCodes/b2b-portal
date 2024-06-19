@@ -8,25 +8,37 @@ datasource db {
 }
 
 model User {
-  id             String       @id @default(auto()) @map("_id") @db.ObjectId
-  email          String       @unique
-  name           String
-  password_hash  String
-  organizationId String       @db.ObjectId
-  Session        Session[]
-  Organization   Organization @relation(fields: [organizationId], references: [id])
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  email           String  @unique
+  email_verified  Boolean @default(false)
+  name            String
+  password_hash   String
+  organization_id String  @db.ObjectId
+
+  Session      Session[]
+  Organization Organization @relation(fields: [organization_id], references: [id])
 
   @@map("users")
 }
 
 model Session {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  expiresAt DateTime
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  user_id    String   @db.ObjectId
+  expires_at DateTime
 
-  user User @relation(fields: [userId], references: [id])
+  user User @relation(fields: [user_id], references: [id])
 
   @@map("sessions")
+}
+
+model VerificationCode {
+  id         String   @id @default(auto()) @map("_id") @db.ObjectId
+  code       String
+  user_id    String   @db.ObjectId
+  email      String
+  expires_at DateTime
+
+  @@map("verification_codes")
 }
 
 model Organization {
@@ -45,12 +57,12 @@ enum SeatStatus {
 }
 
 model Seat {
-  id             String       @id @default(auto()) @map("_id") @db.ObjectId
-  name           String
-  email          String       @unique
-  organizationId String       @db.ObjectId
-  status         SeatStatus
-  Organization   Organization @relation(fields: [organizationId], references: [id])
+  id              String       @id @default(auto()) @map("_id") @db.ObjectId
+  name            String
+  email           String       @unique
+  organization_id String       @db.ObjectId
+  status          SeatStatus
+  Organization    Organization @relation(fields: [organization_id], references: [id])
 
   @@map("seats")
 }

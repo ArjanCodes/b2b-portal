@@ -1,6 +1,10 @@
 "server-only";
 
-import { validateRequest } from "@/lib/auth";
+import {
+  generateEmailVerificationCode,
+  validateRequest,
+  verifyVerificationCode,
+} from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
 import { hash, verify } from "@node-rs/argon2";
@@ -88,11 +92,19 @@ export async function signup(
     const user = await prisma.user.create({
       data: {
         email: input.data.email.toLowerCase(),
-        organizationId: organization.id,
+        organization_id: organization.id,
         name: input.data.name,
         password_hash: passwordHash,
+        email_verified: false,
       },
     });
+
+    const verificationCode = await generateEmailVerificationCode(
+      user.id,
+      user.email
+    );
+    // TODO: Send email with verification code
+    console.log("Verification code:", verificationCode);
 
     const session = await lucia.createSession(
       user.id,
@@ -197,4 +209,52 @@ export async function logout(): Promise<ActionResult> {
     sessionCookie.attributes
   );
   return redirect("/auth/login");
+}
+
+export async function verifyEmail(
+  _: any,
+  formData: FormData
+): Promise<ActionResult> {
+  "use server";
+  const { user } = await validateRequest();
+
+  if (!user) {
+    return {
+      error: "Unauthorized",
+    };
+  }
+
+  const code = formData.get("code");
+  if (typeof code !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const validCode = await verifyVerificationCode(user, code);
+  if (!validCode) {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  await lucia.invalidateUserSessions(user.id);
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      email_verified: true,
+    },
+  });
+
+  const session = await lucia.createSession(user.id, {});
+  const sessionCookie = lucia.createSessionCookie(session.id);
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes
+  );
+
+  return redirect("/");
 }

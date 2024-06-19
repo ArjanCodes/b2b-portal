@@ -2,7 +2,10 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 
 import type { Session, User } from "lucia";
+import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
+import { alphabet, generateRandomString } from "oslo/crypto";
 import { lucia } from "./lucia";
+import prisma from "./prisma";
 
 export const validateRequest = cache(
   async (): Promise<
@@ -39,3 +42,53 @@ export const validateRequest = cache(
     return result;
   }
 );
+
+export const generateEmailVerificationCode = async (
+  user_id: string,
+  email: string
+): Promise<string> => {
+  await prisma.verificationCode.deleteMany({
+    where: {
+      user_id: user_id,
+    },
+  });
+  const code = generateRandomString(6, alphabet("0-9"));
+
+  await prisma.verificationCode.create({
+    data: {
+      user_id: user_id,
+      email,
+      code,
+      expires_at: createDate(new TimeSpan(15, "m")),
+    },
+  });
+  return code;
+};
+
+export const verifyVerificationCode = async (
+  user: User,
+  code: string
+): Promise<boolean> => {
+  const databaseCode = await prisma.verificationCode.findFirst({
+    where: {
+      user_id: user.id,
+    },
+  });
+
+  if (!databaseCode || databaseCode.code !== code) {
+    return false;
+  }
+  await prisma.verificationCode.delete({
+    where: {
+      id: databaseCode.id,
+    },
+  });
+
+  if (!isWithinExpirationDate(databaseCode.expires_at)) {
+    return false;
+  }
+  if (databaseCode.email !== user.email) {
+    return false;
+  }
+  return true;
+};
