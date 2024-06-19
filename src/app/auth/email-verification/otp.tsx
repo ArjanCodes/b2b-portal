@@ -1,10 +1,10 @@
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { Form } from "@/lib/form";
 import { verifyEmail } from "../actions";
 
 export function OTP() {

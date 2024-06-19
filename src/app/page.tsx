@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
 import { validateSession } from "@/lib/auth";
-import { Form } from "@/lib/form";
 import { redirect } from "next/navigation";
 import { logout } from "./auth/actions";
 
