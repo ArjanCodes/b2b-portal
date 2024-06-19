@@ -9,8 +9,8 @@ import { verifyEmail } from "../actions";
 
 export function OTP() {
   return (
-    <div className="gap-4 flex flex-col items-center">
-      <Form action={verifyEmail}>
+    <Form action={verifyEmail}>
+      <div className="gap-4 flex flex-col items-center">
         <InputOTP maxLength={6} id="code" name="code">
           <InputOTPGroup>
             <InputOTPSlot index={0} className="h-12 w-12 text-xl" />
@@ -21,10 +21,8 @@ export function OTP() {
             <InputOTPSlot index={5} className="h-12 w-12 text-xl" />
           </InputOTPGroup>
         </InputOTP>
-        <Button type="submit" size="lg">
-          Verify OTP
-        </Button>
-      </Form>
-    </div>
+        <Button type="submit">Verify OTP</Button>
+      </div>
+    </Form>
   );
 }

@@ -1,5 +1,3 @@
-"server-only";
-
 import {
   generateEmailVerificationCode,
   validateRequest,
@@ -79,53 +77,46 @@ export async function signup(
     };
   }
 
-  try {
-    console.log("Creating organization");
-    const organization = await prisma.organization.create({
-      data: {
-        name: input.data.organizationName,
-      },
-    });
+  console.log("Creating organization");
+  const organization = await prisma.organization.create({
+    data: {
+      name: input.data.organizationName,
+    },
+  });
 
-    console.log("Creating user");
+  console.log("Creating user");
 
-    const user = await prisma.user.create({
-      data: {
-        email: input.data.email.toLowerCase(),
-        organization_id: organization.id,
-        name: input.data.name,
-        password_hash: passwordHash,
-        email_verified: false,
-      },
-    });
+  const user = await prisma.user.create({
+    data: {
+      email: input.data.email.toLowerCase(),
+      organizationId: organization.id,
+      name: input.data.name,
+      passwordHash: passwordHash,
+      emailVerified: false,
+    },
+  });
 
-    const verificationCode = await generateEmailVerificationCode(
-      user.id,
-      user.email
-    );
-    // TODO: Send email with verification code
-    console.log("Verification code:", verificationCode);
+  const verificationCode = await generateEmailVerificationCode(
+    user.id,
+    user.email
+  );
+  // TODO: Send email with verification code
+  console.log("Verification code:", verificationCode);
 
-    const session = await lucia.createSession(
-      user.id,
-      {},
-      {
-        sessionId: new ObjectId().toString(),
-      }
-    );
-    const sessionCookie = lucia.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes
-    );
-    return redirect("/");
-  } catch (error) {
-    console.error(error);
-    return {
-      error: "An error occurred",
-    };
-  }
+  const session = await lucia.createSession(
+    user.id,
+    {},
+    {
+      sessionId: new ObjectId().toString(),
+    }
+  );
+  const sessionCookie = lucia.createSessionCookie(session.id);
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes
+  );
+  return redirect("/");
 }
 
 export async function login(_: any, formData: FormData): Promise<ActionResult> {
@@ -166,7 +157,7 @@ export async function login(_: any, formData: FormData): Promise<ActionResult> {
   }
 
   const validPassword = await verify(
-    existingUser.password_hash,
+    existingUser.passwordHash,
     input.data.password,
     {
       memoryCost: 19456,
@@ -181,7 +172,13 @@ export async function login(_: any, formData: FormData): Promise<ActionResult> {
     };
   }
 
-  const session = await lucia.createSession(existingUser.id, {});
+  const session = await lucia.createSession(
+    existingUser.id,
+    {},
+    {
+      sessionId: new ObjectId().toString(),
+    }
+  );
   const sessionCookie = lucia.createSessionCookie(session.id);
   cookies().set(
     sessionCookie.name,
@@ -244,11 +241,17 @@ export async function verifyEmail(
       id: user.id,
     },
     data: {
-      email_verified: true,
+      emailVerified: true,
     },
   });
 
-  const session = await lucia.createSession(user.id, {});
+  const session = await lucia.createSession(
+    user.id,
+    {},
+    {
+      sessionId: new ObjectId().toString(),
+    }
+  );
   const sessionCookie = lucia.createSessionCookie(session.id);
   cookies().set(
     sessionCookie.name,

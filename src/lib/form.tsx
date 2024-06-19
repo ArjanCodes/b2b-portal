@@ -2,13 +2,14 @@
 
 import { useFormState } from "react-dom";
 
-export function Form({
-  children,
-  action,
-}: {
+type FormProps = {
   children: React.ReactNode;
   action: (prevState: any, formData: FormData) => Promise<ActionResult>;
-}) {
+};
+
+export function Form(props: FormProps) {
+  const { action, children } = props;
+
   const [state, formAction] = useFormState(action, {
     error: null,
   });

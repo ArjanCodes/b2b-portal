@@ -15,6 +15,7 @@ export const lucia = new Lucia(adapter, {
     return {
       // attributes has the type of DatabaseUserAttributes
       email: attributes.email,
+      emailVerified: attributes.emailVerified,
       name: attributes.name,
     };
   },
@@ -29,5 +30,6 @@ declare module "lucia" {
 
 interface DatabaseUserAttributes {
   email: string;
+  emailVerified: boolean;
   name: string;
 }

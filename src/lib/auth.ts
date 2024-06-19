@@ -44,22 +44,22 @@ export const validateRequest = cache(
 );
 
 export const generateEmailVerificationCode = async (
-  user_id: string,
+  userId: string,
   email: string
 ): Promise<string> => {
   await prisma.verificationCode.deleteMany({
     where: {
-      user_id: user_id,
+      userId: userId,
     },
   });
   const code = generateRandomString(6, alphabet("0-9"));
 
   await prisma.verificationCode.create({
     data: {
-      user_id: user_id,
+      userId: userId,
       email,
       code,
-      expires_at: createDate(new TimeSpan(15, "m")),
+      expiresAt: createDate(new TimeSpan(15, "m")),
     },
   });
   return code;
@@ -71,7 +71,7 @@ export const verifyVerificationCode = async (
 ): Promise<boolean> => {
   const databaseCode = await prisma.verificationCode.findFirst({
     where: {
-      user_id: user.id,
+      userId: user.id,
     },
   });
 
@@ -84,7 +84,7 @@ export const verifyVerificationCode = async (
     },
   });
 
-  if (!isWithinExpirationDate(databaseCode.expires_at)) {
+  if (!isWithinExpirationDate(databaseCode.expiresAt)) {
     return false;
   }
   if (databaseCode.email !== user.email) {
