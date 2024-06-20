@@ -30,7 +30,7 @@ const Page = () => {
               <Input name="email" type="email" id="email" />
             </div>
           </Form>
-          <SubmitButton className="w-full">Continue</SubmitButton>
+          <SubmitButton className="w-full mt-2">Continue</SubmitButton>
           <div className="mt-4 text-center text-sm">
             Changed your mind?{" "}
             <Link href="/auth/login" className="underline">

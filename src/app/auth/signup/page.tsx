@@ -54,9 +54,11 @@ export default async function Page() {
                 <Input id="password" name="password" type="password" />
               </div>
             </div>
-            <div>
-              <SubmitButton className="w-full">Create an account</SubmitButton>
-            </div>
+
+            <SubmitButton className="w-full mt-2">
+              Create an account
+            </SubmitButton>
+
             <div className="mt-4 text-center text-sm">
               Already have an account?{" "}
               <Link href="/auth/login" className="underline">

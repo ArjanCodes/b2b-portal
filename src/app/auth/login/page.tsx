@@ -48,7 +48,7 @@ export default async function Page() {
             </div>
           </Form>
 
-          <SubmitButton form="login-form" className="w-full">
+          <SubmitButton form="login-form" className="w-full mt-2">
             Login
           </SubmitButton>
 
