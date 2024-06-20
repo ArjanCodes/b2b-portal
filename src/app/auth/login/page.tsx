@@ -1,3 +1,4 @@
+import { login } from "@/actions/auth";
 import {
   Card,
   CardContent,
@@ -10,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";
 import Link from "next/link";
-import { login } from "../actions";
 
 export default async function Page() {
   return (

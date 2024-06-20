@@ -1,4 +1,4 @@
-import { signup } from "@/app/auth/actions";
+import { signup } from "@/actions/auth";
 import {
   Card,
   CardContent,

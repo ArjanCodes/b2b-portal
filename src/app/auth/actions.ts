@@ -16,14 +16,14 @@ import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
 import { z } from "zod";
 
-export const SignupFormSchema = z.object({
+const SignupFormSchema = z.object({
   organizationName: z.string().min(1).max(255),
   email: z.string().email(),
   password: z.string().min(6).max(255),
   name: z.string().min(1).max(255),
 });
 
-export const LoginFormSchema = z.object({
+const LoginFormSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6).max(255),
 });

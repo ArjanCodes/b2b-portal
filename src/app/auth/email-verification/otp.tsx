@@ -1,3 +1,4 @@
+import { verifyEmail } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import {
@@ -5,7 +6,6 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { verifyEmail } from "../actions";
 
 export function OTP() {
   return (
