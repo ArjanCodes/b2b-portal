@@ -122,7 +122,7 @@ export async function signup(
     sessionCookie.value,
     sessionCookie.attributes
   );
-  return redirect("/");
+  return redirect("/dashboard");
 }
 
 export async function login(_: any, formData: FormData): Promise<ActionResult> {
@@ -191,7 +191,7 @@ export async function login(_: any, formData: FormData): Promise<ActionResult> {
     sessionCookie.value,
     sessionCookie.attributes
   );
-  return redirect("/");
+  return redirect("/dashboard");
 }
 
 export async function logout(): Promise<ActionResult> {
@@ -265,7 +265,7 @@ export async function verifyEmail(
     sessionCookie.attributes
   );
 
-  return redirect("/");
+  return redirect("/dashboard");
 }
 
 export async function requestResetPassword(
@@ -395,5 +395,5 @@ export async function verifyResetPassword(
     sessionCookie.attributes
   );
 
-  return redirect("/");
+  return redirect("/dashboard");
 }

@@ -6,7 +6,7 @@ const Page = async () => {
   const { user } = await validateSession();
 
   if (user?.emailVerified) {
-    redirect("/");
+    redirect("/dashboard");
   }
 
   return (

@@ -1,5 +1,4 @@
-import { CircleUserIcon } from "lucide-react";
-import { Button } from "./button";
+import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,14 +6,15 @@ import {
   DropdownMenuLabel,
   DropdownMenuSeparator,
   DropdownMenuTrigger,
-} from "./dropdown-menu";
+} from "@/components/ui/dropdown-menu";
+import { CircleUser } from "lucide-react";
 
-const AvatarMenu = () => {
+export const AvatarMenu = () => {
   return (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button variant="secondary" size="icon" className="rounded-full">
-          <CircleUserIcon className="h-5 w-5" />
+          <CircleUser className="h-5 w-5" />
           <span className="sr-only">Toggle user menu</span>
         </Button>
       </DropdownMenuTrigger>
@@ -29,5 +29,3 @@ const AvatarMenu = () => {
     </DropdownMenu>
   );
 };
-
-export default AvatarMenu;
