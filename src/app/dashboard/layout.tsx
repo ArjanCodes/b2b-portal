@@ -1,5 +1,5 @@
-import { Header } from "@/components/dashboard/header";
-import { Sidebar } from "@/components/dashboard/sidebar";
+import { Header } from "@/components/dashboard/layout/header";
+import { Sidebar } from "@/components/dashboard/layout/sidebar";
 import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
