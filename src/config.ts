@@ -1,8 +1,7 @@
 export type Environment = "development" | "production";
 
 export const environment: Environment =
-  ((process.env.NEXT_PUBLIC_APP_ENV || process.env.APP_ENV) as Environment) ||
-  "development";
+  (process.env.NODE_ENV as Environment) || "development";
 
 const envConfigs = {
   development: {

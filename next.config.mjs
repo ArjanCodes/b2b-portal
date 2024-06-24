@@ -7,6 +7,7 @@ const nextConfig = {
       "bson",
     ],
   },
+  output: "standalone",
 };
 
 export default nextConfig;

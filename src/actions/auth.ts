@@ -4,7 +4,6 @@ import {
   createTwoFactorCode,
   validateSession,
   verifyTwoFactorCode,
-  verifyVerificationCode,
 } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
@@ -15,14 +14,6 @@ import { redirect } from "next/navigation";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
-import { z } from "zod";
-
-const SignupFormSchema = z.object({
-  organizationName: z.string().min(1).max(255),
-  email: z.string().email(),
-  password: z.string().min(6).max(255),
-  name: z.string().min(1).max(255),
-});
 
 interface ActionResult {
   error: string;
@@ -46,60 +37,6 @@ export async function logout(): Promise<ActionResult> {
     sessionCookie.attributes
   );
   return redirect("/auth/login");
-}
-
-export async function verifyEmail(
-  _: any,
-  formData: FormData
-): Promise<ActionResult> {
-  "use server";
-  const { user } = await validateSession();
-
-  if (!user) {
-    return {
-      error: "Unauthorized",
-    };
-  }
-
-  const code = formData.get("code");
-  if (typeof code !== "string") {
-    return {
-      error: "Invalid input",
-    };
-  }
-
-  const validCode = await verifyVerificationCode(user, code);
-  if (!validCode) {
-    return {
-      error: "Invalid input",
-    };
-  }
-
-  await lucia.invalidateUserSessions(user.id);
-  await prisma.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      emailVerified: true,
-    },
-  });
-
-  const session = await lucia.createSession(
-    user.id,
-    {},
-    {
-      sessionId: new ObjectId().toString(),
-    }
-  );
-  const sessionCookie = lucia.createSessionCookie(session.id);
-  cookies().set(
-    sessionCookie.name,
-    sessionCookie.value,
-    sessionCookie.attributes
-  );
-
-  return redirect("/dashboard");
 }
 
 export async function requestResetPassword(
