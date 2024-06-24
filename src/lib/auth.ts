@@ -129,7 +129,11 @@ export async function createTwoFactorUri(user: User): Promise<string> {
     },
   });
 
-  const uri = createTOTPKeyURI("b2b-portal", user.email, twoFactorSecret);
+  const uri = createTOTPKeyURI(
+    "ArjanCodes Business",
+    user.email,
+    twoFactorSecret
+  );
 
   return uri;
 }

@@ -1,8 +1,10 @@
 import { config } from "@/config";
 import {
   createPasswordResetToken,
+  createTwoFactorUri,
   generateEmailVerificationCode,
   validateSession,
+  verifyTwoFactorCode,
   verifyVerificationCode,
 } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
@@ -394,6 +396,64 @@ export async function verifyResetPassword(
     sessionCookie.value,
     sessionCookie.attributes
   );
+
+  return redirect("/dashboard");
+}
+
+export async function enableTwoFactorAuth(): Promise<ActionResult> {
+  "use server";
+  const { user, session } = await validateSession();
+  if (!session || !user || user.twoFactorSecret) {
+    return {
+      error: "Unauthorized",
+    };
+  }
+
+  const uri = await createTwoFactorUri(user);
+
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      twoFactorSecret: uri,
+    },
+  });
+
+  return {
+    error: "",
+  };
+}
+
+export async function verifyTwoFactorAuth(
+  _: any,
+  formData: FormData
+): Promise<ActionResult> {
+  "use server";
+  const { user, session } = await validateSession();
+  if (!session || !user || !user.twoFactorSecret) {
+    return {
+      error: "Unauthorized",
+    };
+  }
+
+  const code = formData.get("code");
+
+  if (typeof code !== "string") {
+    return {
+      error: "Invalid input",
+    };
+  }
+
+  const verified = await verifyTwoFactorCode(user, code);
+
+  console.log("Verified:", verified);
+
+  if (!verified) {
+    return {
+      error: "Invalid input",
+    };
+  }
 
   return redirect("/dashboard");
 }
