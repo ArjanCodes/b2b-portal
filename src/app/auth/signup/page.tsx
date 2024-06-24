@@ -1,4 +1,3 @@
-import { signup } from "@/actions/auth";
 import {
   Card,
   CardContent,
@@ -6,11 +5,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Form } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/ui/submit-button";
 import Link from "next/link";
+import SignupForm from "./signup-form";
 
 export default async function Page() {
   return (
@@ -23,49 +19,13 @@ export default async function Page() {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Form action={signup}>
-            <div className="grid gap-4">
-              <div className="grid gap-2">
-                <Label htmlFor="name">Full name</Label>
-                <Input id="name" name="name" placeholder="John Doe" required />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="organizationName">Organization name</Label>
-                <Input
-                  id="organizationName"
-                  name="organizationName"
-                  placeholder="Acme Inc"
-                  required
-                />
-              </div>
-
-              <div className="grid gap-2">
-                <Label htmlFor="email">Email</Label>
-                <Input
-                  id="email"
-                  name="email"
-                  type="email"
-                  placeholder="m@example.com"
-                  required
-                />
-              </div>
-              <div className="grid gap-2">
-                <Label htmlFor="password">Password</Label>
-                <Input id="password" name="password" type="password" />
-              </div>
-            </div>
-
-            <SubmitButton className="w-full mt-2">
-              Create an account
-            </SubmitButton>
-
-            <div className="mt-4 text-center text-sm">
-              Already have an account?{" "}
-              <Link href="/auth/login" className="underline">
-                Sign in
-              </Link>
-            </div>
-          </Form>
+          <SignupForm />
+          <div className="mt-4 text-center text-sm">
+            Already have an account?{" "}
+            <Link href="/auth/login" className="underline">
+              Sign in
+            </Link>
+          </div>
         </CardContent>
       </Card>
     </div>

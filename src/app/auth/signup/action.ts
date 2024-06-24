@@ -1,0 +1,101 @@
+"use server";
+
+import { generateEmailVerificationCode } from "@/lib/auth";
+import { lucia } from "@/lib/lucia";
+import prisma from "@/lib/prisma";
+import { hash } from "@node-rs/argon2";
+import { ObjectId } from "bson";
+import {
+  DEFAULT_SERVER_ERROR_MESSAGE,
+  createSafeActionClient,
+} from "next-safe-action";
+import { cookies } from "next/headers";
+import { signupSchema } from "./validation";
+
+class ActionError extends Error {}
+
+const actionClient = createSafeActionClient({
+  handleReturnedServerError(e) {
+    if (e instanceof ActionError) {
+      return e.message;
+    }
+
+    return DEFAULT_SERVER_ERROR_MESSAGE;
+  },
+});
+
+export const signupAction = actionClient
+  .schema(signupSchema)
+  .action(
+    async ({ parsedInput: { email, password, organizationName, name } }) => {
+      try {
+        const passwordHash = await hash(password, {
+          // recommended minimum parameters
+          memoryCost: 19456,
+          timeCost: 2,
+          outputLen: 32,
+          parallelism: 1,
+        });
+
+        const existingUser = await prisma.user.findUnique({
+          where: {
+            email: email.toLowerCase(),
+          },
+        });
+        if (existingUser) {
+          return {
+            error: "Email already exists",
+          };
+        }
+
+        console.log("Creating organization");
+
+        const organization = await prisma.organization.create({
+          data: {
+            name: organizationName,
+          },
+        });
+
+        console.log("Creating user");
+
+        const user = await prisma.user.create({
+          data: {
+            email: email.toLowerCase(),
+            organizationId: organization.id,
+            name: name,
+            passwordHash: passwordHash,
+            emailVerified: false,
+            twoFactorSecret: null,
+          },
+        });
+
+        const verificationCode = await generateEmailVerificationCode(
+          user.id,
+          user.email
+        );
+        // TODO: Send email with verification code
+        console.log("Verification code:", verificationCode);
+
+        const session = await lucia.createSession(
+          user.id,
+          {},
+          {
+            sessionId: new ObjectId().toString(),
+          }
+        );
+        const sessionCookie = lucia.createSessionCookie(session.id);
+        cookies().set(
+          sessionCookie.name,
+          sessionCookie.value,
+          sessionCookie.attributes
+        );
+      } catch (error) {
+        if (error instanceof Error) console.error(error.message);
+        console.error(error);
+
+        return {
+          error: "Something went wrong. Please try again.",
+        };
+      }
+    }
+  );
