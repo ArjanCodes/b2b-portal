@@ -453,3 +453,26 @@ export async function verifyTwoFactorAuth(
 
   return redirect("/dashboard/settings");
 }
+
+export async function disableTwoFactorAuth(): Promise<ActionResult> {
+  "use server";
+  const { user, session } = await validateSession();
+  if (!session || !user || !user.twoFactorEnabled || !user.twoFactorVerified) {
+    return {
+      error: "Unauthorized",
+    };
+  }
+
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      twoFactorVerified: false,
+      twoFactorEnabled: false,
+      twoFactorSecret: null,
+    },
+  });
+
+  return redirect("/dashboard/settings");
+}

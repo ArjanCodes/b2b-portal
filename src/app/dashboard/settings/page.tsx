@@ -1,5 +1,3 @@
-import { enableTwoFactorAuth } from "@/actions/auth";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -7,10 +5,10 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Form } from "@/components/ui/form";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { validateSession } from "@/lib/auth";
-import Link from "next/link";
+import { DisableTFA } from "./disable-2fa";
+import { EnableTFA } from "./enable-2fa";
+import { VerifyTfa } from "./verify-2fa";
 
 const Page = async () => {
   const { user } = await validateSession();
@@ -30,24 +28,10 @@ const Page = async () => {
         </CardHeader>
         <CardContent>
           <div className="flex gap-2">
-            <Form action={enableTwoFactorAuth}>
-              <SubmitButton
-                className="w-fit"
-                type="submit"
-                disabled={user?.twoFactorEnabled}
-              >
-                Enable 2FA
-              </SubmitButton>
-            </Form>
-
-            <Button
-              className="w-fit"
-              variant="outline"
-              asChild
-              disabled={user?.twoFactorVerified}
-            >
-              <Link href="/dashboard/settings/2fa">Verify 2FA</Link>
-            </Button>
+            {user?.twoFactorEnabled ? <DisableTFA /> : <EnableTFA />}
+            {user?.twoFactorEnabled && !user?.twoFactorVerified ? (
+              <VerifyTfa />
+            ) : null}
           </div>
         </CardContent>
       </Card>
