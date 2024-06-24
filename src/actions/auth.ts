@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import {
   createPasswordResetToken,
-  createTwoFactorUri,
+  createTwoFactorCode,
   generateEmailVerificationCode,
   validateSession,
   verifyTwoFactorCode,
@@ -403,26 +403,15 @@ export async function verifyResetPassword(
 export async function enableTwoFactorAuth(): Promise<ActionResult> {
   "use server";
   const { user, session } = await validateSession();
-  if (!session || !user || user.twoFactorSecret) {
+  if (!session || !user || user.twoFactorEnabled) {
     return {
       error: "Unauthorized",
     };
   }
 
-  const uri = await createTwoFactorUri(user);
+  await createTwoFactorCode(user);
 
-  await prisma.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      twoFactorSecret: uri,
-    },
-  });
-
-  return {
-    error: "",
-  };
+  return redirect("/dashboard/settings/2fa");
 }
 
 export async function verifyTwoFactorAuth(
@@ -431,7 +420,7 @@ export async function verifyTwoFactorAuth(
 ): Promise<ActionResult> {
   "use server";
   const { user, session } = await validateSession();
-  if (!session || !user || !user.twoFactorSecret) {
+  if (!session || !user || !user.twoFactorEnabled || user.twoFactorVerified) {
     return {
       error: "Unauthorized",
     };
@@ -447,13 +436,20 @@ export async function verifyTwoFactorAuth(
 
   const verified = await verifyTwoFactorCode(user, code);
 
-  console.log("Verified:", verified);
-
   if (!verified) {
     return {
       error: "Invalid input",
     };
   }
 
-  return redirect("/dashboard");
+  await prisma.user.update({
+    where: {
+      id: user.id,
+    },
+    data: {
+      twoFactorVerified: true,
+    },
+  });
+
+  return redirect("/dashboard/settings");
 }

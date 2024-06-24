@@ -116,7 +116,7 @@ export async function createPasswordResetToken(
   return tokenId;
 }
 
-export async function createTwoFactorUri(user: User): Promise<string> {
+export async function createTwoFactorCode(user: User): Promise<string> {
   const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
   const secret = encodeHex(twoFactorSecret);
 
@@ -126,6 +126,8 @@ export async function createTwoFactorUri(user: User): Promise<string> {
     },
     data: {
       twoFactorSecret: secret,
+      twoFactorEnabled: true,
+      twoFactorVerified: false,
     },
   });
 

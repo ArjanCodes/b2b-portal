@@ -10,13 +10,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { QRCodeViewer } from "@/components/ui/qr-code";
+import { SubmitButton } from "@/components/ui/submit-button";
 import { CopyIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 
-export const TFAModal = () => {
+type Props = {
+  form: React.ReactNode;
+  totpUri?: string;
+};
+
+export const TFAModal = (props: Props) => {
+  const { form, totpUri } = props;
   const router = useRouter();
   const handleOpenChange = () => {
     router.back();
@@ -51,17 +57,13 @@ export const TFAModal = () => {
               Use your app to take a photo of the QR code.
             </p>
             <div className="flex justify-center">
-              <QRCodeViewer url="otpauth://totp/b2b-portal:tevci93%2Blearntail%40gmail.com?secret=Z4TQLJGZE6OUQGYY7OZRRC4JV3O3B6FH&issuer=b2b-portal" />
+              <QRCodeViewer url={totpUri ?? ""} />
             </div>
             <p className="text-sm text-center">
               Copy the code below if you can&apos;t take a photo.
             </p>
             <div className="flex gap-2">
-              <Input
-                type="password"
-                value="Z4TQLJGZE6OUQGYY7OZRRC4JV3O3B6FH"
-                readOnly
-              />
+              <Input type="password" value={totpUri} readOnly />
               <Button size="icon" variant="outline">
                 <CopyIcon className="w-4 h-4" />
                 <span className="sr-only">Copy</span>
@@ -73,10 +75,7 @@ export const TFAModal = () => {
               <span className="font-bold">3. </span>
               Enter the 6-digit code provided by your app and then verify.
             </p>
-            <div className="space-y-2">
-              <Label htmlFor="code">Enter Code</Label>
-              <Input id="code" placeholder="Enter Code" name="code" />
-            </div>
+            {form}
           </div>
         </div>
         <DialogFooter>
@@ -84,9 +83,7 @@ export const TFAModal = () => {
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
           <DialogClose>
-            <Button type="submit" form="verify-2fa">
-              Verify Code
-            </Button>
+            <SubmitButton form="verify-2fa">Verify Code</SubmitButton>
           </DialogClose>
         </DialogFooter>
       </DialogContent>
