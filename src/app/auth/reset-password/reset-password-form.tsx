@@ -1,0 +1,33 @@
+"use client";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { SubmitButton } from "@/components/ui/submit-button";
+import { toast } from "sonner";
+import { requestPasswordAction } from "./action";
+
+export const ResetPasswordForm = () => {
+  return (
+    <form
+      action={async (formData) => {
+        const res = await requestPasswordAction(formData);
+
+        const error = res?.data?.error;
+
+        if (error) {
+          toast.error(error);
+        }
+      }}
+    >
+      <div className="space-y-2">
+        <Label htmlFor="email">Email</Label>
+        <Input
+          name="email"
+          type="email"
+          id="email"
+          placeholder="info@example.com"
+        />
+      </div>
+      <SubmitButton className="w-full mt-2">Continue</SubmitButton>
+    </form>
+  );
+};

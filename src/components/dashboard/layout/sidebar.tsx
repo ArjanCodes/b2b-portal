@@ -32,7 +32,7 @@ export const Sidebar = () => {
           </SidebarLink>
           <SidebarLink href={basePath + "/courses"}>
             <School className="h-4 w-4" />
-            Courses{" "}
+            Courses
           </SidebarLink>
           <SidebarLink href={basePath + "/organization"}>
             <Building className="h-4 w-4" />

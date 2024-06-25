@@ -1,4 +1,3 @@
-import { requestResetPassword } from "@/actions/auth";
 import {
   Card,
   CardContent,
@@ -6,11 +5,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Form } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/ui/submit-button";
 import Link from "next/link";
+import { ResetPasswordForm } from "./reset-password-form";
 
 const Page = () => {
   return (
@@ -24,13 +20,7 @@ const Page = () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <Form action={requestResetPassword}>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input name="email" type="email" id="email" />
-            </div>
-          </Form>
-          <SubmitButton className="w-full mt-2">Continue</SubmitButton>
+          <ResetPasswordForm />
           <div className="mt-4 text-center text-sm">
             Changed your mind?{" "}
             <Link href="/auth/login" className="underline">
