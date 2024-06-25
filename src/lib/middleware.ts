@@ -47,5 +47,13 @@ export function rateLimitMiddleware(
   recentAttempts.push({ timestamp: currentTime });
   rateLimiter.set(key, recentAttempts);
 
-  return NextResponse.next();
+  const response = NextResponse.next();
+
+  response.headers.set("X-RateLimit-Limit", String(rateLimitOptions.max));
+  response.headers.set(
+    "X-RateLimit-Remaining",
+    String(rateLimitOptions.max! - recentAttempts.length)
+  );
+
+  return response;
 }
