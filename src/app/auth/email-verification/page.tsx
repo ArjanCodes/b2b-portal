@@ -3,7 +3,11 @@ import { redirect } from "next/navigation";
 import { OTP } from "./otp";
 
 const Page = async () => {
-  const { user } = await validateSession();
+  const { user, session } = await validateSession();
+
+  if (!session) {
+    redirect("/auth/login");
+  }
 
   if (user?.emailVerified) {
     redirect("/dashboard");

@@ -6,12 +6,19 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
 import { DisableTFA } from "./disable-2fa";
 import { EnableTFA } from "./enable-2fa";
 import { VerifyTfa } from "./verify-2fa";
 
 const Page = async () => {
   const { user } = await validateSession();
+
+  if (!user) {
+    redirect("/auth/login");
+  }
+
+  if (!user.emailVerified) redirect("/email-verification");
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

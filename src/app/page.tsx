@@ -8,6 +8,8 @@ const Page = async (props: Props) => {
 
   if (!user) {
     return redirect("/auth/login");
+  } else if (!user.emailVerified) {
+    return redirect("/auth/email-verification");
   } else {
     return redirect("/dashboard");
   }

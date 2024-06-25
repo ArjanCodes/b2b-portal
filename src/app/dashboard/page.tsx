@@ -1,4 +1,15 @@
-export default function Home() {
+import { validateSession } from "@/lib/auth";
+import { redirect } from "next/navigation";
+
+export default async function Home() {
+  const { user } = await validateSession();
+
+  if (!user) {
+    redirect("/auth/login");
+  }
+
+  if (!user.emailVerified) redirect("/email-verification");
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center">
