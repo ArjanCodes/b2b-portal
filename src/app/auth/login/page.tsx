@@ -11,10 +11,14 @@ import { redirect } from "next/navigation";
 import { LoginForm } from "./login-form";
 
 export default async function Page() {
-  const { user } = await validateSession();
+  const { user, session } = await validateSession();
 
-  if (user) {
-    return redirect("/dashboard");
+  if (user && session) {
+    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
+      redirect("/auth/login/2fa");
+    } else {
+      redirect("/dashboard");
+    }
   }
 
   return (

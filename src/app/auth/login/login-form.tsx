@@ -4,13 +4,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { loginAction } from "./action";
 
 export const LoginForm = () => {
-  const router = useRouter();
-
   return (
     <form
       action={async (formdata) => {
@@ -21,7 +18,6 @@ export const LoginForm = () => {
           toast.error(message);
         } else {
           toast.success("Login successful");
-          router.push("/dashboard");
         }
       }}
       id="login-form"
