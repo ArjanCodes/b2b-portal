@@ -10,26 +10,33 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { QRCodeViewer } from "@/components/ui/qr-code";
 import { SubmitButton } from "@/components/ui/submit-button";
-import { CopyIcon } from "lucide-react";
+import { useCopyToClipboard } from "@/hooks/copyToClipboard";
+import { CheckIcon, CopyIcon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+import { useState } from "react";
+import { toast } from "sonner";
+import { twoFactorVerifyAction } from "./action";
 
 type Props = {
-  form: React.ReactNode;
   totpUri?: string;
 };
 
 export const TFAModal = (props: Props) => {
-  const { form, totpUri } = props;
+  const { totpUri } = props;
   const router = useRouter();
+  const [open, setOpen] = useState(true);
+  const { isCopied, copyToClipboard } = useCopyToClipboard();
+
   const handleOpenChange = () => {
     router.back();
   };
 
   return (
-    <Dialog defaultOpen={true} open={true} onOpenChange={handleOpenChange}>
+    <Dialog defaultOpen={true} open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
         <DialogHeader>
           <DialogTitle>Two Factor Authentication Set Up</DialogTitle>
@@ -54,18 +61,28 @@ export const TFAModal = (props: Props) => {
           <div className="space-y-2">
             <p className="text-sm">
               <span className="font-bold">2. </span>
-              Use your app to take a photo of the QR code.
+              Use your app to scan the QR code below.
             </p>
             <div className="flex justify-center">
               <QRCodeViewer url={totpUri ?? ""} />
             </div>
             <p className="text-sm text-center">
-              Copy the code below if you can&apos;t take a photo.
+              Copy the url below if you are unable to scan the QR code.
             </p>
             <div className="flex gap-2">
               <Input type="password" value={totpUri} readOnly />
-              <Button size="icon" variant="outline">
-                <CopyIcon className="w-4 h-4" />
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => {
+                  copyToClipboard(totpUri ?? "");
+                }}
+              >
+                {isCopied ? (
+                  <CheckIcon className="w-4 h-4" />
+                ) : (
+                  <CopyIcon className="w-4 h-4" />
+                )}
                 <span className="sr-only">Copy</span>
               </Button>
             </div>
@@ -75,7 +92,22 @@ export const TFAModal = (props: Props) => {
               <span className="font-bold">3. </span>
               Enter the 6-digit code provided by your app and then verify.
             </p>
-            {form}
+            <form
+              id="verify-2fa"
+              action={async (formData) => {
+                const res = await twoFactorVerifyAction(formData);
+                if (res?.data?.error) {
+                  return toast.error(res.data.error);
+                }
+
+                setOpen(false);
+              }}
+            >
+              <div className="space-y-2">
+                <Label htmlFor="code">Enter Code</Label>
+                <Input id="code" placeholder="Enter Code" name="code" />
+              </div>
+            </form>
           </div>
         </div>
         <DialogFooter>

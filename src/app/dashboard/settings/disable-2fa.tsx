@@ -1,15 +1,30 @@
-import { disableTwoFactorAuth } from "@/actions/auth";
-import { Form } from "@/components/ui/form";
-import { SubmitButton } from "@/components/ui/submit-button";
+"use client";
 
-type Props = {};
+import { Button } from "@/components/ui/button";
+import { Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
+import { twoFactorDisableAction } from "./actions";
 
-export const DisableTFA = (props: Props) => {
+export const DisableTFA = () => {
+  const { executeAsync, result, status } = useAction(twoFactorDisableAction);
+
   return (
-    <Form action={disableTwoFactorAuth}>
-      <SubmitButton className="w-fit" type="submit">
-        Disable 2FA
-      </SubmitButton>
-    </Form>
+    <Button
+      className="w-fit"
+      onClick={async () => {
+        await executeAsync();
+
+        if (result.data?.error) {
+          toast.error(result.data.error);
+        }
+      }}
+      disabled={status === "executing"}
+    >
+      {status === "executing" ? (
+        <Loader2Icon className="w-4 h-4 animate-spin mr-2" />
+      ) : null}
+      Disable 2FA
+    </Button>
   );
 };

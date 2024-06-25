@@ -24,6 +24,7 @@
     "bson": "^6.7.0",
     "class-variance-authority": "^0.7.0",
     "clsx": "^2.1.1",
+    "copy-to-clipboard": "^3.3.3",
     "eslint-plugin-tailwindcss": "^3.17.4",
     "input-otp": "^1.2.4",
     "lru-cache": "^10.2.2",
