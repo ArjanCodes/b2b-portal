@@ -25,7 +25,7 @@ export const twoFactorVerifyAction = actionClient
   .action(async ({ parsedInput: { code } }) => {
     const { user, session } = await validateSession();
 
-    if (!session || !user || !user.twoFactorEnabled || user.twoFactorVerified) {
+    if (!session || !user || user.twoFactorEnabled) {
       throw new ActionError("Unauthorized");
     }
 
@@ -42,7 +42,7 @@ export const twoFactorVerifyAction = actionClient
         id: user.id,
       },
       data: {
-        twoFactorVerified: true,
+        twoFactorEnabled: true,
       },
     });
   });

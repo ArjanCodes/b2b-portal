@@ -28,7 +28,7 @@ export const validateSession = cache(
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,
-          sessionCookie.attributes
+          sessionCookie.attributes,
         );
       }
       if (!result.session) {
@@ -36,26 +36,26 @@ export const validateSession = cache(
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,
-          sessionCookie.attributes
+          sessionCookie.attributes,
         );
       }
     } catch {}
     return result;
-  }
+  },
 );
 
 export const generateEmailVerificationCode = async (
   userId: string,
-  email: string
+  email: string,
 ): Promise<string> => {
-  await prisma.verificationCode.deleteMany({
+  await prisma.emailVerificationCode.deleteMany({
     where: {
       userId: userId,
     },
   });
   const code = generateRandomString(6, alphabet("0-9"));
 
-  await prisma.verificationCode.create({
+  await prisma.emailVerificationCode.create({
     data: {
       userId: userId,
       email,
@@ -68,9 +68,9 @@ export const generateEmailVerificationCode = async (
 
 export const verifyVerificationCode = async (
   user: User,
-  code: string
+  code: string,
 ): Promise<boolean> => {
-  const databaseCode = await prisma.verificationCode.findFirst({
+  const databaseCode = await prisma.emailVerificationCode.findFirst({
     where: {
       userId: user.id,
     },
@@ -79,7 +79,7 @@ export const verifyVerificationCode = async (
   if (!databaseCode || databaseCode.code !== code) {
     return false;
   }
-  await prisma.verificationCode.delete({
+  await prisma.emailVerificationCode.delete({
     where: {
       id: databaseCode.id,
     },
@@ -95,7 +95,7 @@ export const verifyVerificationCode = async (
 };
 
 export async function createPasswordResetToken(
-  userId: string
+  userId: string,
 ): Promise<string> {
   await prisma.passwordResetToken.deleteMany({
     where: {
@@ -126,15 +126,13 @@ export async function createTwoFactorCode(user: User): Promise<string> {
     },
     data: {
       twoFactorSecret: secret,
-      twoFactorEnabled: true,
-      twoFactorVerified: false,
     },
   });
 
   const uri = createTOTPKeyURI(
     "ArjanCodes Business",
     user.email,
-    twoFactorSecret
+    twoFactorSecret,
   );
 
   return uri;
@@ -142,7 +140,7 @@ export async function createTwoFactorCode(user: User): Promise<string> {
 
 export async function verifyTwoFactorCode(
   user: User,
-  otp: string
+  otp: string,
 ): Promise<boolean> {
   const result = await prisma.user.findUnique({
     where: {
@@ -155,7 +153,7 @@ export async function verifyTwoFactorCode(
 
   const validOTP = await new TOTPController().verify(
     otp,
-    decodeHex(result?.twoFactorSecret ?? "")
+    decodeHex(result?.twoFactorSecret ?? ""),
   );
   return validOTP;
 }

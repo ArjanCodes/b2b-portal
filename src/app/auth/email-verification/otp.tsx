@@ -22,13 +22,13 @@ export function OTP() {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully verified your email! You can now log in."
+            "Successfully verified your email! You can now log in.",
           );
           router.push("/dashboard");
         }
       }}
     >
-      <div className="gap-4 flex flex-col items-center">
+      <div className="flex flex-col items-center gap-4">
         <InputOTP maxLength={6} id="code" name="code">
           <InputOTPGroup>
             <InputOTPSlot index={0} className="h-16 w-16 text-xl" />

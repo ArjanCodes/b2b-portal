@@ -13,16 +13,15 @@ enum Role {
 }
 
 model User {
-  id                String  @id @default(auto()) @map("_id") @db.ObjectId
-  email             String  @unique
-  emailVerified     Boolean @default(false)
-  name              String
-  role              Role    @default(ADMIN)
-  passwordHash      String
-  organizationId    String  @db.ObjectId
-  twoFactorSecret   String?
-  twoFactorEnabled  Boolean @default(false)
-  twoFactorVerified Boolean @default(false)
+  id               String  @id @default(auto()) @map("_id") @db.ObjectId
+  email            String  @unique
+  emailVerified    Boolean @default(false)
+  name             String
+  role             Role    @default(ADMIN)
+  passwordHash     String
+  organizationId   String  @db.ObjectId
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
 
   Session      Session[]
   Organization Organization @relation(fields: [organizationId], references: [id])
@@ -41,33 +40,24 @@ model Organization {
 }
 
 model Session {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  userId    String   @db.ObjectId
-  expiresAt DateTime
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String   @db.ObjectId
+  expiresAt         DateTime
+  twoFactorVerified Boolean  @default(false)
 
   user User @relation(fields: [userId], references: [id])
 
   @@map("sessions")
 }
 
-model VerificationCode {
+model EmailVerificationCode {
   id        String   @id @default(auto()) @map("_id") @db.ObjectId
   code      String
   userId    String   @db.ObjectId
   email     String
   expiresAt DateTime
 
-  @@map("verification_codes")
-}
-
-model RecoveryCode {
-  id        String   @id @default(auto()) @map("_id") @db.ObjectId
-  code      String
-  userId    String   @db.ObjectId
-  email     String
-  expiresAt DateTime
-
-  @@map("recovery_codes")
+  @@map("email_verification_codes")
 }
 
 model PasswordResetToken {

@@ -7,15 +7,17 @@ import { toast } from "sonner";
 import { twoFactorDisableAction } from "./actions";
 
 export const DisableTFA = () => {
-  const { executeAsync, result, status } = useAction(twoFactorDisableAction);
+  const { executeAsync, status } = useAction(twoFactorDisableAction);
 
   return (
     <Button
       className="w-fit"
       onClick={async () => {
-        await executeAsync();
+        const result = await executeAsync();
 
-        if (result.data?.error) {
+        console.log(result);
+
+        if (result?.data?.error) {
           toast.error(result.data.error);
         }
       }}

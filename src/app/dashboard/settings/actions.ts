@@ -35,7 +35,7 @@ export const twoFactorEnableAction = actionClient.action(async () => {
 
 export const twoFactorDisableAction = actionClient.action(async () => {
   const { user, session } = await validateSession();
-  if (!session || !user || !user.twoFactorEnabled || !user.twoFactorVerified) {
+  if (!session || !user || !user.twoFactorEnabled) {
     return {
       error: "You do not have two factor authentication enabled",
     };
@@ -46,7 +46,6 @@ export const twoFactorDisableAction = actionClient.action(async () => {
       id: user.id,
     },
     data: {
-      twoFactorVerified: false,
       twoFactorEnabled: false,
       twoFactorSecret: null,
     },

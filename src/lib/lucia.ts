@@ -13,6 +13,12 @@ export const lucia = new Lucia(adapter, {
       secure: environment === "production",
     },
   },
+  getSessionAttributes: (attributes) => {
+    return {
+      // attributes has the type of DatabaseSessionAttributes
+      twoFactorVerified: attributes.twoFactorVerified,
+    };
+  },
   getUserAttributes: (attributes) => {
     const twoFactorUri = attributes.twoFactorSecret
       ? createTOTPKeyURI(
@@ -28,7 +34,7 @@ export const lucia = new Lucia(adapter, {
       email: attributes.email,
       emailVerified: attributes.emailVerified,
       twoFactorEnabled: attributes.twoFactorEnabled,
-      twoFactorVerified: attributes.twoFactorVerified,
+
       twoFactorUri,
     };
   },
@@ -38,6 +44,7 @@ declare module "lucia" {
   interface Register {
     Lucia: typeof lucia;
     DatabaseUserAttributes: DatabaseUserAttributes;
+    DatabaseSessionAttributes: DatabaseSessionAttributes;
   }
 }
 
@@ -48,6 +55,10 @@ interface DatabaseUserAttributes {
   emailVerified: boolean;
   // Two-Factor Authentication
   twoFactorEnabled: boolean;
-  twoFactorVerified: boolean;
   twoFactorSecret: string;
+}
+
+interface DatabaseSessionAttributes {
+  // Two-Factor Authentication
+  twoFactorVerified?: boolean;
 }

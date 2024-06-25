@@ -9,7 +9,6 @@ import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { DisableTFA } from "./disable-2fa";
 import { EnableTFA } from "./enable-2fa";
-import { VerifyTfa } from "./verify-2fa";
 
 const Page = async () => {
   const { user } = await validateSession();
@@ -36,9 +35,6 @@ const Page = async () => {
         <CardContent>
           <div className="flex gap-2">
             {user?.twoFactorEnabled ? <DisableTFA /> : <EnableTFA />}
-            {user?.twoFactorEnabled && !user?.twoFactorVerified ? (
-              <VerifyTfa />
-            ) : null}
           </div>
         </CardContent>
       </Card>
