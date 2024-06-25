@@ -22,7 +22,7 @@ export function OTP() {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully verified your email! You can now log in.",
+            "Successfully verified your email! You can now log in."
           );
           router.push("/dashboard");
         }
@@ -31,12 +31,12 @@ export function OTP() {
       <div className="flex flex-col items-center gap-4">
         <InputOTP maxLength={6} id="code" name="code">
           <InputOTPGroup>
-            <InputOTPSlot index={0} className="h-16 w-16 text-xl" />
-            <InputOTPSlot index={1} className="h-16 w-16 text-xl" />
-            <InputOTPSlot index={2} className="h-16 w-16 text-xl" />
-            <InputOTPSlot index={3} className="h-16 w-16 text-xl" />
-            <InputOTPSlot index={4} className="h-16 w-16 text-xl" />
-            <InputOTPSlot index={5} className="h-16 w-16 text-xl" />
+            <InputOTPSlot index={0} className="size-16 text-xl" />
+            <InputOTPSlot index={1} className="size-16 text-xl" />
+            <InputOTPSlot index={2} className="size-16 text-xl" />
+            <InputOTPSlot index={3} className="size-16 text-xl" />
+            <InputOTPSlot index={4} className="size-16 text-xl" />
+            <InputOTPSlot index={5} className="size-16 text-xl" />
           </InputOTPGroup>
         </InputOTP>
         <SubmitButton type="submit" size="lg">

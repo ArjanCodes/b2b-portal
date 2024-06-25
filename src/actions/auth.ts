@@ -1,14 +1,10 @@
+"use server";
 import { validateSession } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-interface ActionResult {
-  error: string;
-}
-
-export async function logout(): Promise<ActionResult> {
-  "use server";
+export async function logout() {
   const { session } = await validateSession();
   if (!session) {
     return {

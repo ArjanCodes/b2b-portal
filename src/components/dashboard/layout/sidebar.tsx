@@ -23,23 +23,23 @@ export const Sidebar = () => {
       <div className="flex-1">
         <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
           <SidebarLink href={basePath}>
-            <Home className="h-4 w-4" />
+            <Home className="size-4" />
             Home
           </SidebarLink>
           <SidebarLink href={basePath + "/seats"}>
-            <Armchair className="h-4 w-4" />
+            <Armchair className="size-4" />
             Seats
           </SidebarLink>
           <SidebarLink href={basePath + "/courses"}>
-            <School className="h-4 w-4" />
+            <School className="size-4" />
             Courses
           </SidebarLink>
           <SidebarLink href={basePath + "/organization"}>
-            <Building className="h-4 w-4" />
+            <Building className="size-4" />
             Organization
           </SidebarLink>
           <SidebarLink href={basePath + "/settings"}>
-            <Settings className="h-4 w-4" />
+            <Settings className="size-4" />
             Settings
           </SidebarLink>
         </nav>

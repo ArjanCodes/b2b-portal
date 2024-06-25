@@ -1,3 +1,4 @@
+"use client";
 import { logout } from "@/actions/auth";
 import { Button } from "@/components/ui/button";
 import {
@@ -18,14 +19,26 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Form } from "@/components/ui/form";
+
 import { SubmitButton } from "@/components/ui/submit-button";
 import { CircleUser } from "lucide-react";
 import Link from "next/link";
+import { toast } from "sonner";
 
 export const AvatarMenu = () => {
   return (
-    <Form action={logout} id="logout-form">
+    <form
+      action={async () => {
+        const res = await logout();
+
+        if (res.error) {
+          toast.error(res.error);
+        } else {
+          toast.success("Logged out successfully");
+        }
+      }}
+      id="logout-form"
+    >
       <Dialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
@@ -64,6 +77,6 @@ export const AvatarMenu = () => {
           </DialogFooter>
         </DialogContent>
       </Dialog>
-    </Form>
+    </form>
   );
 };
