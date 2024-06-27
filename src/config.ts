@@ -1,5 +1,4 @@
 import z from "zod";
-import { logger } from "./lib/logger";
 
 const envSchema = z.object({
   APP_ENV: z
@@ -14,10 +13,7 @@ const envSchema = z.object({
 const vars = envSchema.safeParse(process.env);
 
 if (!vars.success) {
-  logger.error({
-    message: "Invalid environment variables",
-    errors: vars.error.errors,
-  });
+  throw new Error(vars.error.message);
   process.exit(1);
 }
 

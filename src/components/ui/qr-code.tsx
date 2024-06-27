@@ -1,5 +1,4 @@
 "use client";
-import { logger } from "@/lib/logger";
 import qrcode from "qrcode";
 import { useLayoutEffect } from "react";
 
@@ -13,7 +12,7 @@ export const QRCodeViewer = (props: Props) => {
   useLayoutEffect(() => {
     qrcode.toCanvas(document.getElementById("qrcode"), url, function (error) {
       if (error) {
-        logger.error("Error generating QR code", { error });
+        console.error(`Error generating QR code: ${error}`);
       }
     });
   }, [url]);
