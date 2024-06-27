@@ -34,9 +34,10 @@ jobs:
         run: |
           gcloud artifacts repositories describe ${{ env.GCP_SERVICE_NAME }} --location=${{ env.GCP_ZONE }} --project=${{ env.GCP_PROJECT_ID }} || gcloud artifacts repositories create ${{ env.GCP_SERVICE_NAME }} --location=${{ env.GCP_ZONE }} --project=${{ env.GCP_PROJECT_ID }}
 
-      # Prepare the environment
+      # Prepare the environment, get secrets from GCP Secret Manager and set them as .env file
       - name: Prepare
         run: |
+          gcloud secrets versions access latest --secret=projects/440082000484/secrets/B2B_PORTAL_DEVELOPMENT_SECRET --project=${{ env.GCP_PROJECT_ID }} > .env
           export IMAGE_NAME=${{env.GCP_ZONE}}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GCP_SERVICE_NAME }}/${{ env.APP_ENV }}
           export IMAGE_NAME_DEPLOY=$IMAGE_NAME.$GITHUB_SHA.$(date +%s)
           echo "IMAGE_NAME=$IMAGE_NAME" >> $GITHUB_ENV
@@ -60,3 +61,9 @@ jobs:
               --platform=managed \
               --region=${{ env.GCP_ZONE }} \
               --project=${{ env.GCP_PROJECT_ID }}
+
+      - name: Clean up environment
+        run: |
+          docker rmi $IMAGE_NAME:latest
+          docker rmi $IMAGE_NAME_DEPLOY
+          rm .env

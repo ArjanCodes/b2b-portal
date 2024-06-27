@@ -1,4 +1,4 @@
-name: B2B Portal - Build
+name: B2B Portal - Release
 
 on:
   release:
@@ -36,6 +36,7 @@ jobs:
       # Prepare the environment
       - name: Prepare
         run: |
+          gcloud secrets versions access latest --secret=projects/440082000484/secrets/B2B_PORTAL_PRODUCTION_SECRET --project=${{ env.GCP_PROJECT_ID }} > .env
           export IMAGE_NAME=${{env.GCP_ZONE}}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GCP_SERVICE_NAME }}/${{ env.APP_ENV }}
           export IMAGE_NAME_DEPLOY=$IMAGE_NAME.$GITHUB_SHA.$(date +%s)
           echo "IMAGE_NAME=$IMAGE_NAME" >> $GITHUB_ENV
@@ -59,3 +60,8 @@ jobs:
               --platform=managed \
               --region=${{ env.GCP_ZONE }} \
               --project=${{ env.GCP_PROJECT_ID }}
+      - name: Clean up environment
+        run: |
+          docker rmi $IMAGE_NAME:latest
+          docker rmi $IMAGE_NAME_DEPLOY
+          rm .env
