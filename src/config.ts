@@ -1,18 +1,42 @@
-export type Environment = "development" | "production";
+import z from "zod";
 
-export const environment: Environment =
-  (process.env.NODE_ENV as Environment) || "development";
+const envSchema = z.object({
+  APP_ENV: z
+    .enum(["development", "devserver", "production"])
+    .default("development"),
+  PORT: z.number().default(80),
+  DATABASE_URL: z.string().trim().min(1),
+  SENDGRID_API_KEY: z.string().trim().min(1),
+});
+
+const vars = envSchema.safeParse(process.env);
+
+if (!vars.success) {
+  console.error(vars.error.errors);
+  process.exit(1);
+}
+
+export const env = vars.data;
+
+type EnvSchemaType = z.infer<typeof envSchema>;
+
+declare global {
+  namespace NodeJS {
+    interface ProcessEnv extends EnvSchemaType {}
+  }
+}
+
+export const environment = env?.APP_ENV || "development";
 
 const envConfigs = {
   development: {
-    api: "http://0.0.0.0:8000",
-    app: "http://0.0.0.0:3000",
-    domain: "0.0.0.0",
+    url: "http://0.0.0.0:3000",
+  },
+  devserver: {
+    url: "https://dev-business.arjancodes.com",
   },
   production: {
-    api: "",
-    app: "",
-    domain: "",
+    url: "https://business.arjancodes.com",
   },
 };
 
