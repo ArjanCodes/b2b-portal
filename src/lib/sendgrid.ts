@@ -1,4 +1,5 @@
 import sgMail, { type MailDataRequired } from "@sendgrid/mail";
+import { logger } from "./logger";
 
 sgMail.setApiKey(process.env.SENDGRID_API_KEY);
 
@@ -12,6 +13,6 @@ export const sendMail = async (data: Data) => {
       text: data.text || "",
     });
   } catch (error: unknown) {
-    console.error(error);
+    logger.error("Error sending email", { error });
   }
 };

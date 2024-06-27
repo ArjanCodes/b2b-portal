@@ -68,7 +68,7 @@ export const loginAction = actionClient
 
     if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
       // TODO: Not sure about this flow, revisit later
-      console.log("Redirecting to 2FA page");
+
       return redirect("/auth/login/2fa");
     }
 

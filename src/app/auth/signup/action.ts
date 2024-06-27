@@ -1,6 +1,7 @@
 "use server";
 
 import { generateEmailVerificationCode } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
 import { sendMail } from "@/lib/sendgrid";
@@ -49,15 +50,22 @@ export const signupAction = actionClient
           };
         }
 
-        console.log("Creating organization");
-
         const organization = await prisma.organization.create({
           data: {
             name: organizationName,
           },
         });
 
-        console.log("Creating user");
+        logger.info("Organization created", {
+          organizationId: organization.id,
+          organizationName: organization.name,
+        });
+
+        logger.info("Creating user", {
+          email: email,
+          organizationId: organization.id,
+          name: name,
+        });
 
         const user = await prisma.user.create({
           data: {
@@ -74,7 +82,6 @@ export const signupAction = actionClient
           user.id,
           user.email
         );
-        // TODO: Send email with verification code
         await sendMail({
           to: user.email,
           subject: "Verify your email",
@@ -95,8 +102,20 @@ export const signupAction = actionClient
           sessionCookie.attributes
         );
       } catch (error) {
-        if (error instanceof Error) console.error(error.message);
-        console.error(error);
+        if (error instanceof Error) {
+          logger.error("Error creating user", {
+            email: email,
+            organizationName: organizationName,
+            name: name,
+            error: error.message,
+          });
+        }
+        logger.error("Error creating user", {
+          email: email,
+          organizationName: organizationName,
+          name: name,
+          error: error,
+        });
 
         return {
           error: "Something went wrong. Please try again.",

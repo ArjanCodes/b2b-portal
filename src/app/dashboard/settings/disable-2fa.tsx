@@ -15,8 +15,6 @@ export const DisableTFA = () => {
       onClick={async () => {
         const result = await executeAsync();
 
-        console.log(result);
-
         if (result?.data?.error) {
           toast.error(result.data.error);
         }

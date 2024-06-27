@@ -1,6 +1,7 @@
 "use server";
 
 import { validateSession, verifyVerificationCode } from "@/lib/auth";
+import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
 import { ObjectId } from "bson";
@@ -67,8 +68,10 @@ export const verifyEmailAction = actionClient
         sessionCookie.attributes
       );
     } catch (error) {
-      if (error instanceof Error) console.error(error.message);
-      console.error(error);
+      if (error instanceof Error) {
+        logger.error("Error verifying email", { error });
+      }
+      logger.error("Error verifying email", { error });
 
       return {
         error: "Something went wrong. Please try again.",

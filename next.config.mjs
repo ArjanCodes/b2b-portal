@@ -5,6 +5,7 @@ const nextConfig = {
       "@node-rs/argon2",
       "@node-rs/bcrypt",
       "bson",
+      "winston",
     ],
   },
   output: "standalone",
