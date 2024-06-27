@@ -1,0 +1,86 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mongodb"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  ADMIN
+  USER
+}
+
+model User {
+  id               String  @id @default(auto()) @map("_id") @db.ObjectId
+  email            String  @unique
+  emailVerified    Boolean @default(false)
+  name             String
+  role             Role    @default(ADMIN)
+  passwordHash     String
+  organizationId   String  @db.ObjectId
+  twoFactorSecret  String?
+  twoFactorEnabled Boolean @default(false)
+
+  Session      Session[]
+  Organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("users")
+}
+
+model Organization {
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+
+  users User[]
+  seats Seat[]
+
+  @@map("organizations")
+}
+
+model Session {
+  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId            String   @db.ObjectId
+  expiresAt         DateTime
+  twoFactorVerified Boolean  @default(false)
+
+  user User @relation(fields: [userId], references: [id])
+
+  @@map("sessions")
+}
+
+model EmailVerificationCode {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  code      String
+  userId    String   @db.ObjectId
+  email     String
+  expiresAt DateTime
+
+  @@map("email_verification_codes")
+}
+
+model PasswordResetToken {
+  id        String   @id @default(auto()) @map("_id") @db.ObjectId
+  tokenHash String   @unique
+  userId    String   @db.ObjectId
+  expiresAt DateTime
+
+  @@map("password_reset_tokens")
+}
+
+enum SeatStatus {
+  PENDING
+  ASSIGNED
+}
+
+model Seat {
+  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  email          String       @unique
+  organizationId String       @db.ObjectId
+  status         SeatStatus
+  Organization   Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("seats")
+}
