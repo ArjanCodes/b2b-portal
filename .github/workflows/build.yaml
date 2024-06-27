@@ -37,7 +37,7 @@ jobs:
       # Prepare the environment, get secrets from GCP Secret Manager and set them as .env file
       - name: Prepare
         run: |
-          gcloud secrets versions access latest --secret=projects/440082000484/secrets/B2B_PORTAL_DEVELOPMENT_SECRET --project=${{ env.GCP_PROJECT_ID }} > .env
+          gcloud secrets versions access "latest" --secret=B2B_PORTAL_DEVELOPMENT_SECRET --project=${{ env.GCP_PROJECT_ID }} > .env
           export IMAGE_NAME=${{env.GCP_ZONE}}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GCP_SERVICE_NAME }}/${{ env.APP_ENV }}
           export IMAGE_NAME_DEPLOY=$IMAGE_NAME.$GITHUB_SHA.$(date +%s)
           echo "IMAGE_NAME=$IMAGE_NAME" >> $GITHUB_ENV
