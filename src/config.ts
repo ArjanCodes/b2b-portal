@@ -7,6 +7,7 @@ const envSchema = z.object({
   PORT: z.number().default(80),
   DATABASE_URL: z.string().trim().min(1),
   SENDGRID_API_KEY: z.string().trim().min(1),
+  SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
 });
 
 const vars = envSchema.safeParse(process.env);
