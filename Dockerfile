@@ -62,4 +62,4 @@ USER nextjs
 # Define and expose the port
 EXPOSE $PORT
 
-CMD ["node", "server.js"]
+CMD ["node", "server.js", "--env-file=/secret/.env"]
