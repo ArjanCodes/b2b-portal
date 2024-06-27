@@ -4,7 +4,7 @@ const envSchema = z.object({
   APP_ENV: z
     .enum(["development", "devserver", "production"])
     .default("development"),
-  PORT: z.number().default(80),
+  PORT: z.string().default("80"),
   DATABASE_URL: z.string().trim().min(1),
   SENDGRID_API_KEY: z.string().trim().min(1),
   SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
