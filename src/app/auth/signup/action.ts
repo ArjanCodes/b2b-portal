@@ -3,6 +3,7 @@
 import { generateEmailVerificationCode } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import prisma from "@/lib/prisma";
+import { sendMail } from "@/lib/sendgrid";
 import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import {
@@ -74,7 +75,11 @@ export const signupAction = actionClient
           user.email
         );
         // TODO: Send email with verification code
-        console.log("Verification code:", verificationCode);
+        await sendMail({
+          to: user.email,
+          subject: "Verify your email",
+          text: `Your verification code is ${verificationCode}`,
+        });
 
         const session = await lucia.createSession(
           user.id,

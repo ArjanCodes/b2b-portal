@@ -3,6 +3,7 @@
 import { config } from "@/config";
 import { createPasswordResetToken } from "@/lib/auth";
 import prisma from "@/lib/prisma";
+import { sendMail } from "@/lib/sendgrid";
 import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
@@ -38,7 +39,11 @@ export const requestPasswordAction = actionClient
 
     const verificationCode = await createPasswordResetToken(user.id);
     const verificationLink =
-      config.app + "/auth/reset-password/" + verificationCode;
-    console.log("Verification link:", verificationLink);
+      config.url + "/auth/reset-password/" + verificationCode;
     // TODO: Send email with verification link
+    await sendMail({
+      to: email,
+      subject: "Reset your password",
+      text: `Click here to reset your password: ${verificationLink}`,
+    });
   });

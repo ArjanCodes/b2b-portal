@@ -10,7 +10,7 @@ const Seats = async (props: Props) => {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/email-verification");
+  if (!user.emailVerified) redirect("/auth/email-verification");
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center">

@@ -9,7 +9,7 @@ const Page = async () => {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/email-verification");
+  if (!user.emailVerified) redirect("/auth/email-verification");
 
   return <TFAModal totpUri={user?.twoFactorUri ?? ""} />;
 };
