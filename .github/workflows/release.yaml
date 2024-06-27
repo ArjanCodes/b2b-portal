@@ -60,3 +60,8 @@ jobs:
               --platform=managed \
               --region=${{ env.GCP_ZONE }} \
               --project=${{ env.GCP_PROJECT_ID }}
+      - name: Clean up environment
+        run: |
+          docker rmi $IMAGE_NAME:latest
+          docker rmi $IMAGE_NAME_DEPLOY
+          rm .env
