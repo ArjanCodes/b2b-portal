@@ -7,9 +7,9 @@ on:
 
 env:
   GCP_PROJECT_ID: arjancodes-gcp
-  GCP_SERVICE_NAME: dev-b2b-frontend
+  GCP_SERVICE_NAME: dev-b2b-portal
   GCP_ZONE: europe-west1
-  APP_ENV: production
+  APP_ENV: development
 
 jobs:
   build:
