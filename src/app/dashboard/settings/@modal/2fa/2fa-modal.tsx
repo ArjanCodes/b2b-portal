@@ -79,9 +79,9 @@ export const TFAModal = (props: Props) => {
                 }}
               >
                 {isCopied ? (
-                  <CheckIcon className="w-4 h-4" />
+                  <CheckIcon className="size-4" />
                 ) : (
-                  <CopyIcon className="w-4 h-4" />
+                  <CopyIcon className="size-4" />
                 )}
                 <span className="sr-only">Copy</span>
               </Button>

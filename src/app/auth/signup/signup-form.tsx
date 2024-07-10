@@ -18,7 +18,7 @@ const SignupForm = () => {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully signed up! Please check your email to verify your account."
+            "Successfully signed up! Please check your email to verify your account.",
           );
           router.push("/auth/email-verification");
         }

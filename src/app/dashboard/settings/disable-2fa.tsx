@@ -13,7 +13,7 @@ export const DisableTFA = () => {
     <Button
       className="w-fit"
       onClick={async () => {
-        const result = await executeAsync();
+        const result = await executeAsync({});
 
         if (result?.data?.error) {
           toast.error(result.data.error);
@@ -22,7 +22,7 @@ export const DisableTFA = () => {
       disabled={status === "executing"}
     >
       {status === "executing" ? (
-        <Loader2Icon className="w-4 h-4 animate-spin mr-2" />
+        <Loader2Icon className="size-4 animate-spin mr-2" />
       ) : null}
       Disable 2FA
     </Button>

@@ -29,9 +29,16 @@ model User {
   @@map("users")
 }
 
+type Product {
+  id         String
+  name       String
+  totalSeats Int
+}
+
 model Organization {
-  id   String @id @default(auto()) @map("_id") @db.ObjectId
-  name String
+  id       String    @id @default(auto()) @map("_id") @db.ObjectId
+  name     String
+  products Product[]
 
   users User[]
   seats Seat[]
@@ -69,17 +76,13 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-enum SeatStatus {
-  PENDING
-  ASSIGNED
-}
-
 model Seat {
   id             String       @id @default(auto()) @map("_id") @db.ObjectId
   name           String
   email          String       @unique
   organizationId String       @db.ObjectId
-  status         SeatStatus
+  productId      String
+  assignedAt     DateTime
   Organization   Organization @relation(fields: [organizationId], references: [id])
 
   @@map("seats")

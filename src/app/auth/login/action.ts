@@ -57,13 +57,13 @@ export const loginAction = actionClient
       },
       {
         sessionId: new ObjectId().toString(),
-      }
+      },
     );
     const sessionCookie = lucia.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,
-      sessionCookie.attributes
+      sessionCookie.attributes,
     );
 
     if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {

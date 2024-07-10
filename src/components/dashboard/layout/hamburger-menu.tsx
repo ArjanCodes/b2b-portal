@@ -20,7 +20,7 @@ export const HamburgerMenu = () => {
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-          <Menu className="h-5 w-5" />
+          <Menu className="size-5" />
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
@@ -30,27 +30,27 @@ export const HamburgerMenu = () => {
             href={basePath}
             className="flex items-center gap-2 text-lg font-semibold"
           >
-            <Package2 className="h-6 w-6" />
+            <Package2 className="size-6" />
             <span className="sr-only">ArjanCodes</span>
           </Link>
           <HamburgerMenuLink href={basePath}>
-            <Home className="h-5 w-5" />
+            <Home className="size-5" />
             Home
           </HamburgerMenuLink>
           <HamburgerMenuLink href={basePath + "/seats"}>
-            <Armchair className="h-5 w-5" />
+            <Armchair className="size-5" />
             Seats
           </HamburgerMenuLink>
           <HamburgerMenuLink href={basePath + "/courses"}>
-            <School className="h-5 w-5" />
+            <School className="size-5" />
             Courses
           </HamburgerMenuLink>
           <HamburgerMenuLink href={basePath + "/organization"}>
-            <Building className="h-5 w-5" />
+            <Building className="size-5" />
             Organization
           </HamburgerMenuLink>
           <HamburgerMenuLink href={basePath + "/settings"}>
-            <Settings className="h-5 w-5" />
+            <Settings className="size-5" />
             Settings
           </HamburgerMenuLink>
         </nav>

@@ -22,7 +22,7 @@ export function OTP() {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully verified your email! Redirecting you to your dashboard."
+            "Successfully verified your email! Redirecting you to your dashboard.",
           );
           router.push("/dashboard");
         }

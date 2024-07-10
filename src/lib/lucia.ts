@@ -24,7 +24,7 @@ export const lucia = new Lucia(adapter, {
       ? createTOTPKeyURI(
           "ArjanCodes Business",
           attributes.email,
-          decodeHex(attributes.twoFactorSecret)
+          decodeHex(attributes.twoFactorSecret),
         )
       : null;
 

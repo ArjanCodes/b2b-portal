@@ -59,13 +59,13 @@ export const verifyEmailAction = actionClient
         {},
         {
           sessionId: new ObjectId().toString(),
-        }
+        },
       );
       const sessionCookie = lucia.createSessionCookie(session.id);
       cookies().set(
         sessionCookie.name,
         sessionCookie.value,
-        sessionCookie.attributes
+        sessionCookie.attributes,
       );
     } catch (error) {
       if (error instanceof Error) {

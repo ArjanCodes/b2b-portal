@@ -80,7 +80,7 @@ export const signupAction = actionClient
 
         const verificationCode = await generateEmailVerificationCode(
           user.id,
-          user.email
+          user.email,
         );
         await sendMail({
           to: user.email,
@@ -93,13 +93,13 @@ export const signupAction = actionClient
           {},
           {
             sessionId: new ObjectId().toString(),
-          }
+          },
         );
         const sessionCookie = lucia.createSessionCookie(session.id);
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,
-          sessionCookie.attributes
+          sessionCookie.attributes,
         );
       } catch (error) {
         if (error instanceof Error) {
@@ -121,5 +121,5 @@ export const signupAction = actionClient
           error: "Something went wrong. Please try again.",
         };
       }
-    }
+    },
   );
