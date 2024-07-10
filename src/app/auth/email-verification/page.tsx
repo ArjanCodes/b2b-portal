@@ -14,7 +14,7 @@ const Page = async () => {
   }
 
   return (
-    <div className="flex items-center justify-center w-full mt-8">
+    <div className="mt-8 flex w-full items-center justify-center">
       <div className="mx-auto max-w-md space-y-6 py-12">
         <div className="space-y-2 text-center">
           <h1 className="text-3xl font-bold">Verify Your Email</h1>

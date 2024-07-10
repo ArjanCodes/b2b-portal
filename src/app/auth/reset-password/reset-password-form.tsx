@@ -27,7 +27,7 @@ export const ResetPasswordForm = () => {
           placeholder="info@example.com"
         />
       </div>
-      <SubmitButton className="w-full mt-2">Continue</SubmitButton>
+      <SubmitButton className="mt-2 w-full">Continue</SubmitButton>
     </form>
   );
 };

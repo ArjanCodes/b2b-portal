@@ -54,7 +54,7 @@ const SignupForm = () => {
         <Input id="password" name="password" type="password" />
       </div>
 
-      <SubmitButton className="w-full mt-2">Create an account</SubmitButton>
+      <SubmitButton className="mt-2 w-full">Create an account</SubmitButton>
     </form>
   );
 };

@@ -62,7 +62,7 @@ const Seats = async (props: Props) => {
         </div>
         <Card>
           <CardHeader>
-            <CardTitle className="md:text-xl font-semibold">
+            <CardTitle className="font-semibold md:text-xl">
               Assign seats
             </CardTitle>
             <CardDescription className="md:text-base">
@@ -74,7 +74,7 @@ const Seats = async (props: Props) => {
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
             <Button className="w-fit">
-              <UserRoundPlusIcon className="size-4 mr-2" />
+              <UserRoundPlusIcon className="mr-2 size-4" />
               Assign seats
             </Button>
             <Separator className="my-2" />
@@ -90,7 +90,7 @@ const Seats = async (props: Props) => {
 
         <Card>
           <CardHeader>
-            <CardTitle className="md:text-xl font-semibold">
+            <CardTitle className="font-semibold md:text-xl">
               Assigned seats
             </CardTitle>
             <CardDescription className="md:text-base">

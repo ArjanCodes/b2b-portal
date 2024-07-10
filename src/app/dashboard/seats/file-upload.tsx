@@ -20,7 +20,7 @@ export const FileUploadInput = () => {
       />
       <Button type="submit" disabled={status === "executing"}>
         {status === "executing" ? (
-          <Loader2Icon className="animate-spin size-4 mr-2" />
+          <Loader2Icon className="mr-2 size-4 animate-spin" />
         ) : null}
         Submit
       </Button>

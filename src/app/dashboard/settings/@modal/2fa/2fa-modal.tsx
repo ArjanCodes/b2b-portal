@@ -66,7 +66,7 @@ export const TFAModal = (props: Props) => {
             <div className="flex justify-center">
               <QRCodeViewer url={totpUri ?? ""} />
             </div>
-            <p className="text-sm text-center">
+            <p className="text-center text-sm">
               Copy the url below if you are unable to scan the QR code.
             </p>
             <div className="flex gap-2">

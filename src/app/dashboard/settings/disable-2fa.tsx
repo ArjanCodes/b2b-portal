@@ -22,7 +22,7 @@ export const DisableTFA = () => {
       disabled={status === "executing"}
     >
       {status === "executing" ? (
-        <Loader2Icon className="size-4 animate-spin mr-2" />
+        <Loader2Icon className="mr-2 size-4 animate-spin" />
       ) : null}
       Disable 2FA
     </Button>
