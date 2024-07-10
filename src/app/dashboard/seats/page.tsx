@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateSession } from "@/lib/auth";
+import prisma from "@/lib/prisma";
 import { redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -23,9 +24,25 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const totalSeats = 20;
-  const assignedSeats = 12;
-  const availableSeats = totalSeats - assignedSeats;
+  const organization = await prisma.organization.findUnique({
+    where: {
+      id: user.organizationId,
+    },
+    select: {
+      products: true,
+    },
+  });
+
+  const totalSeats = organization?.products[0].totalSeats || 0;
+
+  const assignedSeats = await prisma.seat.findMany({
+    where: {
+      productId: "1",
+      organizationId: user.organizationId,
+    },
+  });
+
+  const availableSeats = totalSeats - assignedSeats.length;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -44,7 +61,7 @@ const Seats = async (props: Props) => {
           </Card>
           <Card>
             <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{assignedSeats}</CardTitle>
+              <CardTitle className="text-3xl">{assignedSeats.length}</CardTitle>
               <CardDescription className="text-base">
                 Assigned seats
               </CardDescription>
@@ -95,7 +112,20 @@ const Seats = async (props: Props) => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <SeatsTable />
+            <SeatsTable
+              data={assignedSeats.map((seat) => {
+                return {
+                  id: seat.id,
+                  name: seat.name,
+                  email: seat.email,
+                  status:
+                    seat.assignedAt &&
+                    Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000
+                      ? "assigned"
+                      : "pending",
+                };
+              })}
+            />
           </CardContent>
         </Card>
       </div>

@@ -62,6 +62,13 @@ export const AssignSeat = () => {
         </form>
         <DialogFooter>
           <Button
+            variant="ghost"
+            onClick={() => setIsDialogOpen(false)}
+            disabled={status === "executing"}
+          >
+            Close
+          </Button>
+          <Button
             type="submit"
             form="assign-seat-form"
             disabled={status === "executing"}

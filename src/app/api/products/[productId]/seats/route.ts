@@ -243,6 +243,8 @@ export async function POST(
 
   // TODO: Send email to seat assignee
 
+  // TODO: Assign seat in Kajabi
+
   const updatedSeats = await prisma.seat.findMany({
     where: {
       productId: product.id,
