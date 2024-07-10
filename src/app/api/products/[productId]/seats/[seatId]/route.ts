@@ -1,20 +1,29 @@
 import { NextResponse, type NextRequest } from "next/server";
 
-export async function GET(request: NextRequest) {
+export async function GET(
+  request: NextRequest,
+  { params }: { params: { productId: string; seatId: string } },
+) {
   // TODO: Return the seat with the given ID
   return NextResponse.json({
-    seats: [],
+    seat: {},
   });
 }
-export async function PUT(request: NextRequest) {
+export async function PUT(
+  request: NextRequest,
+  { params }: { params: { productId: string; seatId: string } },
+) {
   // TODO: Update the seat with the given ID
   return NextResponse.json({
-    seats: [],
+    seat: {},
   });
 }
-export async function DELETE(request: NextRequest) {
+export async function DELETE(
+  request: NextRequest,
+  { params }: { params: { productId: string; seatId: string } },
+) {
   // TODO: Delete the seat with the given ID
   return NextResponse.json({
-    seats: [],
+    seat: {},
   });
 }
