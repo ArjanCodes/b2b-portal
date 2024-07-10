@@ -6,9 +6,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { validateSession } from "@/lib/auth";
 import { UserRoundPlusIcon } from "lucide-react";
 import { redirect } from "next/navigation";
+import { FileUploadInput } from "./file-upload";
 import { SeatsTable } from "./table";
 
 type Props = {};
@@ -70,11 +72,19 @@ const Seats = async (props: Props) => {
               permanent.
             </CardDescription>
           </CardHeader>
-          <CardContent>
-            <Button>
+          <CardContent className="flex flex-col gap-4">
+            <Button className="w-fit">
               <UserRoundPlusIcon className="size-4 mr-2" />
               Assign seats
             </Button>
+            <Separator className="my-2" />
+
+            <p className="text-muted-foreground">
+              Alternatively, you can bulk upload the list of team members to
+              assign seats. The file should be in .xlsx or .csv format.
+            </p>
+
+            <FileUploadInput />
           </CardContent>
         </Card>
 
