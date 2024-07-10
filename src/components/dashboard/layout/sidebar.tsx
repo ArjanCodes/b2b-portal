@@ -30,9 +30,9 @@ export const Sidebar = () => {
             <Armchair className="size-4" />
             Seats
           </SidebarLink>
-          <SidebarLink href={basePath + "/courses"}>
+          <SidebarLink href={basePath + "/products"}>
             <School className="size-4" />
-            Courses
+            Products
           </SidebarLink>
           <SidebarLink href={basePath + "/organization"}>
             <Building className="size-4" />

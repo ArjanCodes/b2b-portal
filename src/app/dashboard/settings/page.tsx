@@ -27,6 +27,23 @@ const Page = async () => {
 
       <Card>
         <CardHeader>
+          <CardTitle>Account Information</CardTitle>
+          <CardDescription>Display your account information</CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="text-sm">
+            <span className="font-semibold">Name: </span>
+            <span>{user?.name}</span>
+          </div>
+          <div className="text-sm">
+            <span className="font-semibold">Email: </span>
+            <span>{user?.email}</span>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
           <CardTitle>Two-Factor (2FA) Authentication</CardTitle>
           <CardDescription>
             Add an extra layer of security to your account

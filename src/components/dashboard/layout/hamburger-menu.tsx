@@ -41,9 +41,9 @@ export const HamburgerMenu = () => {
             <Armchair className="size-5" />
             Seats
           </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/courses"}>
+          <HamburgerMenuLink href={basePath + "/products"}>
             <School className="size-5" />
-            Courses
+            Products
           </HamburgerMenuLink>
           <HamburgerMenuLink href={basePath + "/organization"}>
             <Building className="size-5" />
