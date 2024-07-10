@@ -1,4 +1,3 @@
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,8 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateSession } from "@/lib/auth";
-import { UserRoundPlusIcon } from "lucide-react";
 import { redirect } from "next/navigation";
+import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
 import { SeatsTable } from "./table";
 
@@ -73,10 +72,7 @@ const Seats = async (props: Props) => {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <Button className="w-fit">
-              <UserRoundPlusIcon className="mr-2 size-4" />
-              Assign seats
-            </Button>
+            <AssignSeat />
             <Separator className="my-2" />
 
             <p className="text-muted-foreground">
