@@ -3,6 +3,8 @@ import prisma from "@/lib/prisma";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
+// TODO: Create API key authentication for these routes
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string } },
@@ -149,10 +151,6 @@ export async function POST(
     );
   }
 
-  // Create new seats in the database
-  // If there is a single seat do a unique insert
-  // If there are multiple seats do a bulk insert and filter the ones already inserted
-
   const seats = await prisma.seat.findMany({
     where: {
       productId: product.id,
@@ -182,6 +180,30 @@ export async function POST(
     const filteredSeats = newSeats.filter(
       (seat) => !existingSeats.includes(seat.email),
     );
+
+    if (filteredSeats.length > availableSeats) {
+      return NextResponse.json(
+        {
+          error: "Not enough available seats",
+        },
+        {
+          status: 400,
+          statusText: "Bad Request",
+        },
+      );
+    }
+
+    if (!filteredSeats.length) {
+      return NextResponse.json(
+        {
+          error: "All seats already exist",
+        },
+        {
+          status: 400,
+          statusText: "Bad Request",
+        },
+      );
+    }
 
     await prisma.seat.createMany({
       data: filteredSeats.map((seat) => ({
@@ -218,6 +240,8 @@ export async function POST(
       },
     });
   }
+
+  // TODO: Send email to seat assignee
 
   const updatedSeats = await prisma.seat.findMany({
     where: {

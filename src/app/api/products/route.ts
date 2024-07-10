@@ -2,6 +2,8 @@ import { validateSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { NextResponse, type NextRequest } from "next/server";
 
+// TODO: Create API key authentication for these routes
+
 export async function GET(_request: NextRequest) {
   const { user } = await validateSession();
 

@@ -1,5 +1,7 @@
 import { NextResponse, type NextRequest } from "next/server";
 
+// TODO: Create API key authentication for these routes
+
 export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string; seatId: string } },

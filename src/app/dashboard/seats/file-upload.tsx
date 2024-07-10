@@ -4,10 +4,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { readFileAction } from "./action";
+import { bulkSeatAssignmentAction } from "./action";
 
 export const FileUploadInput = () => {
-  const { execute, status } = useAction(readFileAction);
+  const { execute, status } = useAction(bulkSeatAssignmentAction);
 
   return (
     <form action={execute} className="flex gap-2">

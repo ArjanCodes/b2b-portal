@@ -1,6 +1,8 @@
 "use server";
 
 import { serverSideFetch } from "@/lib/fetch";
+import { parseCsv, parseXlsx } from "@/lib/parseSheets";
+import { formData } from "@/lib/zfd";
 import { Seat } from "@prisma/client";
 import {
   createSafeActionClient,
@@ -8,10 +10,6 @@ import {
 } from "next-safe-action";
 import { z } from "zod";
 import { zfd } from "zod-form-data";
-
-const readFileActionSchema = zfd.formData({
-  bulkUpload: zfd.file(),
-});
 
 class ActionError extends Error {}
 
@@ -25,14 +23,52 @@ const actionClient = createSafeActionClient({
   },
 });
 
-export const readFileAction = actionClient
-  .schema(readFileActionSchema)
-  .action(async ({ parsedInput: { bulkUpload } }) => {
-    await new Promise((resolve) => setTimeout(resolve, 2000));
+const bulkSeatAssignmentSchema = formData().pipe(
+  z.object({
+    bulkUpload: z.instanceof(File),
+  }),
+);
 
-    console.log("File name: ", bulkUpload.name, "File type: ", bulkUpload.type);
+export const bulkSeatAssignmentAction = actionClient
+  .schema(bulkSeatAssignmentSchema)
+  .action(async ({ parsedInput: { bulkUpload } }) => {
+    const file = bulkUpload as File;
+
+    // Check if file is csv or xlsx
+    const isCSV = file.type === "text/csv";
+    const isXLSX =
+      file.type ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    let seats = [];
+
+    if (isCSV) {
+      seats = await parseCsv(file, {
+        selectedColumns: ["name", "email"],
+        delimiter: ",",
+      });
+    } else if (isXLSX) {
+      seats = await parseXlsx(file, {
+        selectedColumns: ["name", "email"],
+      });
+    } else {
+      throw new ActionError("File type not supported");
+    }
+
+    const response = await serverSideFetch("/api/products/1/seats", {
+      method: "POST",
+      body: JSON.stringify(seats),
+    });
+
+    if (!response.ok) {
+      // TODO: Better error handling
+      throw new ActionError("Failed to assign seat");
+    }
+
+    const newSeats = (await response.json()) as Seat[];
+
     return {
-      ok: true,
+      data: newSeats,
     };
   });
 
