@@ -1,3 +1,4 @@
+import { config } from "@/config";
 import {
   Armchair,
   Building,
@@ -30,10 +31,12 @@ export const Sidebar = () => {
             <Armchair className="size-4" />
             Seats
           </SidebarLink>
-          <SidebarLink href={basePath + "/products"}>
-            <School className="size-4" />
-            Products
-          </SidebarLink>
+          {config.featureFlags.orderingEnabled ? (
+            <SidebarLink href={basePath + "/products"}>
+              <School className="size-4" />
+              Products
+            </SidebarLink>
+          ) : null}
           <SidebarLink href={basePath + "/organization"}>
             <Building className="size-4" />
             Organization

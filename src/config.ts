@@ -43,6 +43,7 @@ const envConfigs = {
 
 const featureFlags = {
   signUpEnabled: false,
+  orderingEnabled: false,
 };
 
 export const config = {

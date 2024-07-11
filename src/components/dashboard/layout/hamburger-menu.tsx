@@ -11,6 +11,7 @@ import Link from "next/link";
 
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { config } from "@/config";
 import { HamburgerMenuLink } from "./hamburger-menu-link";
 
 export const HamburgerMenu = () => {
@@ -41,10 +42,12 @@ export const HamburgerMenu = () => {
             <Armchair className="size-5" />
             Seats
           </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/products"}>
-            <School className="size-5" />
-            Products
-          </HamburgerMenuLink>
+          {config.featureFlags.orderingEnabled ? (
+            <HamburgerMenuLink href={basePath + "/products"}>
+              <School className="size-5" />
+              Products
+            </HamburgerMenuLink>
+          ) : null}
           <HamburgerMenuLink href={basePath + "/organization"}>
             <Building className="size-5" />
             Organization
