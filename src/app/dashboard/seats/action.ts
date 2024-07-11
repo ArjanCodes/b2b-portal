@@ -1,7 +1,7 @@
 "use server";
 
 import { serverSideFetch } from "@/lib/fetch";
-import { parseCsv, parseXlsx } from "@/lib/parseSheets";
+import { parseCsv, parseXlsx } from "@/lib/fileParsers";
 import { formData } from "@/lib/zfd";
 import { Seat } from "@prisma/client";
 import {
