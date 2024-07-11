@@ -8,13 +8,13 @@ const envSchema = z.object({
   DATABASE_URL: z.string().trim().min(1),
   SENDGRID_API_KEY: z.string().trim().min(1),
   SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
+  STRIPE_SECRET_KEY: z.string().trim().min(1),
 });
 
 const vars = envSchema.safeParse(process.env);
 
 if (!vars.success) {
   throw new Error(vars.error.message);
-  process.exit(1);
 }
 
 export const env = vars.data;
@@ -41,7 +41,9 @@ const envConfigs = {
   },
 };
 
-const featureFlags = {};
+const featureFlags = {
+  signUpEnabled: false,
+};
 
 export const config = {
   ...envConfigs[environment],

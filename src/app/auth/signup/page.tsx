@@ -5,10 +5,16 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { config } from "@/config";
 import Link from "next/link";
+import { notFound } from "next/navigation";
 import SignupForm from "./signup-form";
 
 export default async function Page() {
+  if (!config.featureFlags.signUpEnabled) {
+    notFound();
+  }
+
   return (
     <div className="mt-8">
       <Card className="mx-auto max-w-md">
