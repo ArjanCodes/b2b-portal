@@ -63,8 +63,9 @@ model Organization {
   id   String @id @default(auto()) @map("_id") @db.ObjectId
   name String
 
-  users User[]
-  seats Seat[]
+  users  User[]
+  seats  Seat[]
+  orders Order[]
 
   @@map("organizations")
 }
@@ -92,14 +93,29 @@ model Product {
   @@map("products")
 }
 
+model Order {
+  id             String @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String @db.ObjectId
+  productId      String @db.ObjectId
+  totalSeats     Int
+  discount       Int
+  totalPrice     Int
+  reference      String
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("orders")
+}
+
 model Seat {
-  id             String       @id @default(auto()) @map("_id") @db.ObjectId
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
   name           String
-  email          String       @unique
-  organizationId String       @db.ObjectId
+  email          String   @unique
+  organizationId String   @db.ObjectId
   productId      String
   assignedAt     DateTime
-  Organization   Organization @relation(fields: [organizationId], references: [id])
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("seats")
 }
