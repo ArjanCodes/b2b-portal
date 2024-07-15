@@ -77,8 +77,8 @@ enum Currency {
 
 type Price {
   stripePriceId String
-  currency      Currency
   amount        Int
+  currency      Currency
 }
 
 model Product {

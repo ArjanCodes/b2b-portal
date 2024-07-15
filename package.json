@@ -9,6 +9,7 @@
     "lint": "next lint",
     "format": "prettier --write .",
     "db:generate": "prisma generate",
+    "db:studio": "prisma studio",
     "dev:knip": "knip"
   },
   "dependencies": {
