@@ -16,9 +16,18 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { assignSeatAction } from "./action";
 
-export const AssignSeat = () => {
+type Props = {
+  orderId: string;
+};
+
+export const AssignSeat = (props: Props) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { executeAsync, status } = useAction(assignSeatAction);
+  const { orderId } = props;
+
+  // @ts-expect-error
+  const boundAssignSeatAction = assignSeatAction.bind(null, orderId);
+
+  const { executeAsync, status } = useAction(boundAssignSeatAction);
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>

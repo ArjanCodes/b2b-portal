@@ -6,8 +6,19 @@ import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { bulkSeatAssignmentAction } from "./action";
 
-export const FileUploadInput = () => {
-  const { execute, status } = useAction(bulkSeatAssignmentAction);
+type Props = {
+  orderId: string;
+};
+
+export const FileUploadInput = (props: Props) => {
+  const { orderId } = props;
+
+  // @ts-expect-error
+  const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
+    null,
+    orderId,
+  );
+  const { execute, status } = useAction(boundBulkSeatAssignmentAction);
 
   return (
     <form action={execute} className="flex gap-2">

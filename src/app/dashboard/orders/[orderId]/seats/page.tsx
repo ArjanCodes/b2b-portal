@@ -8,12 +8,14 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { validateSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
 import { SeatsTable } from "./table";
 
-type Props = {};
+type Props = {
+  params: { orderId: string };
+};
 
 const Seats = async (props: Props) => {
   const { user } = await validateSession();
@@ -24,25 +26,24 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const organization = await prisma.organization.findUnique({
+  const order = await prisma.order.findUnique({
     where: {
-      id: user.organizationId,
-    },
-    select: {
-      orders: true,
+      id: props.params.orderId,
     },
   });
 
-  const totalSeats = organization?.orders[0].totalSeats || 0;
+  if (!order) {
+    notFound();
+  }
 
   const assignedSeats = await prisma.seat.findMany({
     where: {
-      productId: "1",
+      productId: order?.productId,
       organizationId: user.organizationId,
     },
   });
 
-  const availableSeats = totalSeats - assignedSeats.length;
+  const availableSeats = order.totalSeats - assignedSeats.length;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -53,7 +54,7 @@ const Seats = async (props: Props) => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
           <Card>
             <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{totalSeats}</CardTitle>
+              <CardTitle className="text-3xl">{order.totalSeats}</CardTitle>
               <CardDescription className="text-base">
                 Total seats
               </CardDescription>
@@ -89,15 +90,15 @@ const Seats = async (props: Props) => {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <AssignSeat />
+            <AssignSeat orderId={order.id} />
             <Separator className="my-2" />
 
-            <p className="text-muted-foreground">
+            <div className="text-muted-foreground">
               Alternatively, you can bulk upload the list of team members to
               assign seats. The file should be in .xlsx or .csv format.
-            </p>
+            </div>
 
-            <FileUploadInput />
+            <FileUploadInput orderId={order.id} />
           </CardContent>
         </Card>
 

@@ -29,70 +29,86 @@ const bulkSeatAssignmentSchema = formData().pipe(
   }),
 );
 
+const bulkSeatAssignmentBindArgsSchema: [orderId: z.ZodString] = [z.string()];
+
 export const bulkSeatAssignmentAction = actionClient
   .schema(bulkSeatAssignmentSchema)
-  .action(async ({ parsedInput: { bulkUpload } }) => {
-    const file = bulkUpload as File;
+  .bindArgsSchemas(bulkSeatAssignmentBindArgsSchema)
+  .action(
+    async ({
+      parsedInput: { bulkUpload },
+      bindArgsParsedInputs: [orderId],
+    }) => {
+      const file = bulkUpload as File;
 
-    // Check if file is csv or xlsx
-    const isCSV = file.type === "text/csv";
-    const isXLSX =
-      file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+      // Check if file is csv or xlsx
+      const isCSV = file.type === "text/csv";
+      const isXLSX =
+        file.type ===
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-    let seats = [];
+      let seats = [];
 
-    if (isCSV) {
-      seats = await parseCsv(file, {
-        selectedColumns: ["name", "email"],
-        delimiter: ",",
+      if (isCSV) {
+        seats = await parseCsv(file, {
+          selectedColumns: ["name", "email"],
+          delimiter: ",",
+        });
+      } else if (isXLSX) {
+        seats = await parseXlsx(file, {
+          selectedColumns: ["name", "email"],
+        });
+      } else {
+        throw new ActionError("File type not supported");
+      }
+
+      const response = await serverSideFetch(`/api/orders/${orderId}/seats`, {
+        method: "POST",
+        body: JSON.stringify(seats),
       });
-    } else if (isXLSX) {
-      seats = await parseXlsx(file, {
-        selectedColumns: ["name", "email"],
-      });
-    } else {
-      throw new ActionError("File type not supported");
-    }
 
-    const response = await serverSideFetch("/api/products/1/seats", {
-      method: "POST",
-      body: JSON.stringify(seats),
-    });
+      if (!response.ok) {
+        // TODO: Better error handling
+        throw new ActionError("Failed to assign seat");
+      }
 
-    if (!response.ok) {
-      // TODO: Better error handling
-      throw new ActionError("Failed to assign seat");
-    }
+      const newSeats = (await response.json()) as Seat[];
 
-    const newSeats = (await response.json()) as Seat[];
-
-    return {
-      data: newSeats,
-    };
-  });
+      return {
+        data: newSeats,
+      };
+    },
+  );
 
 const assignSeatActionSchema = zfd.formData({
   name: zfd.text(),
   email: zfd.text(z.string().email("Please enter a valid email address")),
 });
 
+const assignSeatBindArgsSchema: [orderId: z.ZodString] = [z.string()];
+
 export const assignSeatAction = actionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput: { name, email } }) => {
-    const response = await serverSideFetch("/api/products/1/seats", {
-      method: "POST",
-      body: JSON.stringify({ name, email }),
-    });
+  .bindArgsSchemas(assignSeatBindArgsSchema)
+  .action(
+    async ({
+      parsedInput: { name, email },
+      bindArgsParsedInputs: [orderId],
+    }) => {
+      const response = await serverSideFetch(`/api/orders/${orderId}/seats`, {
+        method: "POST",
+        body: JSON.stringify({ name, email }),
+      });
 
-    if (!response.ok) {
-      // TODO: Better error handling
-      throw new ActionError("Failed to assign seat");
-    }
+      if (!response.ok) {
+        // TODO: Better error handling
+        throw new ActionError("Failed to assign seat");
+      }
 
-    const seats = (await response.json()) as Seat[];
+      const seats = (await response.json()) as Seat[];
 
-    return {
-      data: seats,
-    };
-  });
+      return {
+        data: seats,
+      };
+    },
+  );
