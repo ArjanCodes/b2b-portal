@@ -29,37 +29,6 @@ model User {
   @@map("users")
 }
 
-enum Currency {
-  USD
-  EUR
-}
-
-type Price {
-  currency Currency
-  amount   Int
-}
-
-model Product {
-  id              String  @id @default(auto()) @map("_id") @db.ObjectId
-  stripeProductId String  @unique
-  name            String
-  description     String?
-  imageUrl        String?
-  prices          Price[]
-
-  @@map("products")
-}
-
-model Organization {
-  id   String @id @default(auto()) @map("_id") @db.ObjectId
-  name String
-
-  users User[]
-  seats Seat[]
-
-  @@map("organizations")
-}
-
 model Session {
   id                String   @id @default(auto()) @map("_id") @db.ObjectId
   userId            String   @db.ObjectId
@@ -88,6 +57,39 @@ model PasswordResetToken {
   expiresAt DateTime
 
   @@map("password_reset_tokens")
+}
+
+model Organization {
+  id   String @id @default(auto()) @map("_id") @db.ObjectId
+  name String
+
+  users User[]
+  seats Seat[]
+
+  @@map("organizations")
+}
+
+enum Currency {
+  usd
+  eur
+}
+
+type Price {
+  stripePriceId String
+  currency      Currency
+  amount        Int
+}
+
+model Product {
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  stripeProductId String  @unique
+  name            String
+  description     String?
+  imageUrl        String?
+  metadata        Json?
+  prices          Price[]
+
+  @@map("products")
 }
 
 model Seat {
