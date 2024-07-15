@@ -7,7 +7,7 @@ import { z } from "zod";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { productId: string } },
+  { params }: { params: { orderId: string } },
 ) {
   const { user } = await validateSession();
 
@@ -41,11 +41,14 @@ export async function GET(
     );
   }
 
-  const product = (organization?.products || []).find(
-    (product) => product.id === params.productId,
-  );
+  const order = await prisma.order.findUnique({
+    where: {
+      id: params.orderId,
+      organizationId: user.organizationId,
+    },
+  });
 
-  if (!product) {
+  if (!order) {
     return NextResponse.json(
       {
         error: "Not found",
@@ -59,7 +62,7 @@ export async function GET(
 
   const seats = await prisma.seat.findMany({
     where: {
-      productId: product.id,
+      productId: order.productId,
       organizationId: organization?.id,
     },
   });
@@ -85,7 +88,7 @@ const assignSeatSchema = z.union([
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { productId: string } },
+  { params }: { params: { orderId: string } },
 ) {
   const { user } = await validateSession();
 
@@ -119,11 +122,14 @@ export async function POST(
     );
   }
 
-  const product = (organization?.products || []).find(
-    (product) => product.id === params.productId,
-  );
+  const order = await prisma.order.findUnique({
+    where: {
+      id: params.orderId,
+      organizationId: user.organizationId,
+    },
+  });
 
-  if (!product) {
+  if (!order) {
     return NextResponse.json(
       {
         error: "Not found",
@@ -153,12 +159,12 @@ export async function POST(
 
   const seats = await prisma.seat.findMany({
     where: {
-      productId: product.id,
       organizationId: organization?.id,
+      productId: order.productId,
     },
   });
 
-  const availableSeats = product.totalSeats - seats.length;
+  const availableSeats = order.totalSeats - seats.length;
 
   if (availableSeats <= 0) {
     return NextResponse.json(
@@ -207,7 +213,7 @@ export async function POST(
 
     await prisma.seat.createMany({
       data: filteredSeats.map((seat) => ({
-        productId: product.id,
+        productId: order.productId,
         organizationId: organization.id,
         name: seat.name,
         email: seat.email,
@@ -232,7 +238,7 @@ export async function POST(
     // Unique insert
     await prisma.seat.create({
       data: {
-        productId: product.id,
+        productId: order.productId,
         organizationId: organization.id,
         name: newSeats.name,
         email: newSeats.email,
@@ -247,7 +253,7 @@ export async function POST(
 
   const updatedSeats = await prisma.seat.findMany({
     where: {
-      productId: product.id,
+      productId: order.productId,
       organizationId: organization?.id,
     },
   });

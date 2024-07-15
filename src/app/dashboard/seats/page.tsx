@@ -29,11 +29,11 @@ const Seats = async (props: Props) => {
       id: user.organizationId,
     },
     select: {
-      products: true,
+      orders: true,
     },
   });
 
-  const totalSeats = organization?.products[0].totalSeats || 0;
+  const totalSeats = organization?.orders[0].totalSeats || 0;
 
   const assignedSeats = await prisma.seat.findMany({
     where: {

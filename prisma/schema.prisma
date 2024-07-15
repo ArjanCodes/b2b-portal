@@ -112,7 +112,7 @@ model Seat {
   name           String
   email          String   @unique
   organizationId String   @db.ObjectId
-  productId      String
+  productId      String   @db.ObjectId
   assignedAt     DateTime
 
   Organization Organization @relation(fields: [organizationId], references: [id])
