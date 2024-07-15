@@ -9,6 +9,7 @@ const envSchema = z.object({
   SENDGRID_API_KEY: z.string().trim().min(1),
   SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
   STRIPE_SECRET_KEY: z.string().trim().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().trim().min(1),
 });
 
 const vars = envSchema.safeParse(process.env);
