@@ -62,12 +62,17 @@ const Page = async () => {
               <CardDescription>{product.description}</CardDescription>
             </CardHeader>
             <CardContent>
-              <p>Total Seats: {product.totalSeats}</p>
-              <Button asChild>
-                <Link href={`/orders/${product.orderId}/seats`}>
-                  Assign Seats
-                </Link>
-              </Button>
+              <div className="space-y-4">
+                <div className="text-sm">
+                  <span className="font-semibold">Total Seats:</span>{" "}
+                  {product.totalSeats}
+                </div>
+                <Button asChild>
+                  <Link href={`/dashboard/orders/${product.orderId}/seats`}>
+                    Assign Seats
+                  </Link>
+                </Button>
+              </div>
             </CardContent>
           </Card>
         ))}

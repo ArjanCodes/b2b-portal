@@ -1,11 +1,11 @@
 import { config } from "@/config";
 import {
-  Armchair,
   Building,
   Home,
   Package2,
   School,
   Settings,
+  ShoppingCart,
 } from "lucide-react";
 import Link from "next/link";
 import { SidebarLink } from "./sidebar-link";
@@ -27,9 +27,9 @@ export const Sidebar = () => {
             <Home className="size-4" />
             Home
           </SidebarLink>
-          <SidebarLink href={basePath + "/seats"}>
-            <Armchair className="size-4" />
-            Seats
+          <SidebarLink href={basePath + "/orders"}>
+            <ShoppingCart className="size-4" />
+            Orders
           </SidebarLink>
           {config.featureFlags.orderingEnabled ? (
             <SidebarLink href={basePath + "/products"}>

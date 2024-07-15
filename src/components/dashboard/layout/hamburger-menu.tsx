@@ -1,11 +1,11 @@
 import {
-  Armchair,
   Building,
   Home,
   Menu,
   Package2,
   School,
   Settings,
+  ShoppingCart,
 } from "lucide-react";
 import Link from "next/link";
 
@@ -38,9 +38,9 @@ export const HamburgerMenu = () => {
             <Home className="size-5" />
             Home
           </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/seats"}>
-            <Armchair className="size-5" />
-            Seats
+          <HamburgerMenuLink href={basePath + "/orders"}>
+            <ShoppingCart className="size-5" />
+            Orders
           </HamburgerMenuLink>
           {config.featureFlags.orderingEnabled ? (
             <HamburgerMenuLink href={basePath + "/products"}>
