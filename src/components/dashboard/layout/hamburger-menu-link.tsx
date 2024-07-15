@@ -13,7 +13,10 @@ export const HamburgerMenuLink = (props: Props) => {
 
   const pathname = usePathname();
 
-  const active = href === pathname;
+  const active =
+    href === "/dashboard"
+      ? pathname === "/dashboard"
+      : pathname.startsWith(href as string);
 
   return (
     <Link

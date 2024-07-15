@@ -54,7 +54,7 @@ const Page = async () => {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Orders</h1>
       </div>
-      <div className="grid grid-cols-3 gap-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 xl:grid-cols-3">
         {(aggregatedProducts || []).map((product) => (
           <Card key={product.orderId}>
             <CardHeader>
