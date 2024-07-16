@@ -29,7 +29,7 @@ const bulkSeatAssignmentSchema = formData().pipe(
   }),
 );
 
-const bulkSeatAssignmentBindArgsSchema: [orderId: z.ZodString] = [z.string()];
+const bulkSeatAssignmentBindArgsSchema: [productId: z.ZodString] = [z.string()];
 
 export const bulkSeatAssignmentAction = actionClient
   .schema(bulkSeatAssignmentSchema)
@@ -37,7 +37,7 @@ export const bulkSeatAssignmentAction = actionClient
   .action(
     async ({
       parsedInput: { bulkUpload },
-      bindArgsParsedInputs: [orderId],
+      bindArgsParsedInputs: [productId],
     }) => {
       const file = bulkUpload as File;
 
@@ -62,10 +62,13 @@ export const bulkSeatAssignmentAction = actionClient
         throw new ActionError("File type not supported");
       }
 
-      const response = await serverSideFetch(`/api/orders/${orderId}/seats`, {
-        method: "POST",
-        body: JSON.stringify(seats),
-      });
+      const response = await serverSideFetch(
+        `/api/products/${productId}/seats`,
+        {
+          method: "POST",
+          body: JSON.stringify(seats),
+        },
+      );
 
       if (!response.ok) {
         // TODO: Better error handling
@@ -85,7 +88,7 @@ const assignSeatActionSchema = zfd.formData({
   email: zfd.text(z.string().email("Please enter a valid email address")),
 });
 
-const assignSeatBindArgsSchema: [orderId: z.ZodString] = [z.string()];
+const assignSeatBindArgsSchema: [productId: z.ZodString] = [z.string()];
 
 export const assignSeatAction = actionClient
   .schema(assignSeatActionSchema)
@@ -93,12 +96,15 @@ export const assignSeatAction = actionClient
   .action(
     async ({
       parsedInput: { name, email },
-      bindArgsParsedInputs: [orderId],
+      bindArgsParsedInputs: [productId],
     }) => {
-      const response = await serverSideFetch(`/api/orders/${orderId}/seats`, {
-        method: "POST",
-        body: JSON.stringify({ name, email }),
-      });
+      const response = await serverSideFetch(
+        `/api/products/${productId}/seats`,
+        {
+          method: "POST",
+          body: JSON.stringify({ name, email }),
+        },
+      );
 
       if (!response.ok) {
         // TODO: Better error handling

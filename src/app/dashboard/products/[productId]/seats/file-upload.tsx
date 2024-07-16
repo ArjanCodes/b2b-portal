@@ -7,16 +7,16 @@ import { useAction } from "next-safe-action/hooks";
 import { bulkSeatAssignmentAction } from "./action";
 
 type Props = {
-  orderId: string;
+  productId: string;
 };
 
 export const FileUploadInput = (props: Props) => {
-  const { orderId } = props;
+  const { productId } = props;
 
   // @ts-expect-error
   const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
     null,
-    orderId,
+    productId,
   );
   const { execute, status } = useAction(boundBulkSeatAssignmentAction);
 

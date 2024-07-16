@@ -37,13 +37,9 @@ export async function GET(_request: NextRequest) {
     );
   }
 
-  const orders = await prisma.order.findMany({
-    where: {
-      organizationId: user.organizationId,
-    },
-  });
+  const products = await prisma.product.findMany({});
 
   return NextResponse.json({
-    orders: orders || [],
+    products: products || [],
   });
 }

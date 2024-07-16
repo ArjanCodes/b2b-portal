@@ -17,15 +17,15 @@ import { useState } from "react";
 import { assignSeatAction } from "./action";
 
 type Props = {
-  orderId: string;
+  productId: string;
 };
 
 export const AssignSeat = (props: Props) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-  const { orderId } = props;
+  const { productId } = props;
 
   // @ts-expect-error
-  const boundAssignSeatAction = assignSeatAction.bind(null, orderId);
+  const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
   const { executeAsync, status } = useAction(boundAssignSeatAction);
 

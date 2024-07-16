@@ -27,9 +27,9 @@ export const Sidebar = () => {
             <Home className="size-4" />
             Home
           </SidebarLink>
-          <SidebarLink href={basePath + "/orders"}>
+          <SidebarLink href={basePath + "/products"}>
             <ShoppingCart className="size-4" />
-            Orders
+            Products
           </SidebarLink>
           {config.featureFlags.orderingEnabled ? (
             <SidebarLink href={basePath + "/products"}>
@@ -47,21 +47,6 @@ export const Sidebar = () => {
           </SidebarLink>
         </nav>
       </div>
-      {/* <div className="mt-auto p-4">
-        <Card>
-          <CardHeader className="p-2 pt-0 md:p-4">
-            <CardTitle>Upgrade to Pro</CardTitle>
-            <CardDescription>
-              Unlock all features and get unlimited access to our support team.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-            <Button size="sm" className="w-full">
-              Upgrade
-            </Button>
-          </CardContent>
-        </Card>
-      </div> */}
     </div>
   );
 };

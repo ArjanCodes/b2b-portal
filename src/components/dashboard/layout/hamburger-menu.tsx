@@ -3,7 +3,6 @@ import {
   Home,
   Menu,
   Package2,
-  School,
   Settings,
   ShoppingCart,
 } from "lucide-react";
@@ -16,7 +15,6 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { config } from "@/config";
 import { HamburgerMenuLink } from "./hamburger-menu-link";
 
 export const HamburgerMenu = () => {
@@ -48,19 +46,11 @@ export const HamburgerMenu = () => {
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/orders"}>
+            <HamburgerMenuLink href={basePath + "/products"}>
               <ShoppingCart className="size-5" />
-              Orders
+              Products
             </HamburgerMenuLink>
           </SheetClose>
-          {config.featureFlags.orderingEnabled ? (
-            <SheetClose asChild>
-              <HamburgerMenuLink href={basePath + "/products"}>
-                <School className="size-5" />
-                Products
-              </HamburgerMenuLink>
-            </SheetClose>
-          ) : null}
           <SheetClose asChild>
             <HamburgerMenuLink href={basePath + "/organization"}>
               <Building className="size-5" />

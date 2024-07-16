@@ -14,7 +14,7 @@ import { FileUploadInput } from "./file-upload";
 import { SeatsTable } from "./table";
 
 type Props = {
-  params: { orderId: string };
+  params: { productId: string };
 };
 
 const Seats = async (props: Props) => {
@@ -26,24 +26,30 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const order = await prisma.order.findUnique({
+  const product = await prisma.product.findUnique({
     where: {
-      id: props.params.orderId,
+      id: props.params.productId,
     },
   });
 
-  if (!order) {
+  if (!product) {
     notFound();
   }
 
-  const assignedSeats = await prisma.seat.findMany({
+  const seats = await prisma.seat.findMany({
     where: {
-      productId: order?.productId,
+      productId: product.id,
       organizationId: user.organizationId,
     },
   });
 
-  const availableSeats = order.totalSeats - assignedSeats.length;
+  const assignedSeats = seats.filter(
+    (seat) =>
+      seat.assignedAt &&
+      Date.now() - seat.assignedAt.getTime() < 24 * 60 * 60 * 1000,
+  );
+
+  const availableSeats = seats.length - assignedSeats.length;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -54,7 +60,7 @@ const Seats = async (props: Props) => {
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
           <Card>
             <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{order.totalSeats}</CardTitle>
+              <CardTitle className="text-3xl">{seats.length}</CardTitle>
               <CardDescription className="text-base">
                 Total seats
               </CardDescription>
@@ -90,7 +96,7 @@ const Seats = async (props: Props) => {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <AssignSeat orderId={order.id} />
+            <AssignSeat productId={product.id} />
             <Separator className="my-2" />
 
             <div className="text-muted-foreground">
@@ -98,7 +104,7 @@ const Seats = async (props: Props) => {
               assign seats. The file should be in .xlsx or .csv format.
             </div>
 
-            <FileUploadInput orderId={order.id} />
+            <FileUploadInput productId={product.id} />
           </CardContent>
         </Card>
 
