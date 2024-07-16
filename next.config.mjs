@@ -8,6 +8,15 @@ const nextConfig = {
       "winston",
     ],
   },
+  images: {
+    remotePatterns: [
+      {
+        protocol: "https",
+        hostname: "files.stripe.com",
+        port: "",
+      },
+    ],
+  },
   output: "standalone",
 };
 

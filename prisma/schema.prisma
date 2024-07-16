@@ -108,12 +108,12 @@ model Order {
 }
 
 model Seat {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
-  name           String
-  email          String   @unique
-  organizationId String   @db.ObjectId
-  productId      String   @db.ObjectId
-  assignedAt     DateTime
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  email          String?   @unique
+  organizationId String    @db.ObjectId
+  productId      String    @db.ObjectId
+  assignedAt     DateTime?
 
   Organization Organization @relation(fields: [organizationId], references: [id])
 
