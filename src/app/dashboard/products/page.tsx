@@ -1,5 +1,5 @@
 import { validateSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { getProducts } from "@/lib/crud/products";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductCard, ProductCardSkeleton } from "./product-card";
@@ -13,7 +13,7 @@ const Page = async () => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const products = await prisma.product.findMany({});
+  const products = await getProducts();
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

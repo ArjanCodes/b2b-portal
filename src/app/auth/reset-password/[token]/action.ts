@@ -1,7 +1,11 @@
 "use server";
 
+import {
+  deletePasswordResetToken,
+  findPasswordResetToken,
+} from "@/lib/crud/passwordResetTokens";
+import { updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
 import { hash } from "@node-rs/argon2";
 import {
   createSafeActionClient,
@@ -34,10 +38,9 @@ export const changePasswordAction = actionClient
     }
 
     const tokenHash = encodeHex(await sha256(new TextEncoder().encode(token)));
-    const verificationToken = await prisma.passwordResetToken.findFirst({
-      where: {
-        tokenHash: tokenHash,
-      },
+
+    const verificationToken = await findPasswordResetToken({
+      tokenHash,
     });
 
     if (
@@ -49,11 +52,9 @@ export const changePasswordAction = actionClient
       };
     }
 
-    await prisma.passwordResetToken.delete({
-      where: {
-        id: verificationToken?.id,
-        tokenHash: tokenHash,
-      },
+    await deletePasswordResetToken({
+      id: verificationToken.id,
+      tokenHash,
     });
 
     await lucia.invalidateUserSessions(verificationToken.userId);
@@ -65,12 +66,7 @@ export const changePasswordAction = actionClient
       parallelism: 1,
     });
 
-    await prisma.user.update({
-      where: {
-        id: verificationToken.userId,
-      },
-      data: {
-        passwordHash: passwordHash,
-      },
+    await updateUserById(verificationToken.userId, {
+      passwordHash: passwordHash,
     });
   });

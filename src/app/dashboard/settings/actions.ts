@@ -1,7 +1,7 @@
 "use server";
 
 import { createTwoFactorCode, validateSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { updateUserById } from "@/lib/crud/users";
 import {
   DEFAULT_SERVER_ERROR_MESSAGE,
   createSafeActionClient,
@@ -41,13 +41,8 @@ export const twoFactorDisableAction = actionClient.action(async () => {
     };
   }
 
-  await prisma.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      twoFactorEnabled: false,
-      twoFactorSecret: null,
-    },
+  await updateUserById(user.id, {
+    twoFactorEnabled: false,
+    twoFactorSecret: null,
   });
 });

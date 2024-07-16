@@ -1,9 +1,10 @@
 "use server";
 
 import { generateEmailVerificationCode } from "@/lib/auth";
+import { createOrganization } from "@/lib/crud/organizations";
+import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
 import { sendMail } from "@/lib/sendgrid";
 import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
@@ -39,21 +40,15 @@ export const signupAction = actionClient
           parallelism: 1,
         });
 
-        const existingUser = await prisma.user.findUnique({
-          where: {
-            email: email.toLowerCase(),
-          },
-        });
+        const existingUser = await getUserByEmail(email);
         if (existingUser) {
           return {
             error: "Email already exists",
           };
         }
 
-        const organization = await prisma.organization.create({
-          data: {
-            name: organizationName,
-          },
+        const organization = await createOrganization({
+          name: organizationName,
         });
 
         logger.info("Organization created", {
@@ -67,15 +62,13 @@ export const signupAction = actionClient
           name: name,
         });
 
-        const user = await prisma.user.create({
-          data: {
-            email: email.toLowerCase(),
-            organizationId: organization.id,
-            name: name,
-            passwordHash: passwordHash,
-            emailVerified: false,
-            twoFactorSecret: null,
-          },
+        const user = await createUser({
+          email: email.toLowerCase(),
+          name: name,
+          passwordHash: passwordHash,
+          organizationId: organization.id,
+          emailVerified: false,
+          twoFactorSecret: null,
         });
 
         const verificationCode = await generateEmailVerificationCode(

@@ -1,9 +1,9 @@
 "use server";
 
 import { validateSession, verifyVerificationCode } from "@/lib/auth";
+import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
 import { ObjectId } from "bson";
 import {
   DEFAULT_SERVER_ERROR_MESSAGE,
@@ -45,13 +45,9 @@ export const verifyEmailAction = actionClient
       }
 
       await lucia.invalidateUserSessions(user.id);
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: {
-          emailVerified: true,
-        },
+
+      await updateUserById(user.id, {
+        emailVerified: true,
       });
 
       const session = await lucia.createSession(

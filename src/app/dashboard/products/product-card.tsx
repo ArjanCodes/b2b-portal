@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { searchSeats } from "@/lib/crud/seats";
 import { UserRoundPlusIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -22,11 +22,9 @@ export const ProductCard = async (props: Props) => {
     return null;
   }
 
-  const seats = await prisma.seat.findMany({
-    where: {
-      productId: id,
-      organizationId: user.organizationId,
-    },
+  const seats = await searchSeats({
+    organizationId: user.organizationId,
+    productId: id,
   });
 
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);

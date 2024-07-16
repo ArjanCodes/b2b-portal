@@ -1,5 +1,10 @@
+import {
+  createProduct,
+  deleteProductById,
+  getProductByStripeId,
+  updateProductById,
+} from "@/lib/crud/products";
 import { logger } from "@/lib/logger";
-import prisma from "@/lib/prisma";
 import stripe from "@/lib/stripe";
 import { Currency, Price } from "@prisma/client";
 import { headers } from "next/headers";
@@ -69,16 +74,14 @@ async function handleEventProductCreated(event: Stripe.Event) {
   logger.info("Stripe product created event received");
   const stripeProduct = event.data.object as Stripe.Product;
 
-  const dbProduct = await prisma.product.create({
-    data: {
-      stripeProductId: stripeProduct?.id,
-      name: stripeProduct?.name,
-      description: stripeProduct?.description,
-      imageUrl: stripeProduct?.images[0],
-      metadata: stripeProduct?.metadata,
-      // TODO: Add prices
-      prices: [],
-    },
+  const dbProduct = await createProduct({
+    stripeProductId: stripeProduct?.id,
+    name: stripeProduct?.name,
+    description: stripeProduct?.description,
+    imageUrl: stripeProduct?.images[0],
+    metadata: stripeProduct?.metadata,
+    // TODO: Add prices
+    prices: [],
   });
 
   logger.info("Product created in database", {
@@ -91,11 +94,7 @@ async function handleEventProductUpdated(event: Stripe.Event) {
 
   const stripeProduct = event.data.object as Stripe.Product;
 
-  const dbProduct = await prisma.product.findUnique({
-    where: {
-      stripeProductId: stripeProduct.id,
-    },
-  });
+  const dbProduct = await getProductByStripeId(stripeProduct.id);
 
   if (!dbProduct) {
     logger.error("Product not found in database", {
@@ -109,20 +108,15 @@ async function handleEventProductUpdated(event: Stripe.Event) {
     );
   }
 
-  await prisma.product.update({
-    where: {
-      id: dbProduct.id,
-    },
-    data: {
-      name: stripeProduct.name,
-      description: stripeProduct.description,
-      imageUrl: stripeProduct.images[0],
-      metadata: stripeProduct.metadata,
-    },
+  const updatedProduct = await updateProductById(dbProduct.id, {
+    name: stripeProduct.name,
+    description: stripeProduct.description,
+    imageUrl: stripeProduct.images[0],
+    metadata: stripeProduct.metadata,
   });
 
   logger.info("Product updated in database", {
-    product: dbProduct,
+    product: updatedProduct,
   });
 }
 
@@ -130,11 +124,7 @@ async function handleEventProductDeleted(event: Stripe.Event) {
   logger.info("Stripe product deleted event received");
   const stripeProduct = event.data.object as Stripe.Product;
 
-  const dbProduct = await prisma.product.findUnique({
-    where: {
-      stripeProductId: stripeProduct.id,
-    },
-  });
+  const dbProduct = await getProductByStripeId(stripeProduct.id);
 
   if (!dbProduct) {
     logger.error("Product not found in database", {
@@ -148,14 +138,10 @@ async function handleEventProductDeleted(event: Stripe.Event) {
     );
   }
 
-  await prisma.product.delete({
-    where: {
-      id: dbProduct.id,
-    },
-  });
+  const deletedProduct = await deleteProductById(dbProduct.id);
 
   logger.info("Product deleted from database", {
-    product: dbProduct,
+    product: deletedProduct,
   });
 }
 
@@ -164,11 +150,7 @@ async function handleEventPriceCreatedOrUpdated(event: Stripe.Event) {
   const stripePrice = event.data.object as Stripe.Price;
   const stripeProductId = stripePrice.product as string;
 
-  const dbProduct = await prisma.product.findUnique({
-    where: {
-      stripeProductId,
-    },
-  });
+  const dbProduct = await getProductByStripeId(stripeProductId);
 
   if (!dbProduct) {
     logger.error("Product not found in database", {
@@ -193,13 +175,8 @@ async function handleEventPriceCreatedOrUpdated(event: Stripe.Event) {
     },
   ];
 
-  const price = await prisma.product.update({
-    where: {
-      id: dbProduct.id,
-    },
-    data: {
-      prices,
-    },
+  const price = await updateProductById(dbProduct.id, {
+    prices,
   });
 
   logger.info("Price created/updated in database", {
@@ -213,11 +190,7 @@ async function handleEventPriceDeleted(event: Stripe.Event) {
 
   const stripeProductId = stripePrice.product as string;
 
-  const dbProduct = await prisma.product.findUnique({
-    where: {
-      stripeProductId,
-    },
-  });
+  const dbProduct = await getProductByStripeId(stripeProductId);
 
   if (!dbProduct) {
     logger.error("Product not found in database", {
@@ -235,13 +208,8 @@ async function handleEventPriceDeleted(event: Stripe.Event) {
     (price) => price.stripePriceId !== stripePrice.id,
   );
 
-  const price = await prisma.product.update({
-    where: {
-      id: dbProduct.id,
-    },
-    data: {
-      prices,
-    },
+  const price = await updateProductById(dbProduct.id, {
+    prices,
   });
 
   logger.info("Price deleted from database", {

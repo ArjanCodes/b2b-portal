@@ -1,7 +1,7 @@
 "use server";
 
 import { validateSession, verifyTwoFactorCode } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { updateSessionById } from "@/lib/crud/sessions";
 import {
   DEFAULT_SERVER_ERROR_MESSAGE,
   createSafeActionClient,
@@ -43,10 +43,7 @@ export const verifyTotpAction = actionClient
       };
     }
 
-    await prisma.session.update({
-      where: { id: session.id },
-      data: { twoFactorVerified: true },
-    });
+    await updateSessionById(session.id, { twoFactorVerified: true });
 
     redirect("/dashboard");
   });

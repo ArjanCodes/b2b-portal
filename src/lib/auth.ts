@@ -5,8 +5,18 @@ import { alphabet, generateRandomString, sha256 } from "oslo/crypto";
 import { decodeHex, encodeHex } from "oslo/encoding";
 import { TOTPController, createTOTPKeyURI } from "oslo/otp";
 import { cache } from "react";
+import {
+  createEmailVerificationCode,
+  deleteEmailVerificationCodeById,
+  deleteEmailVerificationCodesByUserId,
+  findEmailVerificationCodeByUserId,
+} from "./crud/emailVerificationCodes";
+import {
+  createPasswordResetToken,
+  deletePasswordResetTokensByUserId,
+} from "./crud/passwordResetTokens";
+import { getUserById, updateUserById } from "./crud/users";
 import { lucia } from "./lucia";
-import prisma from "./prisma";
 
 export const validateSession = cache(
   async (): Promise<
@@ -48,20 +58,14 @@ export const generateEmailVerificationCode = async (
   userId: string,
   email: string,
 ): Promise<string> => {
-  await prisma.emailVerificationCode.deleteMany({
-    where: {
-      userId: userId,
-    },
-  });
+  await deleteEmailVerificationCodesByUserId(userId);
   const code = generateRandomString(6, alphabet("0-9"));
 
-  await prisma.emailVerificationCode.create({
-    data: {
-      userId: userId,
-      email,
-      code,
-      expiresAt: createDate(new TimeSpan(15, "m")),
-    },
+  await createEmailVerificationCode({
+    userId,
+    email,
+    code,
+    expiresAt: createDate(new TimeSpan(15, "m")),
   });
   return code;
 };
@@ -70,20 +74,12 @@ export const verifyVerificationCode = async (
   user: User,
   code: string,
 ): Promise<boolean> => {
-  const databaseCode = await prisma.emailVerificationCode.findFirst({
-    where: {
-      userId: user.id,
-    },
-  });
+  const databaseCode = await findEmailVerificationCodeByUserId(user.id);
 
   if (!databaseCode || databaseCode.code !== code) {
     return false;
   }
-  await prisma.emailVerificationCode.delete({
-    where: {
-      id: databaseCode.id,
-    },
-  });
+  await deleteEmailVerificationCodeById(databaseCode.id);
 
   if (!isWithinExpirationDate(databaseCode.expiresAt)) {
     return false;
@@ -94,23 +90,18 @@ export const verifyVerificationCode = async (
   return true;
 };
 
-export async function createPasswordResetToken(
+export async function generatePasswordResetToken(
   userId: string,
 ): Promise<string> {
-  await prisma.passwordResetToken.deleteMany({
-    where: {
-      userId: userId,
-    },
-  });
+  await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25); // 40 character
   const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
-  await prisma.passwordResetToken.create({
-    data: {
-      tokenHash,
-      userId,
-      expiresAt: createDate(new TimeSpan(2, "h")),
-    },
+
+  await createPasswordResetToken({
+    tokenHash,
+    userId,
+    expiresAt: createDate(new TimeSpan(2, "h")),
   });
 
   return tokenId;
@@ -120,13 +111,8 @@ export async function createTwoFactorCode(user: User): Promise<string> {
   const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
   const secret = encodeHex(twoFactorSecret);
 
-  await prisma.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      twoFactorSecret: secret,
-    },
+  await updateUserById(user.id, {
+    twoFactorSecret: secret,
   });
 
   const uri = createTOTPKeyURI(
@@ -142,10 +128,7 @@ export async function verifyTwoFactorCode(
   user: User,
   otp: string,
 ): Promise<boolean> {
-  const result = await prisma.user.findUnique({
-    where: {
-      id: user.id,
-    },
+  const result = await getUserById(user.id, {
     select: {
       twoFactorSecret: true,
     },

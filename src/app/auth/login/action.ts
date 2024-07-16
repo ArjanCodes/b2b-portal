@@ -1,7 +1,7 @@
 "use server";
 
+import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
 import { verify } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import {
@@ -27,11 +27,7 @@ const actionClient = createSafeActionClient({
 export const loginAction = actionClient
   .schema(loginSchema)
   .action(async ({ parsedInput: { email, password } }) => {
-    const existingUser = await prisma.user.findUnique({
-      where: {
-        email: email.toLowerCase(),
-      },
-    });
+    const existingUser = await getUserByEmail(email);
     if (!existingUser) {
       return {
         error: "Incorrect email or password",

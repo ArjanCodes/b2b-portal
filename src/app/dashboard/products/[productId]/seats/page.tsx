@@ -7,7 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { getProductById } from "@/lib/crud/products";
+import { searchSeats } from "@/lib/crud/seats";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -26,21 +27,15 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const product = await prisma.product.findUnique({
-    where: {
-      id: props.params.productId,
-    },
-  });
+  const product = await getProductById(props.params.productId);
 
   if (!product) {
     notFound();
   }
 
-  const seats = await prisma.seat.findMany({
-    where: {
-      productId: product.id,
-      organizationId: user.organizationId,
-    },
+  const seats = await searchSeats({
+    organizationId: user.organizationId,
+    productId: product.id,
   });
 
   const assignedSeats = seats.filter(
