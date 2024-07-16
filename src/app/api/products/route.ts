@@ -1,5 +1,6 @@
 import { validateSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
+import { getOrganizationById } from "@/lib/crud/organizations";
+import { getProducts } from "@/lib/crud/products";
 import { NextResponse, type NextRequest } from "next/server";
 
 // TODO: Create API key authentication for these routes
@@ -19,11 +20,7 @@ export async function GET(_request: NextRequest) {
     );
   }
 
-  const organization = await prisma.organization.findUnique({
-    where: {
-      id: user?.organizationId,
-    },
-  });
+  const organization = await getOrganizationById(user.organizationId);
 
   if (!organization) {
     return NextResponse.json(
@@ -37,7 +34,7 @@ export async function GET(_request: NextRequest) {
     );
   }
 
-  const products = await prisma.product.findMany({});
+  const products = await getProducts();
 
   return NextResponse.json({
     products: products || [],
