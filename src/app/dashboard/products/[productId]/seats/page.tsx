@@ -146,8 +146,8 @@ const Seats = async (props: Props) => {
               Assigned seats
             </CardTitle>
             <CardDescription className="md:text-base">
-              You can view the list of assigned seats here. You can also confirm
-              or revoke the assigned seats.
+              You can view the list of assigned seats here. You can also
+              unassign seats if the grace period of 24 hours has not passed.
             </CardDescription>
           </CardHeader>
           <CardContent>

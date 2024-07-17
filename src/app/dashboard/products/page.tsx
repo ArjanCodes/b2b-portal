@@ -6,10 +6,10 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Skeleton } from "@/components/ui/skeleton";
 import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ProductCardSkeleton } from "./product-card";
 import { Products } from "./products";
 import { ProductsFilter } from "./products-filter";
 
@@ -56,7 +56,7 @@ const Page = async ({
         fallback={
           <div className="grid gap-4 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <ProductCardSkeleton key={index} />
+              <Skeleton className="h-[500px] w-full rounded-lg" key={index} />
             ))}
           </div>
         }

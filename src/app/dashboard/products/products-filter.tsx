@@ -33,7 +33,7 @@ export const ProductsFilter = () => {
 
   return (
     <Toggle
-      className="w-fit"
+      className="w-fit rounded-2xl"
       variant="outline"
       aria-label="Show owned products"
       pressed={showOwned}

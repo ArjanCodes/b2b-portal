@@ -14,6 +14,8 @@ export const Products = async (props: Props) => {
     redirect("/auth/login");
   }
 
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
   const showOwned = props.showOwned;
 
   const seats = await searchSeats({
