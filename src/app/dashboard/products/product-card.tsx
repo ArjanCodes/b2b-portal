@@ -97,23 +97,19 @@ export const ProductCardSkeleton = () => {
     <Card className="flex h-full animate-pulse flex-col">
       <CardContent className="flex flex-col gap-4">
         <div className="w-full flex-shrink-0 pt-6">
-          <div className="h-64 w-full rounded-lg bg-gray-300" />
+          <div className="h-40 w-full rounded-lg bg-gray-200" />
         </div>
-        <div className="flex h-full flex-col-reverse gap-4">
-          <div className="flex w-full grow items-center justify-end gap-2">
-            <div className="h-10 w-full rounded bg-gray-300"></div>
-            <div className="h-10 w-full rounded bg-gray-300"></div>
-          </div>
-          <div className="grid gap-2">
-            <div className="h-4 w-3/4 rounded bg-gray-300"></div>
-            <div className="h-4 w-1/2 rounded bg-gray-300"></div>
-          </div>
-          <div>
-            <div className="mb-2 h-6 w-1/4 rounded bg-gray-300"></div>
-            <div className="h-4 w-full rounded bg-gray-300"></div>
+        <div className="flex h-full flex-col gap-4">
+          <div className="space-y-2">
+            <CardTitle className="h-8 rounded bg-gray-200 text-2xl font-bold" />
+            <CardDescription className="h-6 rounded bg-gray-200 text-base text-muted-foreground" />
           </div>
         </div>
       </CardContent>
+      <CardFooter className="flex w-full flex-col items-center gap-2">
+        <div className="h-12 w-full rounded bg-gray-200" />
+        <div className="h-12 w-full rounded bg-gray-200" />
+      </CardFooter>
     </Card>
   );
 };
