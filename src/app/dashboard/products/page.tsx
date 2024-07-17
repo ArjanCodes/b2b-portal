@@ -20,7 +20,7 @@ const Page = async () => {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Products</h1>
       </div>
-      <div className="grid grid-cols-1 gap-2">
+      <div className="grid gap-4 lg:grid-cols-3">
         {(products || []).map((product) => (
           <Suspense key={product.id} fallback={<ProductCardSkeleton />}>
             <ProductCard

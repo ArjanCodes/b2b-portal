@@ -1,8 +1,14 @@
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardTitle,
+} from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
-import { UserRoundPlusIcon } from "lucide-react";
+import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -30,56 +36,64 @@ export const ProductCard = async (props: Props) => {
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
 
   return (
-    <Card className="flex flex-col items-start gap-6 rounded-lg p-6 shadow-lg md:flex-row">
-      <div className="w-full flex-shrink-0 md:w-1/3">
-        <Image
-          src={imageUrl!}
-          alt="Product Image"
-          width={400}
-          height={400}
-          className="h-64 w-full rounded-lg object-cover"
-        />
-      </div>
-      <div className="flex h-full flex-col-reverse gap-4">
-        <div className="flex w-full grow items-center justify-end gap-2">
+    <Card>
+      <CardContent className="flex flex-col gap-4">
+        <div className="w-full flex-shrink-0 pt-6">
+          <Image
+            src={imageUrl!}
+            alt="Product Image"
+            width={400}
+            height={400}
+            className="w-full rounded-lg object-cover"
+          />
+        </div>
+        <div className="flex h-full flex-col gap-4">
+          <div className="space-y-2">
+            <CardTitle className="text-2xl font-bold">{name}</CardTitle>
+            <CardDescription className="text-base text-muted-foreground">
+              {description}
+            </CardDescription>
+          </div>
+          {seats.length ? (
+            <>
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">Total seats:</span>
+                  <span>{seats.length}</span>
+                </div>
+              </div>
+              <div className="grid gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-muted-foreground">
+                    Remaining seats:
+                  </span>
+                  <span>{remainingSeats.length}</span>
+                </div>
+              </div>
+            </>
+          ) : null}
+        </div>
+      </CardContent>
+      <CardFooter className="flex w-full items-center gap-2 max-sm:flex-col">
+        {remainingSeats.length ? (
           <Button size="lg" className="w-full md:w-fit" asChild>
             <Link href={`/dashboard/products/${id}/seats`}>
               <UserRoundPlusIcon className="mr-2 size-4" />
               Assign seats
             </Link>
           </Button>
-          <Button
-            size="lg"
-            className="w-full md:w-fit"
-            asChild
-            variant="outline"
-          >
-            Purchase seats
-          </Button>
-        </div>
-
-        {seats.length ? (
-          <>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Total seats:</span>
-                <span>{seats.length}</span>
-              </div>
-            </div>
-            <div className="grid gap-2">
-              <div className="flex items-center justify-between">
-                <span className="text-muted-foreground">Remaining seats:</span>
-                <span>{remainingSeats.length}</span>
-              </div>
-            </div>
-          </>
         ) : null}
-
-        <div>
-          <h3 className="text-2xl font-bold">{name}</h3>
-          <p className="text-base text-muted-foreground">{description}</p>
-        </div>
-      </div>
+        <Button size="lg" className="w-full md:w-fit" variant="outline" asChild>
+          <Link
+            href="https://arjancodes.com/teams/"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <ShoppingCart className="mr-2 size-4" />
+            {remainingSeats.length ? "Get more seats" : "Purchase seats"}
+          </Link>
+        </Button>
+      </CardFooter>
     </Card>
   );
 };
