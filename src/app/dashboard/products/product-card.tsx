@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
-import { Armchair, ShoppingCart, UserRoundPlusIcon } from "lucide-react";
+import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -54,7 +54,7 @@ export const ProductCard = async (props: Props) => {
               {description}
             </CardDescription>
           </div>
-          {seats.length ? (
+          {/* {seats.length ? (
             <div className="space-y-2 font-medium">
               <div className="flex items-center justify-between">
                 <div className="flex items-center">
@@ -69,7 +69,7 @@ export const ProductCard = async (props: Props) => {
                 {seats.length}
               </div>
             </div>
-          ) : null}
+          ) : null} */}
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
@@ -77,7 +77,8 @@ export const ProductCard = async (props: Props) => {
           <Button size="lg" className="w-full" asChild>
             <Link href={`/dashboard/products/${id}/seats`}>
               <UserRoundPlusIcon className="mr-2 size-4" />
-              Assign seats
+              Assign seats{" "}
+              <span className="ml-1 text-muted">(5 remaining)</span>
             </Link>
           </Button>
         ) : null}
