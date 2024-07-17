@@ -47,7 +47,7 @@ export const ProductCard = async (props: Props) => {
             className="w-full rounded-lg object-cover"
           />
         </div>
-        <div className="flex h-full flex-col gap-4">
+        <div className="flex h-full flex-col gap-6">
           <div className="space-y-2">
             <CardTitle className="text-2xl font-bold">{name}</CardTitle>
             <CardDescription className="text-base text-muted-foreground">
@@ -55,20 +55,24 @@ export const ProductCard = async (props: Props) => {
             </CardDescription>
           </div>
           {seats.length ? (
-            <>
-              <div className="grid gap-2">
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center font-semibold text-muted-foreground">
-                    <Armchair className="mr-2 size-5" /> Remaining seats:
-                  </div>
-                  {remainingSeats.length}/{seats.length}
+            <div className="space-y-2 font-medium">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <Armchair className="mr-2 size-5" /> Remaining seats:
                 </div>
+                {remainingSeats.length}
               </div>
-            </>
+              <div className="flex items-center justify-between">
+                <div className="flex items-center">
+                  <Armchair className="mr-2 size-5" /> Total seats:
+                </div>
+                {seats.length}
+              </div>
+            </div>
           ) : null}
         </div>
       </CardContent>
-      <CardFooter className="flex w-full flex-col items-center gap-2">
+      <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
         {remainingSeats.length ? (
           <Button size="lg" className="w-full" asChild>
             <Link href={`/dashboard/products/${id}/seats`}>
@@ -84,7 +88,7 @@ export const ProductCard = async (props: Props) => {
             rel="noopener noreferrer"
           >
             <ShoppingCart className="mr-2 size-4" />
-            {remainingSeats.length ? "Get more seats" : "Purchase seats"}
+            {remainingSeats.length ? "Purchase more seats" : "Purchase seats"}
           </Link>
         </Button>
       </CardFooter>
