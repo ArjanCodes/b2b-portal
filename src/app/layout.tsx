@@ -1,6 +1,7 @@
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
+import { ThemeProvider } from "next-themes";
 import { Inter as FontSans } from "next/font/google";
 import "./globals.css";
 
@@ -19,24 +20,31 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={cn(
           "min-h-screen bg-background font-sans antialiased",
           fontSans.variable,
         )}
       >
-        {children}
-        <Toaster
-          toastOptions={{
-            classNames: {
-              error: "bg-red-500 text-white border-red-500",
-              success: "bg-green-500 text-white border-green-500",
-              info: "bg-blue-500 text-white border-blue-500",
-              warning: "bg-yellow-500 text-white border-yellow-500",
-            },
-          }}
-        />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster
+            toastOptions={{
+              classNames: {
+                error: "bg-red-500 text-white border-red-500",
+                success: "bg-green-500 text-white border-green-500",
+                info: "bg-blue-500 text-white border-blue-500",
+                warning: "bg-yellow-500 text-white border-yellow-500",
+              },
+            }}
+          />
+        </ThemeProvider>
       </body>
     </html>
   );
