@@ -49,7 +49,8 @@ export async function assignMultipleSeats({
   seats: Seat[];
 }) {
   const newSeats = seats.filter(
-    (seat) => !seatsToBeAssigned.map((seat) => seat.email).includes(seat.email),
+    (seat) =>
+      !seatsToBeAssigned.map((seat) => seat.email).includes(seat.email!),
   );
 
   const seatsToBeCreated = seatsToBeAssigned.filter(

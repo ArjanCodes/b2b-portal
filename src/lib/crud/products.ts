@@ -27,6 +27,14 @@ export const getProducts = async () => {
   return products;
 };
 
+export const searchProducts = async (where: Prisma.ProductWhereInput) => {
+  const products = await prisma.product.findMany({
+    where,
+  });
+
+  return products;
+};
+
 export const createProduct = async (data: Prisma.ProductCreateInput) => {
   const product = await prisma.product.create({
     data,

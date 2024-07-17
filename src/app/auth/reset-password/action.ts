@@ -1,7 +1,7 @@
 "use server";
 
 import { config } from "@/config";
-import { createPasswordResetToken } from "@/lib/auth";
+import { generatePasswordResetToken } from "@/lib/auth";
 import { getUserByEmail } from "@/lib/crud/users";
 import { sendMail } from "@/lib/sendgrid";
 import {
@@ -33,7 +33,7 @@ export const requestPasswordAction = actionClient
       };
     }
 
-    const verificationCode = await createPasswordResetToken(user.id);
+    const verificationCode = await generatePasswordResetToken(user.id);
     const verificationLink =
       config.url + "/auth/reset-password/" + verificationCode;
 

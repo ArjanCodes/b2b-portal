@@ -118,8 +118,8 @@ const Seats = async (props: Props) => {
               data={assignedSeats.map((seat) => {
                 return {
                   id: seat.id,
-                  name: seat.name,
-                  email: seat.email,
+                  name: seat?.name || "",
+                  email: seat?.email || "",
                   status:
                     seat.assignedAt &&
                     Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000
