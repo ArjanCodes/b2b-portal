@@ -38,21 +38,6 @@ export const columns: ColumnDef<Seat>[] = [
   },
 
   {
-    accessorKey: "email",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
-  },
-  {
     accessorKey: "name",
     header: ({ column }) => {
       return (
@@ -68,11 +53,41 @@ export const columns: ColumnDef<Seat>[] = [
     cell: ({ row }) => <div className="capitalize">{row.getValue("name")}</div>,
   },
   {
+    accessorKey: "email",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Email
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
+  },
+  {
     accessorKey: "status",
     header: "Status",
     cell: ({ row }) => (
       <div className="capitalize">{row.getValue("status")}</div>
     ),
+  },
+  {
+    accessorKey: "assignedAt",
+    header: "Assigned at",
+    cell: ({ row }) => {
+      const assignedAt = row.getValue("assignedAt") as Date;
+
+      return (
+        <div>
+          {assignedAt.toLocaleDateString() +
+            " " +
+            assignedAt.toLocaleTimeString()}
+        </div>
+      );
+    },
   },
   {
     id: "actions",
@@ -91,12 +106,14 @@ export const columns: ColumnDef<Seat>[] = [
           <DropdownMenuContent align="end">
             <DropdownMenuLabel>Actions</DropdownMenuLabel>
             <DropdownMenuItem
-              onClick={() => navigator.clipboard.writeText(seat.id)}
+              disabled={
+                seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()
+              }
+              onClick={() => {}}
             >
-              Copy seat ID
+              Unassign seat
             </DropdownMenuItem>
             <DropdownMenuSeparator />
-            <DropdownMenuItem>View seat details</DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
       );

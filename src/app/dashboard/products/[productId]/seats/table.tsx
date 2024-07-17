@@ -37,6 +37,7 @@ export type Seat = {
   name: string;
   email: string;
   status: "pending" | "assigned";
+  assignedAt: Date;
 };
 
 export function SeatsTable({ data }: { data: Seat[] }) {
@@ -45,7 +46,13 @@ export function SeatsTable({ data }: { data: Seat[] }) {
     [],
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({});
+    React.useState<VisibilityState>({
+      select: false,
+      name: true,
+      email: true,
+      status: true,
+      assignedAt: false,
+    });
   const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
@@ -98,7 +105,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
                       column.toggleVisibility(!!value)
                     }
                   >
-                    {column.id}
+                    {column.id.replace(/([A-Z])/g, " $1")}
                   </DropdownMenuCheckboxItem>
                 );
               })}
@@ -156,10 +163,15 @@ export function SeatsTable({ data }: { data: Seat[] }) {
         </Table>
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">
-        <div className="flex-1 text-sm text-muted-foreground">
-          {table.getFilteredSelectedRowModel().rows.length} of{" "}
-          {table.getFilteredRowModel().rows.length} row(s) selected.
-        </div>
+        {
+          // If select column is visible, show the selected row count
+          table.getColumn("select")?.getIsVisible() ? (
+            <div className="flex-1 text-sm text-muted-foreground">
+              {table.getFilteredSelectedRowModel().rows.length} of{" "}
+              {table.getFilteredRowModel().rows.length} row(s) selected.
+            </div>
+          ) : null
+        }
         <div className="space-x-2">
           <Button
             variant="outline"

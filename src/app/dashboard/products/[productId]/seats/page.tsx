@@ -120,6 +120,7 @@ const Seats = async (props: Props) => {
                   id: seat.id,
                   name: seat?.name || "",
                   email: seat?.email || "",
+                  assignedAt: seat.assignedAt || new Date(),
                   status:
                     seat.assignedAt &&
                     Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000

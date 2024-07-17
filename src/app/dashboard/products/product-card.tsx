@@ -41,7 +41,7 @@ export const ProductCard = async (props: Props) => {
         <div className="w-full flex-shrink-0 pt-6">
           <Image
             src={imageUrl!}
-            alt="Product Image"
+            alt={name}
             width={400}
             height={400}
             className="w-full rounded-lg object-cover"
@@ -96,7 +96,7 @@ export const ProductCardSkeleton = () => {
   return (
     <Card className="flex h-full animate-pulse flex-col">
       <CardContent className="flex flex-col gap-4">
-        <div className="w-full flex-shrink-0">
+        <div className="w-full flex-shrink-0 pt-6">
           <div className="h-64 w-full rounded-lg bg-gray-300" />
         </div>
         <div className="flex h-full flex-col-reverse gap-4">
