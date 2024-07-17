@@ -38,13 +38,23 @@ const Seats = async (props: Props) => {
     productId: product.id,
   });
 
-  const assignedSeats = seats.filter(
-    (seat) =>
-      seat.assignedAt &&
-      Date.now() - seat.assignedAt.getTime() < 24 * 60 * 60 * 1000,
-  );
+  const assignedSeats = seats.filter((seat) => seat.assignedAt);
 
   const availableSeats = seats.length - assignedSeats.length;
+
+  const tableData = assignedSeats.map((seat) => {
+    return {
+      id: seat.id,
+      name: seat?.name || "",
+      email: seat?.email || "",
+      assignedAt: seat.assignedAt || new Date(),
+      status:
+        seat.assignedAt &&
+        Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000
+          ? "assigned"
+          : ("pending" as "assigned" | "pending"),
+    };
+  });
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -114,21 +124,7 @@ const Seats = async (props: Props) => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <SeatsTable
-              data={assignedSeats.map((seat) => {
-                return {
-                  id: seat.id,
-                  name: seat?.name || "",
-                  email: seat?.email || "",
-                  assignedAt: seat.assignedAt || new Date(),
-                  status:
-                    seat.assignedAt &&
-                    Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000
-                      ? "assigned"
-                      : "pending",
-                };
-              })}
-            />
+            <SeatsTable data={tableData} />
           </CardContent>
         </Card>
       </div>

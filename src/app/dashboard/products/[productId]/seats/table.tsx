@@ -47,7 +47,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
   );
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({
-      select: false,
+      select: true,
       name: true,
       email: true,
       status: true,
