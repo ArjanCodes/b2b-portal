@@ -2,24 +2,9 @@
 
 import { validateSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateSessionById } from "@/lib/crud/sessions";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
+import { actionClient, ActionError } from "@/lib/safe-action";
 import { redirect } from "next/navigation";
 import { verifyTotpSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const verifyTotpAction = actionClient
   .schema(verifyTotpSchema)

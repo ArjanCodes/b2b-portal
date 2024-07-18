@@ -2,23 +2,8 @@
 
 import { createTwoFactorCode, validateSession } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
+import { actionClient } from "@/lib/safe-action";
 import { redirect } from "next/navigation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const twoFactorEnableAction = actionClient.action(async () => {
   const { user, session } = await validateSession();

@@ -6,27 +6,12 @@ import {
 } from "@/lib/crud/passwordResetTokens";
 import { updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
+import { actionClient } from "@/lib/safe-action";
 import { hash } from "@node-rs/argon2";
-import {
-  createSafeActionClient,
-  DEFAULT_SERVER_ERROR_MESSAGE,
-} from "next-safe-action";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
 import { changePasswordSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const changePasswordAction = actionClient
   .schema(changePasswordSchema)

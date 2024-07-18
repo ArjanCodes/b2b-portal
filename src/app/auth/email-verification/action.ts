@@ -4,25 +4,10 @@ import { validateSession, verifyVerificationCode } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
+import { actionClient } from "@/lib/safe-action";
 import { ObjectId } from "bson";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
 import { cookies } from "next/headers";
 import { verifyEmailSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)

@@ -5,27 +5,12 @@ import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
+import { actionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
 import { cookies } from "next/headers";
 import { signupSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const signupAction = actionClient
   .schema(signupSchema)

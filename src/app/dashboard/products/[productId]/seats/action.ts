@@ -2,26 +2,11 @@
 
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/fileParsers";
+import { actionClient, ActionError } from "@/lib/safe-action";
 import { formData } from "@/lib/zfd";
 import { Seat } from "@prisma/client";
-import {
-  createSafeActionClient,
-  DEFAULT_SERVER_ERROR_MESSAGE,
-} from "next-safe-action";
 import { z } from "zod";
 import { zfd } from "zod-form-data";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 const bulkSeatAssignmentSchema = formData().pipe(
   z.object({

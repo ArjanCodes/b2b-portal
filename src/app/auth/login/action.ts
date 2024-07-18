@@ -2,27 +2,12 @@
 
 import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
+import { actionClient } from "@/lib/safe-action";
 import { verify } from "@node-rs/argon2";
 import { ObjectId } from "bson";
-import {
-  createSafeActionClient,
-  DEFAULT_SERVER_ERROR_MESSAGE,
-} from "next-safe-action";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { loginSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const loginAction = actionClient
   .schema(loginSchema)
