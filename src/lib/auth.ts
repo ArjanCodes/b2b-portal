@@ -116,7 +116,7 @@ export async function createTwoFactorCode(user: User): Promise<string> {
   });
 
   const uri = createTOTPKeyURI(
-    "ArjanCodes Business",
+    "ArjanCodes-Business",
     user.email,
     twoFactorSecret,
   );

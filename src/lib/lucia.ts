@@ -22,7 +22,7 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => {
     const twoFactorUri = attributes.twoFactorSecret
       ? createTOTPKeyURI(
-          "ArjanCodes Business",
+          "ArjanCodes-Business",
           attributes.email,
           decodeHex(attributes.twoFactorSecret),
         )

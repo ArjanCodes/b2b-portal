@@ -1,0 +1,31 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { validateSession } from "@/lib/auth";
+import { DisableTFA } from "./disable-2fa";
+import { EnableTFA } from "./enable-2fa";
+export const TwoFactorAuthSettings = async () => {
+  const { user } = await validateSession();
+
+  return (
+    <div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Two-Factor (2FA) Authentication</CardTitle>
+          <CardDescription>
+            Add an extra layer of security to your account
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <div className="flex gap-2">
+            {user?.twoFactorEnabled ? <DisableTFA /> : <EnableTFA />}
+          </div>
+        </CardContent>
+      </Card>
+    </div>
+  );
+};

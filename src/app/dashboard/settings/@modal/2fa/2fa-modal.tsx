@@ -10,16 +10,19 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { QRCodeViewer } from "@/components/ui/qr-code";
-import { SubmitButton } from "@/components/ui/submit-button";
 import { useCopyToClipboard } from "@/hooks/copyToClipboard";
-import { CheckIcon, CopyIcon } from "lucide-react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { CheckIcon, CopyIcon, Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { toast } from "sonner";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
 import { twoFactorVerifyAction } from "./action";
+import { twoFactorVerifySchema } from "./validation";
+import VerifyTwoFactorAuthForm from "./verify-2fa-form";
 
 type Props = {
   totpUri?: string;
@@ -30,6 +33,18 @@ export const TFAModal = (props: Props) => {
   const router = useRouter();
   const [open, setOpen] = useState(true);
   const { isCopied, copyToClipboard } = useCopyToClipboard();
+
+  const form = useForm<z.infer<typeof twoFactorVerifySchema>>({
+    resolver: zodResolver(twoFactorVerifySchema),
+    mode: "onChange",
+    defaultValues: {
+      code: "",
+    },
+  });
+
+  const { executeAsync, hasErrored, isExecuting } = useAction(
+    twoFactorVerifyAction,
+  );
 
   const handleOpenChange = () => {
     router.back();
@@ -92,22 +107,15 @@ export const TFAModal = (props: Props) => {
               <span className="font-bold">3. </span>
               Enter the 6-digit code provided by your app and then verify.
             </p>
-            <form
-              id="verify-2fa"
-              action={async (formData) => {
-                const res = await twoFactorVerifyAction(formData);
-                if (res?.data?.error) {
-                  return toast.error(res.data.error);
-                }
-
+            <VerifyTwoFactorAuthForm
+              form={form}
+              executeAsync={executeAsync}
+              hasErrored={hasErrored}
+              handleClose={() => {
+                router.refresh();
                 setOpen(false);
               }}
-            >
-              <div className="space-y-2">
-                <Label htmlFor="code">Enter Code</Label>
-                <Input id="code" placeholder="Enter Code" name="code" />
-              </div>
-            </form>
+            />
           </div>
         </div>
         <DialogFooter>
@@ -115,7 +123,20 @@ export const TFAModal = (props: Props) => {
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
           <DialogClose>
-            <SubmitButton form="verify-2fa">Verify Code</SubmitButton>
+            <Button
+              form="verify-2fa"
+              type="submit"
+              disabled={
+                isExecuting ||
+                !form.formState.isDirty ||
+                !form.formState.isValid
+              }
+            >
+              {isExecuting ? (
+                <Loader2Icon className="mr-2 size-4 animate-spin" />
+              ) : null}
+              Save changes
+            </Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>

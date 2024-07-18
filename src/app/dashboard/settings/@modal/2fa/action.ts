@@ -3,6 +3,7 @@
 import { validateSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { actionClient, ActionError } from "@/lib/safe-action";
+import { revalidatePath } from "next/cache";
 import { twoFactorVerifySchema } from "./validation";
 
 export const twoFactorVerifyAction = actionClient
@@ -17,12 +18,12 @@ export const twoFactorVerifyAction = actionClient
     const verified = await verifyTwoFactorCode(user, code);
 
     if (!verified) {
-      return {
-        error: "Invalid verification code",
-      };
+      throw new ActionError("Invalid code");
     }
 
     await updateUserById(user.id, {
       twoFactorEnabled: true,
     });
+
+    revalidatePath("/dashboard/settings");
   });
