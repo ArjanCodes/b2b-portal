@@ -13,6 +13,7 @@
     "dev:knip": "knip"
   },
   "dependencies": {
+    "@hookform/resolvers": "^3.9.0",
     "@lucia-auth/adapter-prisma": "^4.0.1",
     "@node-rs/argon2": "^1.8.3",
     "@prisma/client": "^5.16.2",
@@ -50,6 +51,7 @@
     "qrcode": "^1.5.3",
     "react": "^18",
     "react-dom": "^18",
+    "react-hook-form": "^7.52.1",
     "sonner": "^1.5.0",
     "stripe": "^16.2.0",
     "tailwind-merge": "^2.4.0",
