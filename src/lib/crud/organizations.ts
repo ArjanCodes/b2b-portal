@@ -20,3 +20,17 @@ export const createOrganization = async (
 
   return organization;
 };
+
+export const updateOrganizationById = async (
+  id: string,
+  data: Prisma.OrganizationUpdateInput,
+) => {
+  const organization = await prisma.organization.update({
+    where: {
+      id,
+    },
+    data,
+  });
+
+  return organization;
+};
