@@ -52,7 +52,7 @@ const Organization = async () => {
             <CardDescription>Update your organization details</CardDescription>
           </CardHeader>
           <CardContent>
-            <UpdateOrganizationForm organization={organization} />
+            <UpdateOrganizationForm name={organization.name} />
           </CardContent>
         </Card>
       </div>
@@ -62,7 +62,7 @@ const Organization = async () => {
             <CardHeader>
               <CardTitle>Billing</CardTitle>
               <CardDescription>
-                Manage your organization's billing information
+                Manage your organization&apos;s billing information
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">

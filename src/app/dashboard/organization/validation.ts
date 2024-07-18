@@ -1,15 +1,10 @@
-import { formData } from "@/lib/zfd";
 import { z } from "zod";
 
-export const updateOrganizationSchema = formData().pipe(
-  z.object({
-    name: z.string(),
+export const updateOrganizationSchema = z.object({
+  organizationName: z.string().min(2, {
+    message: "Organization name is required",
   }),
-);
-
-export const updateOrganizationActionBindArgsSchema: [
-  organizationId: z.ZodString,
-] = [z.string()];
+});
 
 export const updateBillingAddressSchema = z.object({
   line1: z.string().min(1, {

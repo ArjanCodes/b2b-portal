@@ -4,29 +4,20 @@ import {
   getOrganizationById,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
-import { actionClient, ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
-import { flattenValidationErrors } from "next-safe-action";
 import { revalidatePath } from "next/cache";
 import Stripe from "stripe";
 import {
   updateBillingAddressActionBindArgsSchema,
   updateBillingAddressSchema,
-  updateOrganizationActionBindArgsSchema,
   updateOrganizationSchema,
 } from "./validation";
 
-export const updateOrganizationAction = actionClient
-  .schema(updateOrganizationSchema, {
-    handleValidationErrorsShape: (ve) =>
-      flattenValidationErrors(ve).fieldErrors,
-  })
-  .bindArgsSchemas(updateOrganizationActionBindArgsSchema)
+export const updateOrganizationAction = authActionClient
+  .schema(updateOrganizationSchema)
   .action(
-    async ({
-      parsedInput: { name },
-      bindArgsParsedInputs: [organizationId],
-    }) => {
+    async ({ parsedInput: { organizationName }, ctx: { organizationId } }) => {
       const organization = await getOrganizationById(organizationId);
 
       if (!organization) {
@@ -34,10 +25,16 @@ export const updateOrganizationAction = actionClient
       }
 
       await updateOrganizationById(organizationId, {
-        name,
+        name: organizationName,
       });
 
       revalidatePath("/");
+
+      return {
+        updatedOrganization: {
+          name: organizationName,
+        },
+      };
     },
   );
 
@@ -55,9 +52,13 @@ export const updateBillingAddressAction = authActionClient
       throw new ActionError("Customer not found");
     }
 
-    await stripe.customers.update(stripeCustomerId, {
+    const updatedCustomer = await stripe.customers.update(stripeCustomerId, {
       address: parsedInput,
     });
 
     revalidatePath("/dashboard/organization");
+
+    return {
+      updatedAddress: updatedCustomer.address,
+    };
   });
