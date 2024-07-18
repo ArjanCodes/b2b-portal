@@ -9,6 +9,14 @@ export const searchSeats = async (where: Prisma.SeatWhereInput) => {
   return seats;
 };
 
+export const getSeatById = async (id: string) => {
+  const seat = await prisma.seat.findUnique({
+    where: { id },
+  });
+
+  return seat;
+};
+
 export const updatedSeatById = async (
   id: string,
   data: Prisma.SeatUpdateInput,

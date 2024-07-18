@@ -17,7 +17,7 @@ const Page = async ({
   searchParams,
 }: {
   searchParams?: {
-    showOwned?: boolean;
+    filterOwned?: boolean;
   };
 }) => {
   const { user } = await validateSession();
@@ -28,7 +28,7 @@ const Page = async ({
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const showOwned = searchParams?.showOwned;
+  const filterOwned = searchParams?.filterOwned;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -52,7 +52,7 @@ const Page = async ({
       </div>
       <ProductsFilter />
       <Suspense
-        key={showOwned ? "showOwned" : "showAll"}
+        key={filterOwned ? "filterOwned" : "showAll"}
         fallback={
           <div className="grid gap-4 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
@@ -61,7 +61,7 @@ const Page = async ({
           </div>
         }
       >
-        <Products showOwned={showOwned} />
+        <Products filterOwned={filterOwned} />
       </Suspense>
     </main>
   );

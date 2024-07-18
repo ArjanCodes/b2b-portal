@@ -4,7 +4,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 import { ProductCard } from "./product-card";
 type Props = {
-  showOwned?: boolean;
+  filterOwned?: boolean;
 };
 
 export const Products = async (props: Props) => {
@@ -16,7 +16,7 @@ export const Products = async (props: Props) => {
 
   await new Promise((resolve) => setTimeout(resolve, 300));
 
-  const showOwned = props.showOwned;
+  const filterOwned = props.filterOwned;
 
   const seats = await searchSeats({
     organizationId: user.organizationId,
@@ -26,7 +26,7 @@ export const Products = async (props: Props) => {
 
   const products = await searchProducts({
     id: {
-      in: showOwned ? [...productIds] : undefined,
+      in: filterOwned ? [...productIds] : undefined,
     },
   });
 

@@ -1,22 +1,19 @@
 "use server";
 
+import { getSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/fileParsers";
-import { actionClient, ActionError } from "@/lib/safe-action";
-import { formData } from "@/lib/zfd";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 import { Seat } from "@prisma/client";
-import { z } from "zod";
-import { zfd } from "zod-form-data";
+import {
+  assignSeatActionSchema,
+  assignSeatBindArgsSchema,
+  bulkSeatAssignmentBindArgsSchema,
+  bulkSeatAssignmentSchema,
+  unassignSeatActionSchema,
+} from "./validation";
 
-const bulkSeatAssignmentSchema = formData().pipe(
-  z.object({
-    bulkUpload: z.instanceof(File),
-  }),
-);
-
-const bulkSeatAssignmentBindArgsSchema: [productId: z.ZodString] = [z.string()];
-
-export const bulkSeatAssignmentAction = actionClient
+export const bulkSeatAssignmentAction = authActionClient
   .schema(bulkSeatAssignmentSchema)
   .bindArgsSchemas(bulkSeatAssignmentBindArgsSchema)
   .action(
@@ -68,14 +65,7 @@ export const bulkSeatAssignmentAction = actionClient
     },
   );
 
-const assignSeatActionSchema = zfd.formData({
-  name: zfd.text(),
-  email: zfd.text(z.string().email("Please enter a valid email address")),
-});
-
-const assignSeatBindArgsSchema: [productId: z.ZodString] = [z.string()];
-
-export const assignSeatAction = actionClient
+export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
   .bindArgsSchemas(assignSeatBindArgsSchema)
   .action(
@@ -103,3 +93,38 @@ export const assignSeatAction = actionClient
       };
     },
   );
+
+export const unassignSeatAction = authActionClient
+  .schema(unassignSeatActionSchema)
+  .action(async ({ parsedInput: { seatId, productId } }) => {
+    // Check if seat is assigned
+    const seat = await getSeatById(seatId);
+
+    if (!seat) {
+      throw new ActionError("Seat not found");
+    }
+
+    if (!seat.assignedAt) {
+      throw new ActionError("Seat is not assigned");
+    }
+
+    // Check if grace period has ended
+    if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+      throw new ActionError("Grace period has ended");
+    }
+
+    const response = await serverSideFetch(
+      `/api/products/${productId}/seats/${seatId}`,
+      {
+        method: "DELETE",
+      },
+    );
+
+    if (!response.ok) {
+      throw new ActionError("Failed to unassign seat");
+    }
+
+    return {
+      data: seatId,
+    };
+  });

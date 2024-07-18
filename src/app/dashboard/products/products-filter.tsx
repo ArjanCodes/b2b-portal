@@ -6,13 +6,13 @@ import { useState } from "react";
 
 export const ProductsFilter = () => {
   const searchParams = useSearchParams();
-  const [showOwned, setShowOwned] = useState(
-    searchParams.has("showOwned")
-      ? searchParams.get("showOwned") === "true"
+  const [filterOwned, setFilterOwned] = useState(
+    searchParams.has("filterOwned")
+      ? searchParams.get("filterOwned") === "true"
       : false,
   );
 
-  const [showAll, setShowAll] = useState(!searchParams.has("showOwned"));
+  const [showAll, setShowAll] = useState(!searchParams.has("filterOwned"));
 
   const pathname = usePathname();
   const router = useRouter();
@@ -27,36 +27,36 @@ export const ProductsFilter = () => {
         onPressedChange={(pressed) => {
           const search = new URLSearchParams(searchParams);
           if (pressed) {
-            search.delete("showOwned");
+            search.delete("filterOwned");
           } else {
-            search.set("showOwned", "true");
+            search.set("filterOwned", "true");
           }
 
           setShowAll(pressed);
-          setShowOwned(!pressed);
+          setFilterOwned(!pressed);
 
           const searchStr = search.toString();
           const url = searchStr ? `${pathname}?${searchStr}` : pathname;
           router.replace(url);
         }}
       >
-        {showOwned ? null : <CheckIcon className="mr-2 size-4" />}
+        {filterOwned ? null : <CheckIcon className="mr-2 size-4" />}
         Show all
       </Toggle>
       <Toggle
         className="w-fit rounded-2xl"
         variant="outline"
-        aria-label="Show owned products"
-        pressed={showOwned}
+        aria-label="Only owned products"
+        pressed={filterOwned}
         onPressedChange={(pressed) => {
           const search = new URLSearchParams(searchParams);
           if (pressed) {
-            search.set("showOwned", "true");
+            search.set("filterOwned", "true");
           } else {
-            search.delete("showOwned");
+            search.delete("filterOwned");
           }
 
-          setShowOwned(pressed);
+          setFilterOwned(pressed);
           setShowAll(!pressed);
 
           const searchStr = search.toString();
@@ -64,8 +64,8 @@ export const ProductsFilter = () => {
           router.replace(url);
         }}
       >
-        {showOwned ? <CheckIcon className="mr-2 size-4" /> : null}
-        Show owned products
+        {filterOwned ? <CheckIcon className="mr-2 size-4" /> : null}
+        Only owned products
       </Toggle>
     </div>
   );

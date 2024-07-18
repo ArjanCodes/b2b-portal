@@ -1,17 +1,10 @@
-import { CaretSortIcon, DotsHorizontalIcon } from "@radix-ui/react-icons";
+import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuSeparator,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import { Seat } from "./table";
+import { UnassignSeat } from "./unassign-seat";
 
 export const columns: ColumnDef<Seat>[] = [
   {
@@ -115,28 +108,7 @@ export const columns: ColumnDef<Seat>[] = [
     cell: ({ row }) => {
       const seat = row.original;
 
-      return (
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="ghost" className="size-8 p-0">
-              <span className="sr-only">Open menu</span>
-              <DotsHorizontalIcon className="size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>Actions</DropdownMenuLabel>
-            <DropdownMenuItem
-              disabled={
-                seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()
-              }
-              onClick={() => {}}
-            >
-              Unassign seat
-            </DropdownMenuItem>
-            <DropdownMenuSeparator />
-          </DropdownMenuContent>
-        </DropdownMenu>
-      );
+      return <UnassignSeat seat={seat} />;
     },
   },
 ];
