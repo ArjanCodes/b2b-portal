@@ -6,9 +6,14 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
+import { UpdateAccountForm } from "./update-account";
 
 export const AccountInfo = async () => {
   const { user } = await validateSession();
+
+  if (!user) {
+    return null;
+  }
 
   return (
     <div>
@@ -18,14 +23,7 @@ export const AccountInfo = async () => {
           <CardDescription>Display your account information</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="text-sm">
-            <span className="font-semibold">Name: </span>
-            <span>{user?.name}</span>
-          </div>
-          <div className="text-sm">
-            <span className="font-semibold">Email: </span>
-            <span>{user?.email}</span>
-          </div>
+          <UpdateAccountForm user={user} />
         </CardContent>
       </Card>
     </div>
