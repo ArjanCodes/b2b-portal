@@ -53,7 +53,6 @@ export const bulkSeatAssignmentAction = authActionClient
       );
 
       if (!response.ok) {
-        // TODO: Better error handling
         throw new ActionError("Failed to assign seat");
       }
 
@@ -82,7 +81,6 @@ export const assignSeatAction = authActionClient
       );
 
       if (!response.ok) {
-        // TODO: Better error handling
         throw new ActionError("Failed to assign seat");
       }
 

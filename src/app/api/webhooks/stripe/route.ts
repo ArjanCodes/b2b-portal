@@ -74,14 +74,21 @@ async function handleEventProductCreated(event: Stripe.Event) {
   logger.info("Stripe product created event received");
   const stripeProduct = event.data.object as Stripe.Product;
 
+  const prices = await stripe.prices.list({
+    product: stripeProduct.id,
+  });
+
   const dbProduct = await createProduct({
     stripeProductId: stripeProduct?.id,
     name: stripeProduct?.name,
     description: stripeProduct?.description,
     imageUrl: stripeProduct?.images[0],
     metadata: stripeProduct?.metadata,
-    // TODO: Add prices
-    prices: [],
+    prices: prices.data.map((price) => ({
+      stripePriceId: price.id,
+      currency: price.currency as Currency,
+      amount: price.unit_amount as number,
+    })),
   });
 
   logger.info("Product created in database", {

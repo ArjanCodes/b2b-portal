@@ -6,7 +6,13 @@ export async function GET(_request: NextRequest) {
     id: true,
     name: true,
     description: true,
-    prices: true,
+    prices: {
+      select: {
+        stripePriceId: false,
+        amount: true,
+        currency: true,
+      },
+    },
     imageUrl: false,
     stripeProductId: false,
     metadata: false,

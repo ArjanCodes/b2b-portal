@@ -32,7 +32,7 @@ export const environment = env?.APP_ENV || "development";
 
 const envConfigs = {
   development: {
-    url: "http://0.0.0.0:3000",
+    url: "http://localhost:3000",
   },
   devserver: {
     url: "https://dev-business.arjancodes.com",

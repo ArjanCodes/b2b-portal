@@ -48,8 +48,6 @@ export const loginAction = actionClient
     );
 
     if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
-      // TODO: Not sure about this flow, revisit later
-
       return redirect("/auth/login/2fa");
     }
 
