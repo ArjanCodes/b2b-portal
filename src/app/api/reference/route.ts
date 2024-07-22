@@ -1,9 +1,9 @@
 import { ApiReference } from "@scalar/nextjs-api-reference";
+import { spec } from "./v0/spec";
 
 const config = {
-  isEditable: true,
   spec: {
-    content: "https://cdn.jsdelivr.net/npm/@scalar/galaxy/dist/latest.yaml",
+    content: spec,
   },
 };
 
