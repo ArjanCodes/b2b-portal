@@ -17,8 +17,8 @@ import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateUserAction } from "./actions";
-import { updateUserSchema } from "./validation";
+import { updateUserAction } from "../actions";
+import { updateUserSchema } from "../validation";
 
 type Props = {
   user: User;

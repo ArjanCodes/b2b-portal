@@ -6,8 +6,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateSession } from "@/lib/auth";
-import { DisableTFA } from "./disable-2fa";
-import { EnableTFA } from "./enable-2fa";
+import { DisableTFA } from "./disable";
+import { EnableTFA } from "./enable";
+
 export const TwoFactorAuthSettings = async () => {
   const { user } = await validateSession();
 

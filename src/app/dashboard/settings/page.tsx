@@ -1,7 +1,8 @@
 import { validateSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { TwoFactorAuthSettings } from "./2fa-settings";
+import { TwoFactorAuthSettings } from "./2fa/settings";
 import { AccountInfo } from "./account-info";
+import { ApiKeySettings } from "./api-key/settings";
 
 const Page = async () => {
   const { user } = await validateSession();
@@ -19,6 +20,7 @@ const Page = async () => {
       </div>
       <AccountInfo />
       <TwoFactorAuthSettings />
+      <ApiKeySettings />
     </main>
   );
 };

@@ -1,7 +1,11 @@
 "use server";
 
-import { createTwoFactorCode, validateSession } from "@/lib/auth";
-import { updateUserById } from "@/lib/crud/users";
+import {
+  createTwoFactorCode,
+  generateApiKey,
+  validateSession,
+} from "@/lib/auth";
+import { getUserById, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -30,6 +34,62 @@ export const twoFactorDisableAction = authActionClient.action(async () => {
   });
 
   revalidatePath("/dashboard/settings");
+});
+
+export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
+  const { userId } = ctx;
+
+  const user = await getUserById(userId);
+
+  if (!user) {
+    throw new ActionError("User not found");
+  }
+
+  const existingApiKey = user.apiKey || "";
+
+  if (existingApiKey) {
+    throw new ActionError("API key already exists");
+  }
+
+  const apiKey = await generateApiKey(user.id);
+
+  return {
+    apiKey,
+  };
+});
+
+export const regenerateApiKeyAction = authActionClient.action(
+  async ({ ctx }) => {
+    const { userId } = ctx;
+
+    const user = await getUserById(userId);
+
+    if (!user || !user.apiKey) {
+      throw new ActionError("User not found");
+    }
+
+    const apiKey = await generateApiKey(user.id);
+
+    return {
+      apiKey,
+    };
+  },
+);
+
+export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
+  const { userId } = ctx;
+
+  const user = await getUserById(userId);
+
+  if (!user || !user.apiKey) {
+    throw new ActionError("User not found");
+  }
+
+  await updateUserById(user.id, {
+    apiKey: null,
+  });
+
+  return {};
 });
 
 export const updateUserAction = authActionClient

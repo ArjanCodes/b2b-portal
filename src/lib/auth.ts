@@ -1,3 +1,4 @@
+import { hash, verify } from "@node-rs/argon2";
 import { generateIdFromEntropySize, type Session, type User } from "lucia";
 import { cookies } from "next/headers";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
@@ -16,6 +17,7 @@ import {
   deletePasswordResetTokensByUserId,
 } from "./crud/passwordResetTokens";
 import { getUserById, updateUserById } from "./crud/users";
+import { logger } from "./logger";
 import { lucia } from "./lucia";
 
 export const validateSession = cache(
@@ -139,4 +141,49 @@ export async function verifyTwoFactorCode(
     decodeHex(result?.twoFactorSecret ?? ""),
   );
   return validOTP;
+}
+
+export async function generateApiKey(userId: string): Promise<string> {
+  logger.info(`Generating API key for user ${userId}`);
+  // Generate a random API key
+  const apiKey = generateRandomString(64, alphabet("a-z", "A-Z", "0-9"));
+  // Hash the API key
+  const apiKeyHash = await hash(apiKey, {
+    memoryCost: 65536,
+    timeCost: 3,
+    outputLen: 32,
+    parallelism: 1,
+  });
+
+  logger.info(`Generated API key for user ${userId}`);
+  // Save the API key to the user
+  await updateUserById(userId, {
+    apiKey: apiKeyHash,
+  });
+
+  return apiKey;
+}
+
+export async function verifyApiKey(
+  apiKey: string,
+  userId: string,
+): Promise<boolean> {
+  const user = await getUserById(userId, {
+    select: {
+      apiKey: true,
+    },
+  });
+
+  if (!user || !user.apiKey) {
+    return false;
+  }
+
+  const validApiKey = await verify(user.apiKey, apiKey, {
+    memoryCost: 65536,
+    timeCost: 3,
+    outputLen: 32,
+    parallelism: 1,
+  });
+
+  return validApiKey;
 }

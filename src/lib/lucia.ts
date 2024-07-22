@@ -35,6 +35,7 @@ export const lucia = new Lucia(adapter, {
       emailVerified: attributes.emailVerified,
       twoFactorEnabled: attributes.twoFactorEnabled,
       organizationId: attributes.organizationId,
+      apiKey: attributes?.apiKey,
 
       twoFactorUri,
     };
@@ -59,6 +60,8 @@ interface DatabaseUserAttributes {
   twoFactorSecret: string;
   // Organization
   organizationId: string;
+  // API Key
+  apiKey?: string;
 }
 
 interface DatabaseSessionAttributes {
