@@ -21,8 +21,10 @@ export const getProductByStripeId = async (stripeProductId: string) => {
   return product;
 };
 
-export const getProducts = async () => {
-  const products = await prisma.product.findMany({});
+export const getProducts = async (select?: Prisma.ProductSelect) => {
+  const products = await prisma.product.findMany({
+    select,
+  });
 
   return products;
 };

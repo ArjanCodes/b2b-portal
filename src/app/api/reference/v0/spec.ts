@@ -46,12 +46,8 @@ export const spec = {
         summary: "Get products",
         description:
           "Retrieves a list of products for the authenticated user's organization. Requires a valid session.",
-        security: [
-          {
-            apiKeyHeader: [],
-          },
-        ],
         tags: ["Products"],
+        security: [{}],
         responses: {
           "200": {
             description: "A list of products",
@@ -63,39 +59,8 @@ export const spec = {
                     products: {
                       type: "array",
                       items: {
-                        type: "object",
-                        properties: {
-                          id: {
-                            type: "string",
-                            description: "The product ID",
-                          },
-                          name: {
-                            type: "string",
-                            description: "The product name",
-                          },
-                          price: {
-                            type: "number",
-                            format: "int32",
-                            description: "The product price",
-                          },
-                        },
+                        $ref: "#/components/schemas/Product",
                       },
-                    },
-                  },
-                },
-              },
-            },
-          },
-          "401": {
-            description: "Unauthorized",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    error: {
-                      type: "string",
-                      example: "Unauthorized",
                     },
                   },
                 },
@@ -209,20 +174,10 @@ export const spec = {
           content: {
             "application/json": {
               schema: {
-                type: "object",
-                properties: {
-                  name: {
-                    type: "string",
-                    description: "The name of the user to assign the seat to.",
-                  },
-                  email: {
-                    type: "string",
-                    format: "email",
-                    description:
-                      "The email address of the user to assign the seat to.",
-                  },
+                type: "array",
+                items: {
+                  $ref: "#/components/schemas/AssignSeat",
                 },
-                required: ["name", "email"],
               },
             },
           },
@@ -296,11 +251,221 @@ export const spec = {
         },
       },
     },
+    "/products/{productId}/seats/{seatId}": {
+      get: {
+        summary: "Get a specific seat by ID",
+        description:
+          "Retrieves details of a specific seat by its ID for a given product within the user's organization. Requires user authentication.",
+        tags: ["Seats"],
+        security: [
+          {
+            apiKeyHeader: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "productId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+            description: "The unique identifier of the product.",
+          },
+          {
+            name: "seatId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+            description: "The unique identifier of the seat.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Seat details retrieved successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Seat",
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description:
+              "Not Found - The specified product or seat does not exist",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Product not found", // or "Seat not found"
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      delete: {
+        summary: "Unassign a seat",
+        description:
+          "Unassigns a seat from a user for a given product within the user's organization. Requires user authentication and checks for seat assignment duration.",
+        tags: ["Seats"],
+        security: [
+          {
+            apiKeyHeader: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "productId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+            description: "The unique identifier of the product.",
+          },
+          {
+            name: "seatId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+            },
+            description: "The unique identifier of the seat to unassign.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Seat unassigned successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    unassignedSeat: {
+                      $ref: "#/components/schemas/Seat",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "400": {
+            description:
+              "Bad Request - Seat is not assigned or cannot be unassigned after 24 hours",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Seat is not assigned", // or "Cannot unassign seat after 24 hours"
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description:
+              "Not Found - The specified product or seat does not exist",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Product not found", // or "Seat not found"
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
   components: {
     schemas: {
+      Product: {
+        type: "object",
+        description: "A product offered by the organization.",
+        properties: {
+          id: {
+            type: "string",
+            description: "The unique identifier of the product.",
+          },
+          name: {
+            type: "string",
+            description: "The name of the product.",
+          },
+          description: {
+            type: "string",
+            description: "A brief description of the product.",
+          },
+          price: {
+            type: "object",
+            properties: {
+              amount: {
+                type: "number",
+                format: "int32",
+                description: "The price of the product in cents.",
+              },
+              currency: {
+                type: "string",
+                description: "The currency code of the product price.",
+                enum: ["USD", "EUR"],
+              },
+            },
+          },
+        },
+      },
       Seat: {
         type: "object",
+        description: "A seat assigned to a user for a product.",
         properties: {
           id: {
             type: "string",
@@ -321,6 +486,22 @@ export const spec = {
             description: "The timestamp when the seat was assigned.",
           },
         },
+      },
+      AssignSeat: {
+        type: "object",
+        description: "Details for assigning a seat to a user.",
+        properties: {
+          name: {
+            type: "string",
+            description: "The name of the user to assign the seat to.",
+          },
+          email: {
+            type: "string",
+            format: "email",
+            description: "The email address of the user to assign the seat to.",
+          },
+        },
+        required: ["name", "email"],
       },
     },
     securitySchemes: {
