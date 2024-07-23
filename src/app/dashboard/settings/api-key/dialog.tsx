@@ -9,11 +9,10 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { useCopyToClipboard } from "@/hooks/copyToClipboard";
-import { CheckIcon, CopyIcon } from "lucide-react";
 
 type Props = {
   open: boolean;
@@ -23,8 +22,6 @@ type Props = {
 
 const ApiCredentialsDialog = (props: Props) => {
   const { open, apiKey, handleClose } = props;
-
-  const { isCopied, copyToClipboard } = useCopyToClipboard();
 
   return (
     <AlertDialog open={open}>
@@ -42,20 +39,7 @@ const ApiCredentialsDialog = (props: Props) => {
               <Label>Your API Key</Label>
               <Input name="clientId" disabled value={apiKey} type="password" />
             </div>
-            <Button
-              size="icon"
-              variant="outline"
-              onClick={() => {
-                copyToClipboard(apiKey ?? "");
-              }}
-            >
-              {isCopied ? (
-                <CheckIcon className="size-4" />
-              ) : (
-                <CopyIcon className="size-4" />
-              )}
-              <span className="sr-only">Copy</span>
-            </Button>
+            <CopyToClipboardButton title="Copy API key" value={apiKey} />
           </div>
         </div>
         <AlertDialogFooter>

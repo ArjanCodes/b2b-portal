@@ -1,6 +1,7 @@
 "use client";
 
 import { Button } from "@/components/ui/button";
+import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import {
   Dialog,
   DialogClose,
@@ -11,9 +12,8 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { QRCodeViewer } from "@/components/ui/qr-code";
-import { useCopyToClipboard } from "@/hooks/copyToClipboard";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckIcon, CopyIcon, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -32,7 +32,6 @@ export const TFAModal = (props: Props) => {
   const { totpUri } = props;
   const router = useRouter();
   const [open, setOpen] = useState(true);
-  const { isCopied, copyToClipboard } = useCopyToClipboard();
 
   const form = useForm<z.infer<typeof twoFactorVerifySchema>>({
     resolver: zodResolver(twoFactorVerifySchema),
@@ -86,20 +85,10 @@ export const TFAModal = (props: Props) => {
             </p>
             <div className="flex gap-2">
               <Input type="password" value={totpUri} readOnly />
-              <Button
-                size="icon"
-                variant="outline"
-                onClick={() => {
-                  copyToClipboard(totpUri ?? "");
-                }}
-              >
-                {isCopied ? (
-                  <CheckIcon className="size-4" />
-                ) : (
-                  <CopyIcon className="size-4" />
-                )}
-                <span className="sr-only">Copy</span>
-              </Button>
+              <CopyToClipboardButton
+                title="Copy TOTP URI"
+                value={totpUri ?? ""}
+              />
             </div>
           </div>
           <div className="space-y-2">
