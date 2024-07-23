@@ -5,12 +5,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "./verify-totp-form";
 
 const Page = async () => {
-  const { user, session } = await validateSession();
+  const { user, session } = await validateLuciaSession();
 
   if (!session) {
     redirect("/auth/login");

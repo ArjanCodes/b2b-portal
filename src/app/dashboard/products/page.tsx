@@ -7,7 +7,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { Products } from "./products";
@@ -20,7 +20,7 @@ const Page = async ({
     filterOwned?: boolean;
   };
 }) => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");

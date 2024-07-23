@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { MoveRightIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteApiKey } from "./delete";
@@ -18,7 +18,7 @@ import { RegenerateApiKey } from "./regenerate";
 type Props = {};
 
 export const ApiKeySettings = async (props: Props) => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     return null;

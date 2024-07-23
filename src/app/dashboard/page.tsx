@@ -1,8 +1,8 @@
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
 export default async function Home() {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");

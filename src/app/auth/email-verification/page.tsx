@@ -1,9 +1,9 @@
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { OTP } from "./otp";
 
 const Page = async () => {
-  const { user, session } = await validateSession();
+  const { user, session } = await validateLuciaSession();
 
   if (!session) {
     redirect("/auth/login");

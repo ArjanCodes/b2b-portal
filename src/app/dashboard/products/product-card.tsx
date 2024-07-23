@@ -6,7 +6,7 @@ import {
   CardFooter,
   CardTitle,
 } from "@/components/ui/card";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
 import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
 import Image from "next/image";
@@ -22,7 +22,7 @@ type Props = {
 export const ProductCard = async (props: Props) => {
   const { id, imageUrl, name, description } = props;
 
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     return null;
@@ -38,7 +38,7 @@ export const ProductCard = async (props: Props) => {
   return (
     <Card className="flex h-full flex-col">
       <CardContent className="flex flex-col gap-4">
-        <div className="w-full flex-shrink-0 pt-6">
+        <div className="w-full shrink-0 pt-6">
           <Image
             src={imageUrl!}
             alt={name}

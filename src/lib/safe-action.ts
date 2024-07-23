@@ -2,7 +2,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { validateSession } from "./auth";
+import { validateLuciaSession } from "./auth";
 
 export class ActionError extends Error {}
 
@@ -17,7 +17,7 @@ export const actionClient = createSafeActionClient({
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     throw new ActionError("Unauthorized");

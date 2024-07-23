@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { notFound, redirect } from "next/navigation";
@@ -27,7 +27,7 @@ type Props = {
 };
 
 const Seats = async (props: Props) => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");

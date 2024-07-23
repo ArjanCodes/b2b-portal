@@ -1,4 +1,4 @@
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ type Props = {
 };
 
 export const Products = async (props: Props) => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");

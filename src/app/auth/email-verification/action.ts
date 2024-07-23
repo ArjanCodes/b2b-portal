@@ -1,6 +1,6 @@
 "use server";
 
-import { validateSession, verifyVerificationCode } from "@/lib/auth";
+import { validateLuciaSession, verifyVerificationCode } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
@@ -13,7 +13,7 @@ export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
     try {
-      const { user } = await validateSession();
+      const { user } = await validateLuciaSession();
 
       if (!user) {
         return {

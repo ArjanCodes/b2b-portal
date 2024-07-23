@@ -1,6 +1,6 @@
 "use server";
 
-import { validateSession, verifyTwoFactorCode } from "@/lib/auth";
+import { validateLuciaSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
@@ -9,7 +9,7 @@ import { twoFactorVerifySchema } from "./validation";
 export const twoFactorVerifyAction = actionClient
   .schema(twoFactorVerifySchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateSession();
+    const { user, session } = await validateLuciaSession();
 
     if (!session || !user || user.twoFactorEnabled) {
       throw new ActionError("Unauthorized");

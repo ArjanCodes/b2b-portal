@@ -1,6 +1,6 @@
 "use server";
 
-import { validateSession, verifyTwoFactorCode } from "@/lib/auth";
+import { validateLuciaSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateSessionById } from "@/lib/crud/sessions";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { redirect } from "next/navigation";
@@ -9,7 +9,7 @@ import { verifyTotpSchema } from "./validation";
 export const verifyTotpAction = actionClient
   .schema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateSession();
+    const { user, session } = await validateLuciaSession();
 
     if (
       !session ||

@@ -1,11 +1,11 @@
 "use server";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export async function logout() {
-  const { session } = await validateSession();
+  const { session } = await validateLuciaSession();
   if (!session) {
     return {
       error: "Unauthorized",

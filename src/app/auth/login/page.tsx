@@ -5,13 +5,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { LoginForm } from "./login-form";
 
 export default async function Page() {
-  const { user, session } = await validateSession();
+  const { user, session } = await validateLuciaSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {

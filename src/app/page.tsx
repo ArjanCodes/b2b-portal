@@ -1,10 +1,8 @@
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
-type Props = {};
-
-const Page = async (props: Props) => {
-  const { user } = await validateSession();
+const Page = async () => {
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     return redirect("/auth/login");

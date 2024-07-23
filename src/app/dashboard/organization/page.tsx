@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
@@ -14,7 +14,7 @@ import { UpdateBillingForm } from "./update-billing";
 import { UpdateOrganizationForm } from "./update-organization";
 
 const Organization = async () => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");

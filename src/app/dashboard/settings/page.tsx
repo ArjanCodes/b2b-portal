@@ -1,11 +1,11 @@
-import { validateSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { TwoFactorAuthSettings } from "./2fa/settings";
 import { AccountInfo } from "./account-info";
 import { ApiKeySettings } from "./api-key/settings";
 
 const Page = async () => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");
