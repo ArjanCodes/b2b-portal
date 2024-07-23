@@ -24,7 +24,7 @@ export const AssignSeat = (props: Props) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { productId } = props;
 
-  // @ts-expect-error
+  // @ts-ignore
   const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
   const { executeAsync, status } = useAction(boundAssignSeatAction);

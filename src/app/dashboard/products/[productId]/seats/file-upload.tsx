@@ -13,7 +13,7 @@ type Props = {
 export const FileUploadInput = (props: Props) => {
   const { productId } = props;
 
-  // @ts-expect-error
+  // @ts-ignore
   const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
     null,
     productId,

@@ -12,7 +12,7 @@ export const DeleteApiKey = () => {
       variant="destructive"
       className="w-full"
       onClick={() => {
-        execute({});
+        execute();
       }}
       disabled={isExecuting}
     >

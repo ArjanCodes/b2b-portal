@@ -37,8 +37,9 @@ export default function RootLayout({
           <Toaster
             toastOptions={{
               classNames: {
-                error: "bg-red-500 text-white border-red-500",
-                success: "bg-green-500 text-white border-green-500",
+                error:
+                  "bg-destructive text-destructive-foreground border-destructive",
+                success: "bg-green-600 text-white border-green-600",
                 info: "bg-blue-500 text-white border-blue-500",
                 warning: "bg-yellow-500 text-white border-yellow-500",
               },

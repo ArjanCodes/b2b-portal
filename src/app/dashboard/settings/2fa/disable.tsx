@@ -15,7 +15,7 @@ export const DisableTFA = () => {
     <Button
       className="w-fit"
       onClick={async () => {
-        const result = await executeAsync({});
+        const result = await executeAsync();
 
         if (result?.serverError) {
           toast.error(result?.serverError);

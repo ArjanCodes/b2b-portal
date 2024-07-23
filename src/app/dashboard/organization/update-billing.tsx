@@ -27,7 +27,7 @@ type Props = {
 export const UpdateBillingForm = (props: Props) => {
   const { stripeCustomerId, billingAddress } = props;
 
-  // @ts-expect-error
+  // @ts-ignore
   const boundUpdateBillingAddressAction = updateBillingAddressAction.bind(
     null,
     stripeCustomerId,

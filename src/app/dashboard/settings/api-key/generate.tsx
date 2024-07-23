@@ -19,7 +19,7 @@ export const GenerateApiKey = () => {
 
   const handleClickGenerate = async () => {
     // Add artificial delay to show the loading state
-    const result = await executeAsync({});
+    const result = await executeAsync();
     if (!result?.data || result?.serverError) {
       toast.error(result?.serverError);
       return;

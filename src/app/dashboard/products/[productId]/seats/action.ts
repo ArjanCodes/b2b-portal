@@ -21,7 +21,7 @@ export const bulkSeatAssignmentAction = authActionClient
       parsedInput: { bulkUpload },
       bindArgsParsedInputs: [productId],
     }) => {
-      const file = bulkUpload as File;
+      const file = bulkUpload;
 
       // Check if file is csv or xlsx
       const isCSV = file.type === "text/csv";

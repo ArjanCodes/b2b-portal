@@ -35,7 +35,7 @@ export const RegenerateApiKey = () => {
   const { executeAsync, isExecuting } = useAction(regenerateApiKeyAction);
 
   const handleClickGenerate = async () => {
-    const result = await executeAsync({});
+    const result = await executeAsync();
     if (!result?.data || result?.serverError) {
       toast.error(result?.serverError);
       return;
