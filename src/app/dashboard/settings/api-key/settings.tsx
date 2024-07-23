@@ -7,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { validateLuciaSession } from "@/lib/auth";
@@ -15,16 +16,15 @@ import Link from "next/link";
 import { DeleteApiKey } from "./delete";
 import { GenerateApiKey } from "./generate";
 import { RegenerateApiKey } from "./regenerate";
-type Props = {};
 
-export const ApiKeySettings = async (props: Props) => {
+export const ApiKeySettings = async () => {
   const { user } = await validateLuciaSession();
 
   if (!user) {
     return null;
   }
 
-  const { apiKey } = user;
+  const { appId, apiKey } = user;
 
   return (
     <div>
@@ -40,28 +40,38 @@ export const ApiKeySettings = async (props: Props) => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          {apiKey ? (
+          <div className="grid gap-6">
             <div className="flex items-end gap-2">
-              <div className="grid w-1/2 gap-2">
-                <Label>API Key</Label>
-                <Input
-                  name="apiKey"
-                  disabled
-                  type="password"
-                  value="************************************"
-                />
+              <div className="grid w-full gap-2 md:w-1/2">
+                <Label>App id</Label>
+                <Input name="appId" readOnly defaultValue={appId} />
               </div>
-              <RegenerateApiKey />
+              <CopyToClipboardButton title="Copy app id" value={appId} />
             </div>
-          ) : (
-            <GenerateApiKey />
-          )}
+
+            {apiKey ? (
+              <div className="flex items-end gap-2">
+                <div className="grid w-full gap-2 md:w-1/2">
+                  <Label>API Key</Label>
+                  <Input
+                    name="apiKey"
+                    disabled
+                    type="password"
+                    value="************************************"
+                  />
+                </div>
+                <RegenerateApiKey />
+              </div>
+            ) : (
+              <GenerateApiKey />
+            )}
+          </div>
         </CardContent>
         {apiKey ? (
           <CardFooter>
             <div className="flex flex-wrap gap-3">
               <Button asChild className="max-sm:w-full">
-                <Link href="/api/v0/reference/docs" target="_blank">
+                <Link href="/api/v0/reference" target="_blank">
                   Go to API documentation
                   <MoveRightIcon className="ml-2 size-4" />
                 </Link>
