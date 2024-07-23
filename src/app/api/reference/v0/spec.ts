@@ -19,11 +19,6 @@ export const spec = {
       description: "The production server",
     },
   ],
-  security: [
-    {
-      apiKeyHeader: [],
-    },
-  ],
   tags: [
     {
       name: "Authentication",
@@ -77,7 +72,7 @@ export const spec = {
           "Retrieves a list of seats for a given product ID within the user's organization. Requires user authentication and valid organization membership.",
         security: [
           {
-            apiKeyHeader: [],
+            apiKey: [],
           },
         ],
         tags: ["Seats"],
@@ -90,6 +85,11 @@ export const spec = {
               type: "string",
             },
             description: "The unique identifier of the product.",
+          },
+          {
+            name: "X-APP-ID",
+            in: "header",
+            $ref: "#/components/headers/X-APP-ID",
           },
         ],
         responses: {
@@ -153,7 +153,7 @@ export const spec = {
         tags: ["Seats"],
         security: [
           {
-            apiKeyHeader: [],
+            apiKey: [],
           },
         ],
         parameters: [
@@ -166,6 +166,11 @@ export const spec = {
             },
             description:
               "The unique identifier of the product to assign seats to.",
+          },
+          {
+            name: "X-APP-ID",
+            in: "header",
+            $ref: "#/components/headers/X-APP-ID",
           },
         ],
         requestBody: {
@@ -259,7 +264,7 @@ export const spec = {
         tags: ["Seats"],
         security: [
           {
-            apiKeyHeader: [],
+            apiKey: [],
           },
         ],
         parameters: [
@@ -280,6 +285,11 @@ export const spec = {
               type: "string",
             },
             description: "The unique identifier of the seat.",
+          },
+          {
+            name: "X-APP-ID",
+            in: "header",
+            $ref: "#/components/headers/X-APP-ID",
           },
         ],
         responses: {
@@ -335,7 +345,7 @@ export const spec = {
         tags: ["Seats"],
         security: [
           {
-            apiKeyHeader: [],
+            apiKey: [],
           },
         ],
         parameters: [
@@ -356,6 +366,11 @@ export const spec = {
               type: "string",
             },
             description: "The unique identifier of the seat to unassign.",
+          },
+          {
+            name: "X-APP-ID",
+            in: "header",
+            $ref: "#/components/headers/X-APP-ID",
           },
         ],
         responses: {
@@ -504,8 +519,18 @@ export const spec = {
         required: ["name", "email"],
       },
     },
+    headers: {
+      "X-APP-ID": {
+        description: "The application ID for authenticating requests.",
+        required: true,
+        schema: {
+          type: "string",
+        },
+        example: "YOUR_APP_ID",
+      },
+    },
     securitySchemes: {
-      apiKeyHeader: {
+      apiKey: {
         type: "apiKey",
         in: "header",
         name: "X-API-Key",
