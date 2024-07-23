@@ -54,6 +54,7 @@ export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
   const apiKey = await generateApiKey(user.id);
 
   return {
+    appId: user.appId,
     apiKey,
   };
 });
@@ -71,6 +72,7 @@ export const regenerateApiKeyAction = authActionClient.action(
     const apiKey = await generateApiKey(user.id);
 
     return {
+      appId: user.appId,
       apiKey,
     };
   },
@@ -88,6 +90,8 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
   await updateUserById(user.id, {
     apiKey: null,
   });
+
+  revalidatePath("/dashboard/settings");
 
   return {};
 });

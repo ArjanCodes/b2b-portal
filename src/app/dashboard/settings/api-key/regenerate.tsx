@@ -17,18 +17,20 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { RotateCw } from "lucide-react";
+import { Loader2Icon, RotateCw } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { regenerateApiKeyAction } from "../actions";
 import ApiCredentialsDialog from "./dialog";
 
-type Props = {};
-
-export const RegenerateApiKey = (props: Props) => {
+export const RegenerateApiKey = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [appId, setAppId] = useState("");
   const [apiKey, setApiKey] = useState("");
+
+  const router = useRouter();
 
   const { executeAsync, isExecuting } = useAction(regenerateApiKeyAction);
 
@@ -39,11 +41,13 @@ export const RegenerateApiKey = (props: Props) => {
       return;
     }
 
+    setAppId(result.data?.appId);
     setApiKey(result.data?.apiKey);
     setDialogOpen(true);
   };
 
   const handleClose = async () => {
+    router.refresh();
     setDialogOpen(false);
   };
 
@@ -71,6 +75,9 @@ export const RegenerateApiKey = (props: Props) => {
                 <AlertDialogCancel>Cancel</AlertDialogCancel>
                 <Button asChild>
                   <AlertDialogAction onClick={handleClickGenerate}>
+                    {isExecuting ? (
+                      <Loader2Icon className="mr-2 size-4 animate-spin" />
+                    ) : null}
                     Continue
                   </AlertDialogAction>
                 </Button>
@@ -85,6 +92,7 @@ export const RegenerateApiKey = (props: Props) => {
       <ApiCredentialsDialog
         open={dialogOpen}
         handleClose={handleClose}
+        appId={appId}
         apiKey={apiKey}
       />
     </div>

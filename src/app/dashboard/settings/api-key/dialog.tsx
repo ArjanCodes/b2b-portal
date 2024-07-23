@@ -16,12 +16,13 @@ import { Label } from "@/components/ui/label";
 
 type Props = {
   open: boolean;
+  appId: string;
   apiKey: string;
   handleClose: () => void;
 };
 
 const ApiCredentialsDialog = (props: Props) => {
-  const { open, apiKey, handleClose } = props;
+  const { open, appId, apiKey, handleClose } = props;
 
   return (
     <AlertDialog open={open}>
@@ -33,11 +34,18 @@ const ApiCredentialsDialog = (props: Props) => {
             again.
           </AlertDialogDescription>
         </AlertDialogHeader>
-        <div className="space-y-4">
+        <div className="grid gap-6">
           <div className="flex items-end gap-2">
             <div className="w-full">
-              <Label>Your API Key</Label>
-              <Input name="clientId" disabled value={apiKey} type="password" />
+              <Label>App id</Label>
+              <Input name="appId" readOnly value={appId} />
+            </div>
+            <CopyToClipboardButton title="Copy app id" value={appId} />
+          </div>
+          <div className="flex items-end gap-2">
+            <div className="w-full">
+              <Label>API Key</Label>
+              <Input name="apiKey" disabled value={apiKey} type="password" />
             </div>
             <CopyToClipboardButton title="Copy API key" value={apiKey} />
           </div>

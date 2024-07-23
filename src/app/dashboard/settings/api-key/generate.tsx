@@ -2,6 +2,7 @@
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { generateApiKeyAction } from "../actions";
@@ -9,7 +10,10 @@ import ApiCredentialsDialog from "./dialog";
 
 export const GenerateApiKey = () => {
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [appId, setAppId] = useState("");
   const [apiKey, setApiKey] = useState("");
+
+  const router = useRouter();
 
   const { executeAsync, isExecuting } = useAction(generateApiKeyAction);
 
@@ -21,11 +25,13 @@ export const GenerateApiKey = () => {
       return;
     }
 
+    setAppId(result.data?.appId);
     setApiKey(result.data?.apiKey);
     setDialogOpen(true);
   };
 
   const handleClose = async () => {
+    router.refresh();
     setDialogOpen(false);
   };
 
@@ -43,6 +49,7 @@ export const GenerateApiKey = () => {
       <ApiCredentialsDialog
         open={dialogOpen}
         apiKey={apiKey}
+        appId={appId}
         handleClose={handleClose}
       />
     </div>

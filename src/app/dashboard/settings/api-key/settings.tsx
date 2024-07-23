@@ -40,19 +40,18 @@ export const ApiKeySettings = async () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="grid gap-6">
-            <div className="flex items-end gap-2">
-              <div className="grid w-full gap-2 md:w-1/2">
-                <Label>App id</Label>
-                <Input name="appId" readOnly defaultValue={appId} />
-              </div>
-              <CopyToClipboardButton title="Copy app id" value={appId} />
-            </div>
-
-            {apiKey ? (
+          {apiKey ? (
+            <div className="grid gap-6">
               <div className="flex items-end gap-2">
                 <div className="grid w-full gap-2 md:w-1/2">
-                  <Label>API Key</Label>
+                  <Label>App id</Label>
+                  <Input name="appId" readOnly defaultValue={appId} />
+                </div>
+                <CopyToClipboardButton title="Copy app id" value={appId} />
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="grid w-full gap-2 md:w-1/2">
+                  <Label>API key</Label>
                   <Input
                     name="apiKey"
                     disabled
@@ -62,10 +61,10 @@ export const ApiKeySettings = async () => {
                 </div>
                 <RegenerateApiKey />
               </div>
-            ) : (
-              <GenerateApiKey />
-            )}
-          </div>
+            </div>
+          ) : (
+            <GenerateApiKey />
+          )}
         </CardContent>
         {apiKey ? (
           <CardFooter>
