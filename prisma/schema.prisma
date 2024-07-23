@@ -18,6 +18,7 @@ model User {
   emailVerified  Boolean @default(false)
   name           String
   role           Role    @default(ADMIN)
+  appId          String  @unique
   apiKey         String? @unique
   passwordHash   String
   organizationId String  @db.ObjectId
