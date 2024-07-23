@@ -10,6 +10,7 @@ import { sendMail } from "@/lib/sendgrid";
 import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
+import { alphabet, generateRandomString } from "oslo/crypto";
 import { signupSchema } from "./validation";
 
 export const signupAction = actionClient
@@ -50,6 +51,7 @@ export const signupAction = actionClient
         const user = await createUser({
           email: email.toLowerCase(),
           name: name,
+          appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
           passwordHash: passwordHash,
           organizationId: organization.id,
           emailVerified: false,

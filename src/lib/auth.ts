@@ -1,6 +1,12 @@
 import { hash, verify } from "@node-rs/argon2";
-import { generateIdFromEntropySize, type Session, type User } from "lucia";
+import { User } from "@prisma/client";
+import {
+  generateIdFromEntropySize,
+  type Session as LuciaSession,
+  type User as LuciaUser,
+} from "lucia";
 import { cookies } from "next/headers";
+import { NextRequest } from "next/server";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
 import { alphabet, generateRandomString, sha256 } from "oslo/crypto";
 import { decodeHex, encodeHex } from "oslo/encoding";
@@ -16,13 +22,13 @@ import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
 } from "./crud/passwordResetTokens";
-import { getUserById, updateUserById } from "./crud/users";
+import { getUserByAppId, getUserById, updateUserById } from "./crud/users";
 import { logger } from "./logger";
 import { lucia } from "./lucia";
 
-export const validateSession = cache(
+export const validateLuciaSession = cache(
   async (): Promise<
-    { user: User; session: Session } | { user: null; session: null }
+    { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
   > => {
     const sessionId = cookies().get(lucia.sessionCookieName)?.value ?? null;
     if (!sessionId) {
@@ -73,7 +79,7 @@ export const generateEmailVerificationCode = async (
 };
 
 export const verifyVerificationCode = async (
-  user: User,
+  user: LuciaUser,
   code: string,
 ): Promise<boolean> => {
   const databaseCode = await findEmailVerificationCodeByUserId(user.id);
@@ -109,7 +115,7 @@ export async function generatePasswordResetToken(
   return tokenId;
 }
 
-export async function createTwoFactorCode(user: User): Promise<string> {
+export async function createTwoFactorCode(user: LuciaUser): Promise<string> {
   const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
   const secret = encodeHex(twoFactorSecret);
 
@@ -127,7 +133,7 @@ export async function createTwoFactorCode(user: User): Promise<string> {
 }
 
 export async function verifyTwoFactorCode(
-  user: User,
+  user: LuciaUser,
   otp: string,
 ): Promise<boolean> {
   const result = await getUserById(user.id, {
@@ -141,6 +147,29 @@ export async function verifyTwoFactorCode(
     decodeHex(result?.twoFactorSecret ?? ""),
   );
   return validOTP;
+}
+
+type UserWithoutPassword = Omit<User, "passwordHash">;
+
+export async function validateApiSession(
+  appId: string,
+  apiKey: string,
+): Promise<{ user: UserWithoutPassword } | { user: null }> {
+  const dbUser = await getUserByAppId(appId);
+
+  if (!dbUser || !dbUser.apiKey) {
+    return { user: null };
+  }
+
+  const { passwordHash, ...user } = dbUser;
+
+  const validApiKey = await verifyApiKey(user.apiKey!, apiKey);
+
+  if (!validApiKey) {
+    return { user: null };
+  }
+
+  return { user };
 }
 
 export async function generateApiKey(userId: string): Promise<string> {
@@ -165,20 +194,10 @@ export async function generateApiKey(userId: string): Promise<string> {
 }
 
 export async function verifyApiKey(
+  dbApiKey: string,
   apiKey: string,
-  userId: string,
 ): Promise<boolean> {
-  const user = await getUserById(userId, {
-    select: {
-      apiKey: true,
-    },
-  });
-
-  if (!user || !user.apiKey) {
-    return false;
-  }
-
-  const validApiKey = await verify(user.apiKey, apiKey, {
+  const validApiKey = await verify(dbApiKey, apiKey, {
     memoryCost: 65536,
     timeCost: 3,
     outputLen: 32,
@@ -186,4 +205,18 @@ export async function verifyApiKey(
   });
 
   return validApiKey;
+}
+
+export async function validateSession(request: NextRequest) {
+  // Check Lucia session
+  const { user } = await validateLuciaSession();
+  if (user) {
+    return user;
+  }
+
+  // If Lucia session is invalid, check API session
+  const appId = request.headers.get("X-APP-ID") || "";
+  const apiKey = request.headers.get("X-API-KEY") || "";
+  const { user: dbUser } = await validateApiSession(appId, apiKey);
+  return dbUser || null;
 }

@@ -37,6 +37,16 @@ export const getUserByEmail = async (email: string) => {
   return user;
 };
 
+export const getUserByAppId = async (appId: string) => {
+  const user = await prisma.user.findUnique({
+    where: {
+      appId,
+    },
+  });
+
+  return user;
+};
+
 export const updateUserById = async (
   id: string,
   data: Prisma.UserUpdateInput,

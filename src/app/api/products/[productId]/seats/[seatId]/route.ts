@@ -3,13 +3,11 @@ import { getProductById } from "@/lib/crud/products";
 import { searchSeats, updatedSeatById } from "@/lib/crud/seats";
 import { NextResponse, type NextRequest } from "next/server";
 
-// TODO: Create API key authentication for these routes
-
 export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string; seatId: string } },
 ) {
-  const { user } = await validateSession();
+  const user = await validateSession(request);
 
   if (!user) {
     return NextResponse.json(
@@ -63,7 +61,7 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { productId: string; seatId: string } },
 ) {
-  const { user } = await validateSession();
+  const user = await validateSession(request);
 
   if (!user) {
     return NextResponse.json(

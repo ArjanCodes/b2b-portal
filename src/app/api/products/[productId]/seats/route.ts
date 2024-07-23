@@ -9,13 +9,11 @@ import { assignSeatSchema } from "@/lib/validators/seats";
 import { Seat } from "@prisma/client";
 import { NextResponse, type NextRequest } from "next/server";
 
-// TODO: Create API key authentication for these routes
-
 export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const { user } = await validateSession();
+  const user = await validateSession(request);
 
   if (!user) {
     return NextResponse.json(
@@ -71,7 +69,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const { user } = await validateSession();
+  const user = await validateSession(request);
 
   if (!user) {
     return NextResponse.json(
