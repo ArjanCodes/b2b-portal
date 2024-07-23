@@ -61,7 +61,7 @@ export const ApiKeySettings = async (props: Props) => {
           <CardFooter>
             <div className="flex flex-wrap gap-3">
               <Button asChild className="max-sm:w-full">
-                <Link href="/api/reference/docs" target="_blank">
+                <Link href="/api/v0/reference/docs" target="_blank">
                   Go to API documentation
                   <MoveRightIcon className="ml-2 size-4" />
                 </Link>

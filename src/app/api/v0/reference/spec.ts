@@ -15,14 +15,14 @@ export const spec = {
   },
   servers: [
     {
-      url: config.url + "/api",
+      url: config.url + "/api/v0",
       description: "The production server",
     },
   ],
   tags: [
     {
       name: "Authentication",
-      description: `To access the API, you need to create an account at [ArjanCodes Business](${config.url}).`,
+      description: `To access the API, you need to retrieve your credentials at [ArjanCodes Business Dashboard](${config.url}).`,
     },
     {
       name: "Products",
@@ -137,7 +137,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
-                      example: "Not found",
+                      example: " Products not found",
                     },
                   },
                 },
@@ -216,6 +216,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
+                      example: "Invalid request body",
                     },
                   },
                 },
@@ -232,6 +233,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
+                      example: "Unauthorized",
                     },
                   },
                 },
@@ -247,6 +249,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
+                      example: "Product not found",
                     },
                   },
                 },
@@ -399,7 +402,8 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Seat is not assigned", // or "Cannot unassign seat after 24 hours"
+                      example:
+                        "Seat is not assigned or cannot unassign seat after 24 hours",
                     },
                   },
                 },

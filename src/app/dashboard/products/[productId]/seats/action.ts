@@ -45,7 +45,7 @@ export const bulkSeatAssignmentAction = authActionClient
       }
 
       const response = await serverSideFetch(
-        `/api/products/${productId}/seats`,
+        `/api/v0/products/${productId}/seats`,
         {
           method: "POST",
           body: JSON.stringify(seats),
@@ -73,7 +73,7 @@ export const assignSeatAction = authActionClient
       bindArgsParsedInputs: [productId],
     }) => {
       const response = await serverSideFetch(
-        `/api/products/${productId}/seats`,
+        `/api/v0/products/${productId}/seats`,
         {
           method: "POST",
           body: JSON.stringify({ name, email }),
@@ -112,7 +112,7 @@ export const unassignSeatAction = authActionClient
     }
 
     const response = await serverSideFetch(
-      `/api/products/${productId}/seats/${seatId}`,
+      `/api/v0/products/${productId}/seats/${seatId}`,
       {
         method: "DELETE",
       },
