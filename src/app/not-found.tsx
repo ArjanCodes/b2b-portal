@@ -10,7 +10,7 @@ const NotFound = () => {
           <h1 className="mb-4 text-7xl font-extrabold tracking-tight text-primary lg:text-9xl">
             404
           </h1>
-          <p className="tracking-tigh mb-4 text-3xl font-bold text-foreground md:text-4xl">
+          <p className="mb-4 text-3xl font-bold tracking-tight text-foreground md:text-4xl">
             Something&apos;s missing.
           </p>
           <p className="mb-4 text-lg font-light text-muted-foreground">
