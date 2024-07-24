@@ -17,7 +17,7 @@ export const actionClient = createSafeActionClient({
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const { user } = await validateLuciaSession();
+  const { user, session } = await validateLuciaSession();
 
   if (!user) {
     throw new ActionError("Unauthorized");
@@ -28,6 +28,6 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   }
 
   return next({
-    ctx: { user },
+    ctx: { user, session },
   });
 });

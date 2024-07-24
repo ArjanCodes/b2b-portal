@@ -1,11 +1,11 @@
 "use server";
-import { validateLuciaSession } from "@/lib/auth";
 import { lucia } from "@/lib/lucia";
+import { authActionClient } from "@/lib/safe-action";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
-export async function logout() {
-  const { session } = await validateLuciaSession();
+export const logoutAction = authActionClient.action(async ({ ctx }) => {
+  const session = ctx.session;
   if (!session) {
     return {
       error: "Unauthorized",
@@ -21,4 +21,4 @@ export async function logout() {
     sessionCookie.attributes,
   );
   return redirect("/auth/login");
-}
+});

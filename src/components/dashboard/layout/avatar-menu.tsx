@@ -1,5 +1,6 @@
 "use client";
-import { logout } from "@/actions/auth";
+
+import { logoutAction } from "@/app/dashboard/action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -29,10 +30,10 @@ export const AvatarMenu = () => {
   return (
     <form
       action={async () => {
-        const res = await logout();
+        const result = await logoutAction();
 
-        if (res.error) {
-          toast.error(res.error);
+        if (result?.serverError) {
+          toast.error(result.serverError);
         } else {
           toast.success("Logged out successfully");
         }
