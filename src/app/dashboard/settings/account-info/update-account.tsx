@@ -17,8 +17,9 @@ import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateUserAction } from "../actions";
-import { updateUserSchema } from "../validation";
+
+import { updateUserAction } from "./action";
+import { updateUserSchema } from "./validation";
 
 type Props = {
   user: User;
@@ -27,8 +28,6 @@ type Props = {
 export const UpdateAccountForm = (props: Props) => {
   const { user } = props;
 
-  // TODO: implement change email with salts and hashes
-  // TODO: add change password functionality
 
   const { executeAsync, isExecuting, hasErrored, result } =
     useAction(updateUserAction);

@@ -2,7 +2,8 @@
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { deleteApiKeyAction } from "../actions";
+import { deleteApiKeyAction } from "./action";
+
 
 export const DeleteApiKey = () => {
   const { isExecuting, execute } = useAction(deleteApiKeyAction);

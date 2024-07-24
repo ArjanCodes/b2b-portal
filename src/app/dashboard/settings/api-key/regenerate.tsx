@@ -22,7 +22,8 @@ import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { regenerateApiKeyAction } from "../actions";
+
+import { regenerateApiKeyAction } from "./action";
 import ApiCredentialsDialog from "./dialog";
 
 export const RegenerateApiKey = () => {

@@ -5,7 +5,8 @@ import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { twoFactorDisableAction } from "../actions";
+import { twoFactorDisableAction } from "./action";
+
 
 export const DisableTFA = () => {
   const { executeAsync, isExecuting } = useAction(twoFactorDisableAction);

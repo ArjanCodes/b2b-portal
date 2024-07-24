@@ -4,7 +4,8 @@ import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { twoFactorEnableAction } from "../actions";
+import { twoFactorEnableAction } from "./action";
+
 
 export const EnableTFA = () => {
   const { executeAsync, result, isExecuting } = useAction(

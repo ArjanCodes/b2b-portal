@@ -2,16 +2,18 @@ import React from "react";
 
 type Props = {
   children: React.ReactNode;
-  modal: React.ReactNode;
+  tfaModal: React.ReactNode;
+  changeEmailModal: React.ReactNode;
 };
 
 const Layout = (props: Props) => {
-  const { children, modal } = props;
+  const { children, tfaModal, changeEmailModal } = props;
 
   return (
     <>
       {children}
-      {modal}
+      {tfaModal}
+      {changeEmailModal}
     </>
   );
 };
