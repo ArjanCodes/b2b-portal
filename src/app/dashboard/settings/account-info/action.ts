@@ -1,19 +1,14 @@
 "use server";
 
-import {
-    validateLuciaSession
-} from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 import { updateUserSchema } from "./validation";
 
-
-
-
 export const updateUserAction = authActionClient
   .schema(updateUserSchema)
-  .action(async ({ parsedInput: { name, email } }) => {
+  .action(async ({ parsedInput: { name } }) => {
     const { user, session } = await validateLuciaSession();
     if (!session || !user) {
       throw new ActionError("Unauthorized");
@@ -21,11 +16,9 @@ export const updateUserAction = authActionClient
 
     const updatedUser = await updateUserById(user.id, {
       name,
-      email,
     });
 
-    revalidatePath("/");
-
+    revalidatePath("/dashboard/settings");
     return {
       updatedUser,
     };

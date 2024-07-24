@@ -28,28 +28,25 @@ type Props = {
 export const UpdateAccountForm = (props: Props) => {
   const { user } = props;
 
-
-  const { executeAsync, isExecuting, hasErrored, result } =
-    useAction(updateUserAction);
+  const { executeAsync, isExecuting, hasErrored } = useAction(updateUserAction);
 
   const form = useForm<z.infer<typeof updateUserSchema>>({
     resolver: zodResolver(updateUserSchema),
     mode: "onChange",
     defaultValues: {
       name: user?.name,
-      email: user?.email,
     },
   });
 
   async function onSubmit(values: z.infer<typeof updateUserSchema>) {
-    await executeAsync(values);
+    const result = await executeAsync(values);
     form.reset(values);
 
     if (!hasErrored) {
       toast.success("Account information updated");
       form.clearErrors();
     } else {
-      toast.error("Failed to update account information");
+      toast.error(result?.serverError || "Something went wrong");
     }
   }
 
@@ -65,23 +62,6 @@ export const UpdateAccountForm = (props: Props) => {
                 <FormLabel>Full name</FormLabel>
                 <FormControl>
                   <Input placeholder="Acme Inc" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email address</FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    placeholder="info@example.com"
-                    {...field}
-                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

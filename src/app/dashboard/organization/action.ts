@@ -16,27 +16,26 @@ import {
 
 export const updateOrganizationAction = authActionClient
   .schema(updateOrganizationSchema)
-  .action(
-    async ({ parsedInput: { organizationName }, ctx: { organizationId } }) => {
-      const organization = await getOrganizationById(organizationId);
+  .action(async ({ parsedInput: { organizationName }, ctx: { user } }) => {
+    const organizationId = user?.organizationId;
+    const organization = await getOrganizationById(organizationId);
 
-      if (!organization) {
-        throw new ActionError("Organization not found");
-      }
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
 
-      await updateOrganizationById(organizationId, {
+    await updateOrganizationById(organizationId, {
+      name: organizationName,
+    });
+
+    revalidatePath("/");
+
+    return {
+      updatedOrganization: {
         name: organizationName,
-      });
-
-      revalidatePath("/");
-
-      return {
-        updatedOrganization: {
-          name: organizationName,
-        },
-      };
-    },
-  );
+      },
+    };
+  });
 
 export const updateBillingAddressAction = authActionClient
   .schema(updateBillingAddressSchema)

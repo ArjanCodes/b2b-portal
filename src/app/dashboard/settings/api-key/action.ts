@@ -1,17 +1,12 @@
 "use server";
 
-import {
-    generateApiKey
-} from "@/lib/auth";
-import { getUserById, updateUserById } from "@/lib/crud/users";
+import { generateApiKey } from "@/lib/auth";
+import { updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 
-
 export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
-  const { userId } = ctx;
-
-  const user = await getUserById(userId);
+  const { user } = ctx;
 
   if (!user) {
     throw new ActionError("User not found");
@@ -33,9 +28,7 @@ export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
 
 export const regenerateApiKeyAction = authActionClient.action(
   async ({ ctx }) => {
-    const { userId } = ctx;
-
-    const user = await getUserById(userId);
+    const { user } = ctx;
 
     if (!user || !user.apiKey) {
       throw new ActionError("User not found");
@@ -51,9 +44,7 @@ export const regenerateApiKeyAction = authActionClient.action(
 );
 
 export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
-  const { userId } = ctx;
-
-  const user = await getUserById(userId);
+  const { user } = ctx;
 
   if (!user || !user.apiKey) {
     throw new ActionError("User not found");
@@ -67,4 +58,3 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
 
   return {};
 });
-

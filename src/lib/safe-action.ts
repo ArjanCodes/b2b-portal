@@ -24,6 +24,6 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   }
 
   return next({
-    ctx: { userId: user.id, organizationId: user.organizationId },
+    ctx: { user },
   });
 });
