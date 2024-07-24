@@ -5,6 +5,7 @@ import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/fileParsers";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { Seat } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import {
   assignSeatActionSchema,
   assignSeatBindArgsSchema,
@@ -58,6 +59,8 @@ export const bulkSeatAssignmentAction = authActionClient
 
       const newSeats = (await response.json()) as Seat[];
 
+      revalidatePath(`/dashboard/products/${productId}/seats`);
+
       return {
         data: newSeats,
       };
@@ -85,6 +88,8 @@ export const assignSeatAction = authActionClient
       }
 
       const seats = (await response.json()) as Seat[];
+
+      revalidatePath(`/dashboard/products/${productId}/seats`);
 
       return {
         data: seats,
@@ -121,6 +126,8 @@ export const unassignSeatAction = authActionClient
     if (!response.ok) {
       throw new ActionError("Failed to unassign seat");
     }
+
+    revalidatePath(`/dashboard/products/${productId}/seats`);
 
     return {
       data: seatId,

@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { Loader2Icon, UserRoundPlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { toast } from "sonner";
 import { assignSeatAction } from "./action";
 
 type Props = {
@@ -49,8 +50,14 @@ export const AssignSeat = (props: Props) => {
           id="assign-seat-form"
           className="w-full"
           action={async (formData) => {
-            await executeAsync(formData);
-            setIsDialogOpen(false);
+            const result = await executeAsync(formData);
+            if (result?.serverError) {
+              toast.error(result.serverError);
+              return;
+            } else {
+              toast.success("Seat assigned successfully");
+              setIsDialogOpen(false);
+            }
           }}
         >
           <div className="grid gap-4">

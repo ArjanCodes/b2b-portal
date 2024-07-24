@@ -1,3 +1,4 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { TwoFactorAuthSettings } from "./2fa/settings";
@@ -19,10 +20,30 @@ const Page = async () => {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Settings</h1>
       </div>
-      <AccountInfo />
-      <ChangeEmail />
-      <TwoFactorAuthSettings />
-      <ApiKeySettings />
+      <Tabs defaultValue="account" className="w-full">
+        <TabsList className="mb-6 grid w-full grid-cols-3 xl:w-3/5">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="tfa">
+            2FA
+            <span className="ml-1 hidden 2xl:block">
+              (Two Factor Authentication)
+            </span>
+          </TabsTrigger>
+          <TabsTrigger value="api-key">API Key</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account">
+          <div className="grid gap-6">
+            <AccountInfo />
+            <ChangeEmail />
+          </div>
+        </TabsContent>
+        <TabsContent value="tfa">
+          <TwoFactorAuthSettings />
+        </TabsContent>
+        <TabsContent value="api-key">
+          <ApiKeySettings />
+        </TabsContent>
+      </Tabs>
     </main>
   );
 };

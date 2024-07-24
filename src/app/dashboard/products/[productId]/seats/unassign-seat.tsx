@@ -8,7 +8,6 @@ import {
   AlertDialogFooter,
   AlertDialogHeader,
   AlertDialogTitle,
-  AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import {
@@ -19,8 +18,10 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { usePathname } from "next/navigation";
+import { useState } from "react";
 import { toast } from "sonner";
 import { unassignSeatAction } from "./action";
 import { Seat } from "./table";
@@ -32,26 +33,29 @@ type Props = {
 export const UnassignSeat = (props: Props) => {
   const { seat } = props;
 
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
   const pathname = usePathname();
   const productId = pathname.split("/")[3];
 
   const gracePeriodEnded =
     seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now();
 
-  const { execute, isExecuting, hasErrored } = useAction(unassignSeatAction);
+  const { executeAsync, isExecuting } = useAction(unassignSeatAction);
 
-  const handleClickUnassignSeat = () => {
-    execute({ seatId: seat.id, productId });
+  const handleClickUnassignSeat = async () => {
+    const result = await executeAsync({ seatId: seat.id, productId });
 
-    if (!hasErrored) {
+    if (!result?.serverError) {
       toast.success("Seat unassigned successfully");
+      setIsDialogOpen(false);
     } else {
-      toast.error("Failed to unassign seat");
+      toast.error(result.serverError || "Something went wrong");
     }
   };
 
   return (
-    <AlertDialog>
+    <AlertDialog open={isDialogOpen}>
       <DropdownMenu>
         <DropdownMenuTrigger asChild>
           <Button variant="ghost" className="size-8 p-0">
@@ -61,10 +65,11 @@ export const UnassignSeat = (props: Props) => {
         </DropdownMenuTrigger>
         <DropdownMenuContent align="end">
           <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuItem disabled={gracePeriodEnded} asChild>
-            <AlertDialogTrigger className="w-full">
-              Unassign seat
-            </AlertDialogTrigger>
+          <DropdownMenuItem
+            disabled={gracePeriodEnded}
+            onClick={() => setIsDialogOpen(true)}
+          >
+            Unassign seat
           </DropdownMenuItem>
         </DropdownMenuContent>
       </DropdownMenu>
@@ -82,6 +87,9 @@ export const UnassignSeat = (props: Props) => {
             onClick={handleClickUnassignSeat}
             disabled={isExecuting || gracePeriodEnded}
           >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
             Continue
           </AlertDialogAction>
         </AlertDialogFooter>
