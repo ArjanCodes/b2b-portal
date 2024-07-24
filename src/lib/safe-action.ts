@@ -23,6 +23,10 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     throw new ActionError("Unauthorized");
   }
 
+  if (!user.emailVerified) {
+    throw new ActionError("Email not verified");
+  }
+
   return next({
     ctx: { user },
   });

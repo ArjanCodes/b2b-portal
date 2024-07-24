@@ -3,6 +3,7 @@ import { redirect } from "next/navigation";
 import { TwoFactorAuthSettings } from "./2fa/settings";
 import { AccountInfo } from "./account-info";
 import { ApiKeySettings } from "./api-key/settings";
+import { ChangeEmail } from "./change-email";
 
 const Page = async () => {
   const { user } = await validateLuciaSession();
@@ -19,6 +20,7 @@ const Page = async () => {
         <h1 className="text-lg font-semibold md:text-2xl">Settings</h1>
       </div>
       <AccountInfo />
+      <ChangeEmail />
       <TwoFactorAuthSettings />
       <ApiKeySettings />
     </main>
