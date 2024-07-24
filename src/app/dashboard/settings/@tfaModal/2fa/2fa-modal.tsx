@@ -35,17 +35,20 @@ export const TFAModal = (props: Props) => {
 
   const form = useForm<z.infer<typeof twoFactorVerifySchema>>({
     resolver: zodResolver(twoFactorVerifySchema),
-    mode: "onChange",
     defaultValues: {
       code: "",
     },
   });
 
-  const { executeAsync, hasErrored, isExecuting } = useAction(
-    twoFactorVerifyAction,
-  );
+  const { executeAsync, isExecuting } = useAction(twoFactorVerifyAction, {
+    onSuccess: () => {
+      setOpen(false);
+      router.back();
+    },
+  });
 
   const handleOpenChange = () => {
+    setOpen(false);
     router.back();
   };
 
@@ -96,37 +99,25 @@ export const TFAModal = (props: Props) => {
               <span className="font-bold">3. </span>
               Enter the 6-digit code provided by your app and then verify.
             </p>
-            <VerifyTwoFactorAuthForm
-              form={form}
-              executeAsync={executeAsync}
-              hasErrored={hasErrored}
-              handleClose={() => {
-                router.refresh();
-                setOpen(false);
-              }}
-            />
+            <VerifyTwoFactorAuthForm form={form} executeAsync={executeAsync} />
           </div>
         </div>
         <DialogFooter>
           <DialogClose asChild>
             <Button variant="ghost">Cancel</Button>
           </DialogClose>
-          <DialogClose>
-            <Button
-              form="verify-2fa"
-              type="submit"
-              disabled={
-                isExecuting ||
-                !form.formState.isDirty ||
-                !form.formState.isValid
-              }
-            >
-              {isExecuting ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : null}
-              Save changes
-            </Button>
-          </DialogClose>
+          <Button
+            form="verify-2fa"
+            type="submit"
+            disabled={
+              isExecuting || !form.formState.isDirty || !form.formState.isValid
+            }
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            Save changes
+          </Button>
         </DialogFooter>
       </DialogContent>
     </Dialog>
