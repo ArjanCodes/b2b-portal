@@ -1,14 +1,9 @@
-import {
-  Card,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
-import { ProductCard } from "./products/product-card";
+import { ProductCard } from "./product-card";
 
 export default async function Home() {
   const { user } = await validateLuciaSession();
@@ -43,8 +38,16 @@ export default async function Home() {
           You can view the products you own and seats you have assigned here. To
           manage your products and seats, you can use the sidebar on the left.
         </p>
+        <Separator className="w-full" />
       </div>
       <div className="flex flex-col gap-6">
+        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          {(products || []).map((product) => (
+            <ProductCard key={product.id} product={product} />
+          ))}
+        </div>
+      </div>
+      {/* <div className="flex flex-col gap-6">
         <h3 className="text-lg font-semibold md:text-xl">Seats</h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
           <Card>
@@ -76,23 +79,7 @@ export default async function Home() {
             </CardHeader>
           </Card>
         </div>
-        <div className="flex flex-col gap-6">
-          <h3 className="text-lg font-semibold md:text-xl">
-            Products you own:
-          </h3>
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {(products || []).map((product) => (
-              <ProductCard
-                key={product.id}
-                id={product.id}
-                imageUrl={product.imageUrl!}
-                name={product.name}
-                description={product.description!}
-              />
-            ))}
-          </div>
-        </div>
-      </div>
+      </div> */}
     </main>
   );
 }

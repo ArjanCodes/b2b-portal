@@ -9,8 +9,8 @@ import {
 import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
 import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
+import { ProductImage } from "./product-image";
 
 type Props = {
   id: string;
@@ -39,13 +39,7 @@ export const ProductCard = async (props: Props) => {
     <Card className="flex h-full flex-col">
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
-          <Image
-            src={imageUrl!}
-            alt={name}
-            width={400}
-            height={400}
-            className="w-full rounded-lg object-cover"
-          />
+          <ProductImage src={imageUrl} alt={name} />
         </div>
         <div className="flex h-full flex-col gap-6">
           <div className="space-y-2">
@@ -54,22 +48,6 @@ export const ProductCard = async (props: Props) => {
               {description}
             </CardDescription>
           </div>
-          {/* {seats.length ? (
-            <div className="space-y-2 font-medium">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <Armchair className="mr-2 size-5" /> Remaining seats:
-                </div>
-                {remainingSeats.length}
-              </div>
-              <div className="flex items-center justify-between">
-                <div className="flex items-center">
-                  <Armchair className="mr-2 size-5" /> Total seats:
-                </div>
-                {seats.length}
-              </div>
-            </div>
-          ) : null} */}
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
