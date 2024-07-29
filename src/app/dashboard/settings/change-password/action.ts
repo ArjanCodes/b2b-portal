@@ -14,6 +14,12 @@ export const changePasswordAction = authActionClient
       parsedInput: { currentPassword, newPassword, confirmPassword },
       ctx,
     }) => {
+      if (newPassword === currentPassword) {
+        throw new ActionError(
+          "New password must be different from the current password",
+        );
+      }
+
       if (newPassword !== confirmPassword) {
         throw new ActionError("Passwords do not match");
       }
