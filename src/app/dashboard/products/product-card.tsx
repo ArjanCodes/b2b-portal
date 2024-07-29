@@ -78,7 +78,9 @@ export const ProductCard = async (props: Props) => {
             <Link href={`/dashboard/products/${id}/seats`}>
               <UserRoundPlusIcon className="mr-2 size-4" />
               Assign seats{" "}
-              <span className="ml-1 text-muted">(5 remaining)</span>
+              <span className="ml-1 text-muted">
+                ({remainingSeats.length || 0} remaining)
+              </span>
             </Link>
           </Button>
         ) : null}
