@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { zfd } from "zod-form-data";
 
-export const changePasswordSchema = zfd
+export const resetPasswordSchema = zfd
   .formData({
     password: zfd.text(z.string().min(8).max(255)),
     confirmPassword: zfd.text(z.string().min(8).max(255)),

@@ -11,10 +11,10 @@ import { actionClient } from "@/lib/safe-action";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
-import { changePasswordSchema } from "./validation";
+import { resetPasswordSchema } from "./validation";
 
 export const changePasswordAction = actionClient
-  .schema(changePasswordSchema)
+  .schema(resetPasswordSchema)
   .action(async ({ parsedInput: { password, confirmPassword, token } }) => {
     if (password !== confirmPassword) {
       return {
