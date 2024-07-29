@@ -1,9 +1,9 @@
 "use server";
 
+import { verifyPassword } from "@/lib/auth";
 import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
-import { verify } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -19,12 +19,11 @@ export const loginAction = actionClient
       };
     }
 
-    const validPassword = await verify(existingUser.passwordHash, password, {
-      memoryCost: 19456,
-      timeCost: 2,
-      outputLen: 32,
-      parallelism: 1,
-    });
+    const validPassword = await verifyPassword(
+      password,
+      existingUser.passwordHash,
+    );
+
     if (!validPassword) {
       return {
         error: "Incorrect email or password",

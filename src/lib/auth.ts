@@ -172,6 +172,27 @@ export async function validateApiSession(
   return { user };
 }
 
+export async function hashPassword(password: string): Promise<string> {
+  return await hash(password, {
+    memoryCost: 19456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
+}
+
+export async function verifyPassword(
+  dbPassword: string,
+  password: string,
+): Promise<boolean> {
+  return await verify(dbPassword, password, {
+    memoryCost: 19456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
+}
+
 export async function generateApiKey(userId: string): Promise<string> {
   logger.info(`Generating API key for user ${userId}`);
   // Generate a random API key

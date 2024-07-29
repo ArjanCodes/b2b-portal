@@ -1,10 +1,13 @@
 "use server";
 
-import { generateEmailVerificationCode, verifyTwoFactorCode } from "@/lib/auth";
+import {
+  generateEmailVerificationCode,
+  verifyPassword,
+  verifyTwoFactorCode,
+} from "@/lib/auth";
 import { getUserByEmail, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
-import { verify } from "@node-rs/argon2";
 import { revalidatePath } from "next/cache";
 import { changeEmailSchema } from "./validation";
 
@@ -54,12 +57,7 @@ export const changeEmailAction = authActionClient
         throw new ActionError("User not found");
       }
 
-      const validPassword = await verify(dbUser.passwordHash, password, {
-        memoryCost: 19456,
-        timeCost: 2,
-        outputLen: 32,
-        parallelism: 1,
-      });
+      const validPassword = await verifyPassword(dbUser.passwordHash, password);
 
       if (!validPassword) {
         throw new ActionError("Invalid password");

@@ -1,13 +1,12 @@
 "use server";
 
-import { generateEmailVerificationCode } from "@/lib/auth";
+import { generateEmailVerificationCode, hashPassword } from "@/lib/auth";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
-import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { alphabet, generateRandomString } from "oslo/crypto";
@@ -18,13 +17,7 @@ export const signupAction = actionClient
   .action(
     async ({ parsedInput: { email, password, organizationName, name } }) => {
       try {
-        const passwordHash = await hash(password, {
-          // recommended minimum parameters
-          memoryCost: 19456,
-          timeCost: 2,
-          outputLen: 32,
-          parallelism: 1,
-        });
+        const passwordHash = await hashPassword(password);
 
         const existingUser = await getUserByEmail(email);
         if (existingUser) {

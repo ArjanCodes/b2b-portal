@@ -1,5 +1,6 @@
 "use server";
 
+import { hashPassword } from "@/lib/auth";
 import {
   deletePasswordResetToken,
   findPasswordResetToken,
@@ -7,7 +8,6 @@ import {
 import { updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
-import { hash } from "@node-rs/argon2";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
@@ -43,13 +43,7 @@ export const changePasswordAction = actionClient
     });
 
     await lucia.invalidateUserSessions(verificationToken.userId);
-    const passwordHash = await hash(password, {
-      // recommended minimum parameters
-      memoryCost: 19456,
-      timeCost: 2,
-      outputLen: 32,
-      parallelism: 1,
-    });
+    const passwordHash = await hashPassword(password);
 
     await updateUserById(verificationToken.userId, {
       passwordHash: passwordHash,
