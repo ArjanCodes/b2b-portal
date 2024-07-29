@@ -20,8 +20,8 @@ export const loginAction = actionClient
     }
 
     const validPassword = await verifyPassword(
-      password,
       existingUser.passwordHash,
+      password,
     );
 
     if (!validPassword) {

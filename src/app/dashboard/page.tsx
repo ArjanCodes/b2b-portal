@@ -35,10 +35,17 @@ export default async function Home() {
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Home</h1>
+      <div className="grid gap-3">
+        <h1 className="text-lg font-semibold md:text-2xl">
+          Welcome back, {user.name}!
+        </h1>
+        <p className="text-muted-foreground">
+          You can view the products you own and seats you have assigned here. To
+          manage your products and seats, you can use the sidebar on the left.
+        </p>
       </div>
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-6">
+        <h3 className="text-lg font-semibold md:text-xl">Seats</h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
           <Card>
             <CardHeader className="items-center">

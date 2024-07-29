@@ -1,8 +1,7 @@
 "use client";
-import { Toggle } from "@/components/ui/toggle";
-import { CheckIcon } from "lucide-react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useState } from "react";
+import { ToggleWithCheck } from "./toggle-with-check";
 
 export const ProductsFilter = () => {
   const searchParams = useSearchParams();
@@ -19,7 +18,7 @@ export const ProductsFilter = () => {
 
   return (
     <div className="flex gap-2">
-      <Toggle
+      <ToggleWithCheck
         className="w-fit rounded-2xl"
         variant="outline"
         aria-label="Show all products"
@@ -40,10 +39,9 @@ export const ProductsFilter = () => {
           router.replace(url);
         }}
       >
-        {filterOwned ? null : <CheckIcon className="mr-2 size-4" />}
         Show all
-      </Toggle>
-      <Toggle
+      </ToggleWithCheck>
+      <ToggleWithCheck
         className="w-fit rounded-2xl"
         variant="outline"
         aria-label="Only owned products"
@@ -64,9 +62,8 @@ export const ProductsFilter = () => {
           router.replace(url);
         }}
       >
-        {filterOwned ? <CheckIcon className="mr-2 size-4" /> : null}
         Only owned products
-      </Toggle>
+      </ToggleWithCheck>
     </div>
   );
 };
