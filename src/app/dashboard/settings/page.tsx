@@ -5,6 +5,7 @@ import { TwoFactorAuthSettings } from "./2fa/settings";
 import { AccountInfo } from "./account-info";
 import { ApiKeySettings } from "./api-key/settings";
 import { ChangeEmail } from "./change-email";
+import { ChangePassword } from "./change-password";
 
 const Page = async () => {
   const { user } = await validateLuciaSession();
@@ -23,18 +24,14 @@ const Page = async () => {
       <Tabs defaultValue="account" className="w-full">
         <TabsList className="mb-6 grid w-full grid-cols-3 xl:w-3/5">
           <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="tfa">
-            2FA
-            <span className="ml-1 hidden 2xl:block">
-              (Two Factor Authentication)
-            </span>
-          </TabsTrigger>
-          <TabsTrigger value="api-key">API Key</TabsTrigger>
+          <TabsTrigger value="tfa">Two-Factor Authentication</TabsTrigger>
+          <TabsTrigger value="api-key">API Credentials</TabsTrigger>
         </TabsList>
         <TabsContent value="account">
           <div className="grid gap-6">
             <AccountInfo />
             <ChangeEmail />
+            <ChangePassword />
           </div>
         </TabsContent>
         <TabsContent value="tfa">

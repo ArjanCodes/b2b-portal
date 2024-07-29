@@ -30,7 +30,7 @@ export const ApiKeySettings = async () => {
     <div>
       <Card>
         <CardHeader>
-          <CardTitle>API Key Settings</CardTitle>
+          <CardTitle>API Credentials</CardTitle>
           <CardDescription>
             You can generate, regenerate, and delete your API key here. Once
             your API key is generated, you cannot retrieve it again. Make sure

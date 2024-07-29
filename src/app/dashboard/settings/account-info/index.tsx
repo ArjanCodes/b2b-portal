@@ -20,7 +20,7 @@ export const AccountInfo = async () => {
       <Card>
         <CardHeader>
           <CardTitle>Account Information</CardTitle>
-          <CardDescription>Display your account information</CardDescription>
+          <CardDescription>Display your account information.</CardDescription>
         </CardHeader>
         <CardContent>
           <UpdateAccountForm user={user} />

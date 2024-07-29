@@ -61,7 +61,7 @@ export const UpdateAccountForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Full name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Acme Inc" {...field} />
+                  <Input placeholder="Jane Doe" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
