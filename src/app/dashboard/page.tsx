@@ -42,8 +42,9 @@ export default async function Home() {
         <div>
           <h2 className="text-2xl font-semibold">Welcome back, {user.name}!</h2>
           <p className="text-base text-muted-foreground">
-            Here&apos;s a quick overview of your account. You can manage your
-            products and seats below.
+            Here&apos;s a quick overview of your account. You can view your
+            products and seats below. To view more details, click on the buttons
+            to navigate to the respective pages.
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
@@ -83,7 +84,9 @@ export default async function Home() {
           </Card>
           <Card>
             <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{assignedSeats.length}</CardTitle>
+              <CardTitle className="text-3xl">
+                {assignedSeats.length} / {seats.length}
+              </CardTitle>
               <CardDescription className="text-base">
                 Assigned seats
               </CardDescription>
