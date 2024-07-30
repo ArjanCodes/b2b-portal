@@ -3,7 +3,7 @@
 import { verifyPassword } from "@/lib/auth";
 import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
-import { actionClient } from "@/lib/safe-action";
+import { actionClient, ActionError } from "@/lib/safe-action";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -14,9 +14,7 @@ export const loginAction = actionClient
   .action(async ({ parsedInput: { email, password } }) => {
     const existingUser = await getUserByEmail(email);
     if (!existingUser) {
-      return {
-        error: "Incorrect email or password",
-      };
+      throw new ActionError("Incorrect email or password");
     }
 
     const validPassword = await verifyPassword(
@@ -25,9 +23,7 @@ export const loginAction = actionClient
     );
 
     if (!validPassword) {
-      return {
-        error: "Incorrect email or password",
-      };
+      throw new ActionError("Incorrect email or password");
     }
 
     const session = await lucia.createSession(
