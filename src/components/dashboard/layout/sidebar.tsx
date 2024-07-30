@@ -23,7 +23,7 @@ export const Sidebar = () => {
             width={140}
             height={70}
             alt="ArjanCodes Logo"
-            className="block hover:brightness-110 dark:hidden"
+            className="block hover:brightness-95 dark:hidden"
           />
         </Link>
       </div>

@@ -24,7 +24,12 @@ const Page = async () => {
       <Tabs defaultValue="account" className="w-full">
         <TabsList className="mb-6 grid w-full grid-cols-3 xl:w-3/5">
           <TabsTrigger value="account">Account</TabsTrigger>
-          <TabsTrigger value="tfa">Two-Factor Authentication</TabsTrigger>
+          <TabsTrigger value="tfa">
+            <span className="block max-lg:hidden">
+              Two-Factor Authentication
+            </span>
+            <span className="hidden max-lg:block">2FA</span>
+          </TabsTrigger>
           <TabsTrigger value="api-key">API Credentials</TabsTrigger>
         </TabsList>
         <TabsContent value="account">

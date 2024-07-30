@@ -1,13 +1,3 @@
-import {
-  Building,
-  Home,
-  Menu,
-  Package2,
-  Settings,
-  ShoppingCart,
-} from "lucide-react";
-import Link from "next/link";
-
 import { Button } from "@/components/ui/button";
 import {
   Sheet,
@@ -15,6 +5,9 @@ import {
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { Building, Home, Menu, Settings, ShoppingCart } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { HamburgerMenuLink } from "./hamburger-menu-link";
 
 export const HamburgerMenu = () => {
@@ -33,9 +26,22 @@ export const HamburgerMenu = () => {
           <SheetClose asChild>
             <Link
               href={basePath}
-              className="flex items-center gap-2 text-lg font-semibold"
+              className="mb-4 flex items-center gap-2 text-lg font-semibold"
             >
-              <Package2 className="size-6" />
+              <Image
+                src="/logo-dark.png"
+                width={160}
+                height={70}
+                alt="ArjanCodes Logo"
+                className="hidden hover:brightness-110 dark:block"
+              />
+              <Image
+                src="/logo-light.png"
+                width={160}
+                height={70}
+                alt="ArjanCodes Logo"
+                className="block hover:brightness-95 dark:hidden"
+              />
               <span className="sr-only">ArjanCodes</span>
             </Link>
           </SheetClose>

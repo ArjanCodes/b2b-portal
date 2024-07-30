@@ -56,7 +56,7 @@ export default async function Home() {
               </CardDescription>
             </CardHeader>
             <CardFooter className="flex justify-center">
-              <Button asChild>
+              <Button asChild className="w-full" variant="secondary">
                 <Link href="/dashboard/products?filterOwned=true">
                   View products
                 </Link>
@@ -73,7 +73,7 @@ export default async function Home() {
               </CardDescription>
             </CardHeader>
             <CardFooter className="flex justify-center">
-              <Button asChild>
+              <Button asChild className="w-full" variant="secondary">
                 <Link
                   href={`/dashboard/products/${productIds.values().next().value}/seats`}
                 >
@@ -92,7 +92,7 @@ export default async function Home() {
               </CardDescription>
             </CardHeader>
             <CardFooter className="flex justify-center">
-              <Button asChild>
+              <Button asChild className="w-full" variant="secondary">
                 <Link
                   href={`/dashboard/products/${productIds.values().next().value}/seats`}
                 >

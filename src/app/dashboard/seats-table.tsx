@@ -57,14 +57,14 @@ export const SeatsTable = async () => {
 
   return (
     <Card>
-      <CardHeader className="flex flex-row items-center">
+      <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:gap-0">
         <div className="grid gap-2">
           <CardTitle>Seats</CardTitle>
           <CardDescription>
             Here are the latest seats assigned to your organization.
           </CardDescription>
         </div>
-        <Button asChild size="sm" className="ml-auto gap-1">
+        <Button asChild className="gap-1 md:ml-auto" variant="secondary">
           <Link
             href={`/dashboard/products/${productIds.values().next().value}/seats`}
           >
@@ -79,7 +79,7 @@ export const SeatsTable = async () => {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Product</TableHead>
-              <TableHead>Date</TableHead>
+              <TableHead className="hidden md:block">Date</TableHead>
               <TableHead className="text-right">Status</TableHead>
             </TableRow>
           </TableHeader>
