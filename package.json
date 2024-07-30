@@ -59,7 +59,7 @@
     "tailwindcss-animate": "^1.0.7",
     "traverse": "^0.6.9",
     "winston": "^3.13.1",
-    "xlsx": "^0.18.5",
+    "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^3.23.8",
     "zod-form-data": "^2.0.2"
   },
