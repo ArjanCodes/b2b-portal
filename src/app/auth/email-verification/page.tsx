@@ -14,17 +14,15 @@ const Page = async () => {
   }
 
   return (
-    <div className="mt-8 flex w-full items-center justify-center">
-      <div className="mx-auto max-w-md space-y-6 py-12">
-        <div className="space-y-2 text-center">
-          <h1 className="text-3xl font-bold">Verify Your Email</h1>
-          <p className="text-muted-foreground">
-            We&apos;ve sent a one-time password (OTP) to your email address.
-            Enter the code below to verify your account.
-          </p>
-        </div>
-        <OTP />
+    <div className="mx-auto grid w-[350px] place-items-center gap-6 xl:w-[410px]">
+      <div className="grid gap-2">
+        <h1 className="text-center text-3xl font-bold">Verify Your Email</h1>
+        <p className="text-muted-foreground">
+          We&apos;ve sent a one-time password (OTP) to your email address. Enter
+          the code below to verify your account.
+        </p>
       </div>
+      <OTP />
     </div>
   );
 };

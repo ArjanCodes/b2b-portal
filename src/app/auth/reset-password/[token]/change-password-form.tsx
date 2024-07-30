@@ -23,7 +23,7 @@ export const ChangePasswordForm = ({ token }: { token: string }) => {
           router.push("/auth/login");
         }
       }}
-      className="space-y-2"
+      className="grid gap-6"
     >
       <div className="space-y-2">
         <Label htmlFor="password">Password</Label>

@@ -17,6 +17,7 @@ export const ResetPasswordForm = () => {
           toast.error(error);
         }
       }}
+      className="grid gap-4"
     >
       <div className="space-y-2">
         <Label htmlFor="email">Email</Label>
@@ -27,7 +28,7 @@ export const ResetPasswordForm = () => {
           placeholder="info@example.com"
         />
       </div>
-      <SubmitButton className="mt-2 w-full">Continue</SubmitButton>
+      <SubmitButton className="w-full">Continue</SubmitButton>
     </form>
   );
 };

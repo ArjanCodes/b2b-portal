@@ -39,7 +39,7 @@ export function OTP() {
             <InputOTPSlot index={5} className="size-16 text-xl" />
           </InputOTPGroup>
         </InputOTP>
-        <SubmitButton type="submit" size="lg">
+        <SubmitButton type="submit" size="lg" className="w-full">
           Verify OTP
         </SubmitButton>
       </div>
