@@ -56,7 +56,9 @@ export default async function Home() {
             </CardHeader>
             <CardFooter className="flex justify-center">
               <Button asChild>
-                <Link href="/dashboard/products">View products</Link>
+                <Link href="/dashboard/products?filterOwned=true">
+                  View products
+                </Link>
               </Button>
             </CardFooter>
           </Card>

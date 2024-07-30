@@ -79,8 +79,8 @@ export const SeatsTable = async () => {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Product</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead className="text-right">Date</TableHead>
+              <TableHead>Date</TableHead>
+              <TableHead className="text-right">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
