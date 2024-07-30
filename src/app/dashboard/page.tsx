@@ -27,6 +27,7 @@ export default async function Home() {
   });
 
   const assignedSeats = seats.filter((seat) => seat.assignedAt);
+  const remainingSeats = seats.filter((seat) => !seat.assignedAt);
 
   const productIds = new Set(seats.map((seat) => seat.productId));
 
@@ -66,7 +67,9 @@ export default async function Home() {
           <Card>
             <CardHeader className="items-center">
               <CardTitle className="text-3xl">
-                {seats.length - assignedSeats.length} / {seats.length}
+                {seats.length === 0
+                  ? "N/A"
+                  : `${remainingSeats.length} / ${seats.length}`}
               </CardTitle>
               <CardDescription className="text-base">
                 Available seats
@@ -85,7 +88,9 @@ export default async function Home() {
           <Card>
             <CardHeader className="items-center">
               <CardTitle className="text-3xl">
-                {assignedSeats.length} / {seats.length}
+                {seats.length === 0
+                  ? "N/A"
+                  : `${assignedSeats.length} / ${seats.length}`}
               </CardTitle>
               <CardDescription className="text-base">
                 Assigned seats
