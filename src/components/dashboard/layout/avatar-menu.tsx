@@ -43,7 +43,7 @@ export const AvatarMenu = () => {
       <Dialog>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="secondary" size="icon" className="rounded-full">
+            <Button variant="ghost" size="icon" className="rounded-full">
               <CircleUser className="size-5" />
               <span className="sr-only">Toggle user menu</span>
             </Button>

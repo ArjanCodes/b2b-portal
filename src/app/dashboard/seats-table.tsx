@@ -64,7 +64,7 @@ export const SeatsTable = async () => {
             Here are the latest seats assigned to your organization.
           </CardDescription>
         </div>
-        <Button asChild className="gap-1 md:ml-auto" variant="secondary">
+        <Button asChild className="gap-1 md:ml-auto" variant="default">
           <Link
             href={`/dashboard/products/${productIds.values().next().value}/seats`}
           >

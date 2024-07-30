@@ -66,7 +66,7 @@ export const TFAModal = (props: Props) => {
               work). If you don&apos;t have a preferred app, we recommend using{" "}
               <Link
                 href="https://support.google.com/accounts/answer/1066447?sjid=15411179999775823337-EU"
-                className="text-blue-600"
+                className="text-primary"
                 prefetch={false}
                 target="_blank"
               >
