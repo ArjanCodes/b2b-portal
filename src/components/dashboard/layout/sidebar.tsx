@@ -1,12 +1,6 @@
 import { config } from "@/config";
-import {
-  Building,
-  Home,
-  Package2,
-  School,
-  Settings,
-  ShoppingCart,
-} from "lucide-react";
+import { Building, Home, School, Settings, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { SidebarLink } from "./sidebar-link";
 
@@ -17,8 +11,20 @@ export const Sidebar = () => {
     <div className="flex h-full max-h-screen flex-col gap-2">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
         <Link href={basePath} className="flex items-center gap-2 font-semibold">
-          <Package2 className="size-6" />
-          <span className="">ArjanCodes</span>
+          <Image
+            src="/logo-dark.png"
+            width={140}
+            height={70}
+            alt="ArjanCodes Logo"
+            className="hidden hover:brightness-110 dark:block"
+          />
+          <Image
+            src="/logo-light.png"
+            width={140}
+            height={70}
+            alt="ArjanCodes Logo"
+            className="block hover:brightness-110 dark:hidden"
+          />
         </Link>
       </div>
       <div className="flex-1">
