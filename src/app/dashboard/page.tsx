@@ -1,9 +1,17 @@
-import { Separator } from "@/components/ui/separator";
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
+import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ProductCard } from "./product-card";
+import { SeatsTable } from "./seats-table";
 
 export default async function Home() {
   const { user } = await validateLuciaSession();
@@ -29,57 +37,70 @@ export default async function Home() {
   });
 
   return (
-    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <div className="grid gap-3">
-        <h1 className="text-lg font-semibold md:text-2xl">
-          Welcome back, {user.name}!
-        </h1>
-        <p className="text-muted-foreground">
-          You can view the products you own and seats you have assigned here. To
-          manage your products and seats, you can use the sidebar on the left.
-        </p>
-        <Separator className="w-full" />
-      </div>
+    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-8 lg:p-6">
       <div className="flex flex-col gap-6">
-        <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-          {(products || []).map((product) => (
-            <ProductCard key={product.id} product={product} />
-          ))}
+        <div>
+          <h2 className="text-2xl font-semibold">Welcome back, {user.name}!</h2>
+          <p className="text-base text-muted-foreground">
+            Here&apos;s a quick overview of your account. You can manage your
+            products and seats below.
+          </p>
         </div>
-      </div>
-      {/* <div className="flex flex-col gap-6">
-        <h3 className="text-lg font-semibold md:text-xl">Seats</h3>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
           <Card>
             <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{seats.length || 0}</CardTitle>
+              <CardTitle className="text-3xl">{products.length}</CardTitle>
               <CardDescription className="text-base">
-                Total seats
+                Products purchased
               </CardDescription>
             </CardHeader>
+            <CardFooter className="flex justify-center">
+              <Button asChild>
+                <Link href="/dashboard/products">View products</Link>
+              </Button>
+            </CardFooter>
           </Card>
           <Card>
             <CardHeader className="items-center">
               <CardTitle className="text-3xl">
-                {assignedSeats.length || 0}
+                {seats.length - assignedSeats.length} / {seats.length}
               </CardTitle>
+              <CardDescription className="text-base">
+                Available seats
+              </CardDescription>
+            </CardHeader>
+            <CardFooter className="flex justify-center">
+              <Button asChild>
+                <Link
+                  href={`/dashboard/products/${productIds.values().next().value}/seats`}
+                >
+                  View seats
+                </Link>
+              </Button>
+            </CardFooter>
+          </Card>
+          <Card>
+            <CardHeader className="items-center">
+              <CardTitle className="text-3xl">{assignedSeats.length}</CardTitle>
               <CardDescription className="text-base">
                 Assigned seats
               </CardDescription>
             </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">
-                {seats.length - assignedSeats.length || 0}
-              </CardTitle>
-              <CardDescription className="text-base">
-                Remaining seats
-              </CardDescription>
-            </CardHeader>
+            <CardFooter className="flex justify-center">
+              <Button asChild>
+                <Link
+                  href={`/dashboard/products/${productIds.values().next().value}/seats`}
+                >
+                  View seats
+                </Link>
+              </Button>
+            </CardFooter>
           </Card>
         </div>
-      </div> */}
+        <div>
+          <SeatsTable />
+        </div>
+      </div>
     </main>
   );
 }

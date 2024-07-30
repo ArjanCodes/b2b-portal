@@ -1,9 +1,21 @@
 import { Prisma } from "@prisma/client";
 import prisma from "../prisma";
 
-export const searchSeats = async (where: Prisma.SeatWhereInput) => {
+export const searchSeats = async (
+  where: Prisma.SeatWhereInput,
+  options?: {
+    select?: Prisma.SeatSelect;
+    take?: Prisma.SeatCountArgs["take"];
+    skip?: Prisma.SeatCountArgs["skip"];
+    orderBy?: Prisma.SeatCountArgs["orderBy"];
+  },
+) => {
   const seats = await prisma.seat.findMany({
     where,
+    select: options?.select,
+    take: options?.take,
+    skip: options?.skip,
+    orderBy: options?.orderBy,
   });
 
   return seats;
