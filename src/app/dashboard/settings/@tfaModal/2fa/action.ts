@@ -12,7 +12,7 @@ export const twoFactorVerifyAction = authActionClient
     const { user, session } = await validateLuciaSession();
 
     if (!session || !user || user.twoFactorEnabled) {
-      throw new ActionError("Unauthorized");
+      throw new ActionError("Two factor authentication already enabled");
     }
 
     const verified = await verifyTwoFactorCode(user, code);

@@ -33,8 +33,23 @@ export const UpdateBillingForm = (props: Props) => {
     stripeCustomerId,
   );
 
-  const { executeAsync, isExecuting, result } = useAction(
+  const { executeAsync, isExecuting } = useAction(
     boundUpdateBillingAddressAction,
+    {
+      onError: ({ error }) => {
+        toast.error(
+          error.fetchError ||
+            error.serverError ||
+            "Failed to update billing address",
+        );
+      },
+      onSuccess: () => {
+        toast.success("Billing address updated");
+      },
+      onSettled: ({ input }) => {
+        form.reset(input);
+      },
+    },
   );
 
   const form = useForm<z.infer<typeof updateBillingAddressSchema>>({
@@ -52,14 +67,6 @@ export const UpdateBillingForm = (props: Props) => {
 
   async function onSubmit(values: z.infer<typeof updateBillingAddressSchema>) {
     await executeAsync(values);
-    form.reset(values);
-
-    if (!result?.serverError) {
-      toast.success("Billing address updated");
-      form.clearErrors();
-    } else {
-      toast.error("Failed to update billing address");
-    }
   }
 
   return (

@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { UseFormReturn } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 import { changeEmailSchema } from "./validation";
 
@@ -24,13 +23,7 @@ export const ChangeEmailForm = (props: Props) => {
   const { form, executeAsync, tfaEnabled } = props;
 
   async function onSubmit(values: z.infer<typeof changeEmailSchema>) {
-    const result = await executeAsync(values);
-
-    if (!result?.serverError) {
-      toast.success("Email changed successfully");
-    } else {
-      toast.error(result?.serverError || "Something went wrong");
-    }
+    await executeAsync(values);
   }
 
   return (

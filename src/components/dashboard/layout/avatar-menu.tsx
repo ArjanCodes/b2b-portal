@@ -20,27 +20,35 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-
-import { SubmitButton } from "@/components/ui/submit-button";
-import { CircleUser } from "lucide-react";
+import { CircleUser, Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
+import { useState } from "react";
 import { toast } from "sonner";
 
 export const AvatarMenu = () => {
+  const [isDialogOpen, setIsDialogOpen] = useState(false);
+
+  const { executeAsync, isExecuting } = useAction(logoutAction, {
+    onSuccess: () => {
+      toast.success("Logged out successfully");
+    },
+    onError: ({ error }) => {
+      toast.error(error.fetchError || error.serverError || "Failed to logout");
+    },
+    onSettled: () => {
+      setIsDialogOpen(false);
+    },
+  });
+
   return (
     <form
       action={async () => {
-        const result = await logoutAction();
-
-        if (result?.serverError) {
-          toast.error(result?.serverError);
-        } else {
-          toast.success("Logged out successfully");
-        }
+        await executeAsync();
       }}
       id="logout-form"
     >
-      <Dialog>
+      <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="ghost" size="icon" className="rounded-full">
@@ -72,9 +80,13 @@ export const AvatarMenu = () => {
             <DialogClose asChild>
               <Button variant="outline">Cancel</Button>
             </DialogClose>
-            <DialogClose>
-              <SubmitButton form="logout-form">Continue</SubmitButton>
-            </DialogClose>
+
+            <Button form="logout-form" type="submit" disabled={isExecuting}>
+              {isExecuting ? (
+                <Loader2Icon className="mr-2 size-4 animate-spin" />
+              ) : null}
+              Continue
+            </Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

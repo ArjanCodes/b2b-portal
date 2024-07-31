@@ -25,9 +25,22 @@ type Props = {
 export const UpdateOrganizationForm = (props: Props) => {
   const { name } = props;
 
-  const { executeAsync, isExecuting, result } = useAction(
-    updateOrganizationAction,
-  );
+  const { executeAsync, isExecuting } = useAction(updateOrganizationAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError ||
+          error.serverError ||
+          "Failed to update organization",
+      );
+    },
+    onSuccess: () => {
+      toast.success("Organization details updated");
+      form.clearErrors();
+    },
+    onSettled: ({ input }) => {
+      form.reset(input);
+    },
+  });
 
   const form = useForm<z.infer<typeof updateOrganizationSchema>>({
     resolver: zodResolver(updateOrganizationSchema),
@@ -39,14 +52,6 @@ export const UpdateOrganizationForm = (props: Props) => {
 
   async function onSubmit(values: z.infer<typeof updateOrganizationSchema>) {
     await executeAsync(values);
-    form.reset(values);
-
-    if (!result?.serverError) {
-      toast.success("Organization details updated");
-      form.clearErrors();
-    } else {
-      toast.error(result?.serverError);
-    }
   }
 
   return (

@@ -33,18 +33,24 @@ export const RegenerateApiKey = () => {
 
   const router = useRouter();
 
-  const { executeAsync, isExecuting } = useAction(regenerateApiKeyAction);
+  const { executeAsync, isExecuting } = useAction(regenerateApiKeyAction, {
+    onSuccess: ({ data }) => {
+      setAppId(data?.appId || "");
+      setApiKey(data?.apiKey || "");
+      setDialogOpen(true);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError ||
+          error.serverError ||
+          "Failed to regenerate API credentials",
+      );
+      return Promise.reject();
+    },
+  });
 
   const handleClickGenerate = async () => {
-    const result = await executeAsync();
-    if (!result?.data || result?.serverError) {
-      toast.error(result?.serverError);
-      return;
-    }
-
-    setAppId(result.data?.appId);
-    setApiKey(result.data?.apiKey);
-    setDialogOpen(true);
+    await executeAsync();
   };
 
   const handleClose = async () => {

@@ -7,25 +7,27 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { twoFactorDisableAction } from "./action";
 
-
 export const DisableTFA = () => {
-  const { executeAsync, isExecuting } = useAction(twoFactorDisableAction);
+  const { executeAsync, isExecuting } = useAction(twoFactorDisableAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to disable 2FA.",
+      );
+    },
+    onSuccess: () => {
+      toast.success("Two factor authentication disabled");
+    },
+    onSettled: () => {
+      router.refresh();
+    },
+  });
   const router = useRouter();
 
   return (
     <Button
       className="w-fit"
       onClick={async () => {
-        const result = await executeAsync();
-
-        if (result?.serverError) {
-          toast.error(result?.serverError);
-          return;
-        } else {
-          toast.success("Two factor authentication disabled");
-        }
-
-        router.refresh();
+        await executeAsync();
       }}
       disabled={isExecuting}
     >

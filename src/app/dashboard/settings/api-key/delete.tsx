@@ -2,18 +2,27 @@
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { deleteApiKeyAction } from "./action";
 
-
 export const DeleteApiKey = () => {
-  const { isExecuting, execute } = useAction(deleteApiKeyAction);
+  const { isExecuting, executeAsync } = useAction(deleteApiKeyAction, {
+    onSuccess: () => {
+      toast.success("API Key deleted");
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to delete API Key",
+      );
+    },
+  });
 
   return (
     <Button
       variant="destructive"
       className="w-full"
-      onClick={() => {
-        execute();
+      onClick={async () => {
+        await executeAsync();
       }}
       disabled={isExecuting}
     >

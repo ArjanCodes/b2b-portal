@@ -11,7 +11,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { SafeActionResult } from "next-safe-action";
 import { UseFormReturn } from "react-hook-form";
-import { toast } from "sonner";
 import { z } from "zod";
 import { twoFactorVerifySchema } from "./validation";
 
@@ -53,14 +52,7 @@ const VerifyTwoFactorAuthForm = (props: Props) => {
   const { form, executeAsync } = props;
 
   async function onSubmit(values: z.infer<typeof twoFactorVerifySchema>) {
-    const result = await executeAsync(values);
-
-    if (!result?.serverError) {
-      form.reset();
-      toast.success("Two factor authentication enabled");
-    } else {
-      toast.error(result?.serverError || "Something went wrong");
-    }
+    await executeAsync(values);
   }
 
   return (

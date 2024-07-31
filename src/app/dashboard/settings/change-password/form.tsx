@@ -19,7 +19,21 @@ import { changePasswordAction } from "./action";
 import { changePasswordSchema } from "./validation";
 
 export const ChangePasswordForm = () => {
-  const { executeAsync, isExecuting, result } = useAction(changePasswordAction);
+  const { executeAsync, isExecuting } = useAction(changePasswordAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to change password",
+      );
+      form.clearErrors();
+    },
+    onSuccess: () => {
+      toast.success("Password changed successfully");
+      form.clearErrors();
+    },
+    onSettled: ({ input }) => {
+      form.reset(input);
+    },
+  });
 
   const form = useForm<z.infer<typeof changePasswordSchema>>({
     resolver: zodResolver(changePasswordSchema),
@@ -28,15 +42,7 @@ export const ChangePasswordForm = () => {
   });
 
   async function onSubmit(values: z.infer<typeof changePasswordSchema>) {
-    const result = await executeAsync(values);
-    form.reset(values);
-
-    if (!result?.serverError) {
-      toast.success("Password changed successfully");
-      form.clearErrors();
-    } else {
-      toast.error(result?.serverError || "Something went wrong");
-    }
+    await executeAsync(values);
   }
   return (
     <Form {...form}>

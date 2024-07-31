@@ -19,6 +19,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { twoFactorVerifyAction } from "./action";
 import { twoFactorVerifySchema } from "./validation";
@@ -44,6 +45,13 @@ export const TFAModal = (props: Props) => {
     onSuccess: () => {
       setOpen(false);
       router.back();
+      toast.success("Two factor authentication enabled");
+    },
+    onError: ({ error }) => {
+      form.setError("code", {
+        type: "manual",
+        message: error.fetchError || error.serverError || "Failed to verify",
+      });
     },
   });
 
