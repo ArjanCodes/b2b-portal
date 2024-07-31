@@ -30,7 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { Trash2Icon } from "lucide-react";
+import { BulkUnassignSeats } from "./bulk-unassign-seats";
 import { columns } from "./columns";
 
 export type Seat = {
@@ -80,16 +80,9 @@ export function SeatsTable({ data }: { data: Seat[] }) {
       {
         // Get selected rows
         table.getFilteredSelectedRowModel().rows.length ? (
-          <div className="my-4 flex h-9 w-full items-center rounded-lg bg-muted-foreground px-4 text-muted">
-            <div className="text-sm">
-              {table.getFilteredSelectedRowModel().rows.length} row(s) selected.
-            </div>
-            <Button size="icon" variant="ghost" className="ml-auto">
-              <Trash2Icon className="size-4" />
-            </Button>
-          </div>
+          <BulkUnassignSeats rows={table.getFilteredSelectedRowModel().rows} />
         ) : (
-          <div className="flex items-center py-4">
+          <div className="flex items-center py-6">
             <Input
               placeholder="Filter emails..."
               value={

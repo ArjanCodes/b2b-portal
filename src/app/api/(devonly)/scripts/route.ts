@@ -18,7 +18,6 @@ export async function GET(request: NextRequest) {
   switch (query) {
     case "sync-products":
       const result = await syncProducts();
-      console.log(result);
 
       return NextResponse.json({ message: "Successfully synced products" });
     default:

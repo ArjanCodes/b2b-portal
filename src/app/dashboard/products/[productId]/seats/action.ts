@@ -11,9 +11,39 @@ import {
   assignSeatBindArgsSchema,
   bulkSeatAssignmentBindArgsSchema,
   bulkSeatAssignmentSchema,
+  bulkUnassignSeatActionSchema,
   unassignSeatActionSchema,
 } from "./validation";
 
+export const assignSeatAction = authActionClient
+  .schema(assignSeatActionSchema)
+  .bindArgsSchemas(assignSeatBindArgsSchema)
+  .action(
+    async ({
+      parsedInput: { name, email },
+      bindArgsParsedInputs: [productId],
+    }) => {
+      const response = await serverSideFetch(
+        `/api/v0/products/${productId}/seats`,
+        {
+          method: "POST",
+          body: JSON.stringify({ name, email }),
+        },
+      );
+
+      if (!response.ok) {
+        throw new ActionError("Failed to assign seat");
+      }
+
+      const seats = (await response.json()) as Seat[];
+
+      revalidatePath(`/dashboard/products/${productId}/seats`);
+
+      return {
+        data: seats,
+      };
+    },
+  );
 export const bulkSeatAssignmentAction = authActionClient
   .schema(bulkSeatAssignmentSchema)
   .bindArgsSchemas(bulkSeatAssignmentBindArgsSchema)
@@ -67,36 +97,6 @@ export const bulkSeatAssignmentAction = authActionClient
     },
   );
 
-export const assignSeatAction = authActionClient
-  .schema(assignSeatActionSchema)
-  .bindArgsSchemas(assignSeatBindArgsSchema)
-  .action(
-    async ({
-      parsedInput: { name, email },
-      bindArgsParsedInputs: [productId],
-    }) => {
-      const response = await serverSideFetch(
-        `/api/v0/products/${productId}/seats`,
-        {
-          method: "POST",
-          body: JSON.stringify({ name, email }),
-        },
-      );
-
-      if (!response.ok) {
-        throw new ActionError("Failed to assign seat");
-      }
-
-      const seats = (await response.json()) as Seat[];
-
-      revalidatePath(`/dashboard/products/${productId}/seats`);
-
-      return {
-        data: seats,
-      };
-    },
-  );
-
 export const unassignSeatAction = authActionClient
   .schema(unassignSeatActionSchema)
   .action(async ({ parsedInput: { seatId, productId } }) => {
@@ -131,5 +131,32 @@ export const unassignSeatAction = authActionClient
 
     return {
       data: seatId,
+    };
+  });
+
+export const bulkUnassignSeatsAction = authActionClient
+  .schema(bulkUnassignSeatActionSchema)
+  .action(async ({ parsedInput: { seatIds, productId } }) => {
+    const response = await serverSideFetch(
+      `/api/v0/products/${productId}/seats`,
+      {
+        method: "DELETE",
+        body: JSON.stringify({
+          seatIds,
+          productId,
+        }),
+      },
+    );
+
+    if (!response.ok) {
+      throw new ActionError("Failed to assign seat");
+    }
+
+    const newSeats = (await response.json()) as Seat[];
+
+    revalidatePath(`/dashboard/products/${productId}/seats`);
+
+    return {
+      data: newSeats,
     };
   });
