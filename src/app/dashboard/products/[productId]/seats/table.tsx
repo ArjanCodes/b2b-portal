@@ -80,7 +80,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
       {
         // Get selected rows
         table.getFilteredSelectedRowModel().rows.length ? (
-          <BulkUnassignSeats rows={table.getFilteredSelectedRowModel().rows} />
+          <BulkUnassignSeats table={table} />
         ) : (
           <div className="flex items-center py-6">
             <Input

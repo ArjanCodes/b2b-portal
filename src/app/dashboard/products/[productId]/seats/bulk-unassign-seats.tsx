@@ -11,7 +11,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { Row } from "@tanstack/react-table";
+import { Row, Table } from "@tanstack/react-table";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams } from "next/navigation";
@@ -21,31 +21,38 @@ import { bulkUnassignSeatsAction } from "./action";
 import { Seat } from "./table";
 
 type Props = {
-  rows: Row<Seat>[];
+  table: Table<Seat>;
 };
 
 export const BulkUnassignSeats = (props: Props) => {
-  const { rows } = props;
+  const { table } = props;
+
+  const rows = table.getFilteredSelectedRowModel().rows as Row<Seat>[];
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const params = useParams();
 
-  const { executeAsync, result, isExecuting } = useAction(
-    bulkUnassignSeatsAction,
-  );
+  const { executeAsync, isExecuting } = useAction(bulkUnassignSeatsAction, {
+    onSuccess: () => {
+      toast.success("Seats unassigned successfully.");
+    },
+    onError: ({ error }) => {
+      const message =
+        error.fetchError || error.serverError || "Failed to unassign seats.";
+
+      toast.error(message);
+    },
+    onSettled: () => {
+      table.resetRowSelection();
+    },
+  });
 
   const handleUnassignSeats = async () => {
     await executeAsync({
       seatIds: rows.map((row) => row.original.id),
       productId: (params.productId as string) || "",
     });
-
-    if (!result.serverError) {
-      toast.success("Seats unassigned successfully");
-    } else {
-      toast.error(result.serverError || "Failed to unassign seats");
-    }
 
     setIsDialogOpen(false);
   };
