@@ -6,11 +6,11 @@ import {
   CardFooter,
   CardTitle,
 } from "@/components/ui/card";
+import { LoadingImage } from "@/components/ui/loading-image";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
 import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
-import { ProductImage } from "./product-image";
 
 type Props = {
   id: string;
@@ -39,7 +39,15 @@ export const ProductCard = async (props: Props) => {
     <Card className="flex h-full flex-col">
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
-          <ProductImage src={imageUrl} alt={name} />
+          <div className="relative">
+            <LoadingImage
+              src={imageUrl}
+              alt={name}
+              width={360}
+              height={202}
+              className="w-full rounded-lg object-cover"
+            />
+          </div>
         </div>
         <div className="flex h-full flex-col gap-6">
           <div className="space-y-2">
