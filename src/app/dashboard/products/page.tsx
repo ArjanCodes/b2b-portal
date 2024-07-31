@@ -56,7 +56,7 @@ const Page = async ({
         fallback={
           <div className="grid gap-4 lg:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton className="h-[500px] w-full rounded-lg" key={index} />
+              <Skeleton className="h-[450px] w-full rounded-xl" key={index} />
             ))}
           </div>
         }

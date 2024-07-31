@@ -33,7 +33,7 @@ export const UpdateBillingForm = (props: Props) => {
     stripeCustomerId,
   );
 
-  const { executeAsync, isExecuting, hasErrored, result } = useAction(
+  const { executeAsync, isExecuting, result } = useAction(
     boundUpdateBillingAddressAction,
   );
 
@@ -54,7 +54,7 @@ export const UpdateBillingForm = (props: Props) => {
     await executeAsync(values);
     form.reset(values);
 
-    if (!hasErrored) {
+    if (!result?.serverError) {
       toast.success("Billing address updated");
       form.clearErrors();
     } else {

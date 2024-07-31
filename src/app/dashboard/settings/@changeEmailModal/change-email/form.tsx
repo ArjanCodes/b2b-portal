@@ -29,7 +29,7 @@ export const ChangeEmailForm = (props: Props) => {
     if (!result?.serverError) {
       toast.success("Email changed successfully");
     } else {
-      toast.error(result.serverError || "Something went wrong");
+      toast.error(result?.serverError || "Something went wrong");
     }
   }
 

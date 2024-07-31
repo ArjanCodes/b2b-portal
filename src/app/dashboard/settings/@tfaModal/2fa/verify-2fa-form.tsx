@@ -59,7 +59,7 @@ const VerifyTwoFactorAuthForm = (props: Props) => {
       form.reset();
       toast.success("Two factor authentication enabled");
     } else {
-      toast.error(result.serverError || "Something went wrong");
+      toast.error(result?.serverError || "Something went wrong");
     }
   }
 

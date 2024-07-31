@@ -33,7 +33,7 @@ export const AvatarMenu = () => {
         const result = await logoutAction();
 
         if (result?.serverError) {
-          toast.error(result.serverError);
+          toast.error(result?.serverError);
         } else {
           toast.success("Logged out successfully");
         }

@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import { ToggleWithCheck } from "./toggle-with-check";
 
 export const ProductsFilter = () => {
@@ -16,6 +16,25 @@ export const ProductsFilter = () => {
   const pathname = usePathname();
   const router = useRouter();
 
+  const handlePressChange = useCallback(
+    (pressed: boolean) => {
+      const search = new URLSearchParams(searchParams);
+      if (pressed) {
+        search.delete("filterOwned");
+      } else {
+        search.set("filterOwned", "true");
+      }
+
+      setShowAll(pressed);
+      setFilterOwned(!pressed);
+
+      const searchStr = search.toString();
+      const url = searchStr ? `${pathname}?${searchStr}` : pathname;
+      router.replace(url);
+    },
+    [searchParams, pathname],
+  );
+
   return (
     <div className="flex gap-2">
       <ToggleWithCheck
@@ -23,21 +42,7 @@ export const ProductsFilter = () => {
         variant="outline"
         aria-label="Show all products"
         pressed={showAll}
-        onPressedChange={(pressed) => {
-          const search = new URLSearchParams(searchParams);
-          if (pressed) {
-            search.delete("filterOwned");
-          } else {
-            search.set("filterOwned", "true");
-          }
-
-          setShowAll(pressed);
-          setFilterOwned(!pressed);
-
-          const searchStr = search.toString();
-          const url = searchStr ? `${pathname}?${searchStr}` : pathname;
-          router.replace(url);
-        }}
+        onPressedChange={handlePressChange}
       >
         Show all
       </ToggleWithCheck>

@@ -52,7 +52,7 @@ export const AssignSeat = (props: Props) => {
           action={async (formData) => {
             const result = await executeAsync(formData);
             if (result?.serverError) {
-              toast.error(result.serverError);
+              toast.error(result?.serverError);
               return;
             } else {
               toast.success("Seat assigned successfully");

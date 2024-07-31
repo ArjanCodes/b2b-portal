@@ -25,7 +25,7 @@ type Props = {
 export const UpdateOrganizationForm = (props: Props) => {
   const { name } = props;
 
-  const { executeAsync, isExecuting, hasErrored, result } = useAction(
+  const { executeAsync, isExecuting, result } = useAction(
     updateOrganizationAction,
   );
 
@@ -41,11 +41,11 @@ export const UpdateOrganizationForm = (props: Props) => {
     await executeAsync(values);
     form.reset(values);
 
-    if (!hasErrored) {
+    if (!result?.serverError) {
       toast.success("Organization details updated");
       form.clearErrors();
     } else {
-      toast.error("Failed to update organization details");
+      toast.error(result?.serverError);
     }
   }
 

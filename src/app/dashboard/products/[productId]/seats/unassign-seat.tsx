@@ -50,7 +50,7 @@ export const UnassignSeat = (props: Props) => {
       toast.success("Seat unassigned successfully");
       setIsDialogOpen(false);
     } else {
-      toast.error(result.serverError || "Something went wrong");
+      toast.error(result?.serverError || "Something went wrong");
     }
   };
 

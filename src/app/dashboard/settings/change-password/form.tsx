@@ -19,8 +19,7 @@ import { changePasswordAction } from "./action";
 import { changePasswordSchema } from "./validation";
 
 export const ChangePasswordForm = () => {
-  const { executeAsync, isExecuting, hasErrored } =
-    useAction(changePasswordAction);
+  const { executeAsync, isExecuting, result } = useAction(changePasswordAction);
 
   const form = useForm<z.infer<typeof changePasswordSchema>>({
     resolver: zodResolver(changePasswordSchema),
@@ -32,7 +31,7 @@ export const ChangePasswordForm = () => {
     const result = await executeAsync(values);
     form.reset(values);
 
-    if (!hasErrored) {
+    if (!result?.serverError) {
       toast.success("Password changed successfully");
       form.clearErrors();
     } else {
