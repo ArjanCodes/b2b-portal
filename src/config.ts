@@ -8,13 +8,14 @@ const envSchema = z.object({
   DATABASE_URL: z.string().trim().min(1),
   SENDGRID_API_KEY: z.string().trim().min(1),
   SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
+  STRIPE_SECRET_KEY: z.string().trim().min(1),
+  STRIPE_WEBHOOK_SECRET: z.string().trim().min(1),
 });
 
 const vars = envSchema.safeParse(process.env);
 
 if (!vars.success) {
   throw new Error(vars.error.message);
-  process.exit(1);
 }
 
 export const env = vars.data;
@@ -31,7 +32,7 @@ export const environment = env?.APP_ENV || "development";
 
 const envConfigs = {
   development: {
-    url: "http://0.0.0.0:3000",
+    url: "http://localhost:3000",
   },
   devserver: {
     url: "https://dev-business.arjancodes.com",
@@ -41,7 +42,10 @@ const envConfigs = {
   },
 };
 
-const featureFlags = {};
+const featureFlags = {
+  signUpEnabled: false,
+  orderingEnabled: false,
+};
 
 export const config = {
   ...envConfigs[environment],

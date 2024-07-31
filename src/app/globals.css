@@ -2,6 +2,14 @@
 @tailwind components;
 @tailwind utilities;
 
+/* 
+ArjanCodes theme colors:
+- 142D45 (Navy) - hsl(209, 55%, 17%)
+- 2A5677 (Royal blue) - hsl(206, 48%, 32%)
+- 00D396 (Mint) - hsl(163, 100%, 41%)
+- A1F7DB (Floss) - hsl(160, 84%, 80%)
+- EDEDF0 (Fog) - hsl(240, 9%, 94%)
+*/
 @layer base {
   :root {
     --background: 0 0% 100%;
@@ -45,7 +53,8 @@
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
 
-    --primary: 210 40% 98%;
+    /* --primary: 210 40% 98%; */
+    --primary: 163 94% 41%;
     --primary-foreground: 222.2 47.4% 11.2%;
 
     --secondary: 217.2 32.6% 17.5%;

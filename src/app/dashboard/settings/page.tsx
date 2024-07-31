@@ -1,17 +1,14 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { validateSession } from "@/lib/auth";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { DisableTFA } from "./disable-2fa";
-import { EnableTFA } from "./enable-2fa";
+import { TwoFactorAuthSettings } from "./2fa/settings";
+import { AccountInfo } from "./account-info";
+import { ApiKeySettings } from "./api-key/settings";
+import { ChangeEmail } from "./change-email";
+import { ChangePassword } from "./change-password";
 
 const Page = async () => {
-  const { user } = await validateSession();
+  const { user } = await validateLuciaSession();
 
   if (!user) {
     redirect("/auth/login");
@@ -24,20 +21,31 @@ const Page = async () => {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Settings</h1>
       </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Two-Factor (2FA) Authentication</CardTitle>
-          <CardDescription>
-            Add an extra layer of security to your account
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="flex gap-2">
-            {user?.twoFactorEnabled ? <DisableTFA /> : <EnableTFA />}
+      <Tabs defaultValue="account" className="w-full">
+        <TabsList className="mb-6 grid w-full grid-cols-3 xl:w-3/5">
+          <TabsTrigger value="account">Account</TabsTrigger>
+          <TabsTrigger value="tfa">
+            <span className="block max-lg:hidden">
+              Two-Factor Authentication
+            </span>
+            <span className="hidden max-lg:block">2FA</span>
+          </TabsTrigger>
+          <TabsTrigger value="api-key">API Credentials</TabsTrigger>
+        </TabsList>
+        <TabsContent value="account">
+          <div className="grid gap-6">
+            <AccountInfo />
+            <ChangeEmail />
+            <ChangePassword />
           </div>
-        </CardContent>
-      </Card>
+        </TabsContent>
+        <TabsContent value="tfa">
+          <TwoFactorAuthSettings />
+        </TabsContent>
+        <TabsContent value="api-key">
+          <ApiKeySettings />
+        </TabsContent>
+      </Tabs>
     </main>
   );
 };

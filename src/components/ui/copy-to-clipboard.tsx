@@ -1,0 +1,56 @@
+"use client";
+
+import { useCopyToClipboard } from "@/hooks/copyToClipboard";
+import { cn } from "@/lib/utils";
+import { CheckIcon, CopyIcon } from "lucide-react";
+import { toast } from "sonner";
+import { Button } from "./button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "./tooltip";
+
+type Props = {
+  title: string;
+  value: string;
+  variant?: "icon" | "button";
+};
+
+export const CopyToClipboardButton = (props: Props) => {
+  const { title, value, variant = "icon" } = props;
+
+  const { isCopied, copyToClipboard } = useCopyToClipboard();
+
+  return (
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            onClick={() => {
+              copyToClipboard(value);
+              toast.success("Copied to clipboard");
+            }}
+            size={variant === "icon" ? "icon" : "lg"}
+            variant="outline"
+          >
+            {isCopied ? (
+              <CheckIcon
+                className={cn("size-4", variant === "icon" ? "" : "mr-2")}
+              />
+            ) : (
+              <CopyIcon
+                className={cn("size-4", variant === "icon" ? "" : "mr-2")}
+              />
+            )}
+            <span className={variant === "icon" ? "sr-only" : ""}>{title}</span>
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent className="w-fit p-2">
+          <p className="text-xs">{isCopied ? "Copied!" : title}</p>
+        </TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
+  );
+};

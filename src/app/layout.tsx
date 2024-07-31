@@ -1,3 +1,4 @@
+import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
@@ -19,24 +20,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <body
         className={cn(
           "min-h-screen bg-background font-sans antialiased",
           fontSans.variable,
         )}
       >
-        {children}
-        <Toaster
-          toastOptions={{
-            classNames: {
-              error: "bg-red-500 text-white border-red-500",
-              success: "bg-green-500 text-white border-green-500",
-              info: "bg-blue-500 text-white border-blue-500",
-              warning: "bg-yellow-500 text-white border-yellow-500",
-            },
-          }}
-        />
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          {children}
+          <Toaster
+            toastOptions={{
+              classNames: {
+                error:
+                  "bg-destructive text-destructive-foreground border-destructive",
+                success: "bg-green-600 text-white border-green-600",
+                info: "bg-blue-500 text-white border-blue-500",
+                warning: "bg-yellow-500 text-white border-yellow-500",
+              },
+            }}
+          />
+        </ThemeProvider>
       </body>
     </html>
   );

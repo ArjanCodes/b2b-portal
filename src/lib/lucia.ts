@@ -22,9 +22,9 @@ export const lucia = new Lucia(adapter, {
   getUserAttributes: (attributes) => {
     const twoFactorUri = attributes.twoFactorSecret
       ? createTOTPKeyURI(
-          "ArjanCodes Business",
+          "ArjanCodes-Business",
           attributes.email,
-          decodeHex(attributes.twoFactorSecret)
+          decodeHex(attributes.twoFactorSecret),
         )
       : null;
 
@@ -34,6 +34,9 @@ export const lucia = new Lucia(adapter, {
       email: attributes.email,
       emailVerified: attributes.emailVerified,
       twoFactorEnabled: attributes.twoFactorEnabled,
+      organizationId: attributes.organizationId,
+      appId: attributes.appId,
+      apiKey: attributes?.apiKey,
 
       twoFactorUri,
     };
@@ -56,6 +59,11 @@ interface DatabaseUserAttributes {
   // Two-Factor Authentication
   twoFactorEnabled: boolean;
   twoFactorSecret: string;
+  // Organization
+  organizationId: string;
+  // API Key
+  appId: string;
+  apiKey?: string;
 }
 
 interface DatabaseSessionAttributes {

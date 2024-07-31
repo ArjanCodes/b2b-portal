@@ -13,13 +13,16 @@ enum Role {
 }
 
 model User {
-  id               String  @id @default(auto()) @map("_id") @db.ObjectId
-  email            String  @unique
-  emailVerified    Boolean @default(false)
-  name             String
-  role             Role    @default(ADMIN)
-  passwordHash     String
-  organizationId   String  @db.ObjectId
+  id             String  @id @default(auto()) @map("_id") @db.ObjectId
+  email          String  @unique
+  emailVerified  Boolean @default(false)
+  name           String
+  role           Role    @default(ADMIN)
+  appId          String  @unique
+  apiKey         String? @unique
+  passwordHash   String
+  organizationId String  @db.ObjectId
+
   twoFactorSecret  String?
   twoFactorEnabled Boolean @default(false)
 
@@ -27,16 +30,6 @@ model User {
   Organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("users")
-}
-
-model Organization {
-  id   String @id @default(auto()) @map("_id") @db.ObjectId
-  name String
-
-  users User[]
-  seats Seat[]
-
-  @@map("organizations")
 }
 
 model Session {
@@ -69,18 +62,64 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
-enum SeatStatus {
-  PENDING
-  ASSIGNED
+model Organization {
+  id               String  @id @default(auto()) @map("_id") @db.ObjectId
+  name             String
+  stripeCustomerId String?
+
+  users  User[]
+  seats  Seat[]
+  orders Order[]
+
+  @@map("organizations")
+}
+
+enum Currency {
+  usd
+  eur
+}
+
+type Price {
+  stripePriceId String
+  amount        Int
+  currency      Currency
+}
+
+model Product {
+  id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  stripeProductId String  @unique
+  name            String
+  description     String?
+  imageUrl        String?
+  metadata        Json?
+  prices          Price[]
+
+  @@map("products")
+}
+
+model Order {
+  id             String @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String @db.ObjectId
+  productId      String @db.ObjectId
+  totalSeats     Int
+  discount       Int
+  totalPrice     Int
+  reference      String
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("orders")
 }
 
 model Seat {
-  id             String       @id @default(auto()) @map("_id") @db.ObjectId
-  name           String
-  email          String       @unique
-  organizationId String       @db.ObjectId
-  status         SeatStatus
-  Organization   Organization @relation(fields: [organizationId], references: [id])
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  email          String?   @unique
+  organizationId String    @db.ObjectId
+  productId      String    @db.ObjectId
+  assignedAt     DateTime?
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
 
   @@map("seats")
 }

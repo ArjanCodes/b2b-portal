@@ -1,16 +1,34 @@
-import { generateIdFromEntropySize, type Session, type User } from "lucia";
+import { hash, verify } from "@node-rs/argon2";
+import { User } from "@prisma/client";
+import {
+  generateIdFromEntropySize,
+  type Session as LuciaSession,
+  type User as LuciaUser,
+} from "lucia";
 import { cookies } from "next/headers";
+import { NextRequest } from "next/server";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
 import { alphabet, generateRandomString, sha256 } from "oslo/crypto";
 import { decodeHex, encodeHex } from "oslo/encoding";
 import { TOTPController, createTOTPKeyURI } from "oslo/otp";
 import { cache } from "react";
+import {
+  createEmailVerificationCode,
+  deleteEmailVerificationCodeById,
+  deleteEmailVerificationCodesByUserId,
+  findEmailVerificationCodeByUserId,
+} from "./crud/emailVerificationCodes";
+import {
+  createPasswordResetToken,
+  deletePasswordResetTokensByUserId,
+} from "./crud/passwordResetTokens";
+import { getUserByAppId, getUserById, updateUserById } from "./crud/users";
+import { logger } from "./logger";
 import { lucia } from "./lucia";
-import prisma from "./prisma";
 
-export const validateSession = cache(
+export const validateLuciaSession = cache(
   async (): Promise<
-    { user: User; session: Session } | { user: null; session: null }
+    { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
   > => {
     const sessionId = cookies().get(lucia.sessionCookieName)?.value ?? null;
     if (!sessionId) {
@@ -48,42 +66,28 @@ export const generateEmailVerificationCode = async (
   userId: string,
   email: string,
 ): Promise<string> => {
-  await prisma.emailVerificationCode.deleteMany({
-    where: {
-      userId: userId,
-    },
-  });
+  await deleteEmailVerificationCodesByUserId(userId);
   const code = generateRandomString(6, alphabet("0-9"));
 
-  await prisma.emailVerificationCode.create({
-    data: {
-      userId: userId,
-      email,
-      code,
-      expiresAt: createDate(new TimeSpan(15, "m")),
-    },
+  await createEmailVerificationCode({
+    userId,
+    email,
+    code,
+    expiresAt: createDate(new TimeSpan(15, "m")),
   });
   return code;
 };
 
 export const verifyVerificationCode = async (
-  user: User,
+  user: LuciaUser,
   code: string,
 ): Promise<boolean> => {
-  const databaseCode = await prisma.emailVerificationCode.findFirst({
-    where: {
-      userId: user.id,
-    },
-  });
+  const databaseCode = await findEmailVerificationCodeByUserId(user.id);
 
   if (!databaseCode || databaseCode.code !== code) {
     return false;
   }
-  await prisma.emailVerificationCode.delete({
-    where: {
-      id: databaseCode.id,
-    },
-  });
+  await deleteEmailVerificationCodeById(databaseCode.id);
 
   if (!isWithinExpirationDate(databaseCode.expiresAt)) {
     return false;
@@ -94,43 +98,33 @@ export const verifyVerificationCode = async (
   return true;
 };
 
-export async function createPasswordResetToken(
+export async function generatePasswordResetToken(
   userId: string,
 ): Promise<string> {
-  await prisma.passwordResetToken.deleteMany({
-    where: {
-      userId: userId,
-    },
-  });
+  await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25); // 40 character
   const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
-  await prisma.passwordResetToken.create({
-    data: {
-      tokenHash,
-      userId,
-      expiresAt: createDate(new TimeSpan(2, "h")),
-    },
+
+  await createPasswordResetToken({
+    tokenHash,
+    userId,
+    expiresAt: createDate(new TimeSpan(2, "h")),
   });
 
   return tokenId;
 }
 
-export async function createTwoFactorCode(user: User): Promise<string> {
+export async function createTwoFactorCode(user: LuciaUser): Promise<string> {
   const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
   const secret = encodeHex(twoFactorSecret);
 
-  await prisma.user.update({
-    where: {
-      id: user.id,
-    },
-    data: {
-      twoFactorSecret: secret,
-    },
+  await updateUserById(user.id, {
+    twoFactorSecret: secret,
   });
 
   const uri = createTOTPKeyURI(
-    "ArjanCodes Business",
+    "ArjanCodes-Business",
     user.email,
     twoFactorSecret,
   );
@@ -139,13 +133,10 @@ export async function createTwoFactorCode(user: User): Promise<string> {
 }
 
 export async function verifyTwoFactorCode(
-  user: User,
+  user: LuciaUser,
   otp: string,
 ): Promise<boolean> {
-  const result = await prisma.user.findUnique({
-    where: {
-      id: user.id,
-    },
+  const result = await getUserById(user.id, {
     select: {
       twoFactorSecret: true,
     },
@@ -156,4 +147,97 @@ export async function verifyTwoFactorCode(
     decodeHex(result?.twoFactorSecret ?? ""),
   );
   return validOTP;
+}
+
+type UserWithoutPassword = Omit<User, "passwordHash">;
+
+export async function validateApiSession(
+  appId: string,
+  apiKey: string,
+): Promise<{ user: UserWithoutPassword } | { user: null }> {
+  const dbUser = await getUserByAppId(appId);
+
+  if (!dbUser || !dbUser.apiKey) {
+    return { user: null };
+  }
+
+  const { passwordHash, ...user } = dbUser;
+
+  const validApiKey = await verifyApiKey(user.apiKey!, apiKey);
+
+  if (!validApiKey) {
+    return { user: null };
+  }
+
+  return { user };
+}
+
+export async function hashPassword(password: string): Promise<string> {
+  return await hash(password, {
+    memoryCost: 19456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
+}
+
+export async function verifyPassword(
+  dbPassword: string,
+  password: string,
+): Promise<boolean> {
+  return await verify(dbPassword, password, {
+    memoryCost: 19456,
+    timeCost: 2,
+    outputLen: 32,
+    parallelism: 1,
+  });
+}
+
+export async function generateApiKey(userId: string): Promise<string> {
+  logger.info(`Generating API key for user ${userId}`);
+  // Generate a random API key
+  const apiKey = generateRandomString(64, alphabet("a-z", "A-Z", "0-9"));
+  // Hash the API key
+  const apiKeyHash = await hash(apiKey, {
+    memoryCost: 65536,
+    timeCost: 3,
+    outputLen: 32,
+    parallelism: 1,
+  });
+
+  logger.info(`Generated API key for user ${userId}`);
+  // Save the API key to the user
+  await updateUserById(userId, {
+    apiKey: apiKeyHash,
+  });
+
+  return apiKey;
+}
+
+export async function verifyApiKey(
+  dbApiKey: string,
+  apiKey: string,
+): Promise<boolean> {
+  const validApiKey = await verify(dbApiKey, apiKey, {
+    memoryCost: 65536,
+    timeCost: 3,
+    outputLen: 32,
+    parallelism: 1,
+  });
+
+  return validApiKey;
+}
+
+export async function validateSession(request: NextRequest) {
+  // Check Lucia session
+  const { user } = await validateLuciaSession();
+  if (user) {
+    return user;
+  }
+
+  // If Lucia session is invalid, check API session
+  const appId = request.headers.get("X-APP-ID") || "";
+  const apiKey = request.headers.get("X-API-KEY") || "";
+  const { user: dbUser } = await validateApiSession(appId, apiKey);
+  return dbUser || null;
 }

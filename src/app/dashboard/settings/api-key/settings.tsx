@@ -1,0 +1,87 @@
+import { Button } from "@/components/ui/button";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { validateLuciaSession } from "@/lib/auth";
+import { MoveRightIcon } from "lucide-react";
+import Link from "next/link";
+import { DeleteApiKey } from "./delete";
+import { GenerateApiKey } from "./generate";
+import { RegenerateApiKey } from "./regenerate";
+
+export const ApiKeySettings = async () => {
+  const { user } = await validateLuciaSession();
+
+  if (!user) {
+    return null;
+  }
+
+  const { appId, apiKey } = user;
+
+  return (
+    <div>
+      <Card>
+        <CardHeader>
+          <CardTitle>API Credentials</CardTitle>
+          <CardDescription>
+            You can generate, regenerate, and delete your API key here. Once
+            your API key is generated, you cannot retrieve it again. Make sure
+            to store it in a safe place. You can use this key to authenticate
+            your requests to the API. If you lose your key, you can regenerate
+            it.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {apiKey ? (
+            <div className="grid gap-6">
+              <div className="flex items-end gap-2">
+                <div className="grid w-full gap-2 md:w-1/2">
+                  <Label>App id</Label>
+                  <Input name="appId" readOnly defaultValue={appId} />
+                </div>
+                <CopyToClipboardButton title="Copy app id" value={appId} />
+              </div>
+              <div className="flex items-end gap-2">
+                <div className="grid w-full gap-2 md:w-1/2">
+                  <Label>API key</Label>
+                  <Input
+                    name="apiKey"
+                    disabled
+                    type="password"
+                    value="************************************"
+                  />
+                </div>
+                <RegenerateApiKey />
+              </div>
+            </div>
+          ) : (
+            <GenerateApiKey />
+          )}
+        </CardContent>
+        {apiKey ? (
+          <CardFooter>
+            <div className="flex flex-wrap gap-3">
+              <Button asChild className="max-sm:w-full">
+                <Link href="/api/v0/reference" target="_blank">
+                  Go to API documentation
+                  <MoveRightIcon className="ml-2 size-4" />
+                </Link>
+              </Button>
+              <div className="max-sm:w-full">
+                <DeleteApiKey />
+              </div>
+            </div>
+          </CardFooter>
+        ) : null}
+      </Card>
+    </div>
+  );
+};

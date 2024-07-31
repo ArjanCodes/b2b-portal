@@ -22,7 +22,7 @@ export function OTP() {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully verified your email! Redirecting you to your dashboard."
+            "Successfully verified your email! Redirecting you to your dashboard.",
           );
           router.push("/dashboard");
         }
@@ -39,7 +39,7 @@ export function OTP() {
             <InputOTPSlot index={5} className="size-16 text-xl" />
           </InputOTPGroup>
         </InputOTP>
-        <SubmitButton type="submit" size="lg">
+        <SubmitButton type="submit" size="lg" className="w-full">
           Verify OTP
         </SubmitButton>
       </div>

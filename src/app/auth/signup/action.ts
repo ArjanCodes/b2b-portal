@@ -1,59 +1,33 @@
 "use server";
 
-import { generateEmailVerificationCode } from "@/lib/auth";
+import { generateEmailVerificationCode, hashPassword } from "@/lib/auth";
+import { createOrganization } from "@/lib/crud/organizations";
+import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
+import { actionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
-import { hash } from "@node-rs/argon2";
 import { ObjectId } from "bson";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
 import { cookies } from "next/headers";
+import { alphabet, generateRandomString } from "oslo/crypto";
 import { signupSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const signupAction = actionClient
   .schema(signupSchema)
   .action(
     async ({ parsedInput: { email, password, organizationName, name } }) => {
       try {
-        const passwordHash = await hash(password, {
-          // recommended minimum parameters
-          memoryCost: 19456,
-          timeCost: 2,
-          outputLen: 32,
-          parallelism: 1,
-        });
+        const passwordHash = await hashPassword(password);
 
-        const existingUser = await prisma.user.findUnique({
-          where: {
-            email: email.toLowerCase(),
-          },
-        });
+        const existingUser = await getUserByEmail(email);
         if (existingUser) {
           return {
             error: "Email already exists",
           };
         }
 
-        const organization = await prisma.organization.create({
-          data: {
-            name: organizationName,
-          },
+        const organization = await createOrganization({
+          name: organizationName,
         });
 
         logger.info("Organization created", {
@@ -67,20 +41,19 @@ export const signupAction = actionClient
           name: name,
         });
 
-        const user = await prisma.user.create({
-          data: {
-            email: email.toLowerCase(),
-            organizationId: organization.id,
-            name: name,
-            passwordHash: passwordHash,
-            emailVerified: false,
-            twoFactorSecret: null,
-          },
+        const user = await createUser({
+          email: email.toLowerCase(),
+          name: name,
+          appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+          passwordHash: passwordHash,
+          organizationId: organization.id,
+          emailVerified: false,
+          twoFactorSecret: null,
         });
 
         const verificationCode = await generateEmailVerificationCode(
           user.id,
-          user.email
+          user.email,
         );
         await sendMail({
           to: user.email,
@@ -93,13 +66,13 @@ export const signupAction = actionClient
           {},
           {
             sessionId: new ObjectId().toString(),
-          }
+          },
         );
         const sessionCookie = lucia.createSessionCookie(session.id);
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,
-          sessionCookie.attributes
+          sessionCookie.attributes,
         );
       } catch (error) {
         if (error instanceof Error) {
@@ -121,5 +94,5 @@ export const signupAction = actionClient
           error: "Something went wrong. Please try again.",
         };
       }
-    }
+    },
   );

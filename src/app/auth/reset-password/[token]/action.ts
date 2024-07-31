@@ -1,31 +1,20 @@
 "use server";
 
-import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
-import { hash } from "@node-rs/argon2";
+import { hashPassword } from "@/lib/auth";
 import {
-  createSafeActionClient,
-  DEFAULT_SERVER_ERROR_MESSAGE,
-} from "next-safe-action";
+  deletePasswordResetToken,
+  findPasswordResetToken,
+} from "@/lib/crud/passwordResetTokens";
+import { updateUserById } from "@/lib/crud/users";
+import { lucia } from "@/lib/lucia";
+import { actionClient } from "@/lib/safe-action";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
-import { changePasswordSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
+import { resetPasswordSchema } from "./validation";
 
 export const changePasswordAction = actionClient
-  .schema(changePasswordSchema)
+  .schema(resetPasswordSchema)
   .action(async ({ parsedInput: { password, confirmPassword, token } }) => {
     if (password !== confirmPassword) {
       return {
@@ -34,10 +23,9 @@ export const changePasswordAction = actionClient
     }
 
     const tokenHash = encodeHex(await sha256(new TextEncoder().encode(token)));
-    const verificationToken = await prisma.passwordResetToken.findFirst({
-      where: {
-        tokenHash: tokenHash,
-      },
+
+    const verificationToken = await findPasswordResetToken({
+      tokenHash,
     });
 
     if (
@@ -49,28 +37,15 @@ export const changePasswordAction = actionClient
       };
     }
 
-    await prisma.passwordResetToken.delete({
-      where: {
-        id: verificationToken?.id,
-        tokenHash: tokenHash,
-      },
+    await deletePasswordResetToken({
+      id: verificationToken.id,
+      tokenHash,
     });
 
     await lucia.invalidateUserSessions(verificationToken.userId);
-    const passwordHash = await hash(password, {
-      // recommended minimum parameters
-      memoryCost: 19456,
-      timeCost: 2,
-      outputLen: 32,
-      parallelism: 1,
-    });
+    const passwordHash = await hashPassword(password);
 
-    await prisma.user.update({
-      where: {
-        id: verificationToken.userId,
-      },
-      data: {
-        passwordHash: passwordHash,
-      },
+    await updateUserById(verificationToken.userId, {
+      passwordHash: passwordHash,
     });
   });

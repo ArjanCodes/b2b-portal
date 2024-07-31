@@ -1,53 +1,106 @@
 "use client";
 
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { loginAction } from "./action";
+import { loginSchema } from "./validation";
 
 export const LoginForm = () => {
-  return (
-    <form
-      action={async (formdata) => {
-        const res = await loginAction(formdata);
-        const message = res?.data?.error;
+  const { executeAsync, isExecuting, result } = useAction(loginAction);
 
-        if (message) {
-          toast.error(message);
-        } else {
-          toast.success("Login successful");
-        }
-      }}
-      id="login-form"
-      className="space-y-4"
-    >
-      <div className="grid gap-2">
-        <Label htmlFor="email">Email</Label>
-        <Input
-          id="email"
-          type="email"
-          name="email"
-          placeholder="info@example.com"
-          required
-        />
-      </div>
-      <div className="grid gap-2">
-        <div className="flex items-center">
-          <Label htmlFor="password">Password</Label>
-          <Link
-            href="/auth/reset-password"
-            className="ml-auto inline-block text-sm underline"
-          >
-            Forgot your password?
-          </Link>
+  const form = useForm<z.infer<typeof loginSchema>>({
+    resolver: zodResolver(loginSchema),
+    mode: "onChange",
+    defaultValues: {
+      email: "",
+      password: "",
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof loginSchema>) {
+    await executeAsync(values);
+    form.reset(values);
+
+    if (!result?.serverError) {
+      toast.success("Login successful");
+    } else {
+      toast.error(
+        result?.serverError || "An error occurred. Please try again later.",
+      );
+    }
+  }
+  return (
+    <Form {...form}>
+      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+        <div className="grid grid-cols-1 gap-4">
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Email</FormLabel>
+                <FormControl>
+                  <Input
+                    type="email"
+                    placeholder="info@example.com"
+                    required
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="password"
+            render={({ field }) => (
+              <FormItem>
+                <div className="flex items-center">
+                  <FormLabel>Password</FormLabel>
+                  <Link
+                    href="/auth/reset-password"
+                    className="ml-auto inline-block text-sm underline"
+                  >
+                    Forgot your password?
+                  </Link>
+                </div>
+                <FormControl>
+                  <Input type="password" required {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
         </div>
-        <Input id="password" name="password" type="password" required />
-      </div>
-      <SubmitButton form="login-form" className="w-full">
-        Login
-      </SubmitButton>
-    </form>
+        <Button
+          type="submit"
+          disabled={
+            isExecuting || !form.formState.isDirty || !form.formState.isValid
+          }
+          className="w-full"
+        >
+          {isExecuting ? (
+            <Loader2Icon className="mr-2 size-4 animate-spin" />
+          ) : null}
+          Login
+        </Button>
+      </form>
+    </Form>
   );
 };

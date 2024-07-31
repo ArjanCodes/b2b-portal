@@ -18,7 +18,7 @@ const SignupForm = () => {
           toast.error(error);
         } else {
           toast.success(
-            "Successfully signed up! Please check your email to verify your account."
+            "Successfully signed up! Please check your email to verify your account.",
           );
           router.push("/auth/email-verification");
         }
@@ -54,7 +54,7 @@ const SignupForm = () => {
         <Input id="password" name="password" type="password" />
       </div>
 
-      <SubmitButton className="w-full mt-2">Create an account</SubmitButton>
+      <SubmitButton className="mt-2 w-full">Create an account</SubmitButton>
     </form>
   );
 };

@@ -1,16 +1,13 @@
-import {
-  Armchair,
-  Building,
-  Home,
-  Menu,
-  Package2,
-  School,
-  Settings,
-} from "lucide-react";
-import Link from "next/link";
-
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetTrigger,
+} from "@/components/ui/sheet";
+import { Building, Home, Menu, Settings, ShoppingCart } from "lucide-react";
+import Image from "next/image";
+import Link from "next/link";
 import { HamburgerMenuLink } from "./hamburger-menu-link";
 
 export const HamburgerMenu = () => {
@@ -20,39 +17,59 @@ export const HamburgerMenu = () => {
     <Sheet>
       <SheetTrigger asChild>
         <Button variant="outline" size="icon" className="shrink-0 md:hidden">
-          <Menu className="h-5 w-5" />
+          <Menu className="size-5" />
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="flex flex-col">
         <nav className="grid gap-2 text-lg font-medium">
-          <Link
-            href={basePath}
-            className="flex items-center gap-2 text-lg font-semibold"
-          >
-            <Package2 className="h-6 w-6" />
-            <span className="sr-only">ArjanCodes</span>
-          </Link>
-          <HamburgerMenuLink href={basePath}>
-            <Home className="h-5 w-5" />
-            Home
-          </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/seats"}>
-            <Armchair className="h-5 w-5" />
-            Seats
-          </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/courses"}>
-            <School className="h-5 w-5" />
-            Courses
-          </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/organization"}>
-            <Building className="h-5 w-5" />
-            Organization
-          </HamburgerMenuLink>
-          <HamburgerMenuLink href={basePath + "/settings"}>
-            <Settings className="h-5 w-5" />
-            Settings
-          </HamburgerMenuLink>
+          <SheetClose asChild>
+            <Link
+              href={basePath}
+              className="mb-4 flex items-center gap-2 text-lg font-semibold"
+            >
+              <Image
+                src="/logo-dark.png"
+                width={160}
+                height={70}
+                alt="ArjanCodes Logo"
+                className="hidden hover:brightness-110 dark:block"
+              />
+              <Image
+                src="/logo-light.png"
+                width={160}
+                height={70}
+                alt="ArjanCodes Logo"
+                className="block hover:brightness-95 dark:hidden"
+              />
+              <span className="sr-only">ArjanCodes</span>
+            </Link>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath}>
+              <Home className="size-5" />
+              Home
+            </HamburgerMenuLink>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath + "/products"}>
+              <ShoppingCart className="size-5" />
+              Products
+            </HamburgerMenuLink>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath + "/organization"}>
+              <Building className="size-5" />
+              Organization
+            </HamburgerMenuLink>
+          </SheetClose>
+
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath + "/settings"}>
+              <Settings className="size-5" />
+              Settings
+            </HamburgerMenuLink>
+          </SheetClose>
         </nav>
       </SheetContent>
     </Sheet>

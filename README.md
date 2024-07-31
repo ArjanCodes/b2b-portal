@@ -47,3 +47,11 @@ If the user has two-factor authentication enabled, they will need to enter a cod
 ### Forgot Password
 
 If the user forgets their password, they can reset it by entering their email address. They will receive an email with a token to reset their password.
+
+## Important Information
+
+- The application is not yet complete. The application is still in development, and some features are not yet implemented. The application is not yet ready for production use.
+
+- Registration is disabled for the moment. Once we implement the product ordering feature, we will enable registration.
+
+- The xlsx package on npm is deprecated. We use the xlsx package from the [official website](https://cdn.sheetjs.com/) instead.

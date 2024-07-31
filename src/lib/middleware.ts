@@ -16,7 +16,7 @@ export function rateLimitMiddleware(
   request: NextRequest,
   options?: {
     limit?: number;
-  }
+  },
 ) {
   const key =
     request.headers.get("x-real-ip") ||
@@ -33,7 +33,7 @@ export function rateLimitMiddleware(
 
   // Clean up old attempts
   const recentAttempts = attempts.filter(
-    (attempt) => currentTime - attempt.timestamp < rateLimitOptions.ttl!
+    (attempt) => currentTime - attempt.timestamp < rateLimitOptions.ttl!,
   );
   rateLimiter.set(key, recentAttempts);
 
@@ -52,7 +52,7 @@ export function rateLimitMiddleware(
   response.headers.set("X-RateLimit-Limit", String(rateLimitOptions.max));
   response.headers.set(
     "X-RateLimit-Remaining",
-    String(rateLimitOptions.max! - recentAttempts.length)
+    String(rateLimitOptions.max! - recentAttempts.length),
   );
 
   return response;

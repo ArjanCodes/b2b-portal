@@ -1,34 +1,19 @@
 "use server";
 
-import { validateSession, verifyVerificationCode } from "@/lib/auth";
+import { validateLuciaSession, verifyVerificationCode } from "@/lib/auth";
+import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
-import prisma from "@/lib/prisma";
+import { actionClient } from "@/lib/safe-action";
 import { ObjectId } from "bson";
-import {
-  DEFAULT_SERVER_ERROR_MESSAGE,
-  createSafeActionClient,
-} from "next-safe-action";
 import { cookies } from "next/headers";
 import { verifyEmailSchema } from "./validation";
-
-class ActionError extends Error {}
-
-const actionClient = createSafeActionClient({
-  handleReturnedServerError(e) {
-    if (e instanceof ActionError) {
-      return e.message;
-    }
-
-    return DEFAULT_SERVER_ERROR_MESSAGE;
-  },
-});
 
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
     try {
-      const { user } = await validateSession();
+      const { user } = await validateLuciaSession();
 
       if (!user) {
         return {
@@ -45,13 +30,9 @@ export const verifyEmailAction = actionClient
       }
 
       await lucia.invalidateUserSessions(user.id);
-      await prisma.user.update({
-        where: {
-          id: user.id,
-        },
-        data: {
-          emailVerified: true,
-        },
+
+      await updateUserById(user.id, {
+        emailVerified: true,
       });
 
       const session = await lucia.createSession(
@@ -59,13 +40,13 @@ export const verifyEmailAction = actionClient
         {},
         {
           sessionId: new ObjectId().toString(),
-        }
+        },
       );
       const sessionCookie = lucia.createSessionCookie(session.id);
       cookies().set(
         sessionCookie.name,
         sessionCookie.value,
-        sessionCookie.attributes
+        sessionCookie.attributes,
       );
     } catch (error) {
       if (error instanceof Error) {

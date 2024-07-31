@@ -1,11 +1,6 @@
-import {
-  Armchair,
-  Building,
-  Home,
-  Package2,
-  School,
-  Settings,
-} from "lucide-react";
+import { config } from "@/config";
+import { Building, Home, School, Settings, ShoppingCart } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 import { SidebarLink } from "./sidebar-link";
 
@@ -16,8 +11,20 @@ export const Sidebar = () => {
     <div className="flex h-full max-h-screen flex-col gap-2">
       <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
         <Link href={basePath} className="flex items-center gap-2 font-semibold">
-          <Package2 className="h-6 w-6" />
-          <span className="">ArjanCodes</span>
+          <Image
+            src="/logo-dark.png"
+            width={140}
+            height={70}
+            alt="ArjanCodes Logo"
+            className="hidden hover:brightness-110 dark:block"
+          />
+          <Image
+            src="/logo-light.png"
+            width={140}
+            height={70}
+            alt="ArjanCodes Logo"
+            className="block hover:brightness-95 dark:hidden"
+          />
         </Link>
       </div>
       <div className="flex-1">
@@ -26,14 +33,16 @@ export const Sidebar = () => {
             <Home className="size-4" />
             Home
           </SidebarLink>
-          <SidebarLink href={basePath + "/seats"}>
-            <Armchair className="size-4" />
-            Seats
+          <SidebarLink href={basePath + "/products"}>
+            <ShoppingCart className="size-4" />
+            Products
           </SidebarLink>
-          <SidebarLink href={basePath + "/courses"}>
-            <School className="size-4" />
-            Courses
-          </SidebarLink>
+          {config.featureFlags.orderingEnabled ? (
+            <SidebarLink href={basePath + "/products"}>
+              <School className="size-4" />
+              Products
+            </SidebarLink>
+          ) : null}
           <SidebarLink href={basePath + "/organization"}>
             <Building className="size-4" />
             Organization
@@ -44,21 +53,6 @@ export const Sidebar = () => {
           </SidebarLink>
         </nav>
       </div>
-      {/* <div className="mt-auto p-4">
-        <Card>
-          <CardHeader className="p-2 pt-0 md:p-4">
-            <CardTitle>Upgrade to Pro</CardTitle>
-            <CardDescription>
-              Unlock all features and get unlimited access to our support team.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="p-2 pt-0 md:p-4 md:pt-0">
-            <Button size="sm" className="w-full">
-              Upgrade
-            </Button>
-          </CardContent>
-        </Card>
-      </div> */}
     </div>
   );
 };

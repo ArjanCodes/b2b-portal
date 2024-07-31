@@ -15,7 +15,7 @@ export function SubmitButton(props: Props) {
 
   return (
     <Button type="submit" disabled={pending} {...rest}>
-      {pending ? <Loader2Icon className="w-4 h-4 animate-spin mr-2" /> : null}
+      {pending ? <Loader2Icon className="mr-2 size-4 animate-spin" /> : null}
       {children}
     </Button>
   );
