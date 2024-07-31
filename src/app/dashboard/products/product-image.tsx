@@ -11,8 +11,8 @@ export const ProductImage = (props: ImageProps) => {
     <div className="relative">
       <Image
         {...props}
-        width={400}
-        height={400}
+        width={360}
+        height={202}
         onLoad={() => setLoaded(true)}
         className={cn(
           "w-full rounded-lg object-cover",
