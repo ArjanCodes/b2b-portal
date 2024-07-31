@@ -6,20 +6,19 @@ import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { twoFactorEnableAction } from "./action";
 
-
 export const EnableTFA = () => {
-  const { executeAsync, result, isExecuting } = useAction(
-    twoFactorEnableAction,
-  );
+  const { executeAsync, isExecuting } = useAction(twoFactorEnableAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to enable 2FA.",
+      );
+    },
+  });
   return (
     <Button
       className="w-fit"
       onClick={async () => {
         await executeAsync();
-
-        if (result?.serverError) {
-          toast.error(result?.serverError);
-        }
       }}
       disabled={isExecuting}
     >

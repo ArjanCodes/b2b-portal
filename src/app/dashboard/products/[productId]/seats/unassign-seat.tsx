@@ -20,7 +20,7 @@ import {
 import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { usePathname } from "next/navigation";
+import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 import { unassignSeatAction } from "./action";
@@ -34,24 +34,28 @@ export const UnassignSeat = (props: Props) => {
   const { seat } = props;
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const pathname = usePathname();
-  const productId = pathname.split("/")[3];
+  const params = useParams();
 
   const gracePeriodEnded =
     seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now();
 
-  const { executeAsync, isExecuting } = useAction(unassignSeatAction);
-
-  const handleClickUnassignSeat = async () => {
-    const result = await executeAsync({ seatId: seat.id, productId });
-
-    if (!result?.serverError) {
+  const { executeAsync, isExecuting } = useAction(unassignSeatAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to unassign seat",
+      );
+    },
+    onSuccess: () => {
       toast.success("Seat unassigned successfully");
       setIsDialogOpen(false);
-    } else {
-      toast.error(result?.serverError || "Something went wrong");
-    }
+    },
+  });
+
+  const handleClickUnassignSeat = async () => {
+    await executeAsync({
+      seatId: seat.id,
+      productId: params.productId as string,
+    });
   };
 
   return (

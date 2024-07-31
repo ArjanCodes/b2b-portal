@@ -39,7 +39,6 @@ export const ProductCard = async (props: Props) => {
     <Card className="flex h-full flex-col">
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
-          {/* <ProductImage src={imageUrl} alt={name} /> */}
           <div className="relative">
             <LoadingImage
               src={imageUrl}

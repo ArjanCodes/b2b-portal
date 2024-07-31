@@ -16,19 +16,22 @@ export const GenerateApiKey = () => {
 
   const router = useRouter();
 
-  const { executeAsync, isExecuting } = useAction(generateApiKeyAction);
+  const { executeAsync, isExecuting } = useAction(generateApiKeyAction, {
+    onSuccess: ({ data }) => {
+      setAppId(data?.appId || "");
+      setApiKey(data?.apiKey || "");
+      setDialogOpen(true);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to generate API Key",
+      );
+      return Promise.reject();
+    },
+  });
 
   const handleClickGenerate = async () => {
-    // Add artificial delay to show the loading state
-    const result = await executeAsync();
-    if (!result?.data || result?.serverError) {
-      toast.error(result?.serverError);
-      return;
-    }
-
-    setAppId(result.data?.appId);
-    setApiKey(result.data?.apiKey);
-    setDialogOpen(true);
+    await executeAsync();
   };
 
   const handleClose = async () => {

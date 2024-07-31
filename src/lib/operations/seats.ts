@@ -1,5 +1,5 @@
 import { Seat } from "@prisma/client";
-import { updatedSeatById } from "../crud/seats";
+import { updateSeatById } from "../crud/seats";
 
 export async function assignSingleSeat({
   seatToBeAssigned,
@@ -27,7 +27,7 @@ export async function assignSingleSeat({
     throw new Error("No available seats");
   }
 
-  const updatedSeat = await updatedSeatById(emptySeat.id, {
+  const updatedSeat = await updateSeatById(emptySeat.id, {
     name: seatToBeAssigned.name,
     email: seatToBeAssigned.email,
     assignedAt: new Date(),
@@ -72,7 +72,7 @@ export async function assignMultipleSeats({
     if (!emptySeat) {
       throw new Error("No available seats");
     }
-    const updatedSeat = await updatedSeatById(emptySeat.id, {
+    const updatedSeat = await updateSeatById(emptySeat.id, {
       name: seat.name,
       email: seat.email,
       assignedAt: new Date(),

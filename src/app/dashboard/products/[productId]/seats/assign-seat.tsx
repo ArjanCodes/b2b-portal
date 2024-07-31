@@ -25,10 +25,20 @@ export const AssignSeat = (props: Props) => {
   const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { productId } = props;
 
-  // @ts-ignore
   const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
-  const { executeAsync, status } = useAction(boundAssignSeatAction);
+  const { executeAsync, isExecuting } = useAction(boundAssignSeatAction, {
+    onSuccess: () => {
+      toast.success("Seat assigned successfully");
+      setIsDialogOpen(false);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to assign seat",
+      );
+      return Promise.reject();
+    },
+  });
 
   return (
     <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
@@ -50,14 +60,7 @@ export const AssignSeat = (props: Props) => {
           id="assign-seat-form"
           className="w-full"
           action={async (formData) => {
-            const result = await executeAsync(formData);
-            if (result?.serverError) {
-              toast.error(result?.serverError);
-              return;
-            } else {
-              toast.success("Seat assigned successfully");
-              setIsDialogOpen(false);
-            }
+            await executeAsync(formData);
           }}
         >
           <div className="grid gap-4">
@@ -80,16 +83,12 @@ export const AssignSeat = (props: Props) => {
           <Button
             variant="ghost"
             onClick={() => setIsDialogOpen(false)}
-            disabled={status === "executing"}
+            disabled={isExecuting}
           >
             Close
           </Button>
-          <Button
-            type="submit"
-            form="assign-seat-form"
-            disabled={status === "executing"}
-          >
-            {status === "executing" ? (
+          <Button type="submit" form="assign-seat-form" disabled={isExecuting}>
+            {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
             Submit

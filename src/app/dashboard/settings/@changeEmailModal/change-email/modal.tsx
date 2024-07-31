@@ -45,6 +45,12 @@ export const ChangeEmailModal = (props: Props) => {
       setOpen(false);
       router.back();
     },
+    onError: ({ error }) => {
+      form.setError("code", {
+        type: "manual",
+        message: error.fetchError || error.serverError || "Failed to change",
+      });
+    },
   });
 
   const handleOpenChange = async () => {

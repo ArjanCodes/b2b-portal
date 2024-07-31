@@ -1,6 +1,6 @@
 import { validateSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
-import { searchSeats, updatedSeatById } from "@/lib/crud/seats";
+import { searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(
@@ -130,7 +130,7 @@ export async function DELETE(
     );
   }
 
-  const updatedSeat = await updatedSeatById(seat.id, {
+  const updatedSeat = await updateSeatById(seat.id, {
     name: "",
     email: "",
     assignedAt: null,

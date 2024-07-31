@@ -1,22 +1,31 @@
 "use client";
+import { Button } from "@/components/ui/button";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { verifyTotpAction } from "./action";
 
 export const VerifyTotpForm = () => {
+  const { executeAsync, isExecuting } = useAction(verifyTotpAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to verify code",
+      );
+    },
+    onSuccess: () => {
+      toast.success("Code verified successfully");
+    },
+  });
+
   return (
     <form
       action={async (formData) => {
-        const result = await verifyTotpAction(formData);
-        const { error } = result?.data ?? {};
-        if (error) {
-          toast.error(error);
-        }
+        await executeAsync(formData);
       }}
     >
       <div className="flex flex-col gap-4">
@@ -30,9 +39,12 @@ export const VerifyTotpForm = () => {
             <InputOTPSlot index={5} className="size-16 text-xl" />
           </InputOTPGroup>
         </InputOTP>
-        <SubmitButton type="submit" size="lg">
+        <Button type="submit" size="lg" disabled={isExecuting}>
+          {isExecuting ? (
+            <Loader2Icon className="mr-2 size-4 animate-spin" />
+          ) : null}
           Verify code
-        </SubmitButton>
+        </Button>
       </div>
     </form>
   );

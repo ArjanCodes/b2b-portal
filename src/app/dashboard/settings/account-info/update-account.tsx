@@ -28,7 +28,20 @@ type Props = {
 export const UpdateAccountForm = (props: Props) => {
   const { user } = props;
 
-  const { executeAsync, isExecuting, result } = useAction(updateUserAction);
+  const { executeAsync, isExecuting } = useAction(updateUserAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to update account",
+      );
+    },
+    onSuccess: () => {
+      toast.success("Account information updated");
+      form.clearErrors();
+    },
+    onSettled: ({ input }) => {
+      form.reset(input);
+    },
+  });
 
   const form = useForm<z.infer<typeof updateUserSchema>>({
     resolver: zodResolver(updateUserSchema),
@@ -39,15 +52,7 @@ export const UpdateAccountForm = (props: Props) => {
   });
 
   async function onSubmit(values: z.infer<typeof updateUserSchema>) {
-    const result = await executeAsync(values);
-    form.reset(values);
-
-    if (!result?.serverError) {
-      toast.success("Account information updated");
-      form.clearErrors();
-    } else {
-      toast.error(result?.serverError || "Something went wrong");
-    }
+    await executeAsync(values);
   }
 
   return (

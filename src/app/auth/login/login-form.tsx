@@ -21,7 +21,17 @@ import { loginAction } from "./action";
 import { loginSchema } from "./validation";
 
 export const LoginForm = () => {
-  const { executeAsync, isExecuting, result } = useAction(loginAction);
+  const { executeAsync, isExecuting } = useAction(loginAction, {
+    onError: ({ error }) => {
+      toast.error(error.fetchError || error.serverError || "Failed to login");
+    },
+    onSuccess: () => {
+      toast.success("Login successful");
+    },
+    onSettled: ({ input }) => {
+      form.reset(input);
+    },
+  });
 
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
@@ -34,15 +44,6 @@ export const LoginForm = () => {
 
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     await executeAsync(values);
-    form.reset(values);
-
-    if (!result?.serverError) {
-      toast.success("Login successful");
-    } else {
-      toast.error(
-        result?.serverError || "An error occurred. Please try again later.",
-      );
-    }
   }
   return (
     <Form {...form}>

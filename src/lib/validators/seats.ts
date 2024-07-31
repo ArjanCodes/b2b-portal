@@ -12,3 +12,8 @@ export const assignSeatSchema = z.union([
     }),
   ),
 ]);
+
+export const unassignSeatSchema = z.object({
+  productId: z.string(),
+  seatIds: z.array(z.string()),
+});

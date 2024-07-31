@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { bulkSeatAssignmentAction } from "./action";
 
 type Props = {
@@ -13,12 +14,20 @@ type Props = {
 export const FileUploadInput = (props: Props) => {
   const { productId } = props;
 
-  // @ts-ignore
   const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
     null,
     productId,
   );
-  const { execute, status } = useAction(boundBulkSeatAssignmentAction);
+  const { execute, isExecuting } = useAction(boundBulkSeatAssignmentAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to assign seats",
+      );
+    },
+    onSuccess: () => {
+      toast.success("Seats assigned successfully");
+    },
+  });
 
   return (
     <form action={execute} className="flex gap-2">
@@ -29,8 +38,8 @@ export const FileUploadInput = (props: Props) => {
         className="w-fit"
         required
       />
-      <Button type="submit" disabled={status === "executing"}>
-        {status === "executing" ? (
+      <Button type="submit" disabled={isExecuting}>
+        {isExecuting ? (
           <Loader2Icon className="mr-2 size-4 animate-spin" />
         ) : null}
         Submit

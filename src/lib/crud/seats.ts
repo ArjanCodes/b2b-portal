@@ -29,7 +29,7 @@ export const getSeatById = async (id: string) => {
   return seat;
 };
 
-export const updatedSeatById = async (
+export const updateSeatById = async (
   id: string,
   data: Prisma.SeatUpdateInput,
 ) => {
@@ -39,4 +39,20 @@ export const updatedSeatById = async (
   });
 
   return seat;
+};
+
+export const updateSeatsById = async (
+  ids: string[],
+  data: Prisma.SeatUpdateInput,
+) => {
+  const seats = await prisma.seat.updateMany({
+    where: {
+      id: {
+        in: ids,
+      },
+    },
+    data,
+  });
+
+  return seats;
 };
