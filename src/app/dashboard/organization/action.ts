@@ -7,10 +7,9 @@ import {
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import { revalidatePath } from "next/cache";
-import Stripe from "stripe";
 import {
   updateBillingAddressActionBindArgsSchema,
-  updateBillingAddressSchema,
+  updateBillingInformationSchema,
   updateOrganizationSchema,
 } from "./validation";
 
@@ -37,27 +36,35 @@ export const updateOrganizationAction = authActionClient
     };
   });
 
-export const updateBillingAddressAction = authActionClient
-  .schema(updateBillingAddressSchema)
+export const updateBillingInformationAction = authActionClient
+  .schema(updateBillingInformationSchema)
   .bindArgsSchemas(updateBillingAddressActionBindArgsSchema)
-  .action(async ({ parsedInput, bindArgsParsedInputs }) => {
-    const [stripeCustomerId] = bindArgsParsedInputs;
+  .action(
+    async ({
+      parsedInput: { address, name, email },
+      bindArgsParsedInputs,
+      ctx: {
+        user: { organizationId },
+      },
+    }) => {
+      const [stripeCustomerId] = bindArgsParsedInputs;
 
-    const customer = (await stripe.customers.retrieve(
-      stripeCustomerId,
-    )) as Stripe.Customer | null;
+      const organization = await getOrganizationById(organizationId);
 
-    if (!customer) {
-      throw new ActionError("Customer not found");
-    }
+      if (stripeCustomerId !== organization?.stripeCustomerId) {
+        throw new ActionError("Invalid stripe customer id");
+      }
 
-    const updatedCustomer = await stripe.customers.update(stripeCustomerId, {
-      address: parsedInput,
-    });
+      const updatedCustomer = await stripe.customers.update(stripeCustomerId, {
+        name,
+        email,
+        address,
+      });
 
-    revalidatePath("/dashboard/organization");
+      revalidatePath("/dashboard/organization");
 
-    return {
-      updatedAddress: updatedCustomer.address,
-    };
-  });
+      return {
+        updatedAddress: updatedCustomer.address,
+      };
+    },
+  );

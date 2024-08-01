@@ -28,17 +28,13 @@ const Organization = async () => {
     redirect("/auth/login");
   }
 
-  let customerAddress = null;
-
-  if (organization.stripeCustomerId) {
-    const customer = (await stripe.customers.retrieve(
-      organization.stripeCustomerId,
-    )) as Stripe.Customer | null;
-
-    if (customer) {
-      customerAddress = customer.address;
-    }
-  }
+  const customer = JSON.parse(
+    JSON.stringify(
+      await stripe.customers.retrieve(organization?.stripeCustomerId || "", {
+        expand: ["tax_ids", "address"],
+      }),
+    ),
+  ) as Stripe.Customer | null;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -56,21 +52,18 @@ const Organization = async () => {
           </CardContent>
         </Card>
       </div>
-      {organization.stripeCustomerId && customerAddress ? (
+      {organization.stripeCustomerId && customer ? (
         <div>
           <Card>
             <CardHeader>
-              <CardTitle>Billing</CardTitle>
+              <CardTitle>Billing information</CardTitle>
               <CardDescription>
-                Manage your organization&apos;s billing information
+                Manage your organization&apos;s billing information. This will
+                be used when generating invoices.
               </CardDescription>
             </CardHeader>
             <CardContent className="grid gap-4">
-              <h3 className="font-medium">Billing Address</h3>
-              <UpdateBillingForm
-                stripeCustomerId={organization.stripeCustomerId}
-                billingAddress={customerAddress}
-              />
+              <UpdateBillingForm customer={customer} />
             </CardContent>
           </Card>
         </div>
