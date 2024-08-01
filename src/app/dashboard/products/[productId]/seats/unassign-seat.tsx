@@ -10,14 +10,6 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuLabel,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
-import { DotsHorizontalIcon } from "@radix-ui/react-icons";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams } from "next/navigation";
@@ -60,33 +52,31 @@ export const UnassignSeat = (props: Props) => {
 
   return (
     <AlertDialog open={isDialogOpen}>
-      <DropdownMenu>
-        <DropdownMenuTrigger asChild>
-          <Button variant="ghost" className="size-8 p-0">
-            <span className="sr-only">Open menu</span>
-            <DotsHorizontalIcon className="size-4" />
-          </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-          <DropdownMenuLabel>Actions</DropdownMenuLabel>
-          <DropdownMenuItem
-            disabled={gracePeriodEnded}
-            onClick={() => setIsDialogOpen(true)}
-          >
-            Unassign seat
-          </DropdownMenuItem>
-        </DropdownMenuContent>
-      </DropdownMenu>
+      {gracePeriodEnded ? null : (
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={() => setIsDialogOpen(true)}
+        >
+          Unassign seat
+        </Button>
+      )}
       <AlertDialogContent>
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
             This action cannot be undone. This will unassign the seat from{" "}
-            {seat.name} and remove their access to the course.
+            <span className="font-semibold text-primary">{seat.name}</span> and
+            remove their access to the course.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogCancel
+            onClick={() => setIsDialogOpen(false)}
+            disabled={isExecuting}
+          >
+            Cancel
+          </AlertDialogCancel>
           <AlertDialogAction
             onClick={handleClickUnassignSeat}
             disabled={isExecuting || gracePeriodEnded}

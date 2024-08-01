@@ -2,34 +2,10 @@ import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
 import { Seat } from "./table";
 import { UnassignSeat } from "./unassign-seat";
 
 export const columns: ColumnDef<Seat>[] = [
-  {
-    id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
-    enableSorting: false,
-    enableHiding: false,
-  },
-
   {
     accessorKey: "name",
     header: ({ column }) => {
@@ -43,7 +19,9 @@ export const columns: ColumnDef<Seat>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => <div className="capitalize">{row.getValue("name")}</div>,
+    cell: ({ row }) => (
+      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+    ),
   },
   {
     accessorKey: "email",
@@ -59,23 +37,6 @@ export const columns: ColumnDef<Seat>[] = [
       );
     },
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
-  },
-  {
-    accessorKey: "status",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Status
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("status")}</div>
-    ),
   },
   {
     accessorKey: "assignedAt",
@@ -107,8 +68,11 @@ export const columns: ColumnDef<Seat>[] = [
     enableHiding: false,
     cell: ({ row }) => {
       const seat = row.original;
-
-      return <UnassignSeat seat={seat} />;
+      return (
+        <div className="flex items-center justify-end">
+          <UnassignSeat seat={seat} />
+        </div>
+      );
     },
   },
 ];

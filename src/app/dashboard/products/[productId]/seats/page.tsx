@@ -56,11 +56,6 @@ const Seats = async (props: Props) => {
       name: seat?.name || "",
       email: seat?.email || "",
       assignedAt: seat.assignedAt || new Date(),
-      status:
-        seat.assignedAt &&
-        Date.now() - seat.assignedAt.getTime() > 24 * 60 * 60 * 1000
-          ? "assigned"
-          : ("pending" as "assigned" | "pending"),
     };
   });
 
@@ -86,7 +81,7 @@ const Seats = async (props: Props) => {
         </Breadcrumb>
       </div>
       <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Seats</h1>
+        <h1 className="text-lg font-semibold md:text-2xl">{product.name}</h1>
       </div>
       <div className="flex flex-col gap-8">
         <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
