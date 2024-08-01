@@ -59,7 +59,7 @@ export const BulkUnassignSeats = (props: Props) => {
 
   return (
     <div className="my-5 flex h-11 w-full items-center rounded-lg bg-muted-foreground px-4 text-muted">
-      <div className="text-sm">{rows.length} row(s) selected.</div>
+      <div className="text-sm font-medium">{rows.length} row(s) selected.</div>
       <AlertDialog open={isDialogOpen}>
         <Button
           size="icon"
