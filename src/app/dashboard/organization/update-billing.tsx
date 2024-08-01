@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -16,35 +17,31 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
-import { updateBillingAddressAction } from "./action";
-import { updateBillingAddressSchema } from "./validation";
+import { updateBillingInformationAction } from "./action";
+import { updateBillingInformationSchema } from "./validation";
 
 type Props = {
-  stripeCustomerId: string;
-  billingAddress: Stripe.Address;
+  customer: Stripe.Customer | null;
 };
 
 export const UpdateBillingForm = (props: Props) => {
-  const { stripeCustomerId, billingAddress } = props;
+  const { customer } = props;
 
-  // @ts-ignore
-  const boundUpdateBillingAddressAction = updateBillingAddressAction.bind(
-    null,
-    stripeCustomerId,
-  );
+  const boundUpdateBillingInformationAction =
+    updateBillingInformationAction.bind(null, customer?.id || "");
 
   const { executeAsync, isExecuting } = useAction(
-    boundUpdateBillingAddressAction,
+    boundUpdateBillingInformationAction,
     {
       onError: ({ error }) => {
         toast.error(
           error.fetchError ||
             error.serverError ||
-            "Failed to update billing address",
+            "Failed to update billing information",
         );
       },
       onSuccess: () => {
-        toast.success("Billing address updated");
+        toast.success("Billing information updated");
       },
       onSettled: ({ input }) => {
         form.reset(input);
@@ -52,30 +49,88 @@ export const UpdateBillingForm = (props: Props) => {
     },
   );
 
-  const form = useForm<z.infer<typeof updateBillingAddressSchema>>({
-    resolver: zodResolver(updateBillingAddressSchema),
+  const form = useForm<z.infer<typeof updateBillingInformationSchema>>({
+    resolver: zodResolver(updateBillingInformationSchema),
     mode: "onChange",
     defaultValues: {
-      line1: billingAddress.line1 as string,
-      line2: billingAddress.line2 as string,
-      city: billingAddress.city as string,
-      state: billingAddress.state as string,
-      postal_code: billingAddress.postal_code as string,
-      country: billingAddress.country as string,
+      name: customer?.name as string,
+      email: customer?.email as string,
+      tax_id: customer?.tax_ids?.data[0]?.value as string,
+      address: {
+        line1: customer?.address?.line1 as string,
+        line2: customer?.address?.line2 as string,
+        city: customer?.address?.city as string,
+        state: customer?.address?.state as string,
+        postal_code: customer?.address?.postal_code as string,
+        country: customer?.address?.country as string,
+      },
     },
   });
 
-  async function onSubmit(values: z.infer<typeof updateBillingAddressSchema>) {
+  async function onSubmit(
+    values: z.infer<typeof updateBillingInformationSchema>,
+  ) {
     await executeAsync(values);
   }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
+        <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
-            name="line1"
+            name="name"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Business name</FormLabel>
+                <FormControl>
+                  <Input placeholder="Business name" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="email"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Business email</FormLabel>
+                <FormControl>
+                  <Input placeholder="Business email" {...field} />
+                </FormControl>
+                <FormMessage />
+                <FormDescription>
+                  This email will be used for invoicing.
+                </FormDescription>
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="tax_id"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Tax id</FormLabel>
+                <FormControl>
+                  <Input placeholder="Tax id" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </div>
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="grid gap-2 lg:col-span-2">
+            <h3 className="text-base font-medium">Billing Address</h3>
+            <p className="text-sm text-muted-foreground">
+              The billing address associated with your organization.
+            </p>
+          </div>
+
+          <FormField
+            control={form.control}
+            name="address.line1"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Address Line 1</FormLabel>
@@ -88,7 +143,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="line2"
+            name="address.line2"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Address Line 2</FormLabel>
@@ -102,7 +157,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="city"
+            name="address.city"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>City</FormLabel>
@@ -116,7 +171,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="state"
+            name="address.state"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>State</FormLabel>
@@ -129,7 +184,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="postal_code"
+            name="address.postal_code"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Postal Code</FormLabel>
@@ -142,7 +197,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="country"
+            name="address.country"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Country</FormLabel>
@@ -159,6 +214,7 @@ export const UpdateBillingForm = (props: Props) => {
           disabled={
             isExecuting || !form.formState.isDirty || !form.formState.isValid
           }
+          className="w-fit"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
