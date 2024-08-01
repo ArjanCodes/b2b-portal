@@ -6,28 +6,26 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
-import { ChangeEmailForm } from "./form";
+import { UpdateProfileForm } from "./update-profile";
 
-export const ChangeEmail = async () => {
+export const ProfileInfo = async () => {
   const { user } = await validateLuciaSession();
 
   if (!user) {
     return null;
   }
+
   return (
     <div>
       <Card>
         <CardHeader>
-          <CardTitle>Email Address</CardTitle>
+          <CardTitle>Profile Information</CardTitle>
           <CardDescription>
-            You can change your email address by clicking the button below. A
-            dialog will appear where you can enter your new email address. When
-            you change your email address, you will need to verify the new email
-            address.
+            You can update your profile information here.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <ChangeEmailForm email={user.email} />
+          <UpdateProfileForm name={user.name} email={user.email} />
         </CardContent>
       </Card>
     </div>
