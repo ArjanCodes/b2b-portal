@@ -9,10 +9,11 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { Checkbox } from "@/components/ui/checkbox";
 import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
-
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useState } from "react";
 
 type Props = {
   open: boolean;
@@ -23,6 +24,10 @@ type Props = {
 
 const ApiCredentialsDialog = (props: Props) => {
   const { open, appId, apiKey, handleClose } = props;
+
+  const [isTermsAccepted, setIsTermsAccepted] = useState<
+    boolean | "indeterminate"
+  >(false);
 
   return (
     <AlertDialog open={open}>
@@ -49,9 +54,23 @@ const ApiCredentialsDialog = (props: Props) => {
             </div>
             <CopyToClipboardButton title="Copy API key" value={apiKey} />
           </div>
+          <div className="flex w-full items-center space-x-2">
+            <Checkbox
+              id="terms"
+              checked={isTermsAccepted}
+              onCheckedChange={setIsTermsAccepted}
+            />
+            <label
+              htmlFor="terms"
+              className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70"
+            >
+              I have stored my API key securely
+            </label>
+          </div>
         </div>
-        <AlertDialogFooter>
-          <Button variant="default" asChild>
+
+        <AlertDialogFooter className="grid gap-2">
+          <Button variant="default" asChild disabled={!isTermsAccepted}>
             <AlertDialogAction onClick={handleClose}>Close</AlertDialogAction>
           </Button>
         </AlertDialogFooter>
