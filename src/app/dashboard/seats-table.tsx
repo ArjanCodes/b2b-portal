@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -69,7 +68,7 @@ export const SeatsTable = async () => {
             href={`/dashboard/products/${productIds.values().next().value}/seats`}
           >
             View All
-            <ArrowUpRight className="h-4 w-4" />
+            <ArrowUpRight className="size-4" />
           </Link>
         </Button>
       </CardHeader>
@@ -80,7 +79,6 @@ export const SeatsTable = async () => {
               <TableHead>Name</TableHead>
               <TableHead>Product</TableHead>
               <TableHead className="hidden md:block">Date</TableHead>
-              <TableHead className="text-right">Status</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
@@ -100,14 +98,6 @@ export const SeatsTable = async () => {
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   {new Date(seat.assignedAt!).toLocaleDateString()}
-                </TableCell>
-                <TableCell className="text-right">
-                  <Badge className="text-xs" variant="outline">
-                    {seat.assignedAt!.getTime() + 24 * 60 * 60 * 1000 <
-                    Date.now()
-                      ? "Assigned"
-                      : "Pending"}
-                  </Badge>
                 </TableCell>
               </TableRow>
             ))}

@@ -160,7 +160,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  You haven&apos;t assigned any seats yet.
                 </TableCell>
               </TableRow>
             )}

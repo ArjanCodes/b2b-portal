@@ -32,7 +32,7 @@ export const ProductsFilter = () => {
       const url = searchStr ? `${pathname}?${searchStr}` : pathname;
       router.replace(url);
     },
-    [searchParams, pathname],
+    [searchParams, pathname, router],
   );
 
   return (

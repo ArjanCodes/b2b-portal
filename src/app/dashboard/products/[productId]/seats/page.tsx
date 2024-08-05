@@ -6,6 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -17,8 +18,9 @@ import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
-import { UserCheckIcon, UserIcon } from "lucide-react";
+import { UserCheckIcon, UserIcon, UserRoundPlusIcon } from "lucide-react";
 import Image from "next/image";
+import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -84,24 +86,32 @@ const Seats = async (props: Props) => {
       </div>
       <div className="grid items-center gap-8 p-2 pb-10 xl:grid-cols-2">
         <div className="order-2 space-y-4 xl:order-1">
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             {product.name}
           </h1>
-          <p className="text-lg text-muted-foreground md:text-xl">
+          <p className="text-base text-muted-foreground md:text-lg">
             {product.description}
           </p>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-primary">
-              <UserIcon className="h-5 w-5" />
+              <UserIcon className="size-5" />
               <span className="font-medium">{seats.length} seats</span>
             </div>
             <Separator orientation="vertical" className="h-6" />
             <div className="flex items-center gap-2 text-primary">
-              <UserCheckIcon className="h-5 w-5" />
+              <UserCheckIcon className="size-5" />
               <span className="font-medium">
                 {availableSeats} seats remaining
               </span>
             </div>
+          </div>
+          <div className="py-6">
+            <Button size="lg" asChild>
+              <Link href="#assign">
+                <UserRoundPlusIcon className="mr-2 size-4" />
+                Assign seats
+              </Link>
+            </Button>
           </div>
         </div>
         <Image
@@ -112,7 +122,7 @@ const Seats = async (props: Props) => {
           className="order-1 aspect-[16/9] overflow-hidden rounded-lg xl:order-2"
         />
       </div>
-      <div className="flex flex-col gap-8">
+      <div className="flex flex-col gap-8" id="assign">
         <Card>
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
@@ -141,7 +151,7 @@ const Seats = async (props: Props) => {
         <Card>
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
-              Your seats
+              Assigned seats
             </CardTitle>
             <CardDescription className="md:text-base">
               You can view the list of assigned seats here. You can also

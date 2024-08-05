@@ -11,6 +11,7 @@ export const ProductImage = (props: ImageProps) => {
     <div className="relative">
       <Image
         {...props}
+        alt={props.alt}
         width={360}
         height={202}
         onLoad={() => setLoaded(true)}
@@ -19,7 +20,7 @@ export const ProductImage = (props: ImageProps) => {
           loaded ? "opacity-100" : "opacity-0",
         )}
       />
-      {!loaded ? <Skeleton className="h-full w-full rounded-lg" /> : null}
+      {!loaded ? <Skeleton className="size-full rounded-lg" /> : null}
     </div>
   );
 };

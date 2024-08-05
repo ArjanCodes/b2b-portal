@@ -10,7 +10,7 @@ const Layout = (props: Props) => {
   return (
     <div>
       <AuthHeader />
-      <div className="w-full lg:grid lg:min-h-[100svh] lg:grid-cols-2">
+      <div className="w-full lg:grid lg:min-h-svh lg:grid-cols-2">
         <div className="relative flex items-center justify-center py-12">
           {children}
         </div>
@@ -20,7 +20,7 @@ const Layout = (props: Props) => {
             alt="Image"
             width="1920"
             height="1080"
-            className="h-full w-full object-cover dark:brightness-[0.5] dark:saturate-50"
+            className="size-full object-cover dark:brightness-[0.5] dark:saturate-50"
           />
         </div>
       </div>
