@@ -32,7 +32,11 @@ export const assignSeatAction = authActionClient
       );
 
       if (!response.ok) {
-        throw new ActionError("Failed to assign seat");
+        const { error } = (await response.json()) as {
+          error?: string;
+        };
+
+        throw new ActionError(error || "Failed to assign seat");
       }
 
       const seats = (await response.json()) as Seat[];
@@ -84,7 +88,9 @@ export const bulkSeatAssignmentAction = authActionClient
       );
 
       if (!response.ok) {
-        throw new ActionError("Failed to assign seat");
+        const { error } = (await response.json()) as { error?: string };
+
+        throw new ActionError(error || "Failed to assign seats");
       }
 
       const newSeats = (await response.json()) as Seat[];
