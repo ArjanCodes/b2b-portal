@@ -43,8 +43,10 @@ const envConfigs = {
 };
 
 const featureFlags = {
+  // This feature will only be enabled when the ordering feature is implemented
   signUpEnabled: false,
-  orderingEnabled: false,
+  // This feature will only be enabled when the bulk unassign feature is requested by the client
+  bulkUnassignEnabled: false,
 };
 
 export const config = {

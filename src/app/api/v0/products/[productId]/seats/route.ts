@@ -1,4 +1,4 @@
-import { environment } from "@/config";
+import { config, environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { getProductById } from "@/lib/crud/products";
@@ -178,10 +178,6 @@ export async function POST(
     );
   }
 
-  // TODO: Send email to seat assignees
-  if (environment !== "development") {
-  }
-
   // TODO: Assign seats in Kajabi
   if (environment === "production") {
   }
@@ -195,6 +191,10 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
+  if (!config.featureFlags.bulkUnassignEnabled) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
+
   const user = await validateSession(request);
 
   if (!user) {
