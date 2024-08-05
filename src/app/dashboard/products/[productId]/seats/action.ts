@@ -18,36 +18,31 @@ import {
 export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
   .bindArgsSchemas(assignSeatBindArgsSchema)
-  .action(
-    async ({
-      parsedInput: { name, email },
-      bindArgsParsedInputs: [productId],
-    }) => {
-      const response = await serverSideFetch(
-        `/api/v0/products/${productId}/seats`,
-        {
-          method: "POST",
-          body: JSON.stringify({ name, email }),
-        },
-      );
+  .action(async ({ parsedInput, bindArgsParsedInputs: [productId] }) => {
+    const response = await serverSideFetch(
+      `/api/v0/products/${productId}/seats`,
+      {
+        method: "POST",
+        body: JSON.stringify(parsedInput.seats),
+      },
+    );
 
-      if (!response.ok) {
-        const { error } = (await response.json()) as {
-          error?: string;
-        };
-
-        throw new ActionError(error || "Failed to assign seat");
-      }
-
-      const seats = (await response.json()) as Seat[];
-
-      revalidatePath(`/dashboard/products/${productId}/seats`);
-
-      return {
-        data: seats,
+    if (!response.ok) {
+      const { error } = (await response.json()) as {
+        error?: string;
       };
-    },
-  );
+
+      throw new ActionError(error || "Failed to assign seat(s)");
+    }
+
+    const seats = (await response.json()) as Seat[];
+
+    revalidatePath(`/dashboard/products/${productId}/seats`);
+
+    return {
+      data: seats,
+    };
+  });
 export const bulkSeatAssignmentAction = authActionClient
   .schema(bulkSeatAssignmentSchema)
   .bindArgsSchemas(bulkSeatAssignmentBindArgsSchema)
@@ -90,7 +85,7 @@ export const bulkSeatAssignmentAction = authActionClient
       if (!response.ok) {
         const { error } = (await response.json()) as { error?: string };
 
-        throw new ActionError(error || "Failed to assign seats");
+        throw new ActionError(error || "Failed to assign seat(s)");
       }
 
       const newSeats = (await response.json()) as Seat[];

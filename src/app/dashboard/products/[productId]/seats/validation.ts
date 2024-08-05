@@ -1,12 +1,40 @@
 import { formData } from "@/lib/zfd";
 import { z } from "zod";
 
-export const assignSeatActionSchema = formData().pipe(
-  z.object({
-    name: z.string(),
-    email: z.string().email("Please enter a valid email address"),
-  }),
-);
+export const assignSeatActionSchema = z
+  .object({
+    seats: z.array(
+      z.object({
+        name: z.string(),
+        email: z.string().email({
+          message: "Invalid email address",
+        }),
+      }),
+    ),
+  })
+  .superRefine((data, ctx) => {
+    if (data.seats.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        message: "At least one seat must be assigned",
+      });
+    }
+
+    // Unique email check
+    const emails = new Set<string>();
+    for (const seat of data.seats) {
+      if (emails.has(seat.email)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          message: "Duplicate email addresses found",
+
+          path: ["seats"],
+        });
+      }
+
+      emails.add(seat.email);
+    }
+  });
 
 export const assignSeatBindArgsSchema: [productId: z.ZodString] = [z.string()];
 
