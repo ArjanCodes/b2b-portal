@@ -22,18 +22,6 @@ export const AssignSeat = (props: Props) => {
 
   const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
-  const { executeAsync, isExecuting } = useAction(boundAssignSeatAction, {
-    onSuccess: () => {
-      toast.success("Seat assigned successfully");
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to assign seat",
-      );
-      return Promise.reject();
-    },
-  });
-
   const form = useForm<z.infer<typeof assignSeatActionSchema>>({
     resolver: zodResolver(assignSeatActionSchema),
     defaultValues: {
@@ -44,6 +32,19 @@ export const AssignSeat = (props: Props) => {
   const { fields, append, remove } = useFieldArray({
     name: "seats",
     control: form.control,
+  });
+
+  const { executeAsync, isExecuting } = useAction(boundAssignSeatAction, {
+    onSuccess: () => {
+      toast.success("Seat(s) assigned successfully.");
+      form.reset();
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to assign seat(s).",
+      );
+      return Promise.reject();
+    },
   });
 
   async function onSubmit(values: z.infer<typeof assignSeatActionSchema>) {
@@ -119,7 +120,7 @@ export const AssignSeat = (props: Props) => {
           ))}
 
           <div className="my-2">
-            <Button type="submit" disabled={isExecuting} size="lg">
+            <Button type="submit" disabled={isExecuting}>
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />
               ) : null}
