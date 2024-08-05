@@ -17,6 +17,8 @@ import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
+import { UserCheckIcon, UserIcon } from "lucide-react";
+import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -80,36 +82,37 @@ const Seats = async (props: Props) => {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">{product.name}</h1>
+      <div className="grid items-center gap-8 p-2 pb-10 xl:grid-cols-2">
+        <div className="order-2 space-y-4 xl:order-1">
+          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
+            {product.name}
+          </h1>
+          <p className="text-lg text-muted-foreground md:text-xl">
+            {product.description}
+          </p>
+          <div className="flex items-center gap-4">
+            <div className="flex items-center gap-2 text-primary">
+              <UserIcon className="h-5 w-5" />
+              <span className="font-medium">{seats.length} seats</span>
+            </div>
+            <Separator orientation="vertical" className="h-6" />
+            <div className="flex items-center gap-2 text-primary">
+              <UserCheckIcon className="h-5 w-5" />
+              <span className="font-medium">
+                {availableSeats} seats remaining
+              </span>
+            </div>
+          </div>
+        </div>
+        <Image
+          src={product.imageUrl!}
+          width={480}
+          height={350}
+          alt={product.name}
+          className="order-1 aspect-[16/9] overflow-hidden rounded-lg xl:order-2"
+        />
       </div>
       <div className="flex flex-col gap-8">
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{seats.length}</CardTitle>
-              <CardDescription className="text-base">
-                Total seats
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{assignedSeats.length}</CardTitle>
-              <CardDescription className="text-base">
-                Assigned seats
-              </CardDescription>
-            </CardHeader>
-          </Card>
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{availableSeats}</CardTitle>
-              <CardDescription className="text-base">
-                Available seats
-              </CardDescription>
-            </CardHeader>
-          </Card>
-        </div>
         <Card>
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
@@ -138,7 +141,7 @@ const Seats = async (props: Props) => {
         <Card>
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
-              Assigned seats
+              Your seats
             </CardTitle>
             <CardDescription className="md:text-base">
               You can view the list of assigned seats here. You can also
