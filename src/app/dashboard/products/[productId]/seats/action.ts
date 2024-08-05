@@ -74,6 +74,10 @@ export const bulkSeatAssignmentAction = authActionClient
         throw new ActionError("File type not supported");
       }
 
+      if (seats.length === 0) {
+        throw new ActionError("No seats found in file");
+      }
+
       const response = await serverSideFetch(
         `/api/v0/products/${productId}/seats`,
         {

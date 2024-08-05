@@ -126,12 +126,12 @@ export async function POST(
     );
   }
 
-  const seats = await searchSeats({
+  const existingSeats = await searchSeats({
     organizationId: organization.id,
     productId: params.productId,
   });
 
-  const availableSeats = seats.filter(
+  const availableSeats = existingSeats.filter(
     (seat) => !seat.email && !seat.assignedAt,
   );
 
@@ -154,15 +154,13 @@ export async function POST(
     if (Array.isArray(seatsToBeAssigned)) {
       updatedSeats = await assignMultipleSeats({
         seatsToBeAssigned,
-        availableSeats,
-        seats,
+        existingSeats,
       });
     } else {
       updatedSeats = [
         await assignSingleSeat({
           seatToBeAssigned: seatsToBeAssigned,
-          availableSeats,
-          seats,
+          existingSeats,
         }),
       ];
     }
