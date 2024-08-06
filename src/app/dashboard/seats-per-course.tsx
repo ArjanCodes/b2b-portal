@@ -111,8 +111,8 @@ export function SeatsPerCourseChart(props: {
         </ChartContainer>
       </CardContent>
       <CardFooter className="flex-col gap-2">
-        <Button className="w-full" variant="secondary">
-          <Link href="/dashboard/seats">View Seats</Link>
+        <Button className="w-full" variant="secondary" asChild>
+          <Link href="/dashboard/organization/seats">View Seats</Link>
         </Button>
       </CardFooter>
     </Card>
