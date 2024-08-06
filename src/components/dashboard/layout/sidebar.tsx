@@ -13,6 +13,7 @@ import {
   ReceiptText,
   Settings,
   ShoppingCart,
+  Users2Icon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -69,6 +70,12 @@ export const Sidebar = () => {
               <SidebarLink href={basePath + "/organization/billing"}>
                 <ReceiptText className="mr-2 size-4" />
                 Billing
+              </SidebarLink>
+            </SidebarItem>
+            <SidebarItem>
+              <SidebarLink href={basePath + "/organization/members"}>
+                <Users2Icon className="mr-2 size-4" />
+                Members
               </SidebarLink>
             </SidebarItem>
           </SidebarExpandableItem>
