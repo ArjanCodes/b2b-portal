@@ -6,16 +6,20 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
+import { UserRoundPlusIcon } from "lucide-react";
+import Link from "next/link";
 import { redirect } from "next/navigation";
 
 const Members = async () => {
@@ -76,6 +80,14 @@ const Members = async () => {
               </ul>
             ))}
           </CardContent>
+          <CardFooter>
+            <Button asChild>
+              <Link href="/dashboard/organization/members/add">
+                <UserRoundPlusIcon className="mr-2 size-4" />
+                Add member
+              </Link>
+            </Button>
+          </CardFooter>
         </Card>
       </div>
     </main>

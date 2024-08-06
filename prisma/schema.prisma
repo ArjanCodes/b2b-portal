@@ -61,6 +61,17 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
+model Invitation {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  email          String
+  role           Role
+  organizationId String   @db.ObjectId
+  expiresAt      DateTime
+
+  @@map("invitations")
+}
+
 model Organization {
   id               String  @id @default(auto()) @map("_id") @db.ObjectId
   name             String
