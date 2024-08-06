@@ -6,7 +6,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -18,9 +17,8 @@ import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
-import { UserCheckIcon, UserIcon, UserRoundPlusIcon } from "lucide-react";
+import { UserCheckIcon, UserIcon } from "lucide-react";
 import Image from "next/image";
-import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -104,14 +102,6 @@ const Seats = async (props: Props) => {
                 {availableSeats} seats remaining
               </span>
             </div>
-          </div>
-          <div className="py-6">
-            <Button size="lg" asChild>
-              <Link href="#assign">
-                <UserRoundPlusIcon className="mr-2 size-4" />
-                Assign seats
-              </Link>
-            </Button>
           </div>
         </div>
         <Image

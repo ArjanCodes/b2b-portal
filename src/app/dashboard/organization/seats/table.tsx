@@ -36,7 +36,10 @@ export type TableSeat = {
   id: string;
   name: string;
   email: string;
-  productName?: string;
+  product?: {
+    name: string;
+    id: string;
+  };
   assignedAt: Date;
 };
 

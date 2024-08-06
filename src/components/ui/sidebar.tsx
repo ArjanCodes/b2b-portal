@@ -118,7 +118,7 @@ const SidebarExpandableItem = React.forwardRef<
 
   React.useEffect(() => {
     setIsOpen(pathname === href || pathname.startsWith(href));
-  }, [pathname]);
+  }, [pathname, href]);
 
   return (
     <li ref={ref} className={cn("", className)} {...props}>
