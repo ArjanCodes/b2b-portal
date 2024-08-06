@@ -6,7 +6,14 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { Armchair, Building, Home, Settings, ShoppingCart } from "lucide-react";
+import {
+  Armchair,
+  Building,
+  Home,
+  ReceiptText,
+  Settings,
+  ShoppingCart,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -56,6 +63,12 @@ export const Sidebar = () => {
               <SidebarLink href={basePath + "/organization/seats"}>
                 <Armchair className="mr-2 size-4" />
                 Seats
+              </SidebarLink>
+            </SidebarItem>
+            <SidebarItem>
+              <SidebarLink href={basePath + "/organization/billing"}>
+                <ReceiptText className="mr-2 size-4" />
+                Billing
               </SidebarLink>
             </SidebarItem>
           </SidebarExpandableItem>
