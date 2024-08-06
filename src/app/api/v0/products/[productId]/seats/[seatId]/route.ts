@@ -7,9 +7,9 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string; seatId: string } },
 ) {
-  const user = await validateSession(request);
+  const organization = await validateSession(request);
 
-  if (!user) {
+  if (!organization) {
     return NextResponse.json(
       {
         message: "Unauthorized",
@@ -38,7 +38,7 @@ export async function GET(
   const seats = await searchSeats({
     productId,
     id: seatId,
-    organizationId: user.organizationId,
+    organizationId: organization.id,
   });
 
   if (seats.length === 0) {
@@ -61,9 +61,9 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { productId: string; seatId: string } },
 ) {
-  const user = await validateSession(request);
+  const organization = await validateSession(request);
 
-  if (!user) {
+  if (!organization) {
     return NextResponse.json(
       {
         message: "Unauthorized",
@@ -92,7 +92,7 @@ export async function DELETE(
   const seats = await searchSeats({
     productId,
     id: seatId,
-    organizationId: user.organizationId,
+    organizationId: organization.id,
   });
 
   if (seats.length === 0) {

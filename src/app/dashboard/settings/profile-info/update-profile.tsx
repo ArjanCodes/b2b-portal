@@ -10,23 +10,30 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { User } from "lucia";
-import { Loader2Icon } from "lucide-react";
+import { Edit2Icon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-
 import { updateUserAction } from "./action";
 import { updateUserSchema } from "./validation";
 
 type Props = {
-  user: User;
+  name: string;
+  email: string;
 };
 
-export const UpdateAccountForm = (props: Props) => {
-  const { user } = props;
+export const UpdateProfileForm = (props: Props) => {
+  const { name, email } = props;
 
   const { executeAsync, isExecuting } = useAction(updateUserAction, {
     onError: ({ error }) => {
@@ -47,7 +54,7 @@ export const UpdateAccountForm = (props: Props) => {
     resolver: zodResolver(updateUserSchema),
     mode: "onChange",
     defaultValues: {
-      name: user?.name,
+      name,
     },
   });
 
@@ -72,6 +79,24 @@ export const UpdateAccountForm = (props: Props) => {
               </FormItem>
             )}
           />
+          <div className="grid gap-2">
+            <Label htmlFor="email">Email</Label>
+            <div className="flex gap-2">
+              <Input id="email" defaultValue={email} disabled />
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button asChild size="icon" variant="outline">
+                      <Link href="/dashboard/settings/change-email">
+                        <Edit2Icon className="size-4" />
+                      </Link>
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent>Change email</TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+          </div>
         </div>
         <Button
           type="submit"

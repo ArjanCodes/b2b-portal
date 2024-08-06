@@ -1,6 +1,5 @@
-import { environment } from "@/config";
+import { config, environment } from "@/config";
 import { validateSession } from "@/lib/auth";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
 import { logger } from "@/lib/logger";
@@ -13,21 +12,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(
@@ -69,21 +54,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(
@@ -126,12 +97,12 @@ export async function POST(
     );
   }
 
-  const seats = await searchSeats({
+  const existingSeats = await searchSeats({
     organizationId: organization.id,
     productId: params.productId,
   });
 
-  const availableSeats = seats.filter(
+  const availableSeats = existingSeats.filter(
     (seat) => !seat.email && !seat.assignedAt,
   );
 
@@ -154,15 +125,13 @@ export async function POST(
     if (Array.isArray(seatsToBeAssigned)) {
       updatedSeats = await assignMultipleSeats({
         seatsToBeAssigned,
-        availableSeats,
-        seats,
+        existingSeats,
       });
     } else {
       updatedSeats = [
         await assignSingleSeat({
           seatToBeAssigned: seatsToBeAssigned,
-          availableSeats,
-          seats,
+          existingSeats,
         }),
       ];
     }
@@ -178,10 +147,6 @@ export async function POST(
     );
   }
 
-  // TODO: Send email to seat assignees
-  if (environment !== "development") {
-  }
-
   // TODO: Assign seats in Kajabi
   if (environment === "production") {
   }
@@ -195,21 +160,11 @@ export async function DELETE(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
+  if (!config.featureFlags.bulkUnassignEnabled) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(

@@ -1,100 +1,134 @@
 "use client";
 import { Button } from "@/components/ui/button";
-import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-} from "@/components/ui/dialog";
+import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Loader2Icon, UserRoundPlusIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
+import { useEffect } from "react";
+import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 import { assignSeatAction } from "./action";
+import { assignSeatActionSchema } from "./validation";
 
 type Props = {
   productId: string;
 };
 
 export const AssignSeat = (props: Props) => {
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
   const { productId } = props;
 
   const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
+  const form = useForm<z.infer<typeof assignSeatActionSchema>>({
+    resolver: zodResolver(assignSeatActionSchema),
+    defaultValues: {
+      seats: [{ name: "", email: "" }],
+    },
+  });
+
+  const { fields, append, remove } = useFieldArray({
+    name: "seats",
+    control: form.control,
+  });
+
   const { executeAsync, isExecuting } = useAction(boundAssignSeatAction, {
     onSuccess: () => {
-      toast.success("Seat assigned successfully");
-      setIsDialogOpen(false);
+      toast.success("Seat(s) assigned successfully.");
+      form.reset();
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError || error.serverError || "Failed to assign seat",
+        error.fetchError || error.serverError || "Failed to assign seat(s).",
       );
       return Promise.reject();
     },
   });
 
+  async function onSubmit(values: z.infer<typeof assignSeatActionSchema>) {
+    await executeAsync(values);
+  }
+
+  useEffect(() => {
+    if (form.formState.errors.seats?.root) {
+      toast.error(form.formState.errors.seats?.root.message);
+    }
+  }, [form.formState.errors.seats?.root]);
+
   return (
-    <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
-      <DialogTrigger asChild>
-        <Button className="w-fit">
-          <UserRoundPlusIcon className="mr-2 size-4" />
-          Assign seat
-        </Button>
-      </DialogTrigger>
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Assign a seat</DialogTitle>
-          <DialogDescription>
-            Please enter the name and email of the user you want to assign a
-            seat to. The user will receive an email notification.
-          </DialogDescription>
-        </DialogHeader>
-        <form
-          id="assign-seat-form"
-          className="w-full"
-          action={async (formData) => {
-            await executeAsync(formData);
-          }}
-        >
-          <div className="grid gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="name">Name</Label>
-              <Input id="name" name="name" placeholder="John Doe" />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                name="email"
-                type="email"
-                placeholder="info@example.com"
+    <Form {...form}>
+      <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
+        <div className="grid gap-4">
+          {fields.map((field, index) => (
+            <div className="flex items-end gap-4" key={field.id}>
+              <FormField
+                control={form.control}
+                name={`seats.${index}.name`}
+                render={({ field }) => (
+                  <FormItem className="w-full">
+                    <FormControl>
+                      <Input placeholder="Full name" {...field} />
+                    </FormControl>
+                  </FormItem>
+                )}
               />
+              <FormField
+                control={form.control}
+                name={`seats.${index}.email`}
+                render={({ field }) => (
+                  <FormItem
+                    className={cn(
+                      "w-full",
+                      index === fields.length - 1 ? "" : "mr-24",
+                    )}
+                  >
+                    <FormControl>
+                      <Input
+                        type="email"
+                        placeholder="Email address"
+                        required
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
+              {index === fields.length - 1 ? (
+                <div className="flex gap-2">
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => append({ name: "", email: "" })}
+                  >
+                    <PlusIcon className="size-4" />
+                  </Button>
+
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => remove(index)}
+                    className={fields.length === 1 ? "invisible" : ""}
+                    disabled={fields.length === 1}
+                  >
+                    <Trash2Icon className="size-4" />
+                  </Button>
+                </div>
+              ) : null}
             </div>
+          ))}
+
+          <div className="my-2">
+            <Button type="submit" disabled={isExecuting}>
+              {isExecuting ? (
+                <Loader2Icon className="mr-2 size-4 animate-spin" />
+              ) : null}
+              Submit
+            </Button>
           </div>
-        </form>
-        <DialogFooter>
-          <Button
-            variant="ghost"
-            onClick={() => setIsDialogOpen(false)}
-            disabled={isExecuting}
-          >
-            Close
-          </Button>
-          <Button type="submit" form="assign-seat-form" disabled={isExecuting}>
-            {isExecuting ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
-            ) : null}
-            Submit
-          </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </form>
+    </Form>
   );
 };

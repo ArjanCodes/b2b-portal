@@ -9,7 +9,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
-import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
+import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
 
 type Props = {
@@ -59,14 +59,24 @@ export const ProductCard = async (props: Props) => {
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
-        {remainingSeats.length ? (
+        {seats.length ? (
           <Button size="lg" className="w-full" asChild>
             <Link href={`/dashboard/products/${id}/seats`}>
-              <UserRoundPlusIcon className="mr-2 size-4" />
-              Assign seats{" "}
-              <span className="ml-1 text-muted">
-                ({remainingSeats.length || 0} remaining)
-              </span>
+              {remainingSeats.length ? (
+                <UserRoundPlusIcon className="mr-2 size-4" />
+              ) : (
+                <UserRoundIcon className="mr-2 size-4" />
+              )}
+              {remainingSeats.length ? (
+                <>
+                  Assign seats
+                  <span className="ml-1 text-muted">
+                    ({remainingSeats.length || 0} remaining)
+                  </span>
+                </>
+              ) : (
+                <>View seats</>
+              )}
             </Link>
           </Button>
         ) : null}
@@ -77,7 +87,7 @@ export const ProductCard = async (props: Props) => {
             rel="noopener noreferrer"
           >
             <ShoppingCart className="mr-2 size-4" />
-            {remainingSeats.length ? "Purchase more seats" : "Purchase seats"}
+            {seats.length ? "Purchase more seats" : "Purchase seats"}
           </Link>
         </Button>
       </CardFooter>

@@ -1,16 +1,8 @@
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
-import Link from "next/link";
 import { redirect } from "next/navigation";
+import { SeatsChart } from "./seats-chart";
+import { SeatsPerCourseChart } from "./seats-per-course";
 import { SeatsTable } from "./seats-table";
 
 export default async function Home() {
@@ -29,83 +21,82 @@ export default async function Home() {
   const assignedSeats = seats.filter((seat) => seat.assignedAt);
   const remainingSeats = seats.filter((seat) => !seat.assignedAt);
 
-  const productIds = new Set(seats.map((seat) => seat.productId));
+  const seatsPerCourse = seats.reduce(
+    (acc, curr) => {
+      const course = acc.find((course) => course.course === curr.productId);
 
-  const products = await searchProducts({
-    id: {
-      in: [...productIds],
+      if (course) {
+        course.amount += 1;
+      }
+
+      return acc;
     },
-  });
+    [
+      {
+        course: "30DDC",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e342",
+        ).length,
+        fill: "hsl(var(--chart-1))",
+      },
+      {
+        course: "NLP",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb942a33dd06c85e346",
+        ).length,
+        fill: "hsl(var(--chart-4))",
+      },
+      {
+        course: "TSAM",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb942a33dd06c85e345",
+        ).length,
+        fill: "hsl(var(--chart-2))",
+      },
+      {
+        course: "TSDM",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e343",
+        ).length,
+        fill: "hsl(var(--chart-3))",
+      },
+      {
+        course: "MINDSET",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e344",
+        ).length,
+        fill: "hsl(var(--chart-5))",
+      },
+    ],
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-8 lg:p-6">
-      <div className="flex flex-col gap-6">
-        <div>
+      <div className="grid gap-6">
+        <div className="pb-4">
           <h2 className="text-2xl font-semibold">Welcome back, {user.name}!</h2>
           <p className="text-base text-muted-foreground">
             Here&apos;s a quick overview of your account. You can view your
-            products and seats below. To view more details, click on the buttons
-            to navigate to the respective pages.
+            total seats and seats per course below. To view more details, click
+            on the buttons to navigate to the respective pages.
           </p>
         </div>
-        <div className="grid grid-cols-1 gap-4 md:grid-cols-3 lg:grid-cols-3">
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">{products.length}</CardTitle>
-              <CardDescription className="text-base">
-                Products purchased
-              </CardDescription>
-            </CardHeader>
-            <CardFooter className="flex justify-center">
-              <Button asChild className="w-full" variant="default">
-                <Link href="/dashboard/products?filterOwned=true">
-                  View products
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">
-                {seats.length === 0
-                  ? "N/A"
-                  : `${remainingSeats.length} / ${seats.length}`}
-              </CardTitle>
-              <CardDescription className="text-base">
-                Available seats
-              </CardDescription>
-            </CardHeader>
-            <CardFooter className="flex justify-center">
-              <Button asChild className="w-full" variant="default">
-                <Link
-                  href={`/dashboard/products/${productIds.values().next().value}/seats`}
-                >
-                  View seats
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
-          <Card>
-            <CardHeader className="items-center">
-              <CardTitle className="text-3xl">
-                {seats.length === 0
-                  ? "N/A"
-                  : `${assignedSeats.length} / ${seats.length}`}
-              </CardTitle>
-              <CardDescription className="text-base">
-                Assigned seats
-              </CardDescription>
-            </CardHeader>
-            <CardFooter className="flex justify-center">
-              <Button asChild className="w-full" variant="default">
-                <Link
-                  href={`/dashboard/products/${productIds.values().next().value}/seats`}
-                >
-                  View seats
-                </Link>
-              </Button>
-            </CardFooter>
-          </Card>
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <SeatsChart
+            chartData={[
+              {
+                title: "Assigned",
+                amount: assignedSeats.length,
+                fill: "hsl(var(--chart-1))",
+              },
+              {
+                title: "Remaining",
+                amount: remainingSeats.length,
+                fill: "hsl(var(--chart-2))",
+              },
+            ]}
+          />
+          <SeatsPerCourseChart chartData={seatsPerCourse} />
         </div>
         <div>
           <SeatsTable />

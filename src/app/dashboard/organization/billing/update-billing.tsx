@@ -95,9 +95,9 @@ export const UpdateBillingForm = (props: Props) => {
             name="email"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Business email</FormLabel>
+                <FormLabel>Billing email</FormLabel>
                 <FormControl>
-                  <Input placeholder="Business email" {...field} />
+                  <Input placeholder="info@example.com" {...field} />
                 </FormControl>
                 <FormMessage />
                 <FormDescription>

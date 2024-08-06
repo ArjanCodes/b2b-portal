@@ -30,19 +30,23 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { BulkUnassignSeats } from "./bulk-unassign-seats";
 import { columns } from "./columns";
 
 export type Seat = {
   id: string;
   name: string;
   email: string;
-  status: "pending" | "assigned";
+
   assignedAt: Date;
 };
 
 export function SeatsTable({ data }: { data: Seat[] }) {
-  const [sorting, setSorting] = React.useState<SortingState>([]);
+  const [sorting, setSorting] = React.useState<SortingState>([
+    {
+      id: "assignedAt",
+      desc: true,
+    },
+  ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
   );
@@ -51,8 +55,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
       select: true,
       name: true,
       email: true,
-      status: true,
-      assignedAt: false,
+      assignedAt: true,
     });
   const [rowSelection, setRowSelection] = React.useState({});
 
@@ -77,52 +80,42 @@ export function SeatsTable({ data }: { data: Seat[] }) {
 
   return (
     <div className="w-full">
-      {
-        // Get selected rows
-        table.getFilteredSelectedRowModel().rows.length ? (
-          <BulkUnassignSeats table={table} />
-        ) : (
-          <div className="flex items-center py-6">
-            <Input
-              placeholder="Filter emails..."
-              value={
-                (table.getColumn("email")?.getFilterValue() as string) ?? ""
-              }
-              onChange={(event) =>
-                table.getColumn("email")?.setFilterValue(event.target.value)
-              }
-              className="max-w-sm"
-            />
-            <DropdownMenu>
-              <DropdownMenuTrigger asChild>
-                <Button variant="outline" className="ml-auto">
-                  Columns <ChevronDownIcon className="ml-2 size-4" />
-                </Button>
-              </DropdownMenuTrigger>
-              <DropdownMenuContent align="end">
-                {table
-                  .getAllColumns()
-                  .filter((column) => column.getCanHide())
-                  .map((column) => {
-                    return (
-                      <DropdownMenuCheckboxItem
-                        key={column.id}
-                        className="capitalize"
-                        checked={column.getIsVisible()}
-                        onCheckedChange={(value) =>
-                          column.toggleVisibility(!!value)
-                        }
-                      >
-                        {column.id.replace(/([A-Z])/g, " $1")}
-                      </DropdownMenuCheckboxItem>
-                    );
-                  })}
-              </DropdownMenuContent>
-            </DropdownMenu>
-          </div>
-        )
-      }
-
+      <div className="flex items-center py-6">
+        <Input
+          placeholder="Filter emails..."
+          value={(table.getColumn("email")?.getFilterValue() as string) ?? ""}
+          onChange={(event) =>
+            table.getColumn("email")?.setFilterValue(event.target.value)
+          }
+          className="max-w-sm"
+        />
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <Button variant="outline" className="ml-auto">
+              Columns <ChevronDownIcon className="ml-2 size-4" />
+            </Button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="end">
+            {table
+              .getAllColumns()
+              .filter((column) => column.getCanHide())
+              .map((column) => {
+                return (
+                  <DropdownMenuCheckboxItem
+                    key={column.id}
+                    className="capitalize"
+                    checked={column.getIsVisible()}
+                    onCheckedChange={(value) =>
+                      column.toggleVisibility(!!value)
+                    }
+                  >
+                    {column.id.replace(/([A-Z])/g, " $1")}
+                  </DropdownMenuCheckboxItem>
+                );
+              })}
+          </DropdownMenuContent>
+        </DropdownMenu>
+      </div>
       <div className="rounded-md border">
         <Table>
           <TableHeader>
@@ -149,6 +142,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
+                  className="h-12"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -166,7 +160,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No results.
+                  You haven&apos;t assigned any seats yet.
                 </TableCell>
               </TableRow>
             )}
@@ -174,15 +168,6 @@ export function SeatsTable({ data }: { data: Seat[] }) {
         </Table>
       </div>
       <div className="flex items-center justify-end space-x-2 py-4">
-        {
-          // If select column is visible, show the selected row count
-          table.getColumn("select")?.getIsVisible() ? (
-            <div className="flex-1 text-sm text-muted-foreground">
-              {table.getFilteredSelectedRowModel().rows.length} of{" "}
-              {table.getFilteredRowModel().rows.length} row(s) selected.
-            </div>
-          ) : null
-        }
         <div className="space-x-2">
           <Button
             variant="outline"

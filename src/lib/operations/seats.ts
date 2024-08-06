@@ -3,23 +3,25 @@ import { updateSeatById } from "../crud/seats";
 
 export async function assignSingleSeat({
   seatToBeAssigned,
-  availableSeats,
-  seats,
+  existingSeats,
 }: {
   seatToBeAssigned: {
     name: string;
     email: string;
   };
-  availableSeats: Seat[];
-  seats: Seat[];
+  existingSeats: Seat[];
 }) {
-  const existingSeat = seats.find(
+  const existingSeat = existingSeats.find(
     (seat) => seat.email === seatToBeAssigned.email,
   );
 
   if (existingSeat) {
     throw new Error("Seat already assigned");
   }
+
+  const availableSeats = existingSeats.filter(
+    (seat) => !seat.email && !seat.assignedAt,
+  );
 
   const emptySeat = availableSeats.pop();
 
@@ -38,36 +40,42 @@ export async function assignSingleSeat({
 
 export async function assignMultipleSeats({
   seatsToBeAssigned,
-  availableSeats,
-  seats,
+  existingSeats,
 }: {
   seatsToBeAssigned: {
     name: string;
     email: string;
   }[];
-  availableSeats: Seat[];
-  seats: Seat[];
+  existingSeats: Seat[];
 }) {
-  const newSeats = seats.filter(
-    (seat) =>
-      !seatsToBeAssigned.map((seat) => seat.email).includes(seat.email!),
-  );
+  const availableSeats = existingSeats.filter((seat) => {
+    const isAlreadyAssigned = seat.email && seat.assignedAt;
 
-  const seatsToBeCreated = seatsToBeAssigned.filter(
-    (seat) => !newSeats.map((seat) => seat.email).includes(seat.email),
-  );
+    const isToBeAssigned = seatsToBeAssigned.some(
+      (toBeAssigned) => toBeAssigned.email === seat.email,
+    );
 
-  if (newSeats.length <= 0) {
+    return !isAlreadyAssigned && !isToBeAssigned;
+  });
+
+  if (availableSeats.length <= 0) {
     throw new Error("All seats are already assigned");
   }
 
-  if (seatsToBeCreated.length > availableSeats.length) {
+  // Remove seats that are already assigned
+  seatsToBeAssigned = seatsToBeAssigned.filter((toBeAssigned) => {
+    return !existingSeats.some(
+      (seat) => seat.email === toBeAssigned.email && seat.assignedAt,
+    );
+  });
+
+  if (seatsToBeAssigned.length > availableSeats.length) {
     throw new Error("Not enough available seats");
   }
 
   let updatedSeats = [];
 
-  for (const seat of seatsToBeCreated) {
+  for (const seat of seatsToBeAssigned) {
     const emptySeat = availableSeats.pop();
     if (!emptySeat) {
       throw new Error("No available seats");

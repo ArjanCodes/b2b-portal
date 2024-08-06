@@ -28,6 +28,7 @@ export const signupAction = actionClient
 
         const organization = await createOrganization({
           name: organizationName,
+          appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
         });
 
         logger.info("Organization created", {
@@ -44,7 +45,6 @@ export const signupAction = actionClient
         const user = await createUser({
           email: email.toLowerCase(),
           name: name,
-          appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
           passwordHash: passwordHash,
           organizationId: organization.id,
           emailVerified: false,

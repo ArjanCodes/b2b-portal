@@ -1,15 +1,28 @@
-import { config } from "@/config";
-import { Building, Home, School, Settings, ShoppingCart } from "lucide-react";
+import {
+  Sidebar as SidebarComponent,
+  SidebarContent,
+  SidebarExpandableItem,
+  SidebarHeader,
+  SidebarItem,
+  SidebarLink,
+} from "@/components/ui/sidebar";
+import {
+  Armchair,
+  Building,
+  Home,
+  ReceiptText,
+  Settings,
+  ShoppingCart,
+} from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { SidebarLink } from "./sidebar-link";
 
 export const Sidebar = () => {
   const basePath = "/dashboard";
 
   return (
-    <div className="flex h-full max-h-screen flex-col gap-2">
-      <div className="flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6">
+    <SidebarComponent>
+      <SidebarHeader>
         <Link href={basePath} className="flex items-center gap-2 font-semibold">
           <Image
             src="/logo-dark.png"
@@ -26,33 +39,48 @@ export const Sidebar = () => {
             className="block hover:brightness-95 dark:hidden"
           />
         </Link>
-      </div>
-      <div className="flex-1">
+      </SidebarHeader>
+      <SidebarContent>
         <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-          <SidebarLink href={basePath}>
-            <Home className="size-4" />
-            Home
-          </SidebarLink>
-          <SidebarLink href={basePath + "/products"}>
-            <ShoppingCart className="size-4" />
-            Products
-          </SidebarLink>
-          {config.featureFlags.orderingEnabled ? (
+          <SidebarItem>
+            <SidebarLink href={basePath}>
+              <Home className="size-4" />
+              Home
+            </SidebarLink>
+          </SidebarItem>
+          <SidebarItem>
             <SidebarLink href={basePath + "/products"}>
-              <School className="size-4" />
+              <ShoppingCart className="size-4" />
               Products
             </SidebarLink>
-          ) : null}
-          <SidebarLink href={basePath + "/organization"}>
-            <Building className="size-4" />
-            Organization
-          </SidebarLink>
-          <SidebarLink href={basePath + "/settings"}>
-            <Settings className="size-4" />
-            Settings
-          </SidebarLink>
+          </SidebarItem>
+          <SidebarExpandableItem
+            icon={<Building className="size-4" />}
+            label="Organization"
+            href={basePath + "/organization"}
+          >
+            <SidebarItem>
+              <SidebarLink href={basePath + "/organization/seats"}>
+                <Armchair className="mr-2 size-4" />
+                Seats
+              </SidebarLink>
+            </SidebarItem>
+            <SidebarItem>
+              <SidebarLink href={basePath + "/organization/billing"}>
+                <ReceiptText className="mr-2 size-4" />
+                Billing
+              </SidebarLink>
+            </SidebarItem>
+          </SidebarExpandableItem>
+
+          <SidebarItem>
+            <SidebarLink href={basePath + "/settings"}>
+              <Settings className="size-4" />
+              Settings
+            </SidebarLink>
+          </SidebarItem>
         </nav>
-      </div>
-    </div>
+      </SidebarContent>
+    </SidebarComponent>
   );
 };

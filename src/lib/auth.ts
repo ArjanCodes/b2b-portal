@@ -1,5 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
-import { User } from "@prisma/client";
+import { Organization } from "@prisma/client";
 import {
   generateIdFromEntropySize,
   type Session as LuciaSession,
@@ -19,10 +19,15 @@ import {
   findEmailVerificationCodeByUserId,
 } from "./crud/emailVerificationCodes";
 import {
+  getOrganizationByAppId,
+  getOrganizationById,
+  updateOrganizationById,
+} from "./crud/organizations";
+import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
 } from "./crud/passwordResetTokens";
-import { getUserByAppId, getUserById, updateUserById } from "./crud/users";
+import { getUserById, updateUserById } from "./crud/users";
 import { logger } from "./logger";
 import { lucia } from "./lucia";
 
@@ -149,27 +154,23 @@ export async function verifyTwoFactorCode(
   return validOTP;
 }
 
-type UserWithoutPassword = Omit<User, "passwordHash">;
-
 export async function validateApiSession(
   appId: string,
   apiKey: string,
-): Promise<{ user: UserWithoutPassword } | { user: null }> {
-  const dbUser = await getUserByAppId(appId);
+): Promise<{ organization: Organization } | { organization: null }> {
+  const dbOrganization = await getOrganizationByAppId(appId);
 
-  if (!dbUser || !dbUser.apiKey) {
-    return { user: null };
+  if (!dbOrganization || !dbOrganization.apiKey) {
+    return { organization: null };
   }
 
-  const { passwordHash, ...user } = dbUser;
-
-  const validApiKey = await verifyApiKey(user.apiKey!, apiKey);
+  const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
 
   if (!validApiKey) {
-    return { user: null };
+    return { organization: null };
   }
 
-  return { user };
+  return { organization: dbOrganization };
 }
 
 export async function hashPassword(password: string): Promise<string> {
@@ -193,8 +194,8 @@ export async function verifyPassword(
   });
 }
 
-export async function generateApiKey(userId: string): Promise<string> {
-  logger.info(`Generating API key for user ${userId}`);
+export async function generateApiKey(organizationId: string): Promise<string> {
+  logger.info(`Generating API key for organization ${organizationId}`);
   // Generate a random API key
   const apiKey = generateRandomString(64, alphabet("a-z", "A-Z", "0-9"));
   // Hash the API key
@@ -205,9 +206,9 @@ export async function generateApiKey(userId: string): Promise<string> {
     parallelism: 1,
   });
 
-  logger.info(`Generated API key for user ${userId}`);
+  logger.info(`Generated API key for user ${organizationId}`);
   // Save the API key to the user
-  await updateUserById(userId, {
+  await updateOrganizationById(organizationId, {
     apiKey: apiKeyHash,
   });
 
@@ -232,12 +233,14 @@ export async function validateSession(request: NextRequest) {
   // Check Lucia session
   const { user } = await validateLuciaSession();
   if (user) {
-    return user;
+    const organization = await getOrganizationById(user.organizationId);
+
+    return organization || null;
   }
 
   // If Lucia session is invalid, check API session
   const appId = request.headers.get("X-APP-ID") || "";
   const apiKey = request.headers.get("X-API-KEY") || "";
-  const { user: dbUser } = await validateApiSession(appId, apiKey);
-  return dbUser || null;
+  const { organization } = await validateApiSession(appId, apiKey);
+  return organization || null;
 }
