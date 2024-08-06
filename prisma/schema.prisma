@@ -61,12 +61,19 @@ model PasswordResetToken {
   @@map("password_reset_tokens")
 }
 
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+}
+
 model Invitation {
-  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
   name           String?
   email          String
   role           Role
-  organizationId String   @db.ObjectId
+  organizationId String           @db.ObjectId
+  code           String           @unique
+  status         InvitationStatus @default(PENDING)
   expiresAt      DateTime
 
   @@map("invitations")

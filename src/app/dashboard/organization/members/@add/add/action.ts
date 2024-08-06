@@ -1,8 +1,11 @@
 "use server";
 
-import { createInvitation, searchInvitations } from "@/lib/crud/invitations";
+import { config } from "@/config";
+import { generateInvitation } from "@/lib/auth";
+import { searchInvitations } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
+import { sendMail } from "@/lib/sendgrid";
 import { revalidatePath } from "next/cache";
 import { inviteMemberSchema } from "./validation";
 
@@ -32,14 +35,18 @@ export const inviteMemberAction = authActionClient
       throw new ActionError("Invitation already exists");
     }
 
-    const invitation = await createInvitation({
+    const invitation = await generateInvitation({
       organizationId: organization.id,
       email,
       name,
       role: role || "ADMIN",
     });
 
-    // TODO: Send invitation email
+    await sendMail({
+      to: invitation.email,
+      subject: "Invitation to join organization",
+      text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation/${invitation.id}`,
+    });
 
     revalidatePath("/dashboard/organization/members");
 

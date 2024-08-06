@@ -16,6 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
+import { searchInvitations } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { UserRoundPlusIcon } from "lucide-react";
@@ -41,6 +42,10 @@ const Members = async () => {
     organizationId: organization.id,
   });
 
+  const invitations = await searchInvitations({
+    organizationId: organization.id,
+  });
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -62,6 +67,31 @@ const Members = async () => {
       </div>
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Members</h1>
+      </div>
+      <div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Invitations</CardTitle>
+            <CardDescription>Manage organization invitations</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {invitations.map((member) => (
+              <ul key={member.id} className="flex items-center gap-4">
+                <li>
+                  {member.name} - {member.email}
+                </li>
+              </ul>
+            ))}
+          </CardContent>
+          <CardFooter>
+            <Button asChild>
+              <Link href="/dashboard/organization/members/add">
+                <UserRoundPlusIcon className="mr-2 size-4" />
+                Add member
+              </Link>
+            </Button>
+          </CardFooter>
+        </Card>
       </div>
       <div>
         <Card>

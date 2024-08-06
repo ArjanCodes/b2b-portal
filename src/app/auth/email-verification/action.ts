@@ -1,6 +1,6 @@
 "use server";
 
-import { validateLuciaSession, verifyVerificationCode } from "@/lib/auth";
+import { validateLuciaSession, verifyEmailVerificationCode } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
@@ -22,7 +22,7 @@ export const verifyEmailAction = actionClient
         };
       }
 
-      const validCode = await verifyVerificationCode(user, code);
+      const validCode = await verifyEmailVerificationCode(user, code);
       if (!validCode) {
         return {
           error: "Invalid verification code. Please try again.",

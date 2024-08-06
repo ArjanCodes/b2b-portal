@@ -19,6 +19,21 @@ export const getInvitationsByOrganizationId = async (
   });
 };
 
+export const getInvitationByEmail = async ({
+  email,
+  organizationId,
+}: {
+  email: string;
+  organizationId: string;
+}) => {
+  return prisma.invitation.findFirst({
+    where: {
+      email,
+      organizationId,
+    },
+  });
+};
+
 export const searchInvitations = async (
   where: Prisma.InvitationWhereInput,
   options?: {
@@ -37,38 +52,36 @@ export const searchInvitations = async (
   });
 };
 
-export const createInvitation = async (data: {
-  organizationId: string;
-  email: string;
-  name: string;
-  role: "ADMIN" | "USER";
-}) => {
-  const existingInvitation = await prisma.invitation.findFirst({
-    where: {
-      email: data.email,
-      organizationId: data.organizationId,
-    },
-  });
-
-  if (existingInvitation) {
-    return existingInvitation;
-  }
-
+export const createInvitation = async (data: Prisma.InvitationCreateInput) => {
   return prisma.invitation.create({
-    data: {
-      email: data.email,
-      name: data.name,
-      organizationId: data.organizationId,
-      role: data.role || "ADMIN",
-      expiresAt: new Date(Date.now() + 1000 * 60 * 60 * 24 * 7),
-    },
+    data,
   });
 };
 
-export const deleteInvitation = async (id: string) => {
+export const deleteInvitationById = async (id: string) => {
   return prisma.invitation.delete({
     where: {
       id,
     },
+  });
+};
+
+export const deleteInvitationByEmail = async (email: string) => {
+  return prisma.invitation.deleteMany({
+    where: {
+      email,
+    },
+  });
+};
+
+export const updateInvitationById = async (
+  id: string,
+  data: Prisma.InvitationUpdateInput,
+) => {
+  return prisma.invitation.update({
+    where: {
+      id,
+    },
+    data,
   });
 };
