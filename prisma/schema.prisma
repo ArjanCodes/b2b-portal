@@ -13,15 +13,14 @@ enum Role {
 }
 
 model User {
-  id             String  @id @default(auto()) @map("_id") @db.ObjectId
-  email          String  @unique
-  emailVerified  Boolean @default(false)
-  name           String
-  role           Role    @default(ADMIN)
-  appId          String  @unique
-  apiKey         String? @unique
+  id            String  @id @default(auto()) @map("_id") @db.ObjectId
+  email         String  @unique
+  emailVerified Boolean @default(false)
+  name          String
+  role          Role    @default(ADMIN)
+
   passwordHash   String
-  organizationId String  @db.ObjectId
+  organizationId String @db.ObjectId
 
   twoFactorSecret  String?
   twoFactorEnabled Boolean @default(false)
@@ -66,6 +65,8 @@ model Organization {
   id               String  @id @default(auto()) @map("_id") @db.ObjectId
   name             String
   stripeCustomerId String?
+  appId            String  @unique
+  apiKey           String? @unique
 
   users  User[]
   seats  Seat[]

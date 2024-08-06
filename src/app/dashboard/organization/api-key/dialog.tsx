@@ -71,7 +71,7 @@ const ApiCredentialsDialog = (props: Props) => {
 
         <AlertDialogFooter className="grid gap-2">
           <Button variant="default" asChild disabled={!isTermsAccepted}>
-            <AlertDialogAction onClick={handleClose}>Close</AlertDialogAction>
+            <AlertDialogAction onClick={handleClose}>Confirm</AlertDialogAction>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

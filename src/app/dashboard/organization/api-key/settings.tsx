@@ -11,6 +11,7 @@ import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { validateLuciaSession } from "@/lib/auth";
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { MoveRightIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteApiKey } from "./delete";
@@ -24,7 +25,13 @@ export const ApiKeySettings = async () => {
     return null;
   }
 
-  const { appId, apiKey } = user;
+  const organization = await getOrganizationById(user.organizationId);
+
+  if (!organization) {
+    return null;
+  }
+
+  const { apiKey, appId } = organization;
 
   return (
     <div>

@@ -1,6 +1,5 @@
 import { config, environment } from "@/config";
 import { validateSession } from "@/lib/auth";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
 import { logger } from "@/lib/logger";
@@ -13,21 +12,7 @@ export async function GET(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(
@@ -69,21 +54,7 @@ export async function POST(
   request: NextRequest,
   { params }: { params: { productId: string } },
 ) {
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(
@@ -193,21 +164,7 @@ export async function DELETE(
     return NextResponse.json({ error: "Not found" }, { status: 404 });
   }
 
-  const user = await validateSession(request);
-
-  if (!user) {
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const organization = await getOrganizationById(user.organizationId);
+  const organization = await validateSession(request);
 
   if (!organization) {
     return NextResponse.json(

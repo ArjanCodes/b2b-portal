@@ -93,13 +93,13 @@ const Seats = async (props: Props) => {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-primary">
               <UserIcon className="size-5" />
-              <span className="font-medium">{seats.length} seats</span>
+              <span className="font-medium">{seats.length} seat(s)</span>
             </div>
             <Separator orientation="vertical" className="h-6" />
             <div className="flex items-center gap-2 text-primary">
               <UserCheckIcon className="size-5" />
               <span className="font-medium">
-                {availableSeats} seats remaining
+                {availableSeats} seat(s) remaining
               </span>
             </div>
           </div>

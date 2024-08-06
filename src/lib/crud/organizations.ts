@@ -11,6 +11,16 @@ export const getOrganizationById = async (id: string) => {
   return organization;
 };
 
+export const getOrganizationByAppId = async (appId: string) => {
+  const organization = await prisma.organization.findUnique({
+    where: {
+      appId,
+    },
+  });
+
+  return organization;
+};
+
 export const createOrganization = async (
   data: Prisma.OrganizationCreateInput,
 ) => {
