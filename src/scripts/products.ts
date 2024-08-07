@@ -1,37 +1,19 @@
 import prisma from "@/lib/prisma";
 import stripe from "@/lib/stripe";
 import { Prisma } from "@prisma/client";
-import { NextResponse, type NextRequest } from "next/server";
 import Stripe from "stripe";
 
-export async function GET(request: NextRequest) {
-  if (process.env.APP_ENV !== "development") {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
+export async function syncProducts() {
+  console.log("Syncing products...");
 
-  const query = request.nextUrl.searchParams.get("query");
-
-  if (!query) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  switch (query) {
-    case "sync-products":
-      const result = await syncProducts();
-
-      return NextResponse.json({ message: "Successfully synced products" });
-    default:
-      return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-}
-
-async function syncProducts() {
   const stripeProducts = await stripe.products.list({
     expand: ["data.default_price.currency_options"],
   });
 
   await Promise.all(
     stripeProducts.data.map(async (product) => {
+      console.log(`Syncing product: ${product.name}`);
+
       const currencyOptions = (product.default_price as Stripe.Price)
         .currency_options as unknown as {
         eur: Stripe.Price.CurrencyOptions;
@@ -69,6 +51,8 @@ async function syncProducts() {
           ...input,
         },
       });
+
+      console.log(`Synced product: ${product.name}`);
     }),
   );
 }
