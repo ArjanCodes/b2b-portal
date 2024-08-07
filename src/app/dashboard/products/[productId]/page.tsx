@@ -13,12 +13,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
-import Image from "next/image";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign-seat";
 import { FileUploadInput } from "./file-upload";
@@ -104,13 +104,14 @@ const Seats = async (props: Props) => {
             </div>
           </div>
         </div>
-        <Image
-          src={product.imageUrl!}
-          width={480}
-          height={350}
-          alt={product.name}
-          className="order-1 aspect-[16/9] overflow-hidden rounded-lg xl:order-2"
-        />
+        <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
+          <LoadingImage
+            src={product.imageUrl!}
+            width={480}
+            height={270}
+            alt={product.name}
+          />
+        </div>
       </div>
       <div className="flex flex-col gap-8" id="assign">
         <Card>
