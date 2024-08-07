@@ -4,6 +4,7 @@ import { config } from "@/config";
 import { generateInvitation } from "@/lib/auth";
 import { searchInvitations } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { searchUsers } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { revalidatePath } from "next/cache";
@@ -25,6 +26,14 @@ export const inviteMemberAction = authActionClient
     }
 
     const { email, name, role } = parsedInput;
+
+    const existingUsers = await searchUsers({
+      email,
+    });
+
+    if (existingUsers.length > 0) {
+      throw new ActionError("User already exists");
+    }
 
     const existingInvitations = await searchInvitations({
       organizationId: organization.id,

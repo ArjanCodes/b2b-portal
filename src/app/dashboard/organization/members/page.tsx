@@ -11,7 +11,6 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -88,9 +87,6 @@ const Members = async () => {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Members</h1>
-      </div>
       <div>
         <Card>
           <CardHeader>
@@ -102,15 +98,15 @@ const Members = async () => {
           <CardContent>
             <MemberTable data={tableData} />
           </CardContent>
-          <CardFooter>
-            <Button asChild>
-              <Link href="/dashboard/organization/members/add">
-                <UserRoundPlusIcon className="mr-2 size-4" />
-                Add member
-              </Link>
-            </Button>
-          </CardFooter>
         </Card>
+      </div>
+      <div>
+        <Button asChild size="lg">
+          <Link href="/dashboard/organization/members/add">
+            <UserRoundPlusIcon className="mr-2 size-4" />
+            Add member
+          </Link>
+        </Button>
       </div>
     </main>
   );

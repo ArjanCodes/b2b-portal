@@ -1,7 +1,7 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
-import { ToggleWithCheck } from "./toggle-with-check";
+import { ToggleWithCheck } from "../../../components/ui/toggle-with-check";
 
 export const ProductsFilter = () => {
   const searchParams = useSearchParams();
