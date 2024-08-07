@@ -22,6 +22,7 @@ import { searchUsers } from "@/lib/crud/users";
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { MemberTable, TableMember } from "./table";
 
 const Members = async () => {
   const { user } = await validateLuciaSession();
@@ -44,7 +45,29 @@ const Members = async () => {
 
   const invitations = await searchInvitations({
     organizationId: organization.id,
+    status: {
+      not: "ACCEPTED",
+    },
   });
+
+  const tableData = members
+    .map((member) => ({
+      id: member.id,
+      name: member.name,
+      email: member.email,
+      role: member.role,
+      status: "active",
+    }))
+    .concat(
+      invitations.map((invitation) => ({
+        id: invitation.id,
+        name: invitation.name || "",
+        email: invitation.email,
+        role: invitation.role,
+        status:
+          invitation.expiresAt < new Date() ? "invitation expired" : "invited",
+      })),
+    ) as TableMember[];
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -71,44 +94,13 @@ const Members = async () => {
       <div>
         <Card>
           <CardHeader>
-            <CardTitle>Invitations</CardTitle>
-            <CardDescription>Manage organization invitations</CardDescription>
-          </CardHeader>
-          <CardContent>
-            {invitations.map((member) => (
-              <ul key={member.id} className="flex items-center gap-4">
-                <li>
-                  {member.name} - {member.email}
-                </li>
-              </ul>
-            ))}
-          </CardContent>
-          <CardFooter>
-            <Button asChild>
-              <Link href="/dashboard/organization/members/add">
-                <UserRoundPlusIcon className="mr-2 size-4" />
-                Add member
-              </Link>
-            </Button>
-          </CardFooter>
-        </Card>
-      </div>
-      <div>
-        <Card>
-          <CardHeader>
             <CardTitle>Organization members</CardTitle>
             <CardDescription>
               Add, remove, and manage organization members
             </CardDescription>
           </CardHeader>
           <CardContent>
-            {members.map((member) => (
-              <ul key={member.id} className="flex items-center gap-4">
-                <li>
-                  {member.name} - {member.email}
-                </li>
-              </ul>
-            ))}
+            <MemberTable data={tableData} />
           </CardContent>
           <CardFooter>
             <Button asChild>

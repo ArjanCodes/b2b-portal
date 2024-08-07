@@ -45,7 +45,7 @@ export const inviteMemberAction = authActionClient
     await sendMail({
       to: invitation.email,
       subject: "Invitation to join organization",
-      text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation/${invitation.id}`,
+      text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation`,
     });
 
     revalidatePath("/dashboard/organization/members");

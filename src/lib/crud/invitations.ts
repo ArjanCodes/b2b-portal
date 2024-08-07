@@ -9,6 +9,14 @@ export const getInvitationById = async (id: string) => {
   });
 };
 
+export const getInvitationByCode = async (code: string) => {
+  return prisma.invitation.findUnique({
+    where: {
+      code,
+    },
+  });
+};
+
 export const getInvitationsByOrganizationId = async (
   organizationId: string,
 ) => {
