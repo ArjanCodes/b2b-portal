@@ -56,10 +56,10 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Two-factor Authentication
   - [x] Email Verification
   - [x] Password Reset
-- [] Users
+- [ ] Users
   - [x] Settings
   - [ ] RBAC
-- [] Organizations
+- [ ] Organizations
   - [x] Settings
   - [x] API Credentials
   - [x] Seats
@@ -70,7 +70,7 @@ This is a list of features that are implemented and planned to be implemented in
     - [ ] Roles
   - [ ] Orders
   - [ ] Billing History
-- [] Products
+- [ ] Products
   - [x] List
   - [x] Seats
     - [x] View
