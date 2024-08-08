@@ -11,6 +11,7 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -98,15 +99,17 @@ const Members = async () => {
           <CardContent>
             <MemberTable data={tableData} />
           </CardContent>
+          <CardFooter>
+            <div>
+              <Button asChild>
+                <Link href="/dashboard/organization/members/add">
+                  <UserRoundPlusIcon className="mr-2 size-4" />
+                  Add member
+                </Link>
+              </Button>
+            </div>
+          </CardFooter>
         </Card>
-      </div>
-      <div>
-        <Button asChild size="lg">
-          <Link href="/dashboard/organization/members/add">
-            <UserRoundPlusIcon className="mr-2 size-4" />
-            Add member
-          </Link>
-        </Button>
       </div>
     </main>
   );
