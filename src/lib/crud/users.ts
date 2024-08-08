@@ -39,7 +39,7 @@ export const getUserByEmail = async (email: string) => {
 
 export const updateUserById = async (
   id: string,
-  data: Prisma.UserUpdateInput,
+  data: Prisma.XOR<Prisma.UserUpdateInput, Prisma.UserUncheckedUpdateInput>,
 ) => {
   const user = await prisma.user.update({
     where: { id },
@@ -67,4 +67,14 @@ export const searchUsers = async (
   });
 
   return users;
+};
+
+export const deleteUserById = async (id: string) => {
+  const user = await prisma.user.delete({
+    where: {
+      id,
+    },
+  });
+
+  return user;
 };

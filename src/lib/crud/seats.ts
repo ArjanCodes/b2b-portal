@@ -31,7 +31,7 @@ export const getSeatById = async (id: string) => {
 
 export const updateSeatById = async (
   id: string,
-  data: Prisma.SeatUpdateInput,
+  data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
 ) => {
   const seat = await prisma.seat.update({
     where: { id },

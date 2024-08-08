@@ -84,7 +84,10 @@ export const deleteInvitationByEmail = async (email: string) => {
 
 export const updateInvitationById = async (
   id: string,
-  data: Prisma.InvitationUpdateInput,
+  data: Prisma.XOR<
+    Prisma.InvitationUpdateInput,
+    Prisma.InvitationUncheckedUpdateInput
+  >,
 ) => {
   return prisma.invitation.update({
     where: {
