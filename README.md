@@ -26,9 +26,73 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## General Architecture
 
-The application is built with Next.js, Prisma, and MongoDB. The application is a monolithic application, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS. The application uses server components to fetch data from the database and server actions to mutate data in the database. Server actions are remote procedures that are called from the frontend to mutate data in the database. The `"use server"` directive is used to identify that the code should be run on the server.
+The application is built with Next.js, Prisma, and MongoDB. The application is a monolithic application, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS. The application uses server components to fetch data from the database and server actions to mutate data in the database. Server actions are remote procedures that are called from the frontend to mutate data in the database. The `"use server"` directive is used to identify that the code should be run on the server. Client components are used to add interactivity and client-side state to the application. To denote that the code should be run on the client, the `"use client"` directive is used. See more about server components, client components and server actions [here](https://nextjs.org/docs/app/building-your-application/data-fetching).
 
-A public API will created for users to interact with the application without the frontend. The API routes are rate limited to prevent abuse. Users need to authenticate with an API key to access the API.
+A public API is created for users to interact with the application without the frontend. The API routes are rate limited to prevent abuse. Users need to authenticate with an API key to access the API. This API key can be generated in the organization settings.
+
+## Technology Stack
+
+- [Next.js](https://nextjs.org/): A React framework for building full-stack web applications.
+- [Tailwind CSS](https://tailwindcss.com/): A utility-first CSS framework for rapidly building custom designs.
+- [shadncn/ui](https://ui.shadcn.com): A collection of UI components for React.
+- [React Hook Form](https://react-hook-form.com/): A performant, flexible and extensible forms library for React.
+- [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
+- [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
+- [Lucia](https://lucia-auth.com/): An auth library that abstracts away the complexity of authentication and handling sessions.
+- [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
+- [SendGrid](https://sendgrid.com/): A cloud-based email service that provides reliable transactional email delivery, scalability, and real-time analytics along with flexible APIs that make custom integration easy.
+- [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.
+- [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user products, such as Google Search, Gmail, file storage, and YouTube.
+- [GitHub Actions](https://github.com/features/actions): Automate, customize, and execute your software development workflows right in your repository.
+- [Knip](https://knip.dev/): A dev tool to find unused files, dependencies and exports in JavaScript and TypeScript projects.
+
+## Features overview
+
+This is a list of features that are implemented and planned to be implemented in the application:
+
+- [x] Authentication
+  - [x] Registration
+  - [x] Login
+  - [x] Two-factor Authentication
+  - [x] Email Verification
+  - [x] Password Reset
+- [] Users
+  - [x] Settings
+  - [ ] RBAC
+- [] Organizations
+  - [x] Settings
+  - [x] API Credentials
+  - [x] Seats
+  - [x] Billing
+  - [x] Members
+    - [x] Invite
+    - [ ] Remove
+    - [ ] Roles
+  - [ ] Orders
+  - [ ] Billing History
+- [] Products
+  - [x] List
+  - [x] Seats
+    - [x] View
+    - [x] Assign
+    - [x] Unassign
+  - [ ] Order
+- [x] Public API
+  - [x] Rate Limiting
+  - [x] Authentication
+  - [x] API Key
+  - [x] Revoke API Key
+  - [x] Documentation
+  - [ ] Routes
+    - [ ] Products
+      - [x] List
+      - [x] Get by ID
+    - [x] Seats
+      - [x] List
+      - [x] Get by ID
+      - [x] Assign
+      - [x] Unassign
+    - [ ] Orders
 
 ## Authentication
 
@@ -44,9 +108,38 @@ The user can login with their email and password.The email needs to be verified 
 
 If the user has two-factor authentication enabled, they will need to enter a code from their authenticator app after they enter their password.
 
-### Forgot Password
+### Password Reset
 
 If the user forgets their password, they can reset it by entering their email address. They will receive an email with a token to reset their password.
+
+## Users
+
+At the moment, the application only has a single type of user, the `admin`. In the future, we can add roles and permissions to the application, and allow the admin to assign roles to other users in their organization.
+
+### Settings
+
+The user can update their profile information, email address, password, and two-factor authentication settings.
+
+## Organizations
+
+The application is built for business customers, so the organization is the main entity in the application. The organization is created when the user registers. The organization can have multiple users, and in the future the users will have different roles and permissions.
+
+### Settings
+
+You can update the organization name and generate an API credentials to access the public API.
+If you choose to generate API credentials, you will be given an APP ID and an API Key. You can use these credentials to access the public API. The API key is only shown once, so make sure to save it in a safe place. Otherwise, you will need to regenerate it. If you don't want to use the API anymore, you can revoke the API credentials by deleting them.
+
+### Seats
+
+On the organization level, you can display all seats that the organization has bought. You can see information about the seat, such as the product, the assigned person, and the expiration date.
+
+### Billing
+
+You can view the billing information, including the business name, billing email, tax id and billing address. This information will be collected from Stripe.
+
+### Members
+
+You can view all members of the organization, and you can add new members to the organization. For the time being, all invited members will be assigned with the role of `admin`. In the future, we can add roles and permissions to the application, and allow the admin to assign roles to other users in their organization.
 
 ## Important Information
 
