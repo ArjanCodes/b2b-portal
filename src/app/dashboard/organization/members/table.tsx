@@ -33,22 +33,12 @@ export type TableMember = {
 };
 
 export function MemberTable({ data }: { data: TableMember[] }) {
-  const [sorting, setSorting] = React.useState<SortingState>([
-    {
-      id: "assignedAt",
-      desc: true,
-    },
-  ]);
+  const [sorting, setSorting] = React.useState<SortingState>([]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({
-      select: true,
-      name: true,
-      email: true,
-      assignedAt: true,
-    });
+    React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
