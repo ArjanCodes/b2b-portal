@@ -25,6 +25,8 @@ model User {
   twoFactorSecret  String?
   twoFactorEnabled Boolean @default(false)
 
+  isSysAdmin Boolean? @default(false)
+
   createdAt DateTime @default(now())
 
   Session      Session[]

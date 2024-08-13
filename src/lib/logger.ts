@@ -57,7 +57,7 @@ const loggerFormat =
   environment === "development" ? combine(colorize(), simple()) : json();
 
 const logger = winston.createLogger({
-  level: "info",
+  levels: winston.config.syslog.levels,
   format: combine(timestamp(), loggerFormat, redactSensitiveInfo()),
   transports: [new winston.transports.Console()],
 });

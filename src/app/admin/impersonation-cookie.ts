@@ -1,0 +1,41 @@
+"server-only";
+
+import { environment } from "@/config";
+import { cookies } from "next/headers";
+import { createDate, TimeSpan } from "oslo";
+
+const IMPERSONATION_COOKIE_NAME = "imp_session";
+
+export const impersonationCookie = {
+  create: (adminId: string, targetUserId: string) => {
+    console.log("Creating impersonation cookie");
+
+    return cookies().set(
+      IMPERSONATION_COOKIE_NAME,
+      JSON.stringify({ adminId, targetUserId }),
+      {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: environment === "production",
+        expires: createDate(new TimeSpan(1, "h")),
+      },
+    );
+  },
+  read: (): { adminId: string; targetUserId: string } | null => {
+    const impCookie = cookies().get(IMPERSONATION_COOKIE_NAME)?.value || "";
+
+    if (!impCookie) {
+      return null;
+    }
+
+    return JSON.parse(impCookie);
+  },
+  clear: () => {
+    return cookies().set(IMPERSONATION_COOKIE_NAME, "", {
+      httpOnly: environment === "production",
+      sameSite: "lax",
+      secure: environment === "production",
+      expires: new Date(0),
+    });
+  },
+};
