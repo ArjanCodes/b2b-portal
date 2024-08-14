@@ -7,7 +7,15 @@ import { createDate, TimeSpan } from "oslo";
 const IMPERSONATION_COOKIE_NAME = "imp_session";
 
 export const impersonationCookie = {
-  create: (adminId: string, targetUserId: string) => {
+  create: ({
+    adminId,
+    targetUserId,
+    options,
+  }: {
+    adminId: string;
+    targetUserId: string;
+    options?: { expires?: Date };
+  }) => {
     console.log("Creating impersonation cookie");
 
     return cookies().set(
@@ -17,7 +25,7 @@ export const impersonationCookie = {
         httpOnly: true,
         sameSite: "lax",
         secure: environment === "production",
-        expires: createDate(new TimeSpan(1, "h")),
+        expires: options?.expires ?? createDate(new TimeSpan(1, "h")),
       },
     );
   },

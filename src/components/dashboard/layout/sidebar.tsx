@@ -6,20 +6,24 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
+import { validateLuciaSession } from "@/lib/auth";
 import {
   Armchair,
   Building,
   Home,
   ReceiptText,
   Settings,
+  ShieldAlert,
   ShoppingCart,
   Users2Icon,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
-export const Sidebar = () => {
+export const Sidebar = async () => {
   const basePath = "/dashboard";
+
+  const { user } = await validateLuciaSession();
 
   return (
     <SidebarComponent>
@@ -86,6 +90,14 @@ export const Sidebar = () => {
               Settings
             </SidebarLink>
           </SidebarItem>
+          {user?.isSysAdmin ? (
+            <SidebarItem>
+              <SidebarLink href={basePath + "/admin"}>
+                <ShieldAlert className="size-4" />
+                Admin
+              </SidebarLink>
+            </SidebarItem>
+          ) : null}
         </nav>
       </SidebarContent>
     </SidebarComponent>

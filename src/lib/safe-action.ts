@@ -1,10 +1,9 @@
-import { impersonationCookie } from "@/app/admin/impersonation-cookie";
 import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { validateLuciaSession } from "./auth";
-import { getUserById } from "./crud/users";
+import { impersonationCookie } from "./impersonation";
 import { logger } from "./logger";
 
 export class ActionError extends Error {}
@@ -49,16 +48,7 @@ export const sysAdminActionClient = authActionClient.use(
   async ({ ctx, next }) => {
     const { user } = ctx;
 
-    // Get impersonation cookie if it exists
-    const value = impersonationCookie.read();
-
-    if (value) {
-      const impersonatingUser = await getUserById(value.adminId);
-
-      if (!impersonatingUser) {
-        throw new ActionError("Unauthorized");
-      }
-    } else if (!user.isSysAdmin) {
+    if (!user.isSysAdmin) {
       throw new ActionError("Unauthorized");
     }
 
