@@ -33,8 +33,6 @@ export const impersonationCookie = {
     );
   },
   read: (): { adminId: string; targetUserId: string } | null => {
-    logger.info("Reading impersonation cookie");
-
     const impCookie = cookies().get(IMPERSONATION_COOKIE_NAME)?.value || "";
 
     if (!impCookie) {
@@ -44,8 +42,6 @@ export const impersonationCookie = {
     return JSON.parse(impCookie);
   },
   clear: () => {
-    logger.info("Clearing impersonation cookie");
-
     return cookies().set(IMPERSONATION_COOKIE_NAME, "", {
       httpOnly: environment === "production",
       sameSite: "lax",
