@@ -2,6 +2,8 @@ import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
+import { DeleteInvite } from "./delete";
+import { ResendInvite } from "./resend";
 import { TableMember } from "./table";
 
 export const columns: ColumnDef<TableMember>[] = [
@@ -73,6 +75,26 @@ export const columns: ColumnDef<TableMember>[] = [
       const status = row.getValue("status") as string;
 
       return <div className="capitalize">{status}</div>;
+    },
+  },
+  {
+    accessorKey: "actions",
+    header: () => {
+      return <div className="text-right">Actions</div>;
+    },
+    cell: ({ row }) => {
+      const { email, status } = row.original;
+
+      if (status === "active") {
+        return null;
+      }
+
+      return (
+        <div className="flex items-center justify-end space-x-4">
+          <ResendInvite email={email} />
+          <DeleteInvite email={email} />
+        </div>
+      );
     },
   },
 ];

@@ -79,7 +79,6 @@ export const Sidebar = () => {
               </SidebarLink>
             </SidebarItem>
           </SidebarExpandableItem>
-
           <SidebarItem>
             <SidebarLink href={basePath + "/settings"}>
               <Settings className="size-4" />

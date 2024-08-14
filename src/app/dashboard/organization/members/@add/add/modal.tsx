@@ -76,7 +76,7 @@ export const InviteMemberModal = (props: Props) => {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Invite member
+            Submit
           </Button>
         </DialogFooter>
       </DialogContent>
