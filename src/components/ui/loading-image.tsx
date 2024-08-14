@@ -18,7 +18,12 @@ export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
   return (
     <>
       {isLoading && (
-        <Skeleton style={{ aspectRatio: `${props.width}/${props.height}` }} />
+        <Skeleton
+          style={{
+            aspectRatio: `${props.width}/${props.height}`,
+          }}
+          className={props.className}
+        />
       )}
       <Image
         {...props}
@@ -31,6 +36,6 @@ export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
   );
 };
 
-export type NextImageProps = Parameters<typeof Image>[0];
+type NextImageProps = Parameters<typeof Image>[0];
 
-export interface LoadingImageProps extends NextImageProps {}
+interface LoadingImageProps extends NextImageProps {}

@@ -44,7 +44,7 @@ export const ProductCard = async (props: Props) => {
               src={imageUrl}
               alt={name}
               width={360}
-              height={202}
+              height={202.5}
               className="w-full rounded-lg object-cover"
             />
           </div>
@@ -61,7 +61,7 @@ export const ProductCard = async (props: Props) => {
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
         {seats.length ? (
           <Button size="lg" className="w-full" asChild>
-            <Link href={`/dashboard/products/${id}/seats`}>
+            <Link href={`/dashboard/products/${id}`}>
               {remainingSeats.length ? (
                 <UserRoundPlusIcon className="mr-2 size-4" />
               ) : (

@@ -47,7 +47,10 @@ export const createProduct = async (data: Prisma.ProductCreateInput) => {
 
 export const updateProductById = async (
   id: string,
-  data: Prisma.ProductUpdateInput,
+  data: Prisma.XOR<
+    Prisma.ProductUpdateInput,
+    Prisma.ProductUncheckedUpdateInput
+  >,
 ) => {
   const product = await prisma.product.update({
     where: { id },

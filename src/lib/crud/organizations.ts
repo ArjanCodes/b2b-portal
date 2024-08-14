@@ -33,7 +33,10 @@ export const createOrganization = async (
 
 export const updateOrganizationById = async (
   id: string,
-  data: Prisma.OrganizationUpdateInput,
+  data: Prisma.XOR<
+    Prisma.OrganizationUpdateInput,
+    Prisma.OrganizationUncheckedUpdateInput
+  >,
 ) => {
   const organization = await prisma.organization.update({
     where: {

@@ -64,9 +64,7 @@ export const SeatsTable = async () => {
           </CardDescription>
         </div>
         <Button asChild className="gap-1 md:ml-auto" variant="default">
-          <Link
-            href={`/dashboard/products/${productIds.values().next().value}/seats`}
-          >
+          <Link href={`/dashboard/organization/seats`}>
             View All
             <ArrowUpRight className="size-4" />
           </Link>

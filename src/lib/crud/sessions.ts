@@ -3,7 +3,10 @@ import prisma from "../prisma";
 
 export const updateSessionById = async (
   id: string,
-  data: Prisma.SessionUpdateInput,
+  data: Prisma.XOR<
+    Prisma.SessionUpdateInput,
+    Prisma.SessionUncheckedUpdateInput
+  >,
 ) => {
   const session = await prisma.session.update({
     where: { id },

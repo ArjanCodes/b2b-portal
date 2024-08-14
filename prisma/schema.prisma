@@ -25,6 +25,8 @@ model User {
   twoFactorSecret  String?
   twoFactorEnabled Boolean @default(false)
 
+  createdAt DateTime @default(now())
+
   Session      Session[]
   Organization Organization @relation(fields: [organizationId], references: [id])
 
@@ -59,6 +61,24 @@ model PasswordResetToken {
   expiresAt DateTime
 
   @@map("password_reset_tokens")
+}
+
+enum InvitationStatus {
+  PENDING
+  ACCEPTED
+}
+
+model Invitation {
+  id             String           @id @default(auto()) @map("_id") @db.ObjectId
+  name           String?
+  email          String
+  role           Role
+  organizationId String           @db.ObjectId
+  code           String           @unique
+  status         InvitationStatus @default(PENDING)
+  expiresAt      DateTime
+
+  @@map("invitations")
 }
 
 model Organization {

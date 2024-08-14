@@ -1,5 +1,5 @@
 import { hash, verify } from "@node-rs/argon2";
-import { Organization } from "@prisma/client";
+import { Invitation, Organization } from "@prisma/client";
 import {
   generateIdFromEntropySize,
   type Session as LuciaSession,
@@ -18,6 +18,12 @@ import {
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
 } from "./crud/emailVerificationCodes";
+import {
+  createInvitation,
+  deleteInvitationById,
+  getInvitationByEmail,
+  getInvitationById,
+} from "./crud/invitations";
 import {
   getOrganizationByAppId,
   getOrganizationById,
@@ -67,6 +73,41 @@ export const validateLuciaSession = cache(
   },
 );
 
+export async function validateApiSession(
+  appId: string,
+  apiKey: string,
+): Promise<{ organization: Organization } | { organization: null }> {
+  const dbOrganization = await getOrganizationByAppId(appId);
+
+  if (!dbOrganization || !dbOrganization.apiKey) {
+    return { organization: null };
+  }
+
+  const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
+
+  if (!validApiKey) {
+    return { organization: null };
+  }
+
+  return { organization: dbOrganization };
+}
+
+export async function validateSession(request: NextRequest) {
+  // Check Lucia session
+  const { user } = await validateLuciaSession();
+  if (user) {
+    const organization = await getOrganizationById(user.organizationId);
+
+    return organization || null;
+  }
+
+  // If Lucia session is invalid, check API session
+  const appId = request.headers.get("X-APP-ID") || "";
+  const apiKey = request.headers.get("X-API-KEY") || "";
+  const { organization } = await validateApiSession(appId, apiKey);
+  return organization || null;
+}
+
 export const generateEmailVerificationCode = async (
   userId: string,
   email: string,
@@ -83,7 +124,7 @@ export const generateEmailVerificationCode = async (
   return code;
 };
 
-export const verifyVerificationCode = async (
+export const verifyEmailVerificationCode = async (
   user: LuciaUser,
   code: string,
 ): Promise<boolean> => {
@@ -154,25 +195,6 @@ export async function verifyTwoFactorCode(
   return validOTP;
 }
 
-export async function validateApiSession(
-  appId: string,
-  apiKey: string,
-): Promise<{ organization: Organization } | { organization: null }> {
-  const dbOrganization = await getOrganizationByAppId(appId);
-
-  if (!dbOrganization || !dbOrganization.apiKey) {
-    return { organization: null };
-  }
-
-  const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
-
-  if (!validApiKey) {
-    return { organization: null };
-  }
-
-  return { organization: dbOrganization };
-}
-
 export async function hashPassword(password: string): Promise<string> {
   return await hash(password, {
     memoryCost: 19456,
@@ -229,18 +251,58 @@ export async function verifyApiKey(
   return validApiKey;
 }
 
-export async function validateSession(request: NextRequest) {
-  // Check Lucia session
-  const { user } = await validateLuciaSession();
-  if (user) {
-    const organization = await getOrganizationById(user.organizationId);
+export const generateInvitation = async ({
+  name,
+  email,
+  role,
+  organizationId,
+}: {
+  name: string;
+  email: string;
+  role: "ADMIN" | "USER";
+  organizationId: string;
+}): Promise<Invitation> => {
+  const existingInvitation = await getInvitationByEmail({
+    email,
+    organizationId,
+  });
 
-    return organization || null;
+  if (
+    existingInvitation &&
+    isWithinExpirationDate(existingInvitation.expiresAt)
+  ) {
+    return existingInvitation;
+  } else if (existingInvitation) {
+    await deleteInvitationById(existingInvitation.id);
   }
 
-  // If Lucia session is invalid, check API session
-  const appId = request.headers.get("X-APP-ID") || "";
-  const apiKey = request.headers.get("X-API-KEY") || "";
-  const { organization } = await validateApiSession(appId, apiKey);
-  return organization || null;
-}
+  const code = generateRandomString(6, alphabet("0-9"));
+
+  const invitation = await createInvitation({
+    name,
+    email,
+    organizationId,
+    code,
+    role,
+    status: "PENDING",
+    expiresAt: createDate(new TimeSpan(7, "d")),
+  });
+  return invitation;
+};
+
+export const verifyInvitationCode = async (
+  invitationId: string,
+  code: string,
+): Promise<boolean> => {
+  const invitation = await getInvitationById(invitationId);
+
+  if (!invitation || invitation.code !== code) {
+    return false;
+  }
+
+  if (!isWithinExpirationDate(invitation.expiresAt)) {
+    return false;
+  }
+
+  return true;
+};
