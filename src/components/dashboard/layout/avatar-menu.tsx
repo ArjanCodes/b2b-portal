@@ -1,6 +1,7 @@
 "use client";
 
 import { logoutAction } from "@/app/dashboard/action";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,13 +21,20 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { CircleUser, Loader2Icon } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export const AvatarMenu = () => {
+export const AvatarMenu = (props: { name: string; email: string }) => {
+  const { name, email } = props;
+
+  const initials = name
+    .split(" ")
+    .map((n) => n[0])
+    .join("");
+
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
   const { executeAsync, isExecuting } = useAction(logoutAction, {
@@ -51,13 +59,26 @@ export const AvatarMenu = () => {
       <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
-            <Button variant="ghost" size="icon" className="rounded-full">
-              <CircleUser className="size-5" />
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full text-primary hover:text-primary focus-visible:ring-primary"
+            >
+              <Avatar className="size-9">
+                <AvatarFallback>{initials}</AvatarFallback>
+              </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>
           </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            <DropdownMenuLabel>My Account</DropdownMenuLabel>
+          <DropdownMenuContent align="end" forceMount>
+            <DropdownMenuLabel className="font-normal">
+              <div className="flex flex-col space-y-1">
+                <p className="text-sm font-medium leading-none">{name}</p>
+                <p className="text-xs leading-none text-muted-foreground">
+                  {email}
+                </p>
+              </div>
+            </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <Link href="/dashboard/settings">Settings</Link>
