@@ -22,10 +22,14 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   const { user, session } = await validateLuciaSession();
 
   if (!user) {
+    logger.error("User not found in session");
     throw new ActionError("Unauthorized");
   }
 
   if (!user.emailVerified) {
+    logger.error(
+      `User ${user.id} attempted to perform an action without verifying their email`,
+    );
     throw new ActionError("Email not verified");
   }
 
@@ -49,6 +53,10 @@ export const sysAdminActionClient = authActionClient.use(
     const { user } = ctx;
 
     if (!user.isSysAdmin) {
+      logger.error(
+        `User ${user.id} attempted to perform a sys admin action without permission`,
+      );
+
       throw new ActionError("Unauthorized");
     }
 

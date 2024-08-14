@@ -2,12 +2,22 @@
 
 import { Button } from "@/components/ui/button";
 
-import { XCircle } from "lucide-react";
+import { Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { endImpersonation } from "./action";
 
 export const EndImpersonation = () => {
-  const { executeAsync } = useAction(endImpersonation);
+  const { executeAsync, isExecuting } = useAction(endImpersonation, {
+    onSuccess: () => {
+      toast.success("Ended impersonation successfully");
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to end impersonation",
+      );
+    },
+  });
 
   const handleEndImpersonation = async () => {
     await executeAsync();
@@ -16,11 +26,16 @@ export const EndImpersonation = () => {
   return (
     <Button
       variant="ghost"
-      size="icon"
       onClick={handleEndImpersonation}
-      className="rounded-full text-destructive-foreground hover:bg-destructive-foreground/20 hover:text-destructive-foreground dark:hover:bg-destructive-foreground/10"
+      className="text-destructive-foreground hover:bg-destructive-foreground/20 hover:text-destructive-foreground dark:hover:bg-destructive-foreground/10"
+      disabled={isExecuting}
     >
-      <XCircle className="h-4 w-4" />
+      {isExecuting ? (
+        <Loader2Icon className="mr-2 size-4 animate-spin" />
+      ) : (
+        <XCircle className="mr-2 h-4 w-4" />
+      )}
+      End impersonation
     </Button>
   );
 };

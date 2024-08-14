@@ -24,9 +24,10 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { Organization, User } from "@prisma/client";
-import { Check, ChevronsUpDown, UserCheck } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2Icon, UserCheck } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
+import { toast } from "sonner";
 import { impersonateUser } from "./action";
 type Props = {
   organizations: Organization[];
@@ -41,7 +42,16 @@ export function UserImpersonation(props: Props) {
   const [orgOpen, setOrgOpen] = useState(false);
   const [userOpen, setUserOpen] = useState(false);
 
-  const { executeAsync } = useAction(impersonateUser);
+  const { executeAsync, isExecuting } = useAction(impersonateUser, {
+    onSuccess: () => {
+      toast.success("Impersonating user:" + selectedUser);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to impersonate user",
+      );
+    },
+  });
 
   const handleImpersonation = async (userId: string) => {
     const user = users.find((u) => u.id === userId);
@@ -173,10 +183,14 @@ export function UserImpersonation(props: Props) {
 
           <Button
             onClick={() => handleImpersonation(selectedUser)}
-            disabled={!selectedUser}
+            disabled={!selectedUser || isExecuting}
             className="w-fit"
           >
-            <UserCheck className="mr-2 h-4 w-4" />
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : (
+              <UserCheck className="mr-2 h-4 w-4" />
+            )}
             Impersonate User
           </Button>
         </div>
