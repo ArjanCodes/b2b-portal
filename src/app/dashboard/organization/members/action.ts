@@ -8,6 +8,7 @@ import {
 } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
+import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { revalidatePath } from "next/cache";
@@ -24,6 +25,7 @@ export const removeOrganizationMemberAction = authActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
@@ -33,21 +35,30 @@ export const removeOrganizationMemberAction = authActionClient
 
     // If member is not in the organization, don't remove
     if (!members.find((member) => member.id === memberUserId)) {
+      logger.error(`Member ${memberUserId} not found in organization`);
       throw new ActionError("Member not found in organization");
     }
 
     // If member is the last member, don't remove
     if (members.length === 1) {
+      logger.error(
+        `Cannot remove the last member in organization ${organizationId}`,
+      );
       throw new ActionError("Cannot remove the last member");
     }
 
     // If member is equal to the user, don't remove
     if (memberUserId === user.id) {
+      logger.error("Cannot remove yourself");
       throw new ActionError("Cannot remove yourself");
     }
 
     // Remove member since we only support one organization per user
     const deletedUser = await deleteUserById(memberUserId);
+
+    logger.info(
+      `User ${memberUserId} removed from organization ${organizationId}`,
+    );
 
     revalidatePath("/dashboard/organization/members");
 
@@ -61,6 +72,7 @@ export const uninviteOrganizationMemberAction = authActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
@@ -71,19 +83,28 @@ export const uninviteOrganizationMemberAction = authActionClient
     });
 
     if (!invitation) {
+      logger.error(`Invitation not found for ${email}`);
       throw new ActionError("This email is not invited to the organization");
     }
 
     if (invitation.status === "ACCEPTED") {
+      logger.error(`Invitation already accepted for ${email}`);
       throw new ActionError("This email has already accepted the invitation");
     }
 
     if (invitation.expiresAt < new Date()) {
+      logger.error(
+        `Invitation expired for ${email} at ${invitation.expiresAt}`,
+      );
       throw new ActionError("This invitation has expired");
     }
 
-    // Remove invitation\
+    // Remove invitation
     const deletedInvitation = await deleteInvitationById(invitation.id);
+
+    logger.info(
+      `Invitation ${invitation.id} removed from organization ${organizationId}`,
+    );
 
     revalidatePath("/dashboard/organization/members");
 
@@ -97,6 +118,7 @@ export const reinviteOrganizationMemberAction = authActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
@@ -107,10 +129,12 @@ export const reinviteOrganizationMemberAction = authActionClient
     });
 
     if (!invitation) {
+      logger.error(`Invitation not found for ${email}`);
       throw new ActionError("This email is not invited to the organization");
     }
 
     if (invitation.status === "ACCEPTED") {
+      logger.error(`Invitation already accepted for ${email}`);
       throw new ActionError("This email has already accepted the invitation");
     }
 
@@ -124,11 +148,19 @@ export const reinviteOrganizationMemberAction = authActionClient
       role: invitation.role || "ADMIN",
     });
 
+    logger.info(
+      `Sending invitation ${newInvitation.id} to ${newInvitation.email}`,
+    );
+
     await sendMail({
       to: newInvitation.email,
       subject: "Invitation to join organization",
       text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation`,
     });
+
+    logger.info(
+      `Invitation ${newInvitation.id} resent to ${newInvitation.email}`,
+    );
 
     revalidatePath("/dashboard/organization/members");
 

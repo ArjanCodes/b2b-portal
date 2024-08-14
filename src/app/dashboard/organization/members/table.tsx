@@ -29,7 +29,7 @@ export type TableMember = {
   id: string;
   name: string;
   email: string;
-  status: "active" | "invited" | "invitation expired";
+  status: "active" | "invited" | "expired";
 };
 
 export function MemberTable({ data }: { data: TableMember[] }) {

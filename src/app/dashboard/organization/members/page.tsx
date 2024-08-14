@@ -64,8 +64,7 @@ const Members = async () => {
         name: invitation.name || "",
         email: invitation.email,
         role: invitation.role,
-        status:
-          invitation.expiresAt < new Date() ? "invitation expired" : "invited",
+        status: invitation.expiresAt < new Date() ? "expired" : "invited",
       })),
     ) as TableMember[];
 
