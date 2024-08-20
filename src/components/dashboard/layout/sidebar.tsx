@@ -13,7 +13,6 @@ import {
   Home,
   ReceiptText,
   Settings,
-  ShieldAlert,
   ShoppingCart,
   Users2Icon,
 } from "lucide-react";
@@ -90,14 +89,6 @@ export const Sidebar = async () => {
               Settings
             </SidebarLink>
           </SidebarItem>
-          {user?.isSysAdmin ? (
-            <SidebarItem>
-              <SidebarLink href={basePath + "/admin"}>
-                <ShieldAlert className="size-4" />
-                Admin
-              </SidebarLink>
-            </SidebarItem>
-          ) : null}
         </nav>
       </SidebarContent>
     </SidebarComponent>

@@ -5,17 +5,18 @@ import Link, { LinkProps } from "next/link";
 import { usePathname } from "next/navigation";
 
 type Props = LinkProps & {
+  basePath: string;
   children: React.ReactNode;
 };
 
 export const HamburgerMenuLink = (props: Props) => {
-  const { children, href, ...rest } = props;
+  const { basePath, children, href, ...rest } = props;
 
   const pathname = usePathname();
 
   const active =
-    href === "/dashboard"
-      ? pathname === "/dashboard"
+    href === basePath
+      ? pathname === basePath
       : pathname.startsWith(href as string);
 
   return (

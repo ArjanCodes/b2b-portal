@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { HamburgerMenuLink } from "@/components/ui/hamburger-menu-link";
 import {
   Sheet,
   SheetClose,
@@ -8,7 +9,6 @@ import {
 import { Building, Home, Menu, Settings, ShoppingCart } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
-import { HamburgerMenuLink } from "./hamburger-menu-link";
 
 export const HamburgerMenu = () => {
   const basePath = "/dashboard";
@@ -46,26 +46,35 @@ export const HamburgerMenu = () => {
             </Link>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath}>
+            <HamburgerMenuLink href={basePath} basePath={basePath}>
               <Home className="size-5" />
               Home
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/products"}>
+            <HamburgerMenuLink
+              href={basePath + "/products"}
+              basePath={basePath}
+            >
               <ShoppingCart className="size-5" />
               Products
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/organization"}>
+            <HamburgerMenuLink
+              href={basePath + "/organization"}
+              basePath={basePath}
+            >
               <Building className="size-5" />
               Organization
             </HamburgerMenuLink>
           </SheetClose>
 
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/settings"}>
+            <HamburgerMenuLink
+              href={basePath + "/settings"}
+              basePath={basePath}
+            >
               <Settings className="size-5" />
               Settings
             </HamburgerMenuLink>
