@@ -20,36 +20,51 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon, PlusIcon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
-
-const formSchema = z.object({
-  name: z.string().min(2, {
-    message: "Organization name must be at least 2 characters.",
-  }),
-});
+import { createOrganizationAction } from "./action";
+import { addOrganizationSchema } from "./validation";
 
 export const AddOrganization = () => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof formSchema>>({
-    resolver: zodResolver(formSchema),
+  const form = useForm<z.infer<typeof addOrganizationSchema>>({
+    resolver: zodResolver(addOrganizationSchema),
     defaultValues: {
       name: "",
+      stripeCustomerId: "",
     },
   });
 
-  function onSubmit(values: z.infer<typeof formSchema>) {
-    // Do something with the form values.
-    // ✅ This will be type-safe and validated.
-    console.log(values);
+  const { executeAsync, isExecuting } = useAction(createOrganizationAction, {
+    onSuccess: () => {
+      toast.success("Organization created successfully");
+      setIsOpen(false);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError ||
+          error.serverError ||
+          "An error occurred while creating the organization",
+      );
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof addOrganizationSchema>) {
+    await executeAsync(values);
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>Add organization</Button>
+        <Button size="lg">
+          <PlusIcon className="mr-2 size-4" />
+          Create organization
+        </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
@@ -61,7 +76,7 @@ export const AddOrganization = () => {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-8"
+            className="space-y-4"
             id="add-org"
           >
             <FormField
@@ -77,6 +92,19 @@ export const AddOrganization = () => {
                 </FormItem>
               )}
             />
+            <FormField
+              control={form.control}
+              name="stripeCustomerId"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Stripe customer ID</FormLabel>
+                  <FormControl>
+                    <Input placeholder="cus_1234567890" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </form>
         </Form>
         <DialogFooter>
@@ -84,6 +112,9 @@ export const AddOrganization = () => {
             Cancel
           </Button>
           <Button type="submit" form="add-org">
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
             Submit
           </Button>
         </DialogFooter>

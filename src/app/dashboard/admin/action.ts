@@ -1,5 +1,11 @@
 "use server";
 
+import {
+  createOrganization,
+  deleteOrganization,
+  getOrganizationById,
+  searchOrganizations,
+} from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import {
@@ -11,11 +17,16 @@ import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
+import { alphabet, generateRandomString } from "oslo/crypto";
 import { impersonationCookie } from "../../../lib/impersonation";
-import { impersonateUserSchema } from "./validation";
+import {
+  addOrganizationSchema,
+  deleteOrganizationSchema,
+  impersonateUserSchema,
+} from "./validation";
 
 /**
- * This function allows a sys admin to impersonate a user. It creates an impersonation cookie and replaces the auth session cookie.
+ * This action allows a sys admin to impersonate a user. It creates an impersonation cookie and replaces the auth session cookie.
  */
 
 export const impersonateUser = sysAdminActionClient
@@ -58,7 +69,7 @@ export const impersonateUser = sysAdminActionClient
   });
 
 /**
-This function ends the impersonation of a user by a sys admin. It clears the impersonation cookie and logs the user out for security purposes.
+This allows to end the impersonation of a user. It clears the impersonation cookie and logs the user out for security purposes.
 */
 export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   const { user, session } = ctx;
@@ -86,3 +97,70 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
 
   return redirect("/auth/login");
 });
+
+/**
+ * This action allows a sys admin to create a new organization.
+ */
+
+export const createOrganizationAction = sysAdminActionClient
+  .schema(addOrganizationSchema)
+  .action(async ({ parsedInput }) => {
+    const { name, stripeCustomerId } = parsedInput;
+
+    const existingOrganizations = await searchOrganizations({
+      where: {
+        stripeCustomerId,
+      },
+    });
+
+    if (existingOrganizations.length > 0) {
+      throw new ActionError(
+        "There is already an organization for this Stripe customer ID",
+      );
+    }
+
+    const organization = await createOrganization({
+      name,
+      appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+      stripeCustomerId,
+    });
+
+    logger.info("Organization created", {
+      organizationId: organization.id,
+      organizationName: organization.name,
+    });
+
+    revalidatePath("/dashboard/admin/");
+
+    return {
+      organization,
+    };
+  });
+
+export const deleteOrganizationAction = sysAdminActionClient
+  .schema(deleteOrganizationSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId } = parsedInput;
+
+    const existingOrganization = await getOrganizationById(organizationId);
+
+    if (!existingOrganization) {
+      throw new ActionError("Organization not found");
+    }
+
+    logger.info("Deleting organization", {
+      organizationId,
+    });
+
+    const deletedOrganization = await deleteOrganization(organizationId);
+
+    logger.info("Organization deleted", {
+      organizationId,
+    });
+
+    revalidatePath("/dashboard/admin/");
+
+    return {
+      organization: deletedOrganization,
+    };
+  });

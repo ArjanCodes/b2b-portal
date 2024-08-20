@@ -45,7 +45,7 @@ export const Organizations = async (props: Props) => {
               </TableCell>
               <TableCell>
                 <Link href={`/dashboard/admin/organization/${org.id}`}>
-                  {users[0].email}
+                  {users.length ? users[0].email : "N/A"}
                 </Link>
               </TableCell>
               <TableCell className="hidden md:table-cell">

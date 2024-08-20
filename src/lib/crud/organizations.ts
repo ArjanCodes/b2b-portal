@@ -55,3 +55,13 @@ export const searchOrganizations = async (
 
   return organizations;
 };
+
+export const deleteOrganization = async (id: string) => {
+  const organization = await prisma.organization.delete({
+    where: {
+      id,
+    },
+  });
+
+  return organization;
+};
