@@ -40,17 +40,17 @@ export const Organizations = async (props: Props) => {
           return (
             <TableRow key={org.id} className="h-12">
               <TableCell>
-                <Link href={`/admin/organization/${org.id}`}>
+                <Link href={`/admin/organizations/${org.id}`}>
                   <div className="font-medium">{org.name}</div>
                 </Link>
               </TableCell>
               <TableCell>
-                <Link href={`/admin/organization/${org.id}`}>
+                <Link href={`/admin/organizations/${org.id}`}>
                   {users.length ? users[0].email : "N/A"}
                 </Link>
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                <Link href={`/admin/organization/${org.id}`}>
+                <Link href={`/admin/organizations/${org.id}`}>
                   {users.length}
                 </Link>
               </TableCell>
