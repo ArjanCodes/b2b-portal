@@ -50,6 +50,17 @@ export const OrganizationUsers = async (props: Props) => {
               </TableRow>
             </TableHeader>
             <TableBody>
+              {
+                // If there are no users in the organization, display a message
+                users.length === 0 ? (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-6 text-center">
+                      No users found.
+                    </TableCell>
+                  </TableRow>
+                ) : null
+              }
+
               {users.map((u) => {
                 return (
                   <TableRow key={u.id} className="h-12">
