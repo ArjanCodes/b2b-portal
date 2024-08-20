@@ -2,24 +2,15 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from "@/components/ui/table";
 import { validateLuciaSession } from "@/lib/auth";
 import prisma from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { OrganizationsDropdown } from "./organizations-dropdown";
-import { Users } from "./users";
+import { AddOrganization } from "./add-organization";
+import { Organizations } from "./organizations";
 
 export default async function Page({
   searchParams,
@@ -45,45 +36,19 @@ export default async function Page({
       <div className="grid gap-6">
         <Card>
           <CardHeader>
-            <CardTitle>Users</CardTitle>
-            <CardDescription>View and manage users.</CardDescription>
+            <CardTitle>Organizations</CardTitle>
+            <CardDescription>
+              You can view and manage organizations here. By clicking on an
+              organization, you can view and manage users within that
+              organization.
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4">
-              <OrganizationsDropdown organizations={organizations} />
-
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Name</TableHead>
-                    <TableHead>Email</TableHead>
-                    <TableHead className="hidden md:block">Date</TableHead>
-                    <TableHead className="text-right">Actions</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  <Suspense
-                    key={searchParams?.organization}
-                    fallback={
-                      <>
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <TableRow key={`row_${index}`}>
-                            {Array.from({ length: 4 }).map((_, index) => (
-                              <TableCell key={`cell_${index}`}>
-                                <Skeleton className="h-12 w-full" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </>
-                    }
-                  >
-                    <Users organizationId={searchParams?.organization || ""} />
-                  </Suspense>
-                </TableBody>
-              </Table>
-            </div>
+            <Organizations />
           </CardContent>
+          <CardFooter>
+            <AddOrganization />
+          </CardFooter>
         </Card>
       </div>
     </main>
