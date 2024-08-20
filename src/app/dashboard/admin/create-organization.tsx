@@ -29,7 +29,7 @@ import { z } from "zod";
 import { createOrganizationAction } from "./action";
 import { addOrganizationSchema } from "./validation";
 
-export const AddOrganization = () => {
+export const CreateOrganization = () => {
   const [isOpen, setIsOpen] = useState(false);
 
   const form = useForm<z.infer<typeof addOrganizationSchema>>({
@@ -61,7 +61,7 @@ export const AddOrganization = () => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button size="lg">
+        <Button>
           <PlusIcon className="mr-2 size-4" />
           Create organization
         </Button>
@@ -111,7 +111,7 @@ export const AddOrganization = () => {
           <Button variant="ghost" onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="add-org">
+          <Button type="submit" form="add-org" disabled={isExecuting}>
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}

@@ -6,6 +6,7 @@ import {
   getOrganizationById,
   searchOrganizations,
 } from "@/lib/crud/organizations";
+import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import {
@@ -146,6 +147,16 @@ export const deleteOrganizationAction = sysAdminActionClient
 
     if (!existingOrganization) {
       throw new ActionError("Organization not found");
+    }
+
+    const users = await searchUsers({
+      organizationId,
+    });
+
+    if (users.length > 0) {
+      throw new ActionError(
+        "Cannot delete organization with users. Please delete users first.",
+      );
     }
 
     logger.info("Deleting organization", {

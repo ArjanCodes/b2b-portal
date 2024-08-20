@@ -7,25 +7,16 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
-import prisma from "@/lib/prisma";
 import { notFound } from "next/navigation";
-import { AddOrganization } from "./add-organization";
+import { CreateOrganization } from "./create-organization";
 import { Organizations } from "./organizations";
 
-export default async function Page({
-  searchParams,
-}: {
-  searchParams?: {
-    organization?: string;
-  };
-}) {
+export default async function Page() {
   const { user, session } = await validateLuciaSession();
 
   if (!user || !session || !user.isSysAdmin) {
     notFound();
   }
-
-  const organizations = await prisma.organization.findMany();
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -47,7 +38,7 @@ export default async function Page({
             <Organizations />
           </CardContent>
           <CardFooter>
-            <AddOrganization />
+            <CreateOrganization />
           </CardFooter>
         </Card>
       </div>

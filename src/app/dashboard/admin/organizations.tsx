@@ -9,6 +9,7 @@ import {
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import Link from "next/link";
+import { DeleteOrganization } from "./delete-organization";
 
 type Props = {};
 
@@ -22,22 +23,22 @@ export const Organizations = async (props: Props) => {
           <TableHead>Name</TableHead>
           <TableHead>Admin</TableHead>
           <TableHead className="hidden md:block">Users</TableHead>
-          <TableHead className="w-[50px]" />
+          <TableHead></TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {organizations.map(async (org) => {
-          // Get first user of the organization
           const users = await searchUsers(
             { organizationId: org.id, role: "ADMIN" },
             {
               orderBy: { createdAt: "asc" },
-              take: 1,
             },
           );
 
+          const sysAdminUsers = users.filter((user) => user.isSysAdmin);
+
           return (
-            <TableRow key={org.id}>
+            <TableRow key={org.id} className="h-12">
               <TableCell>
                 <Link href={`/dashboard/admin/organization/${org.id}`}>
                   <div className="font-medium">{org.name}</div>
@@ -49,7 +50,14 @@ export const Organizations = async (props: Props) => {
                 </Link>
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                <Link href={`/dashboard/admin/organization/${org.id}`}></Link>
+                <Link href={`/dashboard/admin/organization/${org.id}`}>
+                  {users.length}
+                </Link>
+              </TableCell>
+              <TableCell className="text-right">
+                {!sysAdminUsers.length && (
+                  <DeleteOrganization organizationId={org.id} />
+                )}
               </TableCell>
             </TableRow>
           );
