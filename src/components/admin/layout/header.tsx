@@ -1,0 +1,17 @@
+import { HamburgerMenu } from "@/components/admin/layout/hamburger-menu";
+import { AvatarMenu } from "@/components/dashboard/layout/avatar-menu";
+import { ModeToggle } from "@/components/dashboard/layout/mode-toggle";
+import { validateLuciaSession } from "@/lib/auth";
+
+export const Header = async () => {
+  const { user } = await validateLuciaSession();
+
+  return (
+    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+      <HamburgerMenu />
+      <div className="w-full flex-1" />
+      <ModeToggle />
+      {user ? <AvatarMenu name={user.name} email={user.email} /> : null}
+    </header>
+  );
+};
