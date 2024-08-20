@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -5,7 +6,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Skeleton } from "@/components/ui/skeleton";
 import {
   Table,
   TableBody,
@@ -16,9 +16,9 @@ import {
 } from "@/components/ui/table";
 import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
-import { Suspense } from "react";
-import { Users } from "../../users";
+import { StartImpersonation } from "../../start-impersonation";
 
 export default async function Page({ params }: { params: { orgId: string } }) {
   const { user, session } = await validateLuciaSession();
@@ -33,13 +33,28 @@ export default async function Page({ params }: { params: { orgId: string } }) {
     notFound();
   }
 
+  const users = await searchUsers({
+    organizationId: organization.id,
+  });
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">System admin</h1>
+        <h1 className="text-lg font-semibold md:text-2xl">
+          Organization: {organization.name}
+        </h1>
       </div>
 
       <div className="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Organization details</CardTitle>
+            <CardDescription>
+              View and manage organization details.
+            </CardDescription>
+          </CardHeader>
+          <CardContent></CardContent>
+        </Card>
         <Card>
           <CardHeader>
             <CardTitle>Users</CardTitle>
@@ -57,24 +72,27 @@ export default async function Page({ params }: { params: { orgId: string } }) {
                   </TableRow>
                 </TableHeader>
                 <TableBody>
-                  <Suspense
-                    key={organization.id}
-                    fallback={
-                      <>
-                        {Array.from({ length: 5 }).map((_, index) => (
-                          <TableRow key={`row_${index}`}>
-                            {Array.from({ length: 4 }).map((_, index) => (
-                              <TableCell key={`cell_${index}`}>
-                                <Skeleton className="h-12 w-full" />
-                              </TableCell>
-                            ))}
-                          </TableRow>
-                        ))}
-                      </>
-                    }
-                  >
-                    <Users organizationId={organization.id || ""} />
-                  </Suspense>
+                  {users.map((u) => {
+                    return (
+                      <TableRow key={u.id} className="h-12">
+                        <TableCell>{u.name}</TableCell>
+                        <TableCell>{u.email}</TableCell>
+                        <TableCell className="hidden md:table-cell">
+                          {new Date(u.createdAt!).toLocaleDateString()}
+                        </TableCell>
+                        <TableCell className="flex items-center justify-end gap-4">
+                          {u.id !== user?.id ? (
+                            <StartImpersonation userId={u.id} />
+                          ) : null}
+                          {u.id !== user?.id ? (
+                            <Button variant="destructive" size="sm">
+                              Delete
+                            </Button>
+                          ) : null}
+                        </TableCell>
+                      </TableRow>
+                    );
+                  })}
                 </TableBody>
               </Table>
             </div>

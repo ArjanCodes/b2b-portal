@@ -83,7 +83,7 @@ export function UserImpersonation(props: Props) {
                   {selectedOrg
                     ? organizations.find((org) => org.id === selectedOrg)?.name
                     : "Select organization..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-full p-0" align="start">
@@ -106,7 +106,7 @@ export function UserImpersonation(props: Props) {
                         >
                           <Check
                             className={cn(
-                              "mr-2 h-4 w-4",
+                              "mr-2 size-4",
                               selectedOrg === org.id
                                 ? "opacity-100"
                                 : "opacity-0",
@@ -136,7 +136,7 @@ export function UserImpersonation(props: Props) {
                   {selectedUser
                     ? users.find((user) => user.id === selectedUser)?.name
                     : "Select user..."}
-                  <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  <ChevronsUpDown className="ml-2 size-4 shrink-0 opacity-50" />
                 </Button>
               </PopoverTrigger>
               <PopoverContent className="w-full p-0" align="start">
@@ -160,7 +160,7 @@ export function UserImpersonation(props: Props) {
                           >
                             <Check
                               className={cn(
-                                "mr-2 h-4 w-4",
+                                "mr-2 size-4",
                                 selectedUser === user.id
                                   ? "opacity-100"
                                   : "opacity-0",
@@ -189,7 +189,7 @@ export function UserImpersonation(props: Props) {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : (
-              <UserCheck className="mr-2 h-4 w-4" />
+              <UserCheck className="mr-2 size-4" />
             )}
             Impersonate User
           </Button>

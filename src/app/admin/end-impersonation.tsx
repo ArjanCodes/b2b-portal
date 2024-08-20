@@ -33,7 +33,7 @@ export const EndImpersonation = () => {
       {isExecuting ? (
         <Loader2Icon className="mr-2 size-4 animate-spin" />
       ) : (
-        <XCircle className="mr-2 h-4 w-4" />
+        <XCircle className="mr-2 size-4" />
       )}
       End impersonation
     </Button>

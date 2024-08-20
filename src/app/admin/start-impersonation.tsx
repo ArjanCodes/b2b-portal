@@ -39,7 +39,7 @@ export const StartImpersonation = (props: Props) => {
       {isExecuting ? (
         <Loader2Icon className="mr-2 size-4 animate-spin" />
       ) : (
-        <UserCheck className="mr-2 h-4 w-4" />
+        <UserCheck className="mr-2 size-4" />
       )}
       Impersonate User
     </Button>

@@ -1,7 +1,7 @@
+import { EndImpersonation } from "@/app/admin/end-impersonation";
 import { getUserById } from "@/lib/crud/users";
+import { impersonationCookie } from "@/lib/impersonation";
 import { UserCheck } from "lucide-react";
-import { impersonationCookie } from "../../../lib/impersonation";
-import { EndImpersonation } from "./end-impersonation";
 
 export const Impersonation = async () => {
   const value = impersonationCookie.read();
@@ -17,10 +17,10 @@ export const Impersonation = async () => {
   }
 
   return (
-    <div className="sticky bottom-0 left-0 right-0 m-2 rounded border bg-destructive p-2 shadow-lg">
+    <div className="sticky inset-x-0 bottom-0 m-2 rounded border bg-destructive p-2 shadow-lg">
       <div className="container mx-auto flex items-center justify-between">
         <div className="flex items-center space-x-2 text-destructive-foreground">
-          <UserCheck className="h-5 w-5" />
+          <UserCheck className="size-5" />
           <span className="font-medium">
             You are now impersonating {impersonatedUser.name}
           </span>
