@@ -1,6 +1,6 @@
 import { Header } from "@/components/dashboard/layout/header";
 import { Sidebar } from "@/components/dashboard/layout/sidebar";
-import { Impersonation } from "../admin/impersonation-banner";
+import { Impersonation } from "../admin/impersonation/impersonation-banner";
 
 type Props = {
   children: React.ReactNode;

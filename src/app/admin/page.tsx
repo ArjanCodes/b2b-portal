@@ -2,7 +2,8 @@ import { validateLuciaSession } from "@/lib/auth";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
-import { UserImpersonation } from "./user-impersonation";
+import { Analytics } from "./analytics";
+import { UserImpersonation } from "./impersonation/user-impersonation";
 
 export default async function Page() {
   const { user, session } = await validateLuciaSession();
@@ -24,6 +25,7 @@ export default async function Page() {
       <div className="flex items-center">
         <h1 className="text-lg font-semibold md:text-2xl">Admin home</h1>
       </div>
+      <Analytics />
       {/* This is a client component so all fetches are done here */}
       <UserImpersonation organizations={organizations} users={users} />
     </main>

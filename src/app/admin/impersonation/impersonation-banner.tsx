@@ -1,7 +1,7 @@
-import { EndImpersonation } from "@/app/admin/end-impersonation";
 import { getUserById } from "@/lib/crud/users";
 import { impersonationCookie } from "@/lib/impersonation";
 import { UserCheck } from "lucide-react";
+import { EndImpersonation } from "./end-impersonation";
 
 export const Impersonation = async () => {
   const value = impersonationCookie.read();

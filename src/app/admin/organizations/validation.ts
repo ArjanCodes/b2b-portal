@@ -1,9 +1,5 @@
 import { z } from "zod";
 
-export const impersonateUserSchema = z.object({
-  userId: z.string().min(1),
-});
-
 export const addOrganizationSchema = z.object({
   name: z.string().min(2, {
     message: "Organization name must be at least 2 characters.",
