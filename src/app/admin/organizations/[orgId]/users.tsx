@@ -1,8 +1,8 @@
-import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
@@ -15,8 +15,10 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { validateLuciaSession } from "@/lib/auth";
+import { searchInvitations } from "@/lib/crud/invitations";
 import { searchUsers } from "@/lib/crud/users";
-import { StartImpersonation } from "../../start-impersonation";
+import { CreateUser } from "./create-user";
+import { DeleteUser } from "./delete-user";
 
 type Props = {
   organizationId: string;
@@ -27,9 +29,10 @@ export const OrganizationUsers = async (props: Props) => {
 
   const { user } = await validateLuciaSession();
 
-  const users = await searchUsers({
-    organizationId,
-  });
+  const [users, invitations] = await Promise.all([
+    searchUsers({ organizationId }),
+    searchInvitations({ organizationId }),
+  ]);
 
   return (
     <Card>
@@ -44,7 +47,7 @@ export const OrganizationUsers = async (props: Props) => {
               <TableRow>
                 <TableHead>Name</TableHead>
                 <TableHead>Email</TableHead>
-                <TableHead>Join date</TableHead>
+                <TableHead>Status</TableHead>
                 <TableHead>Role</TableHead>
                 <TableHead className="text-right">Actions</TableHead>
               </TableRow>
@@ -52,7 +55,7 @@ export const OrganizationUsers = async (props: Props) => {
             <TableBody>
               {
                 // If there are no users in the organization, display a message
-                users.length === 0 ? (
+                users.length === 0 && invitations.length === 0 ? (
                   <TableRow>
                     <TableCell colSpan={5} className="py-6 text-center">
                       No users found.
@@ -67,7 +70,7 @@ export const OrganizationUsers = async (props: Props) => {
                     <TableCell>{u.name}</TableCell>
                     <TableCell>{u.email}</TableCell>
                     <TableCell className="hidden md:table-cell">
-                      {new Date(u.createdAt!).toLocaleDateString()}
+                      Active
                     </TableCell>
                     <TableCell>
                       {u.role.charAt(0).toUpperCase() +
@@ -75,21 +78,50 @@ export const OrganizationUsers = async (props: Props) => {
                     </TableCell>
                     <TableCell className="flex items-center justify-end gap-4">
                       {u.id !== user?.id ? (
-                        <StartImpersonation userId={u.id} />
-                      ) : null}
-                      {u.id !== user?.id ? (
-                        <Button variant="destructive" size="sm">
-                          Delete
-                        </Button>
+                        <DeleteUser
+                          email={u.email}
+                          organizationId={organizationId}
+                        />
                       ) : null}
                     </TableCell>
                   </TableRow>
                 );
               })}
+              {invitations
+                .filter((invitation) => invitation.status === "PENDING")
+                .map((u) => {
+                  return (
+                    <TableRow key={u.id} className="h-12">
+                      <TableCell>{u.name}</TableCell>
+                      <TableCell>{u.email}</TableCell>
+                      <TableCell className="hidden md:table-cell">
+                        {/* Check if invite expired */}
+                        {new Date(u.expiresAt) < new Date()
+                          ? "Invitation expired"
+                          : "Invited"}
+                      </TableCell>
+                      <TableCell>
+                        {u.role.charAt(0).toUpperCase() +
+                          u.role.slice(1).toLowerCase()}
+                      </TableCell>
+                      <TableCell className="flex items-center justify-end gap-4">
+                        {u.id !== user?.id ? (
+                          <DeleteUser
+                            email={u.email}
+                            organizationId={organizationId}
+                          />
+                        ) : null}
+                      </TableCell>
+                    </TableRow>
+                  );
+                })}
             </TableBody>
           </Table>
         </div>
       </CardContent>
+      <CardFooter>
+        <CreateUser organizationId={organizationId} />
+      </CardFooter>
     </Card>
   );
 };

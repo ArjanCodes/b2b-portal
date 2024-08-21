@@ -34,7 +34,7 @@ export const DeleteOrganization = (props: Props) => {
       toast.error(
         error.fetchError ||
           error.serverError ||
-          "An error occurred while creating the organization",
+          "An error occurred while deleting the organization",
       );
     },
   });

@@ -10,3 +10,44 @@ export const updateOrganizationSchema = z.object({
     message: "Invalid Stripe customer ID",
   }),
 });
+
+export const createUserSchema = z.object({
+  organizationId: z.string().min(1, {
+    message: "Organization ID must be at least 1 character",
+  }),
+  email: z.string().email(),
+  name: z.string().min(2, {
+    message: "Name must be at least 2 characters.",
+  }),
+  role: z.enum(["ADMIN", "USER"]).default("ADMIN"),
+});
+
+export const deleteUserSchema = z.object({
+  organizationId: z.string().min(1),
+  email: z.string().email(),
+});
+
+export const createEmptySeatsSchema = z.object({
+  organizationId: z.string().min(1),
+  seats: z.number().int().min(1),
+});
+
+export const assignSeatsSchema = z.object({
+  organizationId: z.string().min(1),
+  seats: z.array(
+    z.object({
+      name: z.string().min(2),
+      email: z.string().email(),
+    }),
+  ),
+});
+
+export const unassignSeatsSchema = z.object({
+  organizationId: z.string().min(1),
+  seats: z.array(z.string().min(1)),
+});
+
+export const deleteSeatsSchema = z.object({
+  organizationId: z.string().min(1),
+  seats: z.number().int().min(1),
+});
