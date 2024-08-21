@@ -23,6 +23,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useParams } from "next/navigation";
 import { columns } from "./columns";
 import { CreateUser } from "./create-user";
 
@@ -37,6 +38,8 @@ export type TableUser = {
 };
 
 export function Users({ data }: { data: TableUser[] }) {
+  const params = useParams();
+
   const [sorting, setSorting] = React.useState<SortingState>([
     {
       id: "name",
@@ -82,7 +85,7 @@ export function Users({ data }: { data: TableUser[] }) {
           className="max-w-sm"
         />
 
-        <CreateUser organizationId={data[0].organizationId} />
+        <CreateUser organizationId={params.orgId as string} />
       </div>
 
       <div className="rounded-md border">
