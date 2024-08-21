@@ -29,25 +29,24 @@ export const deleteUserSchema = z.object({
 
 export const createEmptySeatsSchema = z.object({
   organizationId: z.string().min(1),
-  seats: z.number().int().min(1),
+  productId: z.string().min(1),
+  seats: z.coerce.number().int().min(1).max(100),
 });
 
-export const assignSeatsSchema = z.object({
+export const assignSeatSchema = z.object({
   organizationId: z.string().min(1),
-  seats: z.array(
-    z.object({
-      name: z.string().min(2),
-      email: z.string().email(),
-    }),
-  ),
+  productId: z.string().min(1),
+  name: z.string().min(2),
+  email: z.string().email(),
 });
 
 export const unassignSeatsSchema = z.object({
   organizationId: z.string().min(1),
-  seats: z.array(z.string().min(1)),
+  productId: z.string().min(1),
+  email: z.string().email(),
 });
 
 export const deleteSeatsSchema = z.object({
   organizationId: z.string().min(1),
-  seats: z.number().int().min(1),
+  seatIds: z.array(z.string().min(1)),
 });

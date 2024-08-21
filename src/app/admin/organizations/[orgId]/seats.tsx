@@ -6,9 +6,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
+import { CreateEmptySeats } from "./create-seat";
 import { SeatsTable } from "./table";
 
 type Props = {
@@ -18,27 +18,10 @@ type Props = {
 export const OrganizationSeats = async (props: Props) => {
   const { organizationId } = props;
 
-  const { user } = await validateLuciaSession();
-
-  const seats = await searchSeats(
-    { organizationId },
-    {
-      orderBy: [
-        {
-          name: "desc",
-        },
-        {
-          productId: "asc",
-        },
-      ],
-    },
-  );
-
-  const productIds = new Set(seats.map((s) => s.productId));
-
-  const products = await searchProducts({
-    id: { in: Array.from(productIds) },
-  });
+  const [seats, products] = await Promise.all([
+    searchSeats({ organizationId }),
+    searchProducts({}),
+  ]);
 
   const tableData = seats.map((seat) => {
     const product = products.find((product) => product.id === seat.productId);
@@ -64,7 +47,9 @@ export const OrganizationSeats = async (props: Props) => {
       <CardContent>
         <SeatsTable data={tableData} />
       </CardContent>
-      <CardFooter></CardFooter>
+      <CardFooter>
+        <CreateEmptySeats organizationId={organizationId} products={products} />
+      </CardFooter>
     </Card>
   );
 };

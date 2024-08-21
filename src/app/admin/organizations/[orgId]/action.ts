@@ -1,6 +1,6 @@
 "use server";
 
-import { config } from "@/config";
+import { config, environment } from "@/config";
 import { generateInvitation } from "@/lib/auth";
 import {
   deleteInvitationById,
@@ -10,15 +10,18 @@ import {
   getOrganizationById,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
+import { getProductById } from "@/lib/crud/products";
+import { createSeats, deleteSeats, searchSeats } from "@/lib/crud/seats";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { revalidatePath } from "next/cache";
 import {
-  assignSeatsSchema,
+  assignSeatSchema,
   createEmptySeatsSchema,
   createUserSchema,
+  deleteSeatsSchema,
   deleteUserSchema,
   unassignSeatsSchema,
   updateOrganizationSchema,
@@ -170,10 +173,84 @@ export const deleteUserAction = sysAdminActionClient
 
 export const createEmptySeatsAction = sysAdminActionClient
   .schema(createEmptySeatsSchema)
-  .action(async ({ parsedInput }) => {});
+  .action(async ({ parsedInput }) => {
+    const { organizationId, productId, seats } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    const product = await getProductById(productId);
+
+    if (!product) {
+      throw new ActionError("Product not found");
+    }
+
+    // Create empty seats
+    const emptySeats = await createSeats(
+      Array.from({ length: seats }).map(() => ({
+        organizationId,
+        productId,
+        name: "",
+        email: "",
+        assignedAt: null,
+      })),
+    );
+
+    revalidatePath(`/admin/organizations/${organizationId}`);
+
+    return { seats: emptySeats };
+  });
+
+export const deleteSeatsAction = sysAdminActionClient
+  .schema(deleteSeatsSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, seatIds } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    const seats = await searchSeats({
+      id: {
+        in: seatIds,
+      },
+    });
+
+    if (seats.length === 0) {
+      throw new ActionError("Seats not found");
+    }
+
+    // Check if seats are assigned
+
+    const assignedSeats = seats.filter((seat) => seat.assignedAt);
+
+    // First unassign them from Kajabi
+    if (environment === "production") {
+      console.log("Unassigning seats from Kajabi", assignedSeats);
+    }
+
+    const deletedSeats = await deleteSeats({
+      id: {
+        in: seatIds,
+      },
+    });
+
+    if (deletedSeats.count === 0) {
+      throw new ActionError("Seats not found");
+    }
+
+    revalidatePath(`/admin/organizations/${organizationId}`);
+
+    return { seats: deletedSeats };
+  });
 
 export const assignSeatsAction = sysAdminActionClient
-  .schema(assignSeatsSchema)
+  .schema(assignSeatSchema)
   .action(async ({ parsedInput }) => {});
 
 export const unassignSeatsAction = sysAdminActionClient

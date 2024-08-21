@@ -1,0 +1,84 @@
+"use client";
+
+import {
+  AlertDialog,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Button } from "@/components/ui/button";
+import { Loader2Icon, Trash2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import { deleteSeatsAction } from "./action";
+
+type Props = {
+  organizationId: string;
+  seatIds: string[];
+};
+
+export const DeleteSeats = (props: Props) => {
+  const { organizationId, seatIds } = props;
+  const [isOpen, setIsOpen] = useState(false);
+
+  const { executeAsync, isExecuting } = useAction(deleteSeatsAction, {
+    onSuccess: () => {
+      toast.success("Seats deleted successfully");
+      setIsOpen(false);
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError ||
+          error.serverError ||
+          "An error occurred while deleting seats",
+      );
+    },
+  });
+
+  async function handleClickDelete() {
+    await executeAsync({
+      organizationId,
+      seatIds,
+    });
+  }
+
+  return (
+    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
+      <AlertDialogTrigger asChild>
+        <Button variant="destructive">
+          <Trash2Icon className="mr-2 size-4" />
+          Delete
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent className="sm:max-w-[425px]">
+        <AlertDialogHeader>
+          <AlertDialogTitle>Delete seats</AlertDialogTitle>
+          <AlertDialogDescription>
+            Are you sure you want to delete these seats? This action is
+            irreversible.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>
+            <Button variant="ghost">Cancel</Button>
+          </AlertDialogCancel>
+          <Button
+            onClick={handleClickDelete}
+            variant="destructive"
+            disabled={isExecuting}
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            Confirm
+          </Button>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+};
