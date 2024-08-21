@@ -34,15 +34,8 @@ export const createEmptySeatsSchema = z.object({
 });
 
 export const assignSeatSchema = z.object({
-  organizationId: z.string().min(1),
-  productId: z.string().min(1),
+  seatId: z.string().min(1),
   name: z.string().min(2),
-  email: z.string().email(),
-});
-
-export const unassignSeatsSchema = z.object({
-  organizationId: z.string().min(1),
-  productId: z.string().min(1),
   email: z.string().email(),
 });
 

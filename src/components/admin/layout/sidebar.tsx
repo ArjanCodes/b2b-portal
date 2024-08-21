@@ -1,13 +1,14 @@
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
+  SidebarExpandableItem,
   SidebarHeader,
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchOrganizations } from "@/lib/crud/organizations";
-import { Building, Home, UserIcon } from "lucide-react";
+import { Building, Home } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 
@@ -50,19 +51,19 @@ export const Sidebar = async () => {
               Home
             </SidebarLink>
           </SidebarItem>
-          <SidebarItem>
-            <SidebarLink href={basePath + "/organizations"}>
-              <Building className="size-4" />
-              Organizations
-            </SidebarLink>
-          </SidebarItem>
-
-          <SidebarItem>
-            <SidebarLink href={basePath + "/users"}>
-              <UserIcon className="size-4" />
-              Users
-            </SidebarLink>
-          </SidebarItem>
+          <SidebarExpandableItem
+            icon={<Building className="size-4" />}
+            label="Organizations"
+            href={basePath + "/organizations"}
+          >
+            {organizations.map((org) => (
+              <SidebarItem key={org.id}>
+                <SidebarLink href={basePath + "/organizations/" + org.id}>
+                  {org.name}
+                </SidebarLink>
+              </SidebarItem>
+            ))}
+          </SidebarExpandableItem>
         </nav>
       </SidebarContent>
     </SidebarComponent>

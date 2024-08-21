@@ -15,7 +15,7 @@ import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
-import { deleteUserAction } from "./action";
+import { deleteUserAction } from "../action";
 
 type Props = {
   organizationId: string;

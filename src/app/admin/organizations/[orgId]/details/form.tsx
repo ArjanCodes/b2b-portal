@@ -19,8 +19,8 @@ import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateOrganizationAction } from "./action";
-import { updateOrganizationSchema } from "./validation";
+import { updateOrganizationAction } from "../action";
+import { updateOrganizationSchema } from "../validation";
 
 type Props = {
   organization: Organization;

@@ -2,6 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
+import { AssignSeat } from "./assign-seat";
 import { TableSeat } from "./table";
 
 export const columns: ColumnDef<TableSeat>[] = [
@@ -90,7 +91,7 @@ export const columns: ColumnDef<TableSeat>[] = [
       const assignedAt = row.getValue("assignedAt") as Date;
       const name = row.getValue("name") as string;
 
-      if (!name) {
+      if (!name || !assignedAt) {
         return <div />;
       }
 
@@ -105,11 +106,19 @@ export const columns: ColumnDef<TableSeat>[] = [
   },
   {
     accessorKey: "actions",
-    header: "Actions",
+    header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => {
       const original = row.original as TableSeat;
 
-      return <div></div>;
+      if (original.assignedAt || original.name) {
+        return <div></div>;
+      }
+
+      return (
+        <div className="text-right">
+          <AssignSeat seatId={original.id} />
+        </div>
+      );
     },
   },
 ];

@@ -1,3 +1,4 @@
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound } from "next/navigation";
@@ -27,9 +28,22 @@ export default async function Page({ params }: { params: { orgId: string } }) {
       </div>
 
       <div className="grid gap-6">
-        <OrganizationDetails organizationId={organization.id} />
-        <OrganizationUsers organizationId={organization.id} />
-        <OrganizationSeats organizationId={organization.id} />
+        <Tabs defaultValue="details" className="w-full">
+          <TabsList>
+            <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="users">Users</TabsTrigger>
+            <TabsTrigger value="seats">Seats</TabsTrigger>
+          </TabsList>
+          <TabsContent value="details">
+            <OrganizationDetails organizationId={organization.id} />
+          </TabsContent>
+          <TabsContent value="users">
+            <OrganizationUsers organizationId={organization.id} />
+          </TabsContent>
+          <TabsContent value="seats">
+            <OrganizationSeats organizationId={organization.id} />
+          </TabsContent>
+        </Tabs>
       </div>
     </main>
   );

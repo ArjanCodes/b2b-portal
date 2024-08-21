@@ -34,7 +34,7 @@ export const OrganizationSeats = async (props: Props) => {
         id: product?.id || "",
         name: product?.name || "",
       },
-      assignedAt: seat.assignedAt || new Date(),
+      assignedAt: seat.assignedAt || null,
     };
   });
 

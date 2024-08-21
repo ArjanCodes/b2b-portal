@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { UpdateOrganization } from "./update-organization";
+import { UpdateOrganization } from "./form";
 
 type Props = {
   organizationId: string;

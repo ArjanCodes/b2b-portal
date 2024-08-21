@@ -11,7 +11,13 @@ import {
   updateOrganizationById,
 } from "@/lib/crud/organizations";
 import { getProductById } from "@/lib/crud/products";
-import { createSeats, deleteSeats, searchSeats } from "@/lib/crud/seats";
+import {
+  createSeats,
+  deleteSeats,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/lib/crud/seats";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
@@ -23,7 +29,6 @@ import {
   createUserSchema,
   deleteSeatsSchema,
   deleteUserSchema,
-  unassignSeatsSchema,
   updateOrganizationSchema,
 } from "./validation";
 
@@ -35,6 +40,7 @@ export const updateOrganizationAction = sysAdminActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
@@ -42,6 +48,8 @@ export const updateOrganizationAction = sysAdminActionClient
       name,
       stripeCustomerId,
     });
+
+    logger.info(`Organization updated ${organizationId}`);
 
     revalidatePath("/admin/");
 
@@ -120,7 +128,6 @@ export const deleteUserAction = sysAdminActionClient
     }
 
     // Check invitations in organization
-
     const existingInvitations = await searchInvitations(
       {
         organizationId,
@@ -179,12 +186,14 @@ export const createEmptySeatsAction = sysAdminActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
     const product = await getProductById(productId);
 
     if (!product) {
+      logger.error(`Product not found for ${productId}`);
       throw new ActionError("Product not found");
     }
 
@@ -197,6 +206,10 @@ export const createEmptySeatsAction = sysAdminActionClient
         email: "",
         assignedAt: null,
       })),
+    );
+
+    logger.info(
+      `Created ${emptySeats.count} empty seats for ${organizationId}`,
     );
 
     revalidatePath(`/admin/organizations/${organizationId}`);
@@ -212,6 +225,7 @@ export const deleteSeatsAction = sysAdminActionClient
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
     }
 
@@ -222,16 +236,21 @@ export const deleteSeatsAction = sysAdminActionClient
     });
 
     if (seats.length === 0) {
+      logger.error(`Seats not found for ${seatIds}`);
       throw new ActionError("Seats not found");
     }
 
     // Check if seats are assigned
-
+    logger.info(
+      `Checking if seats are assigned: ${seats.map((seat) => seat.id).join(", ")}`,
+    );
     const assignedSeats = seats.filter((seat) => seat.assignedAt);
 
     // First unassign them from Kajabi
     if (environment === "production") {
-      console.log("Unassigning seats from Kajabi", assignedSeats);
+      logger.info(
+        `Unassigning seats from Kajabi: ${assignedSeats.map((seat) => seat.id).join(", ")}`,
+      );
     }
 
     const deletedSeats = await deleteSeats({
@@ -241,18 +260,44 @@ export const deleteSeatsAction = sysAdminActionClient
     });
 
     if (deletedSeats.count === 0) {
+      logger.error(`Seats not found for ${seatIds}`);
       throw new ActionError("Seats not found");
     }
+
+    logger.info(`Seats deleted: ${seats.map((seat) => seat.id).join(", ")}`);
 
     revalidatePath(`/admin/organizations/${organizationId}`);
 
     return { seats: deletedSeats };
   });
 
-export const assignSeatsAction = sysAdminActionClient
+export const assignSeatAction = sysAdminActionClient
   .schema(assignSeatSchema)
-  .action(async ({ parsedInput }) => {});
+  .action(async ({ parsedInput }) => {
+    const { seatId, name, email } = parsedInput;
 
-export const unassignSeatsAction = sysAdminActionClient
-  .schema(unassignSeatsSchema)
-  .action(async ({ parsedInput }) => {});
+    const seat = await getSeatById(seatId);
+
+    if (!seat) {
+      logger.error(`Seat not found for ${seatId}`);
+      throw new ActionError("Seat not found");
+    }
+
+    if (seat.assignedAt) {
+      logger.error(`Seat already assigned for ${seatId}`);
+      throw new ActionError("Seat already assigned");
+    }
+
+    // Assign seat
+    const assignedSeat = await updateSeatById(seatId, {
+      name,
+      email,
+      assignedAt: new Date(),
+    });
+
+    logger.info(`Seat ${seatId} assigned to ${email}`);
+
+    return {
+      assignedSeat,
+    };
+  });

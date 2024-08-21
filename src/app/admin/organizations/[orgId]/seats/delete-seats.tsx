@@ -15,7 +15,7 @@ import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
-import { deleteSeatsAction } from "./action";
+import { deleteSeatsAction } from "../action";
 
 type Props = {
   organizationId: string;
@@ -59,7 +59,8 @@ export const DeleteSeats = (props: Props) => {
         <AlertDialogHeader>
           <AlertDialogTitle>Delete seats</AlertDialogTitle>
           <AlertDialogDescription>
-            Are you sure you want to delete these seats? This action is
+            Are you sure you want to delete these seats? If the seats are
+            assigned, their Kajabi access will be revoked. This action is
             irreversible.
           </AlertDialogDescription>
         </AlertDialogHeader>

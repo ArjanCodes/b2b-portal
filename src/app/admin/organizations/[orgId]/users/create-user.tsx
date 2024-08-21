@@ -19,47 +19,38 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from "@/components/ui/select";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Product } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { createEmptySeatsAction } from "./action";
-import { createEmptySeatsSchema } from "./validation";
+import { createUserAction } from "../action";
+import { createUserSchema } from "../validation";
 
 type Props = {
   organizationId: string;
-  products: Product[];
 };
 
-export const CreateEmptySeats = (props: Props) => {
-  const { organizationId, products } = props;
+export const CreateUser = (props: Props) => {
+  const { organizationId } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof createEmptySeatsSchema>>({
-    resolver: zodResolver(createEmptySeatsSchema),
-    mode: "onChange",
+  const form = useForm<z.infer<typeof createUserSchema>>({
+    resolver: zodResolver(createUserSchema),
     defaultValues: {
+      name: "",
+      email: "",
+      role: "ADMIN",
       organizationId,
-      productId: products[0].id,
-      seats: 1,
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(createEmptySeatsAction, {
+  const { executeAsync, isExecuting } = useAction(createUserAction, {
     onSuccess: () => {
-      toast.success("Empty seats created successfully");
+      toast.success("User created successfully");
       setIsOpen(false);
     },
     onError: ({ error }) => {
@@ -71,19 +62,19 @@ export const CreateEmptySeats = (props: Props) => {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof createEmptySeatsSchema>) {
+  async function onSubmit(values: z.infer<typeof createUserSchema>) {
     await executeAsync(values);
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button variant="outline">
           <PlusIcon className="mr-2 size-4" />
-          Create empty seats
+          Create user
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent>
         <DialogHeader>
           <DialogTitle>Create user in organization</DialogTitle>
           <DialogDescription>
@@ -98,39 +89,29 @@ export const CreateEmptySeats = (props: Props) => {
           >
             <FormField
               control={form.control}
-              name="productId"
+              name="name"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Product</FormLabel>
-                  <Select
-                    onValueChange={field.onChange}
-                    defaultValue={field.value}
-                  >
-                    <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Select a product" />
-                      </SelectTrigger>
-                    </FormControl>
-                    <SelectContent>
-                      {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <FormLabel>Name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
             <FormField
               control={form.control}
-              name="seats"
+              name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Number of seats</FormLabel>
+                  <FormLabel>Email address</FormLabel>
                   <FormControl>
-                    <Input type="number" min={1} max={100} {...field} />
+                    <Input
+                      type="email"
+                      placeholder="info@example.com"
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
