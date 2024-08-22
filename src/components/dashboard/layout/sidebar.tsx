@@ -1,3 +1,4 @@
+import { Brand } from "@/components/ui/brand";
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -6,7 +7,6 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { validateLuciaSession } from "@/lib/auth";
 import {
   Armchair,
   Building,
@@ -16,33 +16,14 @@ import {
   ShoppingCart,
   Users2Icon,
 } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 
-export const Sidebar = async () => {
+export const Sidebar = () => {
   const basePath = "/dashboard";
-
-  const { user } = await validateLuciaSession();
 
   return (
     <SidebarComponent>
       <SidebarHeader>
-        <Link href={basePath} className="flex items-center gap-2 font-semibold">
-          <Image
-            src="/logo-dark.png"
-            width={140}
-            height={70}
-            alt="ArjanCodes Logo"
-            className="hidden hover:brightness-110 dark:block"
-          />
-          <Image
-            src="/logo-light.png"
-            width={140}
-            height={70}
-            alt="ArjanCodes Logo"
-            className="block hover:brightness-95 dark:hidden"
-          />
-        </Link>
+        <Brand />
       </SidebarHeader>
       <SidebarContent>
         <nav className="grid items-start px-2 text-sm font-medium lg:px-4">

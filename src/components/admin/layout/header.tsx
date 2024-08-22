@@ -1,6 +1,8 @@
 import { HamburgerMenu } from "@/components/admin/layout/hamburger-menu";
-import { AvatarMenu } from "@/components/dashboard/layout/avatar-menu";
-import { ModeToggle } from "@/components/dashboard/layout/mode-toggle";
+import { AvatarMenu } from "@/components/ui/avatar-menu";
+
+import { ModeToggle } from "@/components/ui/mode-toggle";
+
 import { validateLuciaSession } from "@/lib/auth";
 
 export const Header = async () => {

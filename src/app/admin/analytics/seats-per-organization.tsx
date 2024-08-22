@@ -33,8 +33,6 @@ export function SeatsPerOrganization(props: {
     {} as Record<string, { label: string; color: string }>,
   );
 
-  console.log(legendData);
-
   return (
     <Card className="flex flex-col">
       <CardHeader className="items-center pb-0">

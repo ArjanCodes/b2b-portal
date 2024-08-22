@@ -1,3 +1,4 @@
+import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { HamburgerMenuLink } from "@/components/ui/hamburger-menu-link";
 import {
@@ -7,8 +8,6 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { Building, Home, Menu, Settings, ShoppingCart } from "lucide-react";
-import Image from "next/image";
-import Link from "next/link";
 
 export const HamburgerMenu = () => {
   const basePath = "/dashboard";
@@ -24,26 +23,7 @@ export const HamburgerMenu = () => {
       <SheetContent side="left" className="flex flex-col">
         <nav className="grid gap-2 text-lg font-medium">
           <SheetClose asChild>
-            <Link
-              href={basePath}
-              className="mb-4 flex items-center gap-2 text-lg font-semibold"
-            >
-              <Image
-                src="/logo-dark.png"
-                width={160}
-                height={70}
-                alt="ArjanCodes Logo"
-                className="hidden hover:brightness-110 dark:block"
-              />
-              <Image
-                src="/logo-light.png"
-                width={160}
-                height={70}
-                alt="ArjanCodes Logo"
-                className="block hover:brightness-95 dark:hidden"
-              />
-              <span className="sr-only">ArjanCodes</span>
-            </Link>
+            <Brand width={160} height={70} className="mb-4" />
           </SheetClose>
           <SheetClose asChild>
             <HamburgerMenuLink href={basePath} basePath={basePath}>
