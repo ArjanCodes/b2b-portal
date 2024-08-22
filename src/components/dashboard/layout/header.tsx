@@ -1,7 +1,7 @@
 import { validateLuciaSession } from "@/lib/auth";
-import { AvatarMenu } from "./avatar-menu";
+import { AvatarMenu } from "../../ui/avatar-menu";
+import { ModeToggle } from "../../ui/mode-toggle";
 import { HamburgerMenu } from "./hamburger-menu";
-import { ModeToggle } from "./mode-toggle";
 
 export const Header = async () => {
   const { user } = await validateLuciaSession();
@@ -11,7 +11,7 @@ export const Header = async () => {
       <HamburgerMenu />
       <div className="w-full flex-1" />
       <ModeToggle />
-      {user ? <AvatarMenu /> : null}
+      {user ? <AvatarMenu name={user.name} email={user.email} /> : null}
     </header>
   );
 };

@@ -2,8 +2,8 @@ import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 import { SeatsChart } from "./seats-chart";
+import { SeatsOverview } from "./seats-overview";
 import { SeatsPerCourseChart } from "./seats-per-course";
-import { SeatsTable } from "./seats-table";
 
 export default async function Home() {
   const { user } = await validateLuciaSession();
@@ -99,7 +99,7 @@ export default async function Home() {
           <SeatsPerCourseChart chartData={seatsPerCourse} />
         </div>
         <div>
-          <SeatsTable />
+          <SeatsOverview />
         </div>
       </div>
     </main>

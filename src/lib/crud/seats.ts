@@ -56,3 +56,19 @@ export const updateSeatsById = async (
 
   return seats;
 };
+
+export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
+  const seats = await prisma.seat.createMany({
+    data,
+  });
+
+  return seats;
+};
+
+export const deleteSeats = async (where: Prisma.SeatWhereInput) => {
+  const seats = await prisma.seat.deleteMany({
+    where,
+  });
+
+  return seats;
+};

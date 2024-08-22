@@ -3,6 +3,8 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { validateLuciaSession } from "./auth";
+import { impersonationCookie } from "./impersonation";
+import { logger } from "./logger";
 
 export class ActionError extends Error {}
 
@@ -20,14 +22,46 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   const { user, session } = await validateLuciaSession();
 
   if (!user) {
+    logger.error("User not found in session");
     throw new ActionError("Unauthorized");
   }
 
   if (!user.emailVerified) {
+    logger.error(
+      `User ${user.id} attempted to perform an action without verifying their email`,
+    );
     throw new ActionError("Email not verified");
+  }
+
+  // Check if impersonation cookie exists
+  const value = impersonationCookie.read();
+
+  // We want to add to log the actions that the impersonating user is doing
+  if (value && value.adminId !== user.id) {
+    logger.warning(
+      `This action was done by ${user.id} impersonating ${value.adminId}`,
+    );
   }
 
   return next({
     ctx: { user, session },
   });
 });
+
+export const sysAdminActionClient = authActionClient.use(
+  async ({ ctx, next }) => {
+    const { user } = ctx;
+
+    if (!user.isSysAdmin) {
+      logger.error(
+        `User ${user.id} attempted to perform a sys admin action without permission`,
+      );
+
+      throw new ActionError("Unauthorized");
+    }
+
+    return next({
+      ctx,
+    });
+  },
+);

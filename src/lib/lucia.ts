@@ -37,7 +37,7 @@ export const lucia = new Lucia(adapter, {
       organizationId: attributes.organizationId,
       appId: attributes.appId,
       apiKey: attributes?.apiKey,
-
+      isSysAdmin: attributes?.isSysAdmin,
       twoFactorUri,
     };
   },
@@ -64,6 +64,8 @@ interface DatabaseUserAttributes {
   // API Key
   appId: string;
   apiKey?: string;
+  // Sys admin
+  isSysAdmin?: boolean;
 }
 
 interface DatabaseSessionAttributes {

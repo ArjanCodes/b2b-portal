@@ -1,0 +1,43 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
+import { validateLuciaSession } from "@/lib/auth";
+import { notFound } from "next/navigation";
+import { CreateOrganization } from "./create-organization";
+import { Organizations } from "./organizations";
+
+export default async function Page() {
+  const { user, session } = await validateLuciaSession();
+
+  if (!user || !session || !user.isSysAdmin) {
+    notFound();
+  }
+
+  return (
+    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      <div className="grid gap-6">
+        <Card>
+          <CardHeader>
+            <CardTitle>Organizations</CardTitle>
+            <CardDescription>
+              You can view and manage organizations here. By clicking on an
+              organization, you can view and manage users within that
+              organization.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <Organizations />
+          </CardContent>
+          <CardFooter>
+            <CreateOrganization />
+          </CardFooter>
+        </Card>
+      </div>
+    </main>
+  );
+}

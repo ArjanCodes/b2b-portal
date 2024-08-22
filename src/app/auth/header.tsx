@@ -1,4 +1,4 @@
-import { ModeToggle } from "@/components/dashboard/layout/mode-toggle";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 import Image from "next/image";
 import Link from "next/link";
 

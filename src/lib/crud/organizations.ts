@@ -47,3 +47,21 @@ export const updateOrganizationById = async (
 
   return organization;
 };
+
+export const searchOrganizations = async (
+  query: Prisma.OrganizationFindManyArgs,
+) => {
+  const organizations = await prisma.organization.findMany(query);
+
+  return organizations;
+};
+
+export const deleteOrganization = async (id: string) => {
+  const organization = await prisma.organization.delete({
+    where: {
+      id,
+    },
+  });
+
+  return organization;
+};
