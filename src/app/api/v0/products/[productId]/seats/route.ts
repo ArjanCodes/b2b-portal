@@ -2,6 +2,7 @@ import { config, environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
+import { grantProduct, type KajabiProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { assignMultipleSeats, assignSingleSeat } from "@/lib/operations/seats";
 import { assignSeatSchema, unassignSeatSchema } from "@/lib/validators/seats";
@@ -147,8 +148,34 @@ export async function POST(
     );
   }
 
-  // TODO: Assign seats in Kajabi
+  if (updatedSeats.length <= 0) {
+    logger.error("No seats assigned");
+    return NextResponse.json(
+      {
+        error: "No seats assigned",
+      },
+      {
+        status: 400,
+      },
+    );
+  }
+
   if (environment === "production") {
+    for (const seat of updatedSeats) {
+      if (!seat.email || !seat.name) {
+        continue;
+      }
+
+      const firstName = seat.name?.split(" ")[0];
+      const lastName = seat.name?.split(" ")[1];
+
+      await grantProduct(
+        product.name as KajabiProduct,
+        firstName,
+        lastName,
+        seat.email,
+      );
+    }
   }
 
   return NextResponse.json({

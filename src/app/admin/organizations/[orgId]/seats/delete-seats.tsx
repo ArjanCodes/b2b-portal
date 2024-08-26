@@ -19,11 +19,11 @@ import { deleteSeatsAction } from "../action";
 
 type Props = {
   organizationId: string;
-  seatIds: string[];
+  seats: { id: string; productId: string }[];
 };
 
 export const DeleteSeats = (props: Props) => {
-  const { organizationId, seatIds } = props;
+  const { organizationId, seats } = props;
   const [isOpen, setIsOpen] = useState(false);
 
   const { executeAsync, isExecuting } = useAction(deleteSeatsAction, {
@@ -43,7 +43,7 @@ export const DeleteSeats = (props: Props) => {
   async function handleClickDelete() {
     await executeAsync({
       organizationId,
-      seatIds,
+      seats,
     });
   }
 

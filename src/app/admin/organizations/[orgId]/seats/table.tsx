@@ -2,6 +2,7 @@
 
 import {
   ColumnFiltersState,
+  RowSelectionState,
   SortingState,
   VisibilityState,
   flexRender,
@@ -57,7 +58,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
       email: true,
       assignedAt: true,
     });
-  const [rowSelection, setRowSelection] = React.useState({});
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
   const table = useReactTable({
     data,
@@ -93,7 +94,19 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
           </div>
           <DeleteSeats
             organizationId={params.orgId as string}
-            seatIds={Object.keys(selectedRows)}
+            seats={
+              Object.values(table.getSelectedRowModel().rowsById)
+                .map((item) => {
+                  if (!item.getIsSelected()) {
+                    return null;
+                  }
+                  return {
+                    id: item.id,
+                    productId: item.getValue("product.id"),
+                  };
+                })
+                .filter(Boolean) as { id: string; productId: string }[]
+            }
           />
         </div>
       ) : (

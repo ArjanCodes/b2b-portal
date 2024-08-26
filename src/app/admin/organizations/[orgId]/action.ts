@@ -19,6 +19,7 @@ import {
   updateSeatById,
 } from "@/lib/crud/seats";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
+import { grantProduct, KajabiProduct, revokeProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
@@ -220,7 +221,7 @@ export const createEmptySeatsAction = sysAdminActionClient
 export const deleteSeatsAction = sysAdminActionClient
   .schema(deleteSeatsSchema)
   .action(async ({ parsedInput }) => {
-    const { organizationId, seatIds } = parsedInput;
+    const { organizationId, seats } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
 
@@ -229,42 +230,66 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const seats = await searchSeats({
+    const dbSeats = await searchSeats({
       id: {
-        in: seatIds,
+        in: seats.map((seat) => seat.id),
       },
     });
 
-    if (seats.length === 0) {
-      logger.error(`Seats not found for ${seatIds}`);
+    if (dbSeats.length === 0) {
+      logger.error(`Seats not found for ${seats.map((seat) => seat.id)}`);
       throw new ActionError("Seats not found");
     }
 
-    // Check if seats are assigned
-    logger.info(
-      `Checking if seats are assigned: ${seats.map((seat) => seat.id).join(", ")}`,
-    );
-    const assignedSeats = seats.filter((seat) => seat.assignedAt);
-
-    // First unassign them from Kajabi
+    // If there are assigned seats, revoke the product in Kajabi
     if (environment === "production") {
-      logger.info(
-        `Unassigning seats from Kajabi: ${assignedSeats.map((seat) => seat.id).join(", ")}`,
+      const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
+
+      if (assignedSeats.length === 0) {
+        logger.error(
+          `No assigned seats found for ${seats.map((seat) => seat.id)}`,
+        );
+        throw new ActionError("No assigned seats found");
+      }
+
+      await Promise.all(
+        assignedSeats.map(async (seat) => {
+          const product = await getProductById(seat.productId);
+
+          if (!product) {
+            logger.error(`Product not found for ${seat.productId}`);
+            throw new ActionError("Product not found");
+          }
+
+          if (!seat.email || !seat.name) {
+            logger.error(`Seat not assigned for ${seat.id}`);
+            throw new ActionError("Seat not assigned");
+          }
+
+          await revokeProduct(
+            product?.name as KajabiProduct,
+            seat.name?.split(" ")[0],
+            seat.name?.split(" ")[1],
+            seat.email,
+          );
+
+          logger.info(`Seat for ${seat.email} revoked in Kajabi`);
+        }),
       );
     }
 
     const deletedSeats = await deleteSeats({
       id: {
-        in: seatIds,
+        in: seats.map((seat) => seat.id),
       },
     });
 
     if (deletedSeats.count === 0) {
-      logger.error(`Seats not found for ${seatIds}`);
+      logger.error(`Seats not found for ${seats.map((seat) => seat.id)}`);
       throw new ActionError("Seats not found");
     }
 
-    logger.info(`Seats deleted: ${seats.map((seat) => seat.id).join(", ")}`);
+    logger.info(`Seats deleted: ${dbSeats.map((seat) => seat.id).join(", ")}`);
 
     revalidatePath(`/admin/organizations/${organizationId}`);
 
@@ -274,7 +299,14 @@ export const deleteSeatsAction = sysAdminActionClient
 export const assignSeatAction = sysAdminActionClient
   .schema(assignSeatSchema)
   .action(async ({ parsedInput }) => {
-    const { seatId, name, email } = parsedInput;
+    const { seatId, name, email, productId } = parsedInput;
+
+    const product = await getProductById(productId);
+
+    if (!product) {
+      logger.error(`Product not found for ${productId}`);
+      throw new ActionError("Product not found");
+    }
 
     const seat = await getSeatById(seatId);
 
@@ -286,6 +318,26 @@ export const assignSeatAction = sysAdminActionClient
     if (seat.assignedAt) {
       logger.error(`Seat already assigned for ${seatId}`);
       throw new ActionError("Seat already assigned");
+    }
+
+    // First assign the seat in Kajabi
+    if (environment === "production") {
+      if (!seat.email || !seat.name) {
+        logger.error(`Seat not assigned for ${seatId}`);
+        throw new ActionError("Seat not assigned");
+      }
+
+      const firstName = seat.name?.split(" ")[0];
+      const lastName = seat.name?.split(" ")[1];
+
+      await grantProduct(
+        product.name as KajabiProduct,
+        firstName,
+        lastName,
+        seat.email,
+      );
+
+      logger.info(`Seat for ${seat.email} assigned in Kajabi`);
     }
 
     // Assign seat

@@ -35,11 +35,17 @@ export const createEmptySeatsSchema = z.object({
 
 export const assignSeatSchema = z.object({
   seatId: z.string().min(1),
+  productId: z.string().min(1),
   name: z.string().min(2),
   email: z.string().email(),
 });
 
 export const deleteSeatsSchema = z.object({
   organizationId: z.string().min(1),
-  seatIds: z.array(z.string().min(1)),
+  seats: z.array(
+    z.object({
+      id: z.string().min(1),
+      productId: z.string().min(1),
+    }),
+  ),
 });

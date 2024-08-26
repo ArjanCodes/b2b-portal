@@ -31,10 +31,11 @@ import { assignSeatSchema } from "../validation";
 
 type Props = {
   seatId: string;
+  productId: string;
 };
 
 export const AssignSeat = (props: Props) => {
-  const { seatId } = props;
+  const { seatId, productId } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -44,6 +45,7 @@ export const AssignSeat = (props: Props) => {
       name: "",
       email: "",
       seatId,
+      productId,
     },
   });
 
