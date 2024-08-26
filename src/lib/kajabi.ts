@@ -1,19 +1,21 @@
+import { logger } from "./logger";
+
 const KAJABI_URL_BASE = "https://checkout.kajabi.com/webhooks/offers";
 
-enum Product {
-  TSDM = "TSDM",
-  TSAM = "TSAM",
-  THIRTY_DDC = "THIRTY_DDC",
-  NLP = "NLP",
-  MINDSET = "MINDSET",
+export enum KajabiProduct {
+  TSDM = "The Software Designer Mindset",
+  TSAM = "The Software Architect Mindset",
+  THIRTY_DDC = "30-Day Design Challenge",
+  NLP = "Next-Level Python",
+  MINDSET = "The Mindset Program",
 }
 
 const PRODUCT_TO_OFFER_ID: { [key: string]: number } = {
-  [Product.TSDM]: 2148816640,
-  [Product.TSAM]: 2148816644,
-  [Product.MINDSET]: 2149592273,
-  [Product.NLP]: 2149592288,
-  [Product.THIRTY_DDC]: 2149592313,
+  [KajabiProduct.TSDM]: 2148816640,
+  [KajabiProduct.TSAM]: 2148816644,
+  [KajabiProduct.MINDSET]: 2149592273,
+  [KajabiProduct.NLP]: 2149592288,
+  [KajabiProduct.THIRTY_DDC]: 2149592313,
 };
 
 const OFFER_ID_TO_ACTIVATION_ID: { [key: number]: string } = {
@@ -24,13 +26,14 @@ const OFFER_ID_TO_ACTIVATION_ID: { [key: number]: string } = {
   2149592313: "of8U3npkxJavbi2w", // 30-Day Design Challenge
 };
 
-async function grantProduct(
-  product: Product,
+export async function grantProduct(
+  product: KajabiProduct,
   firstName: string,
   lastName: string,
   email: string,
 ): Promise<Response> {
   const offerId = PRODUCT_TO_OFFER_ID[product];
+  logger.info(`Granting ${product} to ${email}`);
   return grantOffer(offerId, firstName, lastName, email);
 }
 
@@ -48,6 +51,7 @@ async function grantOffer(
   };
 
   const url = getActivationLink(offerId);
+  logger.info(`Granting offer ${offerId} to ${email}`);
   return fetch(url, {
     method: "POST",
     headers: {
@@ -58,13 +62,14 @@ async function grantOffer(
 }
 
 // Revoke access to a product
-async function revokeProduct(
-  product: Product,
+export async function revokeProduct(
+  product: KajabiProduct,
   firstName: string,
   lastName: string,
   email: string,
 ): Promise<Response> {
   const offerId = PRODUCT_TO_OFFER_ID[product];
+  logger.info(`Revoking ${product} from ${email}`);
   return revokeOffer(offerId, firstName, lastName, email);
 }
 
@@ -82,6 +87,7 @@ async function revokeOffer(
     external_user_id: externalUserId || email,
   };
   const url = getDeactivationLink(offerId);
+  logger.info(`Revoking offer ${offerId} from ${email}`);
   return fetch(url, {
     method: "POST",
     headers: {

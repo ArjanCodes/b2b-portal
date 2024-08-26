@@ -1,6 +1,9 @@
+import { environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getProductById } from "@/lib/crud/products";
 import { searchSeats, updateSeatById } from "@/lib/crud/seats";
+import { KajabiProduct, revokeProduct } from "@/lib/kajabi";
+import { logger } from "@/lib/logger";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(
@@ -130,11 +133,51 @@ export async function DELETE(
     );
   }
 
+  if (environment === "production") {
+    if (!seat.name || !seat.email) {
+      return NextResponse.json(
+        {
+          message: "Seat is not assigned",
+        },
+        {
+          status: 400,
+        },
+      );
+    }
+
+    const firstName = seat.name?.split(" ")[0] || "";
+    const lastName = seat.name?.split(" ")[1] || "";
+
+    await revokeProduct(
+      product.name as KajabiProduct,
+      firstName,
+      lastName,
+      seat.email,
+    );
+
+    logger.info(`Seat for ${seat.email} revoked in Kajabi`);
+  }
+
   const updatedSeat = await updateSeatById(seat.id, {
     name: "",
     email: "",
     assignedAt: null,
   });
+
+  if (!updatedSeat) {
+    logger.error("Failed to unassign seat", {
+      seatId: seat.id,
+      organizationId: organization.id,
+    });
+    return NextResponse.json(
+      {
+        message: "Failed to unassign seat",
+      },
+      {
+        status: 500,
+      },
+    );
+  }
 
   return NextResponse.json({
     unassignedSeat: updatedSeat,
