@@ -59,7 +59,7 @@ export const bulkSeatAssignmentAction = authActionClient
         file.type ===
         "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-      let seats = [];
+      let seats: Record<string, string>[] = [];
 
       if (isCSV) {
         seats = await parseCsv(file, {

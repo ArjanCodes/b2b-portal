@@ -73,7 +73,7 @@ export async function assignMultipleSeats({
     throw new Error("Not enough available seats");
   }
 
-  let updatedSeats = [];
+  let updatedSeats: Seat[] = [];
 
   for (const seat of seatsToBeAssigned) {
     const emptySeat = availableSeats.pop();
