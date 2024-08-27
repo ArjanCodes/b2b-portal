@@ -1,6 +1,7 @@
 "use client";
-"use client";
 
+import { updateOrganizationAction } from "@/actions/admin/seats";
+import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
@@ -10,17 +11,14 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Organization } from "@prisma/client";
-
-import { Button } from "@/components/ui/button";
+import { updateOrganizationSchema } from "@/validations/admin/seats";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateOrganizationAction } from "../action";
-import { updateOrganizationSchema } from "../validation";
 
 type Props = {
   organization: Organization;

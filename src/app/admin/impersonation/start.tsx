@@ -1,9 +1,9 @@
 "use client";
+import { impersonateUser } from "@/actions/admin/impersonate";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, UserCheck } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { impersonateUser } from "./action";
 
 type Props = {
   userId: string;

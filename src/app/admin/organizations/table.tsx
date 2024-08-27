@@ -10,11 +10,9 @@ import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
 import { searchUsers } from "@/lib/crud/users";
 import Link from "next/link";
-import { DeleteOrganization } from "./delete-organization";
+import { DeleteOrganization } from "./delete";
 
-type Props = {};
-
-export const Organizations = async (props: Props) => {
+export const OrganizationsTable = async () => {
   const organizations = await searchOrganizations({});
 
   return (

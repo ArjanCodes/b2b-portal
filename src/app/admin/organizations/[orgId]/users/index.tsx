@@ -5,7 +5,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
 import { searchInvitations } from "@/lib/crud/invitations";
 import { searchUsers } from "@/lib/crud/users";
 import { Users } from "./table";
@@ -22,8 +21,6 @@ enum UserStatus {
 
 export const OrganizationUsers = async (props: Props) => {
   const { organizationId } = props;
-
-  const { user } = await validateLuciaSession();
 
   const [users, invitations] = await Promise.all([
     searchUsers({ organizationId }),

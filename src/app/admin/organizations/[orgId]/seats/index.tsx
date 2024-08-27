@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
-import { CreateEmptySeats } from "./create-seat";
+import { CreateEmptySeats } from "./create";
 import { SeatsTable } from "./table";
 
 type Props = {

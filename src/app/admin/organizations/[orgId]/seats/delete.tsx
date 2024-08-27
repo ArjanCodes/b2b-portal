@@ -1,5 +1,6 @@
 "use client";
 
+import { deleteSeatsAction } from "@/actions/admin/seats";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -15,7 +16,6 @@ import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
-import { deleteSeatsAction } from "../action";
 
 type Props = {
   organizationId: string;

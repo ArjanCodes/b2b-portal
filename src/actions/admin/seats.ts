@@ -23,7 +23,6 @@ import { grantProduct, KajabiProduct, revokeProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
-import { revalidatePath } from "next/cache";
 import {
   assignSeatSchema,
   createEmptySeatsSchema,
@@ -31,7 +30,8 @@ import {
   deleteSeatsSchema,
   deleteUserSchema,
   updateOrganizationSchema,
-} from "./validation";
+} from "@/validations/admin/seats";
+import { revalidatePath } from "next/cache";
 
 export const updateOrganizationAction = sysAdminActionClient
   .schema(updateOrganizationSchema)

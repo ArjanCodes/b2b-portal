@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/table";
 import { useParams } from "next/navigation";
 import { columns } from "./columns";
-import { DeleteSeats } from "./delete-seats";
+import { DeleteSeats } from "./delete";
 
 export type TableSeat = {
   id: string;

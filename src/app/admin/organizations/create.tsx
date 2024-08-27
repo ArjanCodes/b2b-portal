@@ -1,5 +1,6 @@
 "use client";
 
+import { createOrganizationAction } from "@/actions/admin/organizations";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,6 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { addOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -26,8 +28,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { createOrganizationAction } from "./action";
-import { addOrganizationSchema } from "./validation";
 
 export const CreateOrganization = () => {
   const [isOpen, setIsOpen] = useState(false);

@@ -8,8 +8,8 @@ import {
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
 import { notFound } from "next/navigation";
-import { CreateOrganization } from "./create-organization";
-import { Organizations } from "./organizations";
+import { CreateOrganization } from "./create";
+import { OrganizationsTable } from "./table";
 
 export default async function Page() {
   const { user, session } = await validateLuciaSession();
@@ -31,7 +31,7 @@ export default async function Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <Organizations />
+            <OrganizationsTable />
           </CardContent>
           <CardFooter>
             <CreateOrganization />

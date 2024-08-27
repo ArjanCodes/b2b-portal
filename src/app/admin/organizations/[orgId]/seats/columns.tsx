@@ -2,7 +2,7 @@ import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
-import { AssignSeat } from "./assign-seat";
+import { AssignSeat } from "./assign";
 import { TableSeat } from "./table";
 
 export const columns: ColumnDef<TableSeat>[] = [

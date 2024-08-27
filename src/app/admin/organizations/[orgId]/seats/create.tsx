@@ -1,5 +1,6 @@
 "use client";
 
+import { createEmptySeatsAction } from "@/actions/admin/seats";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -26,6 +27,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { createEmptySeatsSchema } from "@/validations/admin/seats";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Product } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
@@ -34,8 +36,6 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { createEmptySeatsAction } from "../action";
-import { createEmptySeatsSchema } from "../validation";
 
 type Props = {
   organizationId: string;

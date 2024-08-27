@@ -2,10 +2,10 @@
 
 import { Button } from "@/components/ui/button";
 
+import { endImpersonation } from "@/actions/admin/impersonate";
 import { Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { endImpersonation } from "./action";
 
 export const EndImpersonation = () => {
   const { executeAsync, isExecuting } = useAction(endImpersonation, {

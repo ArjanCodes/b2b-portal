@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
-import { DeleteUser } from "./delete-user";
+import { DeleteUser } from "./delete";
 import { TableUser } from "./table";
 
 export const columns: ColumnDef<TableUser>[] = [

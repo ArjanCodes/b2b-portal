@@ -12,7 +12,7 @@ import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { impersonateUserSchema } from "./validation";
+import { impersonateUserSchema } from "../../app/admin/impersonation/validation";
 
 /**
  * This action allows a sys admin to impersonate a user. It creates an impersonation cookie and replaces the auth session cookie.

@@ -9,9 +9,12 @@ import {
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
+import {
+  addOrganizationSchema,
+  deleteOrganizationSchema,
+} from "@/validations/admin/organizations";
 import { revalidatePath } from "next/cache";
 import { alphabet, generateRandomString } from "oslo/crypto";
-import { addOrganizationSchema, deleteOrganizationSchema } from "./validation";
 
 /**
  * This action allows a sys admin to create a new organization.

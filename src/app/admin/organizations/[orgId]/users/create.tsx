@@ -1,5 +1,6 @@
 "use client";
 
+import { createUserAction } from "@/actions/admin/seats";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -19,66 +20,65 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { createUserSchema } from "@/validations/admin/seats";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon, UserPlus2Icon } from "lucide-react";
+import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { assignSeatAction } from "../action";
-import { assignSeatSchema } from "../validation";
 
 type Props = {
-  seatId: string;
-  productId: string;
+  organizationId: string;
 };
 
-export const AssignSeat = (props: Props) => {
-  const { seatId, productId } = props;
+export const CreateUser = (props: Props) => {
+  const { organizationId } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof assignSeatSchema>>({
-    resolver: zodResolver(assignSeatSchema),
+  const form = useForm<z.infer<typeof createUserSchema>>({
+    resolver: zodResolver(createUserSchema),
     defaultValues: {
       name: "",
       email: "",
-      seatId,
-      productId,
+      role: "ADMIN",
+      organizationId,
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(assignSeatAction, {
+  const { executeAsync, isExecuting } = useAction(createUserAction, {
     onSuccess: () => {
-      toast.success("Seat assigned successfully");
+      toast.success("User created successfully");
       setIsOpen(false);
     },
     onError: ({ error }) => {
       toast.error(
         error.fetchError ||
           error.serverError ||
-          "An error occurred while assigning the seat",
+          "An error occurred while creating the user",
       );
     },
   });
 
-  async function onSubmit(values: z.infer<typeof assignSeatSchema>) {
+  async function onSubmit(values: z.infer<typeof createUserSchema>) {
     await executeAsync(values);
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button size="icon" variant="outline">
-          <UserPlus2Icon className="size-4" />
+        <Button variant="outline">
+          <PlusIcon className="mr-2 size-4" />
+          Create user
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent>
         <DialogHeader>
-          <DialogTitle>Assign seat</DialogTitle>
+          <DialogTitle>Create user in organization</DialogTitle>
           <DialogDescription>
-            Assign a seat to a user by providing their name and email address.
+            Fill in the details below to create a new user in the organization.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

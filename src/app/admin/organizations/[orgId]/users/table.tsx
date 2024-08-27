@@ -25,7 +25,7 @@ import {
 } from "@/components/ui/table";
 import { useParams } from "next/navigation";
 import { columns } from "./columns";
-import { CreateUser } from "./create-user";
+import { CreateUser } from "./create";
 
 export type TableUser = {
   id: string;

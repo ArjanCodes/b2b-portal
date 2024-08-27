@@ -1,6 +1,6 @@
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
-import { SeatsChart } from "./seats-chart";
+import { SeatsOverview } from "./seats-overview";
 import { SeatsPerCourseChart } from "./seats-per-course";
 import { SeatsPerOrganization } from "./seats-per-organization";
 
@@ -69,7 +69,7 @@ export const Analytics = async () => {
 
   return (
     <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      <SeatsChart
+      <SeatsOverview
         chartData={[
           {
             title: "Assigned",
