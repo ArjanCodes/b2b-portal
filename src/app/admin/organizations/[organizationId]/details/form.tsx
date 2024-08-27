@@ -80,7 +80,7 @@ export const UpdateOrganization = (props: Props) => {
             <FormItem>
               <FormLabel>Stripe customer ID</FormLabel>
               <FormControl>
-                <Input placeholder="cus_1234567890" {...field} />
+                <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

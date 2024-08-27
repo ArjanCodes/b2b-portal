@@ -52,6 +52,9 @@ export const CreateOrganization = () => {
           "An error occurred while creating the organization",
       );
     },
+    onSettled: () => {
+      form.reset();
+    },
   });
 
   async function onSubmit(values: z.infer<typeof addOrganizationSchema>) {
@@ -99,7 +102,7 @@ export const CreateOrganization = () => {
                 <FormItem>
                   <FormLabel>Stripe customer ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="cus_1234567890" {...field} />
+                    <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

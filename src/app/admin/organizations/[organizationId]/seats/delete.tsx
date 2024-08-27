@@ -20,6 +20,7 @@ import { toast } from "sonner";
 type Props = {
   organizationId: string;
   seats: { id: string; productId: string }[];
+  onSettled?: () => void;
 };
 
 export const DeleteSeats = (props: Props) => {
@@ -32,12 +33,14 @@ export const DeleteSeats = (props: Props) => {
       setIsOpen(false);
     },
     onError: ({ error }) => {
+      console.error(error);
       toast.error(
         error.fetchError ||
           error.serverError ||
           "An error occurred while deleting seats",
       );
     },
+    onSettled: props.onSettled,
   });
 
   async function handleClickDelete() {
@@ -65,9 +68,7 @@ export const DeleteSeats = (props: Props) => {
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Button variant="ghost">Cancel</Button>
-          </AlertDialogCancel>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
           <Button
             onClick={handleClickDelete}
             variant="destructive"

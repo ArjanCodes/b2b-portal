@@ -2,7 +2,6 @@
 
 import {
   ColumnFiltersState,
-  RowSelectionState,
   SortingState,
   VisibilityState,
   flexRender,
@@ -26,21 +25,22 @@ import {
 } from "@/components/ui/table";
 import { useParams } from "next/navigation";
 import { columns } from "./columns";
-import { DeleteSeats } from "./delete";
+import { CreateUser } from "./create";
 
-export type TableSeat = {
+export type TableUser = {
   id: string;
+  organizationId: string;
+  isSysAdmin: boolean;
   name: string;
   email: string;
-  product?: {
-    name: string;
-    id: string;
-  };
-  assignedAt: Date | null;
+  status: string;
+  role: string;
 };
 
-export function SeatsTable({ data }: { data: TableSeat[] }) {
-  const params = useParams();
+export function Users({ data }: { data: TableUser[] }) {
+  const { organizationId } = useParams<{
+    organizationId: string;
+  }>();
 
   const [sorting, setSorting] = React.useState<SortingState>([
     {
@@ -52,13 +52,8 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
     [],
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>({
-      select: true,
-      name: true,
-      email: true,
-      assignedAt: true,
-    });
-  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
+    React.useState<VisibilityState>({});
+  const [rowSelection, setRowSelection] = React.useState({});
 
   const table = useReactTable({
     data,
@@ -80,53 +75,20 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
     },
   });
 
-  const selectedRows = table.getState().rowSelection;
-
   return (
     <div className="w-full">
-      {selectedRows && Object.keys(selectedRows).length > 0 ? (
-        <div className="my-4 flex items-center justify-between rounded-md border px-4 py-2">
-          <div>
-            <span className="font-semibold">
-              {Object.keys(selectedRows).length}
-            </span>{" "}
-            {Object.keys(selectedRows).length > 1 ? "seats" : "seat"} selected
-          </div>
-          <DeleteSeats
-            organizationId={params.orgId as string}
-            seats={
-              Object.values(table.getSelectedRowModel().rowsById)
-                .map((item) => {
-                  if (!item.getIsSelected()) {
-                    return null;
-                  }
-                  return {
-                    id: item.id,
-                    productId: item.getValue("product.id"),
-                  };
-                })
-                .filter(Boolean) as { id: string; productId: string }[]
-            }
-          />
-        </div>
-      ) : (
-        <div className="flex items-center py-6">
-          <Input
-            placeholder="Filter by name, email, or product name..."
-            value={table.getState().globalFilter ?? ""}
-            onChange={(event) => {
-              table.setGlobalFilter(event.target.value || undefined);
-              table.setColumnFilters([
-                {
-                  id: "product",
-                  value: event.target.value,
-                },
-              ]);
-            }}
-            className="max-w-sm"
-          />
-        </div>
-      )}
+      <div className="flex items-center justify-between py-6">
+        <Input
+          placeholder="Filter by name, email..."
+          value={table.getState().globalFilter ?? ""}
+          onChange={(event) => {
+            table.setGlobalFilter(event.target.value || undefined);
+          }}
+          className="max-w-sm"
+        />
+
+        <CreateUser organizationId={organizationId} />
+      </div>
 
       <div className="rounded-md border">
         <Table>
@@ -172,7 +134,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No seats found.
+                  No users found.
                 </TableCell>
               </TableRow>
             )}
