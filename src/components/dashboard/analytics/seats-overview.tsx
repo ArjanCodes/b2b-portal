@@ -48,60 +48,71 @@ export function SeatsOverview(props: {
         <CardTitle>Seats overview</CardTitle>
       </CardHeader>
       <CardContent className="flex-1 pb-0">
-        <ChartContainer
-          config={chartConfig}
-          className="mx-auto aspect-square max-h-[250px]"
-        >
-          <PieChart>
-            <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
-            <Pie
-              data={props.chartData}
-              dataKey="amount"
-              nameKey="title"
-              innerRadius={60}
-              strokeWidth={5}
-            >
-              <Label
-                content={({ viewBox }) => {
-                  if (viewBox && "cx" in viewBox && "cy" in viewBox) {
-                    return (
-                      <text
-                        x={viewBox.cx}
-                        y={viewBox.cy}
-                        textAnchor="middle"
-                        dominantBaseline="middle"
-                      >
-                        <tspan
+        {totalSeats ? (
+          <ChartContainer
+            config={chartConfig}
+            className="mx-auto aspect-square max-h-[250px]"
+          >
+            <PieChart>
+              <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
+              <Pie
+                data={props.chartData}
+                dataKey="amount"
+                nameKey="title"
+                innerRadius={60}
+                strokeWidth={5}
+              >
+                <Label
+                  content={({ viewBox }) => {
+                    if (viewBox && "cx" in viewBox && "cy" in viewBox) {
+                      return (
+                        <text
                           x={viewBox.cx}
                           y={viewBox.cy}
-                          className="fill-foreground text-3xl font-bold"
+                          textAnchor="middle"
+                          dominantBaseline="middle"
                         >
-                          {totalSeats.toLocaleString()}
-                        </tspan>
-                        <tspan
-                          x={viewBox.cx}
-                          y={(viewBox.cy || 0) + 24}
-                          className="fill-muted-foreground"
-                        >
-                          Seats
-                        </tspan>
-                      </text>
-                    );
-                  }
-                }}
+                          <tspan
+                            x={viewBox.cx}
+                            y={viewBox.cy}
+                            className="fill-foreground text-3xl font-bold"
+                          >
+                            {totalSeats.toLocaleString()}
+                          </tspan>
+                          <tspan
+                            x={viewBox.cx}
+                            y={(viewBox.cy || 0) + 24}
+                            className="fill-muted-foreground"
+                          >
+                            Seats
+                          </tspan>
+                        </text>
+                      );
+                    }
+                  }}
+                />
+              </Pie>
+              <ChartLegend
+                content={<ChartLegendContent nameKey="title" />}
+                className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
               />
-            </Pie>
-            <ChartLegend
-              content={<ChartLegendContent nameKey="title" />}
-              className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
-            />
-          </PieChart>
-        </ChartContainer>
+            </PieChart>
+          </ChartContainer>
+        ) : (
+          <div className="flex h-[250px] flex-col items-center justify-center gap-2">
+            <p className="text-lg text-white">No data available.</p>
+            <p className="max-w-xs text-center text-sm text-muted-foreground">
+              Purchase seats to assign them to users and courses.{" "}
+            </p>
+          </div>
+        )}
       </CardContent>
       <CardFooter className="flex-col gap-2">
-        <Button className="w-full" variant="secondary" asChild>
-          <Link href="/dashboard/organization/seats">View Seats</Link>
-        </Button>
+        {totalSeats ? (
+          <Button className="w-full" variant="secondary" asChild>
+            <Link href="/dashboard/organization/seats">View Seats</Link>
+          </Button>
+        ) : null}
       </CardFooter>
     </Card>
   );

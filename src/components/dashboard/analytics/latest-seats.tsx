@@ -80,6 +80,14 @@ export const LatestSeatsTable = async () => {
             </TableRow>
           </TableHeader>
           <TableBody>
+            {latestSeats.length === 0 && (
+              <TableRow className="h-16">
+                <TableCell colSpan={3} className="text-center">
+                  No data available.
+                </TableCell>
+              </TableRow>
+            )}
+
             {latestSeats.map((seat) => (
               <TableRow key={seat.id}>
                 <TableCell>
