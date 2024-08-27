@@ -27,8 +27,12 @@ import Link from "next/link";
 import { useState } from "react";
 import { toast } from "sonner";
 
-export const AvatarMenu = (props: { name: string; email: string }) => {
-  const { name, email } = props;
+export const AvatarMenu = (props: {
+  name: string;
+  email: string;
+  isSysAdmin?: boolean;
+}) => {
+  const { name, email, isSysAdmin } = props;
 
   const initials = name
     .split(" ")
@@ -86,6 +90,12 @@ export const AvatarMenu = (props: { name: string; email: string }) => {
             <DropdownMenuItem asChild>
               <Link href="mailto:business@arjancodes.com">Support</Link>
             </DropdownMenuItem>
+            {isSysAdmin ? (
+              <DropdownMenuItem asChild>
+                <Link href="/admin">System admin</Link>
+              </DropdownMenuItem>
+            ) : null}
+
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <DialogTrigger className="w-full">Logout</DialogTrigger>
