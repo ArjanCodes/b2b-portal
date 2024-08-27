@@ -83,7 +83,9 @@ export const AvatarMenu = (props: { name: string; email: string }) => {
             <DropdownMenuItem asChild>
               <Link href="/dashboard/settings">Settings</Link>
             </DropdownMenuItem>
-            <DropdownMenuItem>Support</DropdownMenuItem>
+            <DropdownMenuItem asChild>
+              <Link href="mailto:business@arjancodes.com">Support</Link>
+            </DropdownMenuItem>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
               <DialogTrigger className="w-full">Logout</DialogTrigger>
