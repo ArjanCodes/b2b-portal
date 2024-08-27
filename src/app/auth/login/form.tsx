@@ -1,5 +1,6 @@
 "use client";
 
+import { loginAction } from "@/actions/auth/login";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,8 +18,7 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { loginAction } from "./action";
-import { loginSchema } from "./validation";
+import { loginSchema } from "../../../validations/auth/login";
 
 export const LoginForm = () => {
   const { executeAsync, isExecuting } = useAction(loginAction, {

@@ -1,5 +1,6 @@
 "use client";
 
+import { verifyEmailAction } from "@/actions/auth/verify-email";
 import {
   InputOTP,
   InputOTPGroup,
@@ -8,7 +9,6 @@ import {
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { verifyEmailAction } from "./action";
 
 export function VerifyEmailForm() {
   const router = useRouter();

@@ -1,5 +1,6 @@
 "use client";
 
+import { acceptInvitationAction } from "@/actions/auth/accept-invitation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,8 +17,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { acceptInvitationAction } from "./action";
-import { acceptInvitationSchema } from "./validation";
+import { acceptInvitationSchema } from "../../../validations/auth/accept-invitation";
 
 export function AcceptInvitationForm() {
   const { executeAsync, isExecuting } = useAction(acceptInvitationAction, {

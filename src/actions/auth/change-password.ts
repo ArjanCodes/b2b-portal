@@ -8,10 +8,10 @@ import {
 import { updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
+import { resetPasswordSchema } from "@/validations/auth/change-password";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
-import { resetPasswordSchema } from "./validation";
 
 export const changePasswordAction = actionClient
   .schema(resetPasswordSchema)

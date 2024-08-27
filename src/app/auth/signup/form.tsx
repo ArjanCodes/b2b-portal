@@ -1,10 +1,10 @@
 "use client";
+import { signupAction } from "@/actions/auth/signup";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { signupAction } from "./action";
 
 const SignupForm = () => {
   const router = useRouter();

@@ -3,8 +3,8 @@
 import { validateLuciaSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateSessionById } from "@/lib/crud/sessions";
 import { actionClient, ActionError } from "@/lib/safe-action";
+import { verifyTotpSchema } from "@/validations/auth/verify-totp";
 import { redirect } from "next/navigation";
-import { verifyTotpSchema } from "./validation";
 
 export const verifyTotpAction = actionClient
   .schema(verifyTotpSchema)

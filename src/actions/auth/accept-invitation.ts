@@ -8,10 +8,10 @@ import {
 import { createUser } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
+import { acceptInvitationSchema } from "@/validations/auth/accept-invitation";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { acceptInvitationSchema } from "./validation";
 
 export const acceptInvitationAction = actionClient
   .schema(acceptInvitationSchema)

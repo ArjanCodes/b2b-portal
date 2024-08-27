@@ -5,10 +5,10 @@ import { generatePasswordResetToken } from "@/lib/auth";
 import { getUserByEmail } from "@/lib/crud/users";
 import { actionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
-import { requestPasswordSchema } from "./validation";
+import { requestResetPasswordSchema } from "@/validations/auth/reset-password";
 
-export const requestPasswordAction = actionClient
-  .schema(requestPasswordSchema)
+export const requestResetPasswordAction = actionClient
+  .schema(requestResetPasswordSchema)
   .action(async ({ parsedInput: { email } }) => {
     const user = await getUserByEmail(email);
 

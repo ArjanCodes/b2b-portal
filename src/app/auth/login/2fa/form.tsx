@@ -1,4 +1,5 @@
 "use client";
+import { verifyTotpAction } from "@/actions/auth/verify-totp";
 import { Button } from "@/components/ui/button";
 import {
   InputOTP,
@@ -8,7 +9,6 @@ import {
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { verifyTotpAction } from "./action";
 
 export const VerifyTotpForm = () => {
   const { executeAsync, isExecuting } = useAction(verifyTotpAction, {

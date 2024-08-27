@@ -5,9 +5,9 @@ import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
+import { verifyEmailSchema } from "@/validations/auth/verify-email";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
-import { verifyEmailSchema } from "./validation";
 
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)

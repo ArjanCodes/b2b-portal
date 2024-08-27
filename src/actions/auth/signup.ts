@@ -7,10 +7,10 @@ import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
+import { signupSchema } from "@/validations/auth/signup";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { alphabet, generateRandomString } from "oslo/crypto";
-import { signupSchema } from "./validation";
 
 export const signupAction = actionClient
   .schema(signupSchema)

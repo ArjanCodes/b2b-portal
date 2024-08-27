@@ -4,10 +4,10 @@ import { verifyPassword } from "@/lib/auth";
 import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
+import { loginSchema } from "@/validations/auth/login";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { loginSchema } from "./validation";
 
 export const loginAction = actionClient
   .schema(loginSchema)

@@ -1,15 +1,15 @@
 "use client";
+import { requestResetPasswordAction } from "@/actions/auth/reset-password";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { toast } from "sonner";
-import { requestPasswordAction } from "./action";
 
 export const ResetPasswordForm = () => {
   return (
     <form
       action={async (formData) => {
-        const res = await requestPasswordAction(formData);
+        const res = await requestResetPasswordAction(formData);
 
         const error = res?.data?.error;
 
