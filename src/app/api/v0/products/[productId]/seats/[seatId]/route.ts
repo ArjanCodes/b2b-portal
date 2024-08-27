@@ -13,6 +13,7 @@ export async function GET(
   const organization = await validateSession(request);
 
   if (!organization) {
+    logger.error("Organization not found");
     return NextResponse.json(
       {
         message: "Unauthorized",
@@ -28,6 +29,7 @@ export async function GET(
   const product = await getProductById(productId);
 
   if (!product) {
+    logger.error(`Product not found for ${productId}`);
     return NextResponse.json(
       {
         message: "Product not found",
@@ -38,13 +40,19 @@ export async function GET(
     );
   }
 
-  const seats = await searchSeats({
-    productId,
-    id: seatId,
-    organizationId: organization.id,
-  });
+  const seats = await searchSeats(
+    {
+      productId,
+      id: seatId,
+      organizationId: organization.id,
+    },
+    {
+      take: 1,
+    },
+  );
 
   if (seats.length === 0) {
+    logger.error(`Seat not found for ${seatId}`);
     return NextResponse.json(
       {
         message: "Seat not found",
@@ -67,6 +75,7 @@ export async function DELETE(
   const organization = await validateSession(request);
 
   if (!organization) {
+    logger.error("Organization not found");
     return NextResponse.json(
       {
         message: "Unauthorized",
@@ -82,6 +91,7 @@ export async function DELETE(
   const product = await getProductById(productId);
 
   if (!product) {
+    logger.error(`Product not found for ${productId}`);
     return NextResponse.json(
       {
         message: "Product not found",
@@ -99,6 +109,7 @@ export async function DELETE(
   });
 
   if (seats.length === 0) {
+    logger.error(`Seat not found for ${seatId}`);
     return NextResponse.json(
       {
         message: "Seat not found",
@@ -112,6 +123,7 @@ export async function DELETE(
   const seat = seats[0];
 
   if (!seat.assignedAt) {
+    logger.error(`Seat is not assigned`);
     return NextResponse.json(
       {
         message: "Seat is not assigned",
@@ -123,6 +135,7 @@ export async function DELETE(
   }
 
   if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+    logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
     return NextResponse.json(
       {
         message: "Cannot unassign seat after 24 hours",
@@ -134,7 +147,9 @@ export async function DELETE(
   }
 
   if (environment === "production") {
+    logger.info(`Revoking seat for ${seat.email} in Kajabi`);
     if (!seat.name || !seat.email) {
+      logger.error(`Seat is not assigned for ${seat.id}`);
       return NextResponse.json(
         {
           message: "Seat is not assigned",
@@ -158,13 +173,13 @@ export async function DELETE(
     logger.info(`Seat for ${seat.email} revoked in Kajabi`);
   }
 
-  const updatedSeat = await updateSeatById(seat.id, {
+  const unassignedSeat = await updateSeatById(seat.id, {
     name: "",
     email: "",
     assignedAt: null,
   });
 
-  if (!updatedSeat) {
+  if (!unassignedSeat) {
     logger.error("Failed to unassign seat", {
       seatId: seat.id,
       organizationId: organization.id,
@@ -180,6 +195,6 @@ export async function DELETE(
   }
 
   return NextResponse.json({
-    unassignedSeat: updatedSeat,
+    unassignedSeat,
   });
 }

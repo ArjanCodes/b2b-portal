@@ -73,39 +73,36 @@ export const validateLuciaSession = cache(
   },
 );
 
-export async function validateApiSession(
+export async function validateApiCredentialsSession(
   appId: string,
   apiKey: string,
-): Promise<{ organization: Organization } | { organization: null }> {
+): Promise<Organization | null> {
   const dbOrganization = await getOrganizationByAppId(appId);
 
   if (!dbOrganization || !dbOrganization.apiKey) {
-    return { organization: null };
+    return null;
   }
 
   const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
 
   if (!validApiKey) {
-    return { organization: null };
+    return null;
   }
 
-  return { organization: dbOrganization };
+  return dbOrganization;
 }
 
 export async function validateSession(request: NextRequest) {
   // Check Lucia session
   const { user } = await validateLuciaSession();
   if (user) {
-    const organization = await getOrganizationById(user.organizationId);
-
-    return organization || null;
+    return getOrganizationById(user.organizationId);
   }
 
   // If Lucia session is invalid, check API session
   const appId = request.headers.get("X-APP-ID") || "";
   const apiKey = request.headers.get("X-API-KEY") || "";
-  const { organization } = await validateApiSession(appId, apiKey);
-  return organization || null;
+  return validateApiCredentialsSession(appId, apiKey);
 }
 
 export const generateEmailVerificationCode = async (
@@ -113,6 +110,7 @@ export const generateEmailVerificationCode = async (
   email: string,
 ): Promise<string> => {
   await deleteEmailVerificationCodesByUserId(userId);
+
   const code = generateRandomString(6, alphabet("0-9"));
 
   await createEmailVerificationCode({
@@ -196,7 +194,7 @@ export async function verifyTwoFactorCode(
 }
 
 export async function hashPassword(password: string): Promise<string> {
-  return await hash(password, {
+  return hash(password, {
     memoryCost: 19456,
     timeCost: 2,
     outputLen: 32,
@@ -208,7 +206,7 @@ export async function verifyPassword(
   dbPassword: string,
   password: string,
 ): Promise<boolean> {
-  return await verify(dbPassword, password, {
+  return verify(dbPassword, password, {
     memoryCost: 19456,
     timeCost: 2,
     outputLen: 32,

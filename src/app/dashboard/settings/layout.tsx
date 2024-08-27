@@ -12,6 +12,7 @@ const Layout = (props: Props) => {
   return (
     <>
       {children}
+      {/* The folder with the @...Dialog are called parallel routes. Those are being used here. */}
       {twoFactorDialog}
       {changeEmailDialog}
     </>

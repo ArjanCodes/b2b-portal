@@ -16,6 +16,7 @@ export async function GET(
   const organization = await validateSession(request);
 
   if (!organization) {
+    logger.error(`Organization not found`);
     return NextResponse.json(
       {
         error: "Unauthorized",
@@ -30,6 +31,7 @@ export async function GET(
   const product = await getProductById(params.productId);
 
   if (!product) {
+    logger.error(`Product not found for ${params.productId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -46,6 +48,8 @@ export async function GET(
     productId: params.productId,
   });
 
+  logger.info(`${seats.length || 0} seats found for ${params.productId}`);
+
   return NextResponse.json({
     seats,
   });
@@ -58,6 +62,7 @@ export async function POST(
   const organization = await validateSession(request);
 
   if (!organization) {
+    logger.error(`Organization not found`);
     return NextResponse.json(
       {
         error: "Unauthorized",
@@ -72,6 +77,7 @@ export async function POST(
   const product = await getProductById(params.productId);
 
   if (!product) {
+    logger.error(`Product not found for ${params.productId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -88,6 +94,7 @@ export async function POST(
   const validationResponse = assignSeatSchema.safeParse(body);
 
   if (!validationResponse.success) {
+    logger.error("Invalid request body", validationResponse.error);
     return NextResponse.json(
       {
         error: "Invalid request body",
@@ -108,6 +115,7 @@ export async function POST(
   );
 
   if (availableSeats.length <= 0) {
+    logger.error(`No available seats for ${params.productId}`);
     return NextResponse.json(
       {
         error: "No available seats",
@@ -194,6 +202,7 @@ export async function DELETE(
   const organization = await validateSession(request);
 
   if (!organization) {
+    logger.error(`Organization not found`);
     return NextResponse.json(
       {
         error: "Unauthorized",
@@ -208,6 +217,7 @@ export async function DELETE(
   const product = await getProductById(params.productId);
 
   if (!product) {
+    logger.error(`Product not found for ${params.productId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -224,6 +234,7 @@ export async function DELETE(
   const validationResponse = unassignSeatSchema.safeParse(body);
 
   if (!validationResponse.success) {
+    logger.error("Invalid request body", validationResponse.error);
     return NextResponse.json(
       {
         error: "Invalid request body",
@@ -249,6 +260,7 @@ export async function DELETE(
   );
 
   if (seatsToBeUnassigned.length <= 0) {
+    logger.error(`No seats to unassign for ${params.productId}`);
     return NextResponse.json(
       {
         error: "No seats to unassign",
@@ -264,6 +276,10 @@ export async function DELETE(
     email: null,
     assignedAt: null,
   });
+
+  logger.info(
+    `${updatedSeats.count || 0} seats unassigned for ${params.productId}`,
+  );
 
   return NextResponse.json({
     seats: updatedSeats,
