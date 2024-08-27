@@ -5,6 +5,7 @@ import {
   deleteOrganization,
   getOrganizationById,
   searchOrganizations,
+  updateOrganizationById,
 } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
@@ -12,6 +13,7 @@ import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import {
   addOrganizationSchema,
   deleteOrganizationSchema,
+  updateOrganizationSchema,
 } from "@/validations/admin/organizations";
 import { revalidatePath } from "next/cache";
 import { alphabet, generateRandomString } from "oslo/crypto";
@@ -52,6 +54,32 @@ export const createOrganizationAction = sysAdminActionClient
 
     return {
       organization,
+    };
+  });
+
+export const updateOrganizationAction = sysAdminActionClient
+  .schema(updateOrganizationSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, name, stripeCustomerId } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    const updatedOrganization = await updateOrganizationById(organizationId, {
+      name,
+      stripeCustomerId,
+    });
+
+    logger.info(`Organization updated ${organizationId}`);
+
+    revalidatePath("/admin/");
+
+    return {
+      organization: updatedOrganization,
     };
   });
 

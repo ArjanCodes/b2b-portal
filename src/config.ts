@@ -19,7 +19,13 @@ const featureFlags = {
   bulkUnassignEnabled: false,
 };
 
+const sendgridTemplateIds = {
+  "change-email": "d-45534f7d678d46119d90ec71a3ee1e95",
+  "organization-invitation": "d-91d7b4575f014c77a35ee536cc5daeac",
+};
+
 export const config = {
   ...envConfigs[environment],
   featureFlags,
+  sendgridTemplateIds,
 };

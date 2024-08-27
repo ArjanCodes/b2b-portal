@@ -1,6 +1,6 @@
 "use client";
 
-import { createUserAction } from "@/actions/admin/seats";
+import { createUserAction } from "@/actions/admin/users";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createUserSchema } from "@/validations/admin/seats";
+import { createUserSchema } from "@/validations/admin/users";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

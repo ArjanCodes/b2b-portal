@@ -1,6 +1,6 @@
 "use client";
 
-import { updateOrganizationAction } from "@/actions/admin/seats";
+import { updateOrganizationAction } from "@/actions/admin/organizations";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { updateOrganizationSchema } from "@/validations/admin/seats";
+import { updateOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";

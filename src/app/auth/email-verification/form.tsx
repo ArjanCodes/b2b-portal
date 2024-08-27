@@ -19,7 +19,7 @@ import { verifyEmailSchema } from "@/validations/auth/verify-email";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -27,6 +27,7 @@ import { ResendVerificationCode } from "./resend";
 
 export function VerifyEmailForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
 
   const { executeAsync, isExecuting } = useAction(verifyEmailAction, {
     onSuccess: () => {
@@ -43,7 +44,7 @@ export function VerifyEmailForm() {
   const form = useForm<z.infer<typeof verifyEmailSchema>>({
     resolver: zodResolver(verifyEmailSchema),
     defaultValues: {
-      code: "",
+      code: searchParams.get("code") || "",
     },
   });
 

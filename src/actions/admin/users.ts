@@ -1,5 +1,7 @@
 "use server";
 
+import { config } from "@/config";
+import { generateInvitation } from "@/lib/auth";
 import {
   deleteInvitationById,
   searchInvitations,
@@ -9,8 +11,72 @@ import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { deleteUserSchema } from "@/validations/admin/seats";
+import { sendMail } from "@/lib/sendgrid";
+import { createUserSchema, deleteUserSchema } from "@/validations/admin/users";
 import { revalidatePath } from "next/cache";
+
+export const createUserAction = sysAdminActionClient
+  .schema(createUserSchema)
+  .action(async ({ parsedInput }) => {
+    const { email, name, role, organizationId } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    const existingUsers = await searchUsers({
+      email,
+    });
+
+    if (existingUsers.length > 0) {
+      logger.error(`User already exists for ${email}`);
+      throw new ActionError("User already exists");
+    }
+
+    const existingInvitations = await searchInvitations({
+      organizationId,
+      email,
+    });
+
+    if (existingInvitations.length > 0) {
+      logger.error(
+        `Invitation already exists for ${email} in organization ${organizationId}`,
+      );
+      throw new ActionError("Invitation already exists");
+    }
+
+    const invitation = await generateInvitation({
+      organizationId,
+      email,
+      name,
+      role: role || "ADMIN",
+    });
+
+    logger.info(
+      `Invitation generated for ${email} in organization ${organizationId}`,
+    );
+
+    await sendMail({
+      to: invitation.email,
+      subject: "Invitation to join organization",
+      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
+      dynamicTemplateData: {
+        organizationName: organization.name,
+        invitationCode: invitation.code,
+        inviteeName: invitation.name || "",
+        invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(invitation.email)}&code=${invitation.code}`,
+      },
+    });
+
+    logger.info(`Invitation sent to ${invitation.email}`);
+
+    revalidatePath("/dashboard/organization/members");
+
+    return { invitation };
+  });
 
 export const deleteUserAction = sysAdminActionClient
   .schema(deleteUserSchema)
