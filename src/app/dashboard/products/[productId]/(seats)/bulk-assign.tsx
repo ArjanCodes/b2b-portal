@@ -1,17 +1,17 @@
 "use client";
 
+import { bulkSeatAssignmentAction } from "@/actions/seats";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { bulkSeatAssignmentAction } from "./action";
 
 type Props = {
   productId: string;
 };
 
-export const FileUploadInput = (props: Props) => {
+export const BulkAssign = (props: Props) => {
   const { productId } = props;
 
   const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(

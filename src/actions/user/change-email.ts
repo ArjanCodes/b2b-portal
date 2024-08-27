@@ -8,8 +8,8 @@ import {
 import { getUserByEmail, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
+import { changeEmailSchema } from "@/validations/user/change-email";
 import { revalidatePath } from "next/cache";
-import { changeEmailSchema } from "./validation";
 
 export const changeEmailAction = authActionClient
   .schema(changeEmailSchema)

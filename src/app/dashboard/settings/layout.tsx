@@ -2,18 +2,18 @@ import React from "react";
 
 type Props = {
   children: React.ReactNode;
-  tfaModal: React.ReactNode;
-  changeEmailModal: React.ReactNode;
+  twoFactorDialog: React.ReactNode;
+  changeEmailDialog: React.ReactNode;
 };
 
 const Layout = (props: Props) => {
-  const { children, tfaModal, changeEmailModal } = props;
+  const { children, twoFactorDialog, changeEmailDialog } = props;
 
   return (
     <>
       {children}
-      {tfaModal}
-      {changeEmailModal}
+      {twoFactorDialog}
+      {changeEmailDialog}
     </>
   );
 };

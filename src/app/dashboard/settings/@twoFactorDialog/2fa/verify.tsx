@@ -9,10 +9,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { twoFactorVerifySchema } from "@/validations/user/two-factor-auth";
 import { SafeActionResult } from "next-safe-action";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
-import { twoFactorVerifySchema } from "./validation";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof twoFactorVerifySchema>>;
@@ -48,7 +48,7 @@ type Props = {
   >;
 };
 
-const VerifyTwoFactorAuthForm = (props: Props) => {
+export const VerifyTwoFactorAuthForm = (props: Props) => {
   const { form, executeAsync } = props;
 
   async function onSubmit(values: z.infer<typeof twoFactorVerifySchema>) {
@@ -75,5 +75,3 @@ const VerifyTwoFactorAuthForm = (props: Props) => {
     </Form>
   );
 };
-
-export default VerifyTwoFactorAuthForm;

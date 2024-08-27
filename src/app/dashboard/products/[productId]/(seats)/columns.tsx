@@ -1,9 +1,8 @@
+import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
-
-import { Button } from "@/components/ui/button";
 import { Seat } from "./table";
-import { UnassignSeat } from "./unassign-seat";
+import { UnassignSeat } from "./unassign";
 
 export const columns: ColumnDef<Seat>[] = [
   {

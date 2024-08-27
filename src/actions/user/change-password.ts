@@ -4,8 +4,8 @@ import { hashPassword, verifyPassword } from "@/lib/auth";
 import { getUserById, updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { ActionError, authActionClient } from "@/lib/safe-action";
+import { changePasswordSchema } from "@/validations/user/change-password";
 import { revalidatePath } from "next/cache";
-import { changePasswordSchema } from "./validation";
 
 export const changePasswordAction = authActionClient
   .schema(changePasswordSchema)

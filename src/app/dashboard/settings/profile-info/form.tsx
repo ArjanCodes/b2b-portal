@@ -1,5 +1,6 @@
 "use client";
 
+import { updateUserAction } from "@/actions/user/update";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,6 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { updateUserSchema } from "@/validations/user/update";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit2Icon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -24,8 +26,6 @@ import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateUserAction } from "./action";
-import { updateUserSchema } from "./validation";
 
 type Props = {
   name: string;

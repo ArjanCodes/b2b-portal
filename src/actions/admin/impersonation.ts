@@ -8,11 +8,11 @@ import {
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
+import { impersonateUserSchema } from "@/validations/admin/impersonation";
 import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
-import { impersonateUserSchema } from "../../validations/admin/impersonation";
 
 /**
  * This action allows a sys admin to impersonate a user. It creates an impersonation cookie and replaces the auth session cookie.

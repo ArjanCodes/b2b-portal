@@ -9,7 +9,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { DisableTFA } from "./disable";
 import { EnableTFA } from "./enable";
 
-export const TwoFactorAuthSettings = async () => {
+export const TwoFactorAuth = async () => {
   const { user } = await validateLuciaSession();
 
   return (

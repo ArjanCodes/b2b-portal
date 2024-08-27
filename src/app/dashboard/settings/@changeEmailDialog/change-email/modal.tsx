@@ -1,5 +1,6 @@
 "use client";
 
+import { changeEmailAction } from "@/actions/user/change-email";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { changeEmailSchema } from "@/validations/user/change-email";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -17,9 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { changeEmailAction } from "./action";
 import { ChangeEmailForm } from "./form";
-import { changeEmailSchema } from "./validation";
 
 type Props = {
   email: string;

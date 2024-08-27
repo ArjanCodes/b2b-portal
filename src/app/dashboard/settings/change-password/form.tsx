@@ -1,4 +1,5 @@
 "use client";
+import { changePasswordAction } from "@/actions/user/change-password";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -9,14 +10,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { changePasswordSchema } from "@/validations/user/change-password";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { changePasswordAction } from "./action";
-import { changePasswordSchema } from "./validation";
 
 export const ChangePasswordForm = () => {
   const { executeAsync, isExecuting } = useAction(changePasswordAction, {

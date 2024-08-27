@@ -1,10 +1,10 @@
 "use client";
 
+import { twoFactorEnableAction } from "@/actions/user/two-factor-auth";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { twoFactorEnableAction } from "./action";
 
 export const EnableTFA = () => {
   const { executeAsync, isExecuting } = useAction(twoFactorEnableAction, {

@@ -2,12 +2,12 @@ import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
-import { ProductCard } from "./product-card";
+import { ProductCard } from "./card";
 type Props = {
   filterOwned?: boolean;
 };
 
-export const Products = async (props: Props) => {
+export const ProductsList = async (props: Props) => {
   const { user } = await validateLuciaSession();
 
   if (!user) {

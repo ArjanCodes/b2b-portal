@@ -3,8 +3,8 @@
 import { validateLuciaSession } from "@/lib/auth";
 import { updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
+import { updateUserSchema } from "@/validations/user/update";
 import { revalidatePath } from "next/cache";
-import { updateUserSchema } from "./validation";
 
 export const updateUserAction = authActionClient
   .schema(updateUserSchema)

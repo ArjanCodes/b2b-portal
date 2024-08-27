@@ -15,7 +15,8 @@ import { useAction } from "next-safe-action/hooks";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
-import { unassignSeatAction } from "./action";
+
+import { unassignSeatAction } from "@/actions/seats";
 import { Seat } from "./table";
 
 type Props = {

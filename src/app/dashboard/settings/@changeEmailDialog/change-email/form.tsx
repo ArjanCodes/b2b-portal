@@ -9,9 +9,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { changeEmailSchema } from "@/validations/user/change-email";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
-import { changeEmailSchema } from "./validation";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof changeEmailSchema>>;

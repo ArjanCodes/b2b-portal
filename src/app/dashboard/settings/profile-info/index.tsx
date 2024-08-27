@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
-import { UpdateProfileForm } from "./update-profile";
+import { UpdateProfileForm } from "./form";
 
 export const ProfileInfo = async () => {
   const { user } = await validateLuciaSession();

@@ -10,8 +10,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Products } from "./products";
-import { ProductsFilter } from "./products-filter";
+import { ProductsFilter } from "./filter";
+import { ProductsList } from "./list";
 
 export default async function Page({
   searchParams,
@@ -61,7 +61,7 @@ export default async function Page({
           </div>
         }
       >
-        <Products filterOwned={filterOwned} />
+        <ProductsList filterOwned={filterOwned} />
       </Suspense>
     </main>
   );
