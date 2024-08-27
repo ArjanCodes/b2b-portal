@@ -14,7 +14,7 @@ export const createEmailVerificationCode = async (
 export const searchEmailVerificationCodes = async (
   where: Prisma.EmailVerificationCodeWhereInput,
 ) => {
-  const emailVerificationCodes = await prisma.emailVerificationCode.findMany({
+  const emailVerificationCodes = await db.emailVerificationCode.findMany({
     where,
   });
 
