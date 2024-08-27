@@ -1,48 +1,101 @@
 "use client";
 
 import { verifyEmailAction } from "@/actions/auth/verify-email";
+import { Button } from "@/components/ui/button";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
 import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { SubmitButton } from "@/components/ui/submit-button";
+import { verifyEmailSchema } from "@/validations/auth/verify-email";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
+import { ResendVerificationCode } from "./resend";
 
 export function VerifyEmailForm() {
   const router = useRouter();
 
+  const { executeAsync, isExecuting } = useAction(verifyEmailAction, {
+    onSuccess: () => {
+      toast.success(
+        "Successfully verified your email! Redirecting you to your dashboard.",
+      );
+      router.push("/dashboard");
+    },
+    onError: ({ error }) => {
+      toast.error(error.fetchError || error.serverError || "Failed to verify");
+    },
+  });
+
+  const form = useForm<z.infer<typeof verifyEmailSchema>>({
+    resolver: zodResolver(verifyEmailSchema),
+    defaultValues: {
+      code: "",
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof verifyEmailSchema>) {
+    await executeAsync(values);
+  }
+
   return (
-    <form
-      action={async (formData) => {
-        const res = await verifyEmailAction(formData);
-        const error = res?.data?.error;
-        if (error) {
-          toast.error(error);
-        } else {
-          toast.success(
-            "Successfully verified your email! Redirecting you to your dashboard.",
-          );
-          router.push("/dashboard");
-        }
-      }}
-    >
-      <div className="flex flex-col items-center gap-4">
-        <InputOTP maxLength={6} id="code" name="code">
-          <InputOTPGroup>
-            <InputOTPSlot index={0} className="size-16 text-xl" />
-            <InputOTPSlot index={1} className="size-16 text-xl" />
-            <InputOTPSlot index={2} className="size-16 text-xl" />
-            <InputOTPSlot index={3} className="size-16 text-xl" />
-            <InputOTPSlot index={4} className="size-16 text-xl" />
-            <InputOTPSlot index={5} className="size-16 text-xl" />
-          </InputOTPGroup>
-        </InputOTP>
-        <SubmitButton type="submit" size="lg" className="w-full">
-          Verify OTP
-        </SubmitButton>
+    <div className="grid w-full gap-6">
+      <Form {...form}>
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="grid w-full gap-6"
+          id="verify-email-form"
+        >
+          <FormField
+            control={form.control}
+            name="code"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>One-Time Password</FormLabel>
+                <FormControl>
+                  <InputOTP maxLength={6} {...field}>
+                    <InputOTPGroup>
+                      <InputOTPSlot index={0} className="size-16 text-xl" />
+                      <InputOTPSlot index={1} className="size-16 text-xl" />
+                      <InputOTPSlot index={2} className="size-16 text-xl" />
+                      <InputOTPSlot index={3} className="size-16 text-xl" />
+                      <InputOTPSlot index={4} className="size-16 text-xl" />
+                      <InputOTPSlot index={5} className="size-16 text-xl" />
+                    </InputOTPGroup>
+                  </InputOTP>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </form>
+      </Form>
+      <div className="flex items-center gap-2">
+        <Button
+          type="submit"
+          size="lg"
+          className="w-fit"
+          disabled={isExecuting}
+          form="verify-email-form"
+        >
+          {isExecuting ? <Loader2Icon className="mr-2 animate-spin" /> : null}
+          Verify email
+        </Button>
+        <ResendVerificationCode />
       </div>
-    </form>
+    </div>
   );
 }
