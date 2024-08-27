@@ -76,7 +76,7 @@ export const LatestSeatsTable = async () => {
             <TableRow>
               <TableHead>Name</TableHead>
               <TableHead>Product</TableHead>
-              <TableHead className="hidden md:block">Date</TableHead>
+              <TableHead className="hidden md:table-cell">Date</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>

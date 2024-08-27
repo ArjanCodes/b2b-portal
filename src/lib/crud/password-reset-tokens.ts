@@ -1,10 +1,10 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const createPasswordResetToken = async (
   data: Prisma.PasswordResetTokenCreateInput,
 ) => {
-  const passwordResetToken = await prisma.passwordResetToken.create({
+  const passwordResetToken = await db.passwordResetToken.create({
     data,
   });
 
@@ -14,7 +14,7 @@ export const createPasswordResetToken = async (
 export const findPasswordResetToken = async (
   where: Prisma.PasswordResetTokenWhereUniqueInput,
 ) => {
-  const passwordResetToken = await prisma.passwordResetToken.findFirst({
+  const passwordResetToken = await db.passwordResetToken.findFirst({
     where,
   });
 
@@ -24,13 +24,13 @@ export const findPasswordResetToken = async (
 export const deletePasswordResetToken = async (
   where: Prisma.PasswordResetTokenWhereUniqueInput,
 ) => {
-  await prisma.passwordResetToken.delete({
+  await db.passwordResetToken.delete({
     where,
   });
 };
 
 export const deletePasswordResetTokensByUserId = async (userId: string) => {
-  await prisma.passwordResetToken.deleteMany({
+  await db.passwordResetToken.deleteMany({
     where: {
       userId,
     },
