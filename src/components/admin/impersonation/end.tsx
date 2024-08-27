@@ -1,8 +1,7 @@
 "use client";
 
+import { endImpersonation } from "@/actions/admin/impersonation";
 import { Button } from "@/components/ui/button";
-
-import { endImpersonation } from "@/actions/admin/impersonate";
 import { Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";

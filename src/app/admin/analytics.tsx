@@ -1,15 +1,26 @@
+import { SeatsOverview } from "@/components/admin/analytics/seats-overview";
+import { SeatsPerCourseChart } from "@/components/admin/analytics/seats-per-course";
+import { SeatsPerOrganization } from "@/components/admin/analytics/seats-per-organization";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
-import { SeatsOverview } from "./seats-overview";
-import { SeatsPerCourseChart } from "./seats-per-course";
-import { SeatsPerOrganization } from "./seats-per-organization";
 
 export const Analytics = async () => {
-  const seats = await searchSeats({});
-  const organizations = await searchOrganizations({});
+  const [seats, organizations] = await Promise.all([
+    searchSeats({}),
+    searchOrganizations({}),
+  ]);
 
-  const assignedSeats = seats.filter((seat) => seat.assignedAt);
-  const remainingSeats = seats.filter((seat) => !seat.assignedAt);
+  const { assigned, remaining } = seats.reduce(
+    (acc, seat) => {
+      if (seat.assignedAt) {
+        acc.assigned += 1;
+      } else {
+        acc.remaining += 1;
+      }
+      return acc;
+    },
+    { assigned: 0, remaining: 0 },
+  );
 
   const seatsPerCourse = seats.reduce(
     (acc, curr) => {
@@ -73,12 +84,12 @@ export const Analytics = async () => {
         chartData={[
           {
             title: "Assigned",
-            amount: assignedSeats.length,
+            amount: assigned,
             fill: "hsl(var(--chart-1))",
           },
           {
             title: "Remaining",
-            amount: remainingSeats.length,
+            amount: remaining,
             fill: "hsl(var(--chart-2))",
           },
         ]}

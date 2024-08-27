@@ -1,5 +1,6 @@
 "use client";
-import { impersonateUser } from "@/actions/admin/impersonate";
+
+import { impersonateUser } from "@/actions/admin/impersonation";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, UserCheck } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
