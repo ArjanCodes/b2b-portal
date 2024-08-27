@@ -17,7 +17,7 @@ import {
   deleteEmailVerificationCodeById,
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
-} from "./crud/emailVerificationCodes";
+} from "./crud/email-verification-codes";
 import {
   createInvitation,
   deleteInvitationById,
@@ -32,7 +32,7 @@ import {
 import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
-} from "./crud/passwordResetTokens";
+} from "./crud/password-reset-tokens";
 import { getUserById, updateUserById } from "./crud/users";
 import { logger } from "./logger";
 import { lucia } from "./lucia";

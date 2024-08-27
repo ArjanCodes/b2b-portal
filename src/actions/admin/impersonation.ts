@@ -1,6 +1,6 @@
 "use server";
 
-import { impersonationCookie } from "@/lib/impersonation";
+import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
 import {

@@ -1,5 +1,5 @@
 import { getUserById } from "@/lib/crud/users";
-import { impersonationCookie } from "@/lib/impersonation";
+import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { UserCheck } from "lucide-react";
 import { EndImpersonation } from "./end";
 

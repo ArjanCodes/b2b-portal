@@ -2,7 +2,7 @@
 
 import { getSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
-import { parseCsv, parseXlsx } from "@/lib/fileParsers";
+import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";

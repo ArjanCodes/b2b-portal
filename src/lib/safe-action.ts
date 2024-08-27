@@ -3,7 +3,7 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { validateLuciaSession } from "./auth";
-import { impersonationCookie } from "./impersonation";
+import { impersonationCookie } from "./impersonation-cookie";
 import { logger } from "./logger";
 
 export class ActionError extends Error {}
