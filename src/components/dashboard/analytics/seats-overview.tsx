@@ -35,7 +35,7 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function SeatsChart(props: {
+export function SeatsOverview(props: {
   chartData: { title: string; amount: number; fill: string }[];
 }) {
   const totalSeats = React.useMemo(() => {

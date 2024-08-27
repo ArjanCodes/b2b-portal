@@ -4,7 +4,8 @@ import { hashPassword } from "@/lib/auth";
 import {
   deletePasswordResetToken,
   findPasswordResetToken,
-} from "@/lib/crud/passwordResetTokens";
+} from "@/lib/crud/password-reset-tokens";
+
 import { updateUserById } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient } from "@/lib/safe-action";

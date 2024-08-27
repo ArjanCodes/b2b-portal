@@ -20,7 +20,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
 
-export const SeatsOverview = async () => {
+export const LatestSeatsTable = async () => {
   const { user } = await validateLuciaSession();
 
   if (!user) {

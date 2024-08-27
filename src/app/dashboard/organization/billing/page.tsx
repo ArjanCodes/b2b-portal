@@ -18,7 +18,7 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
-import { UpdateBillingForm } from "./update-billing";
+import { UpdateBillingForm } from "./update";
 
 export default async function Page() {
   const { user } = await validateLuciaSession();

@@ -17,7 +17,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { redirect } from "next/navigation";
 import { ApiKeySettings } from "./api-key/settings";
-import { UpdateOrganizationForm } from "./update-organization";
+import { UpdateOrganizationForm } from "./update";
 
 export default async function Page() {
   const { user } = await validateLuciaSession();
