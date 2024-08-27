@@ -1,4 +1,4 @@
-import prisma from "@/lib/prisma";
+import db from "@/lib/db";
 import stripe from "@/lib/stripe";
 import { Prisma } from "@prisma/client";
 import Stripe from "stripe";
@@ -40,7 +40,7 @@ export async function syncProducts() {
         ],
       };
 
-      await prisma.product.upsert({
+      await db.product.upsert({
         where: {
           stripeProductId: product.id,
         },

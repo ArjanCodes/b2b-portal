@@ -3,9 +3,9 @@ import { PrismaAdapter } from "@lucia-auth/adapter-prisma";
 import { Lucia } from "lucia";
 import { decodeHex } from "oslo/encoding";
 import { createTOTPKeyURI } from "oslo/otp";
-import prisma from "./prisma";
+import db from "./db";
 
-const adapter = new PrismaAdapter(prisma.session, prisma.user);
+const adapter = new PrismaAdapter(db.session, db.user);
 
 export const lucia = new Lucia(adapter, {
   sessionCookie: {

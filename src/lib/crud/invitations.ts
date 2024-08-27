@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const getInvitationById = async (id: string) => {
-  return prisma.invitation.findUnique({
+  return db.invitation.findUnique({
     where: {
       id,
     },
@@ -10,7 +10,7 @@ export const getInvitationById = async (id: string) => {
 };
 
 export const getInvitationByCode = async (code: string) => {
-  return prisma.invitation.findUnique({
+  return db.invitation.findUnique({
     where: {
       code,
     },
@@ -20,7 +20,7 @@ export const getInvitationByCode = async (code: string) => {
 export const getInvitationsByOrganizationId = async (
   organizationId: string,
 ) => {
-  return prisma.invitation.findMany({
+  return db.invitation.findMany({
     where: {
       organizationId,
     },
@@ -34,7 +34,7 @@ export const getInvitationByEmail = async ({
   email: string;
   organizationId: string;
 }) => {
-  return prisma.invitation.findFirst({
+  return db.invitation.findFirst({
     where: {
       email,
       organizationId,
@@ -51,7 +51,7 @@ export const searchInvitations = async (
     orderBy?: Prisma.InvitationCountArgs["orderBy"];
   },
 ) => {
-  return prisma.invitation.findMany({
+  return db.invitation.findMany({
     where,
     select: options?.select,
     take: options?.take,
@@ -61,13 +61,13 @@ export const searchInvitations = async (
 };
 
 export const createInvitation = async (data: Prisma.InvitationCreateInput) => {
-  return prisma.invitation.create({
+  return db.invitation.create({
     data,
   });
 };
 
 export const deleteInvitationById = async (id: string) => {
-  return prisma.invitation.delete({
+  return db.invitation.delete({
     where: {
       id,
     },
@@ -75,7 +75,7 @@ export const deleteInvitationById = async (id: string) => {
 };
 
 export const deleteInvitationByEmail = async (email: string) => {
-  return prisma.invitation.deleteMany({
+  return db.invitation.deleteMany({
     where: {
       email,
     },
@@ -89,7 +89,7 @@ export const updateInvitationById = async (
     Prisma.InvitationUncheckedUpdateInput
   >,
 ) => {
-  return prisma.invitation.update({
+  return db.invitation.update({
     where: {
       id,
     },

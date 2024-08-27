@@ -3,8 +3,8 @@ import { PrismaClient } from "@prisma/client";
 
 const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
-const prisma = globalForPrisma.prisma || new PrismaClient();
+const db = globalForPrisma.prisma || new PrismaClient();
 
-if (environment !== "production") globalForPrisma.prisma = prisma;
+if (environment !== "production") globalForPrisma.prisma = db;
 
-export default prisma;
+export default db;

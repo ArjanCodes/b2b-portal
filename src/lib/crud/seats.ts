@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const searchSeats = async (
   where: Prisma.SeatWhereInput,
@@ -10,7 +10,7 @@ export const searchSeats = async (
     orderBy?: Prisma.SeatCountArgs["orderBy"];
   },
 ) => {
-  const seats = await prisma.seat.findMany({
+  const seats = await db.seat.findMany({
     where,
     select: options?.select,
     take: options?.take,
@@ -22,7 +22,7 @@ export const searchSeats = async (
 };
 
 export const getSeatById = async (id: string) => {
-  const seat = await prisma.seat.findUnique({
+  const seat = await db.seat.findUnique({
     where: { id },
   });
 
@@ -33,7 +33,7 @@ export const updateSeatById = async (
   id: string,
   data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
 ) => {
-  const seat = await prisma.seat.update({
+  const seat = await db.seat.update({
     where: { id },
     data,
   });
@@ -45,7 +45,7 @@ export const updateSeatsById = async (
   ids: string[],
   data: Prisma.SeatUpdateInput,
 ) => {
-  const seats = await prisma.seat.updateMany({
+  const seats = await db.seat.updateMany({
     where: {
       id: {
         in: ids,
@@ -58,7 +58,7 @@ export const updateSeatsById = async (
 };
 
 export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
-  const seats = await prisma.seat.createMany({
+  const seats = await db.seat.createMany({
     data,
   });
 
@@ -66,7 +66,7 @@ export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
 };
 
 export const deleteSeats = async (where: Prisma.SeatWhereInput) => {
-  const seats = await prisma.seat.deleteMany({
+  const seats = await db.seat.deleteMany({
     where,
   });
 

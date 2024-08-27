@@ -1,10 +1,10 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const createEmailVerificationCode = async (
   data: Prisma.EmailVerificationCodeCreateInput,
 ) => {
-  const emailVerificationCode = await prisma.emailVerificationCode.create({
+  const emailVerificationCode = await db.emailVerificationCode.create({
     data,
   });
 
@@ -12,7 +12,7 @@ export const createEmailVerificationCode = async (
 };
 
 export const findEmailVerificationCodeByUserId = async (userId: string) => {
-  const emailVerificationCode = await prisma.emailVerificationCode.findFirst({
+  const emailVerificationCode = await db.emailVerificationCode.findFirst({
     where: {
       userId,
     },
@@ -22,7 +22,7 @@ export const findEmailVerificationCodeByUserId = async (userId: string) => {
 };
 
 export const deleteEmailVerificationCodeById = async (id: string) => {
-  await prisma.emailVerificationCode.delete({
+  await db.emailVerificationCode.delete({
     where: {
       id,
     },
@@ -30,7 +30,7 @@ export const deleteEmailVerificationCodeById = async (id: string) => {
 };
 
 export const deleteEmailVerificationCodesByUserId = async (userId: string) => {
-  await prisma.emailVerificationCode.deleteMany({
+  await db.emailVerificationCode.deleteMany({
     where: {
       userId,
     },

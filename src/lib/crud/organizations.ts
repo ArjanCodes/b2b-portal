@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const getOrganizationById = async (id: string) => {
-  const organization = await prisma.organization.findUnique({
+  const organization = await db.organization.findUnique({
     where: {
       id,
     },
@@ -12,7 +12,7 @@ export const getOrganizationById = async (id: string) => {
 };
 
 export const getOrganizationByAppId = async (appId: string) => {
-  const organization = await prisma.organization.findUnique({
+  const organization = await db.organization.findUnique({
     where: {
       appId,
     },
@@ -24,7 +24,7 @@ export const getOrganizationByAppId = async (appId: string) => {
 export const createOrganization = async (
   data: Prisma.OrganizationCreateInput,
 ) => {
-  const organization = await prisma.organization.create({
+  const organization = await db.organization.create({
     data,
   });
 
@@ -38,7 +38,7 @@ export const updateOrganizationById = async (
     Prisma.OrganizationUncheckedUpdateInput
   >,
 ) => {
-  const organization = await prisma.organization.update({
+  const organization = await db.organization.update({
     where: {
       id,
     },
@@ -51,13 +51,13 @@ export const updateOrganizationById = async (
 export const searchOrganizations = async (
   query: Prisma.OrganizationFindManyArgs,
 ) => {
-  const organizations = await prisma.organization.findMany(query);
+  const organizations = await db.organization.findMany(query);
 
   return organizations;
 };
 
 export const deleteOrganization = async (id: string) => {
-  const organization = await prisma.organization.delete({
+  const organization = await db.organization.delete({
     where: {
       id,
     },
