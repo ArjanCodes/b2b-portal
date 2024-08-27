@@ -28,7 +28,7 @@ type Props = {
   params: { productId: string };
 };
 
-const Seats = async (props: Props) => {
+export default async function Page(props: Props) {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -37,7 +37,11 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const product = await getProductById(props.params.productId);
+  const {
+    params: { productId },
+  } = props;
+
+  const product = await getProductById(productId);
 
   if (!product) {
     notFound();
@@ -156,6 +160,4 @@ const Seats = async (props: Props) => {
       </div>
     </main>
   );
-};
-
-export default Seats;
+}

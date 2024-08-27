@@ -34,7 +34,7 @@ type Props = {
   users: User[];
 };
 
-export function UserImpersonation(props: Props) {
+export function ImpersonationForm(props: Props) {
   const { organizations, users } = props;
 
   const [selectedOrg, setSelectedOrg] = useState<string>("");

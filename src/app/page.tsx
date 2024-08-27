@@ -1,7 +1,7 @@
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -11,6 +11,4 @@ const Page = async () => {
   } else {
     return redirect("/dashboard");
   }
-};
-
-export default Page;
+}

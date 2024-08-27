@@ -1,6 +1,6 @@
 import { Header } from "@/components/dashboard/layout/header";
 import { Sidebar } from "@/components/dashboard/layout/sidebar";
-import { Impersonation } from "../admin/impersonation/impersonation-banner";
+import { ImpersonationBanner } from "../admin/impersonation/banner";
 
 type Props = {
   children: React.ReactNode;
@@ -16,7 +16,7 @@ const Layout = async (props: Props) => {
       </div>
       <div className="flex flex-col">
         <Header />
-        <Impersonation />
+        <ImpersonationBanner />
         {children}
       </div>
     </div>

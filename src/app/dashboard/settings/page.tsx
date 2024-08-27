@@ -4,7 +4,7 @@ import { TwoFactorAuthSettings } from "./2fa/settings";
 import { ChangePassword } from "./change-password";
 import { ProfileInfo } from "./profile-info";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -26,6 +26,4 @@ const Page = async () => {
       </div>
     </main>
   );
-};
-
-export default Page;
+}

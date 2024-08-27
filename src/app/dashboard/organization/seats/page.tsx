@@ -19,7 +19,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 import { SeatsTable } from "./table";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -91,6 +91,4 @@ const Page = async () => {
       </div>
     </main>
   );
-};
-
-export default Page;
+}

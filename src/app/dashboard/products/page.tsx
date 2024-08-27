@@ -13,13 +13,13 @@ import { Suspense } from "react";
 import { Products } from "./products";
 import { ProductsFilter } from "./products-filter";
 
-const Page = async ({
+export default async function Page({
   searchParams,
 }: {
   searchParams?: {
     filterOwned?: boolean;
   };
-}) => {
+}) {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -65,6 +65,4 @@ const Page = async ({
       </Suspense>
     </main>
   );
-};
-
-export default Page;
+}

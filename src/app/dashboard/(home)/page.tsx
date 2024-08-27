@@ -5,7 +5,7 @@ import { SeatsChart } from "./seats-chart";
 import { SeatsOverview } from "./seats-overview";
 import { SeatsPerCourseChart } from "./seats-per-course";
 
-export default async function Home() {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {

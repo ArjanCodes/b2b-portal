@@ -2,7 +2,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { ChangeEmailModal } from "./modal";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -14,6 +14,4 @@ const Page = async () => {
   return (
     <ChangeEmailModal email={user.email} tfaEnabled={user.twoFactorEnabled} />
   );
-};
-
-export default Page;
+}

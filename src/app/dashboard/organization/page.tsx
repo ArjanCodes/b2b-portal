@@ -19,7 +19,7 @@ import { redirect } from "next/navigation";
 import { ApiKeySettings } from "./api-key/settings";
 import { UpdateOrganizationForm } from "./update-organization";
 
-const Organization = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -66,6 +66,4 @@ const Organization = async () => {
       </div>
     </main>
   );
-};
-
-export default Organization;
+}

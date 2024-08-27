@@ -2,7 +2,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { VerifyEmailForm } from "./form";
 
-export default async function VerifyEmailPage() {
+export default async function Page() {
   const { user, session } = await validateLuciaSession();
 
   if (!session) {

@@ -3,7 +3,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "./form";
 
-const Page = async () => {
+export default async function Page() {
   const { user, session } = await validateLuciaSession();
 
   if (user && session) {
@@ -31,6 +31,4 @@ const Page = async () => {
       </div>
     </div>
   );
-};
-
-export default Page;
+}

@@ -2,7 +2,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { AcceptInvitationForm } from "./form";
 
-export default async function AcceptInvitationPage() {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (user) {
