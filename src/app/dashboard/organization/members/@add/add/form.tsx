@@ -9,9 +9,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { inviteMemberSchema } from "@/validations/organization/members";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
-import { inviteMemberSchema } from "./validation";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof inviteMemberSchema>>;

@@ -5,8 +5,8 @@ import {
   updateOrganizationById,
 } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
+import { updateOrganizationSchema } from "@/validations/organization/update";
 import { revalidatePath } from "next/cache";
-import { updateOrganizationSchema } from "./validation";
 
 export const updateOrganizationAction = authActionClient
   .schema(updateOrganizationSchema)

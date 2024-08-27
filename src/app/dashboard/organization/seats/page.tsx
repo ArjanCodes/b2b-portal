@@ -31,15 +31,13 @@ export default async function Page() {
     assignedAt: { not: null },
   });
 
-  const productIds = new Set(seats.map((seat) => seat.productId));
-
   const products = await searchProducts({
     id: {
-      in: Array.from(productIds),
+      in: Array.from(new Set(seats.map((seat) => seat.productId))),
     },
   });
 
-  const tableData = seats.map((seat) => {
+  const data = seats.map((seat) => {
     const product = products.find((product) => product.id === seat.productId);
 
     return {
@@ -85,7 +83,7 @@ export default async function Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <SeatsTable data={tableData} />
+            <SeatsTable data={data} />
           </CardContent>
         </Card>
       </div>

@@ -1,9 +1,9 @@
 "use client";
+import { uninviteOrganizationMemberAction } from "@/actions/organization/members";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { uninviteOrganizationMemberAction } from "./action";
 
 type Props = {
   email: string;

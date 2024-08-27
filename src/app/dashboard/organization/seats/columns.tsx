@@ -1,7 +1,6 @@
+import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
-
-import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import { TableSeat } from "./table";
 

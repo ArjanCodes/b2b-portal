@@ -3,11 +3,11 @@
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
-import { revalidatePath } from "next/cache";
 import {
   updateBillingAddressActionBindArgsSchema,
   updateBillingInformationSchema,
-} from "./validation";
+} from "@/validations/organization/billing";
+import { revalidatePath } from "next/cache";
 
 export const updateBillingInformationAction = authActionClient
   .schema(updateBillingInformationSchema)

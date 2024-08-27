@@ -1,4 +1,5 @@
 "use client";
+import { updateOrganizationAction } from "@/actions/organization/update";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -15,8 +16,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { updateOrganizationAction } from "./action";
-import { updateOrganizationSchema } from "./validation";
+import { updateOrganizationSchema } from "../../../validations/organization/update";
 
 type Props = {
   name: string;

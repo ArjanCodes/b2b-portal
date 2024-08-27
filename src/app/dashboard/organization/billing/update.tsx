@@ -1,4 +1,6 @@
 "use client";
+
+import { updateBillingInformationAction } from "@/actions/organization/billing";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,6 +12,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -17,8 +20,6 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
-import { updateBillingInformationAction } from "./action";
-import { updateBillingInformationSchema } from "./validation";
 
 type Props = {
   customer: Stripe.Customer | null;
