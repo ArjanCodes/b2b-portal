@@ -94,10 +94,10 @@ export async function POST(
   const validationResponse = assignSeatSchema.safeParse(body);
 
   if (!validationResponse.success) {
-    logger.error("Invalid request body", validationResponse.error);
+    logger.error(validationResponse.error.format()._errors.toString());
     return NextResponse.json(
       {
-        error: "Invalid request body",
+        error: validationResponse.error.format()._errors[0],
       },
       {
         status: 400,

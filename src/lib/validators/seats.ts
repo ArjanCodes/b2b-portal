@@ -26,9 +26,8 @@ export const assignSeatSchema = z
         if (emails.has(seat.email)) {
           ctx.addIssue({
             code: z.ZodIssueCode.custom,
-            message: "Duplicate email addresses found",
-
-            path: ["seats"],
+            message:
+              "Duplicate email addresses found, please remove them before continuing",
           });
         }
 
