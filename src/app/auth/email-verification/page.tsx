@@ -1,8 +1,8 @@
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { OTP } from "./otp";
+import { VerifyEmailForm } from "./form";
 
-const Page = async () => {
+export default async function VerifyEmailPage() {
   const { user, session } = await validateLuciaSession();
 
   if (!session) {
@@ -19,12 +19,10 @@ const Page = async () => {
         <h1 className="text-center text-3xl font-bold">Verify Your Email</h1>
         <p className="text-muted-foreground">
           We&apos;ve sent a one-time password (OTP) to your email address. Enter
-          the code below to verify your account.
+          the code below to verify your email address.
         </p>
       </div>
-      <OTP />
+      <VerifyEmailForm />
     </div>
   );
-};
-
-export default Page;
+}

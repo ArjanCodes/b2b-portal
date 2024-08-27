@@ -2,7 +2,7 @@ import { config } from "@/config";
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import SignupForm from "./signup-form";
+import SignupForm from "./form";
 
 export default async function Page() {
   if (!config.featureFlags.signUpEnabled) {

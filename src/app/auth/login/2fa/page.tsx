@@ -1,6 +1,6 @@
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { VerifyTotpForm } from "./verify-totp-form";
+import { VerifyTotpForm } from "./form";
 
 const Page = async () => {
   const { user, session } = await validateLuciaSession();

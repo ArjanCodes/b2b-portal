@@ -1,7 +1,7 @@
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChangePasswordForm } from "./change-password-form";
+import { ChangePasswordForm } from "./form";
 
 type Props = {
   params: {

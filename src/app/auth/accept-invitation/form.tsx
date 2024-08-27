@@ -13,17 +13,13 @@ import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { acceptInvitationAction } from "./action";
 import { acceptInvitationSchema } from "./validation";
 
-export function OTP() {
-  const router = useRouter();
-  const params = useParams();
-
+export function AcceptInvitationForm() {
   const { executeAsync, isExecuting } = useAction(acceptInvitationAction, {
     onSuccess: () => {},
     onError: ({ error }) => {

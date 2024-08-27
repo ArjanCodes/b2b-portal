@@ -10,7 +10,7 @@ import { useRouter } from "next/navigation";
 import { toast } from "sonner";
 import { verifyEmailAction } from "./action";
 
-export function OTP() {
+export function VerifyEmailForm() {
   const router = useRouter();
 
   return (
