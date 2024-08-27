@@ -1,5 +1,6 @@
 "use server";
 
+import { config } from "@/config";
 import { generateEmailVerificationCode, hashPassword } from "@/lib/auth";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
@@ -57,8 +58,14 @@ export const signupAction = actionClient
         );
         await sendMail({
           to: user.email,
-          subject: "Verify your email",
-          text: `Your verification code is ${verificationCode}`,
+          subject:
+            "Complete Your Registration: Verify Your Email Address for Dashboard Access",
+          templateId: String(config.sendgridTemplateIds["email-verification"]),
+          dynamicTemplateData: {
+            name: user.name,
+            verificationCode: verificationCode,
+            verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+          },
         });
 
         const session = await lucia.createSession(

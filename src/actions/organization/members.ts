@@ -227,7 +227,7 @@ export const reinviteOrganizationMemberAction = authActionClient
     await sendMail({
       to: newInvitation.email,
       subject: "Invitation to join organization",
-      templateId: config.sendgridTemplateIds["organization-invitation"],
+      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
       dynamicTemplateData: {
         organizationName: organization.name,
         invitationCode: invitation.code,

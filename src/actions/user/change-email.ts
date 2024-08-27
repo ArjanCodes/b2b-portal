@@ -79,7 +79,11 @@ export const changeEmailAction = authActionClient
     await sendMail({
       to: user.email,
       subject: "Your email has been changed",
-      text: `Your new email is ${parsedInput.email}, if you did not request this change please contact support.`,
+      templateId: String(config.sendgridTemplateIds["verify-email-change"]),
+      dynamicTemplateData: {
+        oldEmail: user.email,
+        newEmail: newEmail,
+      },
     });
 
     await sendMail({
