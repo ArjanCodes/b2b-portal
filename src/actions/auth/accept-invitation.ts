@@ -2,8 +2,8 @@
 
 import { hashPassword } from "@/lib/auth";
 import {
+  deleteInvitationById,
   getInvitationByCode,
-  updateInvitationById,
 } from "@/lib/crud/invitations";
 import { createUser } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
@@ -30,9 +30,7 @@ export const acceptInvitationAction = actionClient
       throw new ActionError("Invitation has expired");
     }
 
-    await updateInvitationById(invitation.id, {
-      status: "ACCEPTED",
-    });
+    await deleteInvitationById(invitation.id);
 
     const hashedPassword = await hashPassword(password);
 

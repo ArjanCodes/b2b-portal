@@ -46,7 +46,7 @@ export const OrganizationUsers = async (props: Props) => {
           organizationId: invitation.organizationId || "",
           name: invitation.name || "",
           email: invitation.email || "",
-          status: (invitation.expiresAt < new Date()
+          status: (invitation.expiresAt > new Date()
             ? "Invited"
             : "Expired") as UserStatus,
           role: invitation.role.toLowerCase(),

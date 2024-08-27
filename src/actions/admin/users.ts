@@ -7,6 +7,7 @@ import {
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
+import { lucia } from "@/lib/lucia";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { deleteUserSchema } from "@/validations/admin/seats";
 import { revalidatePath } from "next/cache";
@@ -51,6 +52,8 @@ export const deleteUserAction = sysAdminActionClient
       logger.info(`Deleting user ${existingUsers[0].id}`);
       const userId = existingUsers[0].id;
 
+      // Invalidate all user sessions
+      await lucia.invalidateUserSessions(userId);
       // Delete user
       const deletedUser = await deleteUserById(userId);
 
@@ -74,4 +77,7 @@ export const deleteUserAction = sysAdminActionClient
 
       return { invitation: deletedInvitation };
     }
+
+    revalidatePath("/dashboard");
+    return {};
   });
