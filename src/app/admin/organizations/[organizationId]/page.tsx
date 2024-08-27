@@ -6,14 +6,18 @@ import { OrganizationDetails } from "./details";
 import { OrganizationSeats } from "./seats";
 import { OrganizationUsers } from "./users";
 
-export default async function Page({ params }: { params: { orgId: string } }) {
+export default async function Page({
+  params,
+}: {
+  params: { organizationId: string };
+}) {
   const { user, session } = await validateLuciaSession();
 
   if (!user || !session || !user.isSysAdmin) {
     notFound();
   }
 
-  const organization = await getOrganizationById(params.orgId);
+  const organization = await getOrganizationById(params.organizationId);
 
   if (!organization) {
     notFound();
