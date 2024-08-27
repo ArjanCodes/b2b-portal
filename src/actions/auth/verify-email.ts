@@ -1,10 +1,18 @@
 "use server";
 
-import { validateLuciaSession, verifyEmailVerificationCode } from "@/lib/auth";
+import {
+  generateEmailVerificationCode,
+  validateLuciaSession,
+  verifyEmailVerificationCode,
+} from "@/lib/auth";
+import {
+  deleteEmailVerificationCodesByUserId,
+  searchEmailVerificationCodes,
+} from "@/lib/crud/email-verification-codes";
 import { updateUserById } from "@/lib/crud/users";
-import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";
-import { actionClient } from "@/lib/safe-action";
+import { actionClient, ActionError } from "@/lib/safe-action";
+import { sendMail } from "@/lib/sendgrid";
 import { verifyEmailSchema } from "@/validations/auth/verify-email";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
@@ -12,50 +20,77 @@ import { cookies } from "next/headers";
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
-    try {
-      const { user } = await validateLuciaSession();
+    const { user } = await validateLuciaSession();
 
-      if (!user) {
-        return {
-          error:
-            "You are not authorized to perform this action. Please log in.",
-        };
-      }
-
-      const validCode = await verifyEmailVerificationCode(user, code);
-      if (!validCode) {
-        return {
-          error: "Invalid verification code. Please try again.",
-        };
-      }
-
-      await lucia.invalidateUserSessions(user.id);
-
-      await updateUserById(user.id, {
-        emailVerified: true,
-      });
-
-      const session = await lucia.createSession(
-        user.id,
-        {},
-        {
-          sessionId: new ObjectId().toString(),
-        },
+    if (!user) {
+      throw new ActionError(
+        "You are not authorized to perform this action. Please log in.",
       );
-      const sessionCookie = lucia.createSessionCookie(session.id);
-      cookies().set(
-        sessionCookie.name,
-        sessionCookie.value,
-        sessionCookie.attributes,
-      );
-    } catch (error) {
-      if (error instanceof Error) {
-        logger.error("Error verifying email", { error });
-      }
-      logger.error("Error verifying email", { error });
-
-      return {
-        error: "Something went wrong. Please try again.",
-      };
     }
+
+    const validCode = await verifyEmailVerificationCode(user, code);
+    if (!validCode) {
+      throw new ActionError("Invalid verification code. Please try again.");
+    }
+
+    await lucia.invalidateUserSessions(user.id);
+
+    await updateUserById(user.id, {
+      emailVerified: true,
+    });
+
+    const session = await lucia.createSession(
+      user.id,
+      {},
+      {
+        sessionId: new ObjectId().toString(),
+      },
+    );
+    const sessionCookie = lucia.createSessionCookie(session.id);
+    cookies().set(
+      sessionCookie.name,
+      sessionCookie.value,
+      sessionCookie.attributes,
+    );
+
+    return {
+      emailVerified: true,
+    };
   });
+
+export const resendEmailVerificationAction = actionClient.action(async () => {
+  const { user } = await validateLuciaSession();
+
+  if (!user) {
+    throw new ActionError(
+      "You are not authorized to perform this action. Please log in.",
+    );
+  }
+
+  if (user.emailVerified) {
+    throw new ActionError("Your email is already verified");
+  }
+
+  const existingCodes = await searchEmailVerificationCodes({
+    userId: user.id,
+  });
+
+  if (existingCodes.length > 0) {
+    await deleteEmailVerificationCodesByUserId(user.id);
+  }
+
+  const verificationCode = await generateEmailVerificationCode(
+    user.id,
+    user.email,
+  );
+
+  await sendMail({
+    to: user.email,
+    subject: "Verify your email",
+    text: `Your verification code is ${verificationCode}`,
+  });
+
+  return {
+    success: true,
+  };
+});

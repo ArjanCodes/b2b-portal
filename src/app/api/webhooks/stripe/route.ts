@@ -18,6 +18,7 @@ export async function POST(request: NextRequest) {
   const event = constructEvent(body, signature);
 
   if (!event) {
+    logger.error("Failed to construct event from webhook payload");
     return NextResponse.json(
       { message: "Webhook signature verification failed." },
       {

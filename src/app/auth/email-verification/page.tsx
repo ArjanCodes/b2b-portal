@@ -17,9 +17,9 @@ export default async function Page() {
     <div className="mx-auto grid w-[350px] place-items-center gap-6 xl:w-[410px]">
       <div className="grid gap-2">
         <h1 className="text-center text-3xl font-bold">Verify Your Email</h1>
-        <p className="text-muted-foreground">
-          We&apos;ve sent a one-time password (OTP) to your email address. Enter
-          the code below to verify your email address.
+        <p className="text-sm text-muted-foreground">
+          We&apos;ve sent a one-time password to your email address. Enter the
+          code below to verify your email address.
         </p>
       </div>
       <VerifyEmailForm />
