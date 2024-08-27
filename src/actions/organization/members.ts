@@ -74,7 +74,13 @@ export const inviteMemberAction = authActionClient
     await sendMail({
       to: invitation.email,
       subject: "Invitation to join organization",
-      text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation`,
+      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
+      dynamicTemplateData: {
+        organizationName: organization.name,
+        invitationCode: invitation.code,
+        inviteeName: invitation.name || "",
+        invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(invitation.email)}&code=${invitation.code}`,
+      },
     });
 
     logger.info(`Invitation sent to ${invitation.email}`);
@@ -221,7 +227,13 @@ export const reinviteOrganizationMemberAction = authActionClient
     await sendMail({
       to: newInvitation.email,
       subject: "Invitation to join organization",
-      text: `You have been invited to join ${organization.name} on ArjanCodes Business. Your invitation code is ${invitation.code}. Click here to accept the invitation: ${config.url}/auth/accept-invitation`,
+      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
+      dynamicTemplateData: {
+        organizationName: organization.name,
+        invitationCode: invitation.code,
+        inviteeName: invitation.name || "",
+        invitationUrl: `${config.url}/auth/accept-invitation?email=${invitation.email}&code=${invitation.code}`,
+      },
     });
 
     logger.info(

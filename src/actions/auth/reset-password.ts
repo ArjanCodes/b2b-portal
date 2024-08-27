@@ -19,12 +19,15 @@ export const requestResetPasswordAction = actionClient
     }
 
     const verificationCode = await generatePasswordResetToken(user.id);
-    const verificationLink =
+    const verificationUrl =
       config.url + "/auth/reset-password/" + verificationCode;
 
     await sendMail({
       to: email,
       subject: "Reset your password",
-      text: `Click here to reset your password: ${verificationLink}`,
+      templateId: String(config.sendgridTemplateIds["reset-password"]),
+      dynamicTemplateData: {
+        verificationUrl,
+      },
     });
   });

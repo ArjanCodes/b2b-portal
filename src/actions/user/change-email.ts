@@ -1,5 +1,6 @@
 "use server";
 
+import { config } from "@/config";
 import {
   generateEmailVerificationCode,
   verifyPassword,
@@ -78,13 +79,21 @@ export const changeEmailAction = authActionClient
     await sendMail({
       to: user.email,
       subject: "Your email has been changed",
-      text: `Your new email is ${parsedInput.email}, if you did not request this change please contact support.`,
+      templateId: String(config.sendgridTemplateIds["verify-email-change"]),
+      dynamicTemplateData: {
+        oldEmail: user.email,
+        newEmail: newEmail,
+      },
     });
 
     await sendMail({
       to: newEmail,
       subject: "Verify your email",
-      text: `Your verification code is ${verificationCode}`,
+      templateId: String(config.sendgridTemplateIds["change-email"]),
+      dynamicTemplateData: {
+        verificationCode,
+        verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
+      },
     });
 
     revalidatePath("/dashboard/settings");

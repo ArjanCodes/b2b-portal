@@ -15,11 +15,14 @@ import { acceptInvitationSchema } from "@/validations/auth/accept-invitation";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
 export function AcceptInvitationForm() {
+  const searchParams = useSearchParams();
+
   const { executeAsync, isExecuting } = useAction(acceptInvitationAction, {
     onSuccess: () => {},
     onError: ({ error }) => {
@@ -34,7 +37,9 @@ export function AcceptInvitationForm() {
   const form = useForm<z.infer<typeof acceptInvitationSchema>>({
     resolver: zodResolver(acceptInvitationSchema),
     defaultValues: {
-      code: "",
+      code: searchParams.get("code") || "",
+      // Url encoded searchParams.get("email")
+      email: searchParams.get("email") || "",
     },
   });
 
@@ -55,7 +60,12 @@ export function AcceptInvitationForm() {
             <FormItem>
               <FormLabel>Email address</FormLabel>
               <FormControl>
-                <Input placeholder="info@example.com" type="email" {...field} />
+                <Input
+                  placeholder="info@example.com"
+                  type="email"
+                  readOnly={!!searchParams.get("email")}
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>

@@ -1,5 +1,6 @@
 "use server";
 
+import { config } from "@/config";
 import {
   generateEmailVerificationCode,
   validateLuciaSession,
@@ -87,7 +88,11 @@ export const resendEmailVerificationAction = actionClient.action(async () => {
   await sendMail({
     to: user.email,
     subject: "Verify your email",
-    text: `Your verification code is ${verificationCode}`,
+    templateId: String(config.sendgridTemplateIds["email-verification"]),
+    dynamicTemplateData: {
+      verificationCode: verificationCode,
+      verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
+    },
   });
 
   return {
