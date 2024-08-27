@@ -1,5 +1,5 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const updateSessionById = async (
   id: string,
@@ -8,7 +8,7 @@ export const updateSessionById = async (
     Prisma.SessionUncheckedUpdateInput
   >,
 ) => {
-  const session = await prisma.session.update({
+  const session = await db.session.update({
     where: { id },
     data,
   });

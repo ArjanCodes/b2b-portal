@@ -1,8 +1,8 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const getProductById = async (id: string) => {
-  const product = await prisma.product.findUnique({
+  const product = await db.product.findUnique({
     where: {
       id,
     },
@@ -12,7 +12,7 @@ export const getProductById = async (id: string) => {
 };
 
 export const getProductByStripeId = async (stripeProductId: string) => {
-  const product = await prisma.product.findUnique({
+  const product = await db.product.findUnique({
     where: {
       stripeProductId,
     },
@@ -22,7 +22,7 @@ export const getProductByStripeId = async (stripeProductId: string) => {
 };
 
 export const getProducts = async (select?: Prisma.ProductSelect) => {
-  const products = await prisma.product.findMany({
+  const products = await db.product.findMany({
     select,
   });
 
@@ -30,7 +30,7 @@ export const getProducts = async (select?: Prisma.ProductSelect) => {
 };
 
 export const searchProducts = async (where: Prisma.ProductWhereInput) => {
-  const products = await prisma.product.findMany({
+  const products = await db.product.findMany({
     where,
   });
 
@@ -38,7 +38,7 @@ export const searchProducts = async (where: Prisma.ProductWhereInput) => {
 };
 
 export const createProduct = async (data: Prisma.ProductCreateInput) => {
-  const product = await prisma.product.create({
+  const product = await db.product.create({
     data,
   });
 
@@ -52,7 +52,7 @@ export const updateProductById = async (
     Prisma.ProductUncheckedUpdateInput
   >,
 ) => {
-  const product = await prisma.product.update({
+  const product = await db.product.update({
     where: { id },
     data,
   });
@@ -61,7 +61,7 @@ export const updateProductById = async (
 };
 
 export const deleteProductById = async (id: string) => {
-  const product = await prisma.product.delete({
+  const product = await db.product.delete({
     where: { id },
   });
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { useCopyToClipboard } from "@/hooks/copyToClipboard";
+import { useCopyToClipboard } from "@/hooks/copy-to-clipboard";
 import { cn } from "@/lib/utils";
 import { CheckIcon, CopyIcon } from "lucide-react";
 import { toast } from "sonner";

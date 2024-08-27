@@ -19,7 +19,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 import { SeatsTable } from "./table";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -31,15 +31,13 @@ const Page = async () => {
     assignedAt: { not: null },
   });
 
-  const productIds = new Set(seats.map((seat) => seat.productId));
-
   const products = await searchProducts({
     id: {
-      in: Array.from(productIds),
+      in: Array.from(new Set(seats.map((seat) => seat.productId))),
     },
   });
 
-  const tableData = seats.map((seat) => {
+  const data = seats.map((seat) => {
     const product = products.find((product) => product.id === seat.productId);
 
     return {
@@ -85,12 +83,10 @@ const Page = async () => {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <SeatsTable data={tableData} />
+            <SeatsTable data={data} />
           </CardContent>
         </Card>
       </div>
     </main>
   );
-};
-
-export default Page;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { inviteMemberAction } from "@/actions/organization/members";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,6 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { inviteMemberSchema } from "@/validations/organization/members";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -17,13 +19,9 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { inviteMemberAction } from "./action";
 import { InviteMemberForm } from "./form";
-import { inviteMemberSchema } from "./validation";
 
-type Props = {};
-
-export const InviteMemberModal = (props: Props) => {
+export const InviteMemberModal = () => {
   const router = useRouter();
   const [open, setOpen] = useState(true);
 

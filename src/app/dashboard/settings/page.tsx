@@ -1,10 +1,10 @@
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
-import { TwoFactorAuthSettings } from "./2fa/settings";
 import { ChangePassword } from "./change-password";
 import { ProfileInfo } from "./profile-info";
+import { TwoFactorAuth } from "./two-factor-auth";
 
-const Page = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -21,11 +21,9 @@ const Page = async () => {
 
       <div className="grid gap-6">
         <ProfileInfo />
-        <TwoFactorAuthSettings />
+        <TwoFactorAuth />
         <ChangePassword />
       </div>
     </main>
   );
-};
-
-export default Page;
+}

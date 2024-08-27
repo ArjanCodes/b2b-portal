@@ -17,9 +17,9 @@ import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { redirect } from "next/navigation";
 import { ApiKeySettings } from "./api-key/settings";
-import { UpdateOrganizationForm } from "./update-organization";
+import { UpdateOrganizationForm } from "./update";
 
-const Organization = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -66,6 +66,4 @@ const Organization = async () => {
       </div>
     </main>
   );
-};
-
-export default Organization;
+}

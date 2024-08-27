@@ -3,7 +3,7 @@ import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
 import { Analytics } from "./analytics";
-import { UserImpersonation } from "./impersonation/user-impersonation";
+import { ImpersonationForm } from "./impersonation/form";
 
 export default async function Page() {
   const { user, session } = await validateLuciaSession();
@@ -27,7 +27,7 @@ export default async function Page() {
       </div>
       <Analytics />
       {/* This is a client component so all fetches are done here */}
-      <UserImpersonation organizations={organizations} users={users} />
+      <ImpersonationForm organizations={organizations} users={users} />
     </main>
   );
 }

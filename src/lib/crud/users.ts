@@ -1,10 +1,10 @@
 import { Prisma } from "@prisma/client";
-import prisma from "../prisma";
+import db from "../db";
 
 export const createUser = async (
   data: Prisma.XOR<Prisma.UserCreateInput, Prisma.UserUncheckedCreateInput>,
 ) => {
-  const user = await prisma.user.create({
+  const user = await db.user.create({
     data,
   });
 
@@ -17,7 +17,7 @@ export const getUserById = async (
     select?: Prisma.UserSelect;
   },
 ) => {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: {
       id,
     },
@@ -28,7 +28,7 @@ export const getUserById = async (
 };
 
 export const getUserByEmail = async (email: string) => {
-  const user = await prisma.user.findUnique({
+  const user = await db.user.findUnique({
     where: {
       email,
     },
@@ -41,7 +41,7 @@ export const updateUserById = async (
   id: string,
   data: Prisma.XOR<Prisma.UserUpdateInput, Prisma.UserUncheckedUpdateInput>,
 ) => {
-  const user = await prisma.user.update({
+  const user = await db.user.update({
     where: { id },
     data,
   });
@@ -58,7 +58,7 @@ export const searchUsers = async (
     orderBy?: Prisma.UserCountArgs["orderBy"];
   },
 ) => {
-  const users = await prisma.user.findMany({
+  const users = await db.user.findMany({
     where,
     select: options?.select,
     take: options?.take,
@@ -70,7 +70,7 @@ export const searchUsers = async (
 };
 
 export const deleteUserById = async (id: string) => {
-  const user = await prisma.user.delete({
+  const user = await db.user.delete({
     where: {
       id,
     },

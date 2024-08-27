@@ -90,9 +90,8 @@ model Organization {
   appId            String  @unique
   apiKey           String? @unique
 
-  users  User[]
-  seats  Seat[]
-  orders Order[]
+  users User[]
+  seats Seat[]
 
   @@map("organizations")
 }
@@ -118,20 +117,6 @@ model Product {
   prices          Price[]
 
   @@map("products")
-}
-
-model Order {
-  id             String @id @default(auto()) @map("_id") @db.ObjectId
-  organizationId String @db.ObjectId
-  productId      String @db.ObjectId
-  totalSeats     Int
-  discount       Int
-  totalPrice     Int
-  reference      String
-
-  Organization Organization @relation(fields: [organizationId], references: [id])
-
-  @@map("orders")
 }
 
 model Seat {

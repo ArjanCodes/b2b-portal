@@ -1,7 +1,7 @@
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChangePasswordForm } from "./change-password-form";
+import { ChangePasswordForm } from "./form";
 
 type Props = {
   params: {
@@ -9,7 +9,7 @@ type Props = {
   };
 };
 
-const Page = async (props: Props) => {
+export default async function Page(props: Props) {
   const { token } = props.params;
 
   const { user, session } = await validateLuciaSession();
@@ -40,6 +40,4 @@ const Page = async (props: Props) => {
       </div>
     </div>
   );
-};
-
-export default Page;
+}

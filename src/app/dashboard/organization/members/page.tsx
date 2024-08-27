@@ -24,7 +24,7 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { MemberTable, TableMember } from "./table";
 
-const Members = async () => {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -112,6 +112,4 @@ const Members = async () => {
       </div>
     </main>
   );
-};
-
-export default Members;
+}

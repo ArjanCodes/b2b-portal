@@ -10,16 +10,16 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { validateLuciaSession } from "@/lib/auth";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { Products } from "./products";
-import { ProductsFilter } from "./products-filter";
+import { ProductsFilter } from "./filter";
+import { ProductsList } from "./list";
 
-const Page = async ({
+export default async function Page({
   searchParams,
 }: {
   searchParams?: {
     filterOwned?: boolean;
   };
-}) => {
+}) {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -61,10 +61,8 @@ const Page = async ({
           </div>
         }
       >
-        <Products filterOwned={filterOwned} />
+        <ProductsList filterOwned={filterOwned} />
       </Suspense>
     </main>
   );
-};
-
-export default Page;
+}

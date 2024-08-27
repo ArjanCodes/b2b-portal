@@ -2,9 +2,9 @@ import { config } from "@/config";
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { LoginForm } from "./login-form";
+import { LoginForm } from "./form";
 
-export default async function Dashboard() {
+export default async function Page() {
   const { user, session } = await validateLuciaSession();
 
   if (user && session) {

@@ -11,7 +11,13 @@ export const Header = async () => {
       <HamburgerMenu />
       <div className="w-full flex-1" />
       <ModeToggle />
-      {user ? <AvatarMenu name={user.name} email={user.email} /> : null}
+      {user ? (
+        <AvatarMenu
+          name={user.name}
+          email={user.email}
+          isSysAdmin={user.isSysAdmin}
+        />
+      ) : null}
     </header>
   );
 };

@@ -20,15 +20,15 @@ import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { AssignSeat } from "./assign-seat";
-import { FileUploadInput } from "./file-upload";
-import { SeatsTable } from "./table";
+import { AssignSeat } from "./(seats)/assign";
+import { BulkAssign } from "./(seats)/bulk-assign";
+import { SeatsTable } from "./(seats)/table";
 
 type Props = {
   params: { productId: string };
 };
 
-const Seats = async (props: Props) => {
+export default async function Page(props: Props) {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -37,7 +37,11 @@ const Seats = async (props: Props) => {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const product = await getProductById(props.params.productId);
+  const {
+    params: { productId },
+  } = props;
+
+  const product = await getProductById(productId);
 
   if (!product) {
     notFound();
@@ -135,7 +139,7 @@ const Seats = async (props: Props) => {
               assign seats. The file should be in .xlsx or .csv format.
             </div>
 
-            <FileUploadInput productId={product.id} />
+            <BulkAssign productId={product.id} />
           </CardContent>
         </Card>
 
@@ -156,6 +160,4 @@ const Seats = async (props: Props) => {
       </div>
     </main>
   );
-};
-
-export default Seats;
+}

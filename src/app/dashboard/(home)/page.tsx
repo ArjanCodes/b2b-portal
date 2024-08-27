@@ -1,11 +1,11 @@
+import { LatestSeatsTable } from "@/components/dashboard/analytics/latest-seats";
+import { SeatsOverview } from "@/components/dashboard/analytics/seats-overview";
+import { SeatsPerCourseChart } from "@/components/dashboard/analytics/seats-per-course";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
-import { SeatsChart } from "./seats-chart";
-import { SeatsOverview } from "./seats-overview";
-import { SeatsPerCourseChart } from "./seats-per-course";
 
-export default async function Home() {
+export default async function Page() {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -18,8 +18,17 @@ export default async function Home() {
     organizationId: user.organizationId,
   });
 
-  const assignedSeats = seats.filter((seat) => seat.assignedAt);
-  const remainingSeats = seats.filter((seat) => !seat.assignedAt);
+  const { assigned, remaining } = seats.reduce(
+    (acc, seat) => {
+      if (seat.assignedAt) {
+        acc.assigned += 1;
+      } else {
+        acc.remaining += 1;
+      }
+      return acc;
+    },
+    { assigned: 0, remaining: 0 },
+  );
 
   const seatsPerCourse = seats.reduce(
     (acc, curr) => {
@@ -82,16 +91,16 @@ export default async function Home() {
           </p>
         </div>
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          <SeatsChart
+          <SeatsOverview
             chartData={[
               {
                 title: "Assigned",
-                amount: assignedSeats.length,
+                amount: assigned,
                 fill: "hsl(var(--chart-1))",
               },
               {
                 title: "Remaining",
-                amount: remainingSeats.length,
+                amount: remaining,
                 fill: "hsl(var(--chart-2))",
               },
             ]}
@@ -99,7 +108,7 @@ export default async function Home() {
           <SeatsPerCourseChart chartData={seatsPerCourse} />
         </div>
         <div>
-          <SeatsOverview />
+          <LatestSeatsTable />
         </div>
       </div>
     </main>
