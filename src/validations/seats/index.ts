@@ -1,4 +1,4 @@
-import { formData } from "@/lib/zfd";
+import { formData } from "@/lib/formData";
 import { z } from "zod";
 
 export const assignSeatActionSchema = z
@@ -36,6 +36,7 @@ export const assignSeatActionSchema = z
     }
   });
 
+// Might be moved later in the schema above
 export const assignSeatBindArgsSchema: [productId: z.ZodString] = [z.string()];
 
 export const bulkSeatAssignmentSchema = formData().pipe(
@@ -44,6 +45,7 @@ export const bulkSeatAssignmentSchema = formData().pipe(
   }),
 );
 
+// Might be moved later in the schema above
 export const bulkSeatAssignmentBindArgsSchema: [productId: z.ZodString] = [
   z.string(),
 ];
