@@ -1,11 +1,10 @@
 import { z } from "zod";
-import { zfd } from "zod-form-data";
 
-export const resetPasswordSchema = zfd
-  .formData({
-    password: zfd.text(z.string().min(8).max(255)),
-    confirmPassword: zfd.text(z.string().min(8).max(255)),
-    token: zfd.text(z.string().min(1).max(255)),
+export const changePasswordSchema = z
+  .object({
+    password: z.string().min(8).max(255),
+    confirmPassword: z.string().min(8).max(255),
+    token: z.string().min(1),
   })
   .superRefine(({ confirmPassword, password }, ctx) => {
     if (confirmPassword !== password) {

@@ -31,7 +31,7 @@ export default async function Page(props: Props) {
           characters long.
         </p>
       </div>
-      <ChangePasswordForm token={token} />
+      <ChangePasswordForm />
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">
