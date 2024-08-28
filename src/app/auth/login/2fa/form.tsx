@@ -2,15 +2,29 @@
 import { verifyTotpAction } from "@/actions/auth/verify-totp";
 import { Button } from "@/components/ui/button";
 import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
+import {
   InputOTP,
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { verifyTotpSchema } from "@/validations/auth/verify-totp";
+import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useRouter } from "next/navigation";
+import { useForm } from "react-hook-form";
 import { toast } from "sonner";
+import { z } from "zod";
 
 export const VerifyTotpForm = () => {
+  const router = useRouter();
+
   const { executeAsync, isExecuting } = useAction(verifyTotpAction, {
     onError: ({ error }) => {
       toast.error(
@@ -18,34 +32,57 @@ export const VerifyTotpForm = () => {
       );
     },
     onSuccess: () => {
-      toast.success("Code verified successfully");
+      toast.success("Two-factor code verified successfully");
+      router.push("/dashboard");
     },
   });
 
+  const form = useForm<z.infer<typeof verifyTotpSchema>>({
+    resolver: zodResolver(verifyTotpSchema),
+    defaultValues: {
+      code: "",
+    },
+  });
+
+  async function onSubmit(values: z.infer<typeof verifyTotpSchema>) {
+    await executeAsync(values);
+  }
+
   return (
-    <form
-      action={async (formData) => {
-        await executeAsync(formData);
-      }}
-    >
-      <div className="flex flex-col gap-4">
-        <InputOTP maxLength={6} id="code" name="code">
-          <InputOTPGroup>
-            <InputOTPSlot index={0} className="size-16 text-xl" />
-            <InputOTPSlot index={1} className="size-16 text-xl" />
-            <InputOTPSlot index={2} className="size-16 text-xl" />
-            <InputOTPSlot index={3} className="size-16 text-xl" />
-            <InputOTPSlot index={4} className="size-16 text-xl" />
-            <InputOTPSlot index={5} className="size-16 text-xl" />
-          </InputOTPGroup>
-        </InputOTP>
-        <Button type="submit" size="lg" disabled={isExecuting}>
+    <Form {...form}>
+      <form
+        onSubmit={form.handleSubmit(onSubmit)}
+        className="grid w-full gap-6"
+      >
+        <FormField
+          control={form.control}
+          name="code"
+          render={({ field }) => (
+            <FormItem>
+              <FormControl>
+                <InputOTP maxLength={6} {...field}>
+                  <InputOTPGroup>
+                    <InputOTPSlot index={0} className="size-16 text-xl" />
+                    <InputOTPSlot index={1} className="size-16 text-xl" />
+                    <InputOTPSlot index={2} className="size-16 text-xl" />
+                    <InputOTPSlot index={3} className="size-16 text-xl" />
+                    <InputOTPSlot index={4} className="size-16 text-xl" />
+                    <InputOTPSlot index={5} className="size-16 text-xl" />
+                  </InputOTPGroup>
+                </InputOTP>
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <Button type="submit" disabled={isExecuting}>
           {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Verify code
+            <Loader2Icon className="animate-spin" />
+          ) : (
+            "Verify code"
+          )}
         </Button>
-      </div>
-    </form>
+      </form>
+    </Form>
   );
 };

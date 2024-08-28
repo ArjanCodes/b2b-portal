@@ -2,33 +2,35 @@
 
 import { validateLuciaSession, verifyTwoFactorCode } from "@/lib/auth";
 import { updateSessionById } from "@/lib/crud/sessions";
+import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { verifyTotpSchema } from "@/validations/auth/verify-totp";
-import { redirect } from "next/navigation";
 
 export const verifyTotpAction = actionClient
   .schema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
     const { user, session } = await validateLuciaSession();
 
-    if (
-      !session ||
-      !user ||
-      !user.twoFactorEnabled ||
-      session.twoFactorVerified
-    ) {
+    if (!session || !user) {
+      logger.error(`Unauthorized`);
+      throw new ActionError("Unauthorized");
+    }
+
+    if (!user.twoFactorEnabled || session.twoFactorVerified) {
+      logger.error(`User ${user.id} does not have two-factor enabled`);
       throw new ActionError("Unauthorized");
     }
 
     const verified = await verifyTwoFactorCode(user, code);
 
     if (!verified) {
-      return {
-        error: "Invalid verification code",
-      };
+      throw new ActionError("Invalid or expired code. Please try again.");
     }
 
     await updateSessionById(session.id, { twoFactorVerified: true });
+    logger.info("Two-factor code verified successfully");
 
-    redirect("/dashboard");
+    return {
+      success: true,
+    };
   });

@@ -22,6 +22,7 @@ export const updateBillingInformationSchema = z.object({
   }),
 });
 
+// Might be moved later in the schema above
 export const updateBillingAddressActionBindArgsSchema: [
   stripeCustomerId: z.ZodString,
 ] = [z.string()];

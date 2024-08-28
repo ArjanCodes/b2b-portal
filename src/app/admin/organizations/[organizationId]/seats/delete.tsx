@@ -33,7 +33,6 @@ export const DeleteSeats = (props: Props) => {
       setIsOpen(false);
     },
     onError: ({ error }) => {
-      console.error(error);
       toast.error(
         error.fetchError ||
           error.serverError ||
