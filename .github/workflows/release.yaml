@@ -34,6 +34,8 @@ jobs:
 
   build:
     runs-on: ubuntu-latest
+    # This job depends on the publish_release_notes job to finish
+    needs: publish_release_notes
 
     steps:
       - name: Checkout code
