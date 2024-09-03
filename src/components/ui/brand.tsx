@@ -15,7 +15,7 @@ export const Brand = (props: Props) => {
   return (
     <Link
       href={href || "/dashboard"}
-      className={cn("flex items-end gap-1", className)}
+      className={cn("flex items-center gap-1", className)}
     >
       <Image
         src="/logo-dark.png"
