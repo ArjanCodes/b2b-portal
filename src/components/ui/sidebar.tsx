@@ -71,18 +71,19 @@ const SidebarLink = React.forwardRef<
   Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> &
     LinkProps & {
       children?: React.ReactNode;
+      active?: boolean;
     } & React.RefAttributes<HTMLAnchorElement>
 >(({ className, href, ...props }, ref) => {
   const pathname = usePathname();
 
-  const active = pathname === href;
+  const active = props.active ?? pathname === href;
 
   return (
     <Link
       ref={ref}
       href={href}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+        "flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:text-primary",
         active && "bg-muted text-primary",
         className,
       )}
@@ -100,8 +101,9 @@ const SidebarExpandableItem = React.forwardRef<
     icon: React.ReactNode;
     label: string;
     href: string;
+    active?: boolean;
   }
->(({ className, icon, label, href, ...props }, ref) => {
+>(({ className, icon, label, href, active, ...props }, ref) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(
     pathname === href || pathname.startsWith(href),
@@ -122,7 +124,12 @@ const SidebarExpandableItem = React.forwardRef<
 
   return (
     <li ref={ref} className={cn("", className)} {...props}>
-      <SidebarLink href={href} className="flex w-full" onClick={handleClick}>
+      <SidebarLink
+        href={href}
+        className="flex w-full"
+        onClick={handleClick}
+        active={active}
+      >
         {icon}
         {label}
         <SidebarDropdownToggle isOpen={isOpen} setIsOpen={setIsOpen} />

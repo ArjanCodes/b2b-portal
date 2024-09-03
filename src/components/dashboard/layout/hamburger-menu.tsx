@@ -51,12 +51,9 @@ export const HamburgerMenu = () => {
           </SheetClose>
 
           <SheetClose asChild>
-            <HamburgerMenuLink
-              href={basePath + "/settings"}
-              basePath={basePath}
-            >
+            <HamburgerMenuLink href={basePath + "/profile"} basePath={basePath}>
               <Settings className="size-5" />
-              Settings
+              Profile
             </HamburgerMenuLink>
           </SheetClose>
         </nav>

@@ -18,7 +18,7 @@ export const updateUserAction = authActionClient
       name,
     });
 
-    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/profile");
     return {
       user: {
         name: updatedUser.name,

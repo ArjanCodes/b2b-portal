@@ -75,7 +75,7 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
     apiKey: null,
   });
 
-  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/profile");
 
   return {};
 });

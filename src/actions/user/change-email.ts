@@ -96,5 +96,5 @@ export const changeEmailAction = authActionClient
       },
     });
 
-    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/profile");
   });
