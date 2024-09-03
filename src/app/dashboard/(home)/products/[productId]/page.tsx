@@ -93,13 +93,19 @@ export default async function Page(props: Props) {
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-primary">
               <UserIcon className="size-5" />
-              <span className="font-medium">{seats.length} seat(s)</span>
+              <span className="font-medium">
+                {assignedSeats.length === 0
+                  ? "No seats assigned"
+                  : `${assignedSeats.length} seat${assignedSeats.length > 1 ? "s" : ""} assigned`}
+              </span>
             </div>
             <Separator orientation="vertical" className="h-6" />
             <div className="flex items-center gap-2 text-primary">
               <UserCheckIcon className="size-5" />
               <span className="font-medium">
-                {availableSeats} seat(s) remaining
+                {availableSeats === 0
+                  ? "No seats remaining"
+                  : `${availableSeats} seat${availableSeats > 1 ? "s" : ""} remaining`}
               </span>
             </div>
           </div>
