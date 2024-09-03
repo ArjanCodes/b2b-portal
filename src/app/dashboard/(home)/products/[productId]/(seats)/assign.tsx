@@ -15,10 +15,11 @@ import { z } from "zod";
 
 type Props = {
   productId: string;
+  disabled?: boolean;
 };
 
 export const AssignSeat = (props: Props) => {
-  const { productId } = props;
+  const { productId, disabled } = props;
 
   const boundAssignSeatAction = assignSeatAction.bind(null, productId);
 
@@ -27,6 +28,7 @@ export const AssignSeat = (props: Props) => {
     defaultValues: {
       seats: [{ name: "", email: "" }],
     },
+    mode: "onChange",
   });
 
   const { fields, append, remove } = useFieldArray({
@@ -66,6 +68,7 @@ export const AssignSeat = (props: Props) => {
               <FormField
                 control={form.control}
                 name={`seats.${index}.name`}
+                disabled={disabled}
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormControl>
@@ -77,6 +80,7 @@ export const AssignSeat = (props: Props) => {
               <FormField
                 control={form.control}
                 name={`seats.${index}.email`}
+                disabled={disabled}
                 render={({ field }) => (
                   <FormItem
                     className={cn(
@@ -101,6 +105,7 @@ export const AssignSeat = (props: Props) => {
                     size="icon"
                     variant="ghost"
                     onClick={() => append({ name: "", email: "" })}
+                    disabled={disabled}
                   >
                     <PlusIcon className="size-4" />
                   </Button>
@@ -120,7 +125,15 @@ export const AssignSeat = (props: Props) => {
           ))}
 
           <div className="my-2">
-            <Button type="submit" disabled={isExecuting}>
+            <Button
+              type="submit"
+              disabled={
+                disabled ||
+                isExecuting ||
+                form.formState.isSubmitting ||
+                !form.formState.isValid
+              }
+            >
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />
               ) : null}
