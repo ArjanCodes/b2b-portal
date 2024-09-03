@@ -55,7 +55,7 @@ export const LatestSeatsTable = async () => {
   });
 
   return (
-    <Card>
+    <Card className="h-max">
       <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:gap-0">
         <div className="grid gap-2">
           <CardTitle>Seats</CardTitle>

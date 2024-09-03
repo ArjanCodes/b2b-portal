@@ -1,9 +1,9 @@
 "use client";
+import { deleteApiKeyAction } from "@/actions/organization/api-key";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { deleteApiKeyAction } from "../../../../actions/organization/api-key";
 
 export const DeleteApiKey = () => {
   const { isExecuting, executeAsync } = useAction(deleteApiKeyAction, {
