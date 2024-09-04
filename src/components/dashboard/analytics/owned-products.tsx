@@ -15,7 +15,7 @@ export const OwnedProducts = async (props: Props) => {
   });
 
   return (
-    <div className="grid w-full grid-cols-1 gap-2 md:grid-cols-2">
+    <div className="grid h-full w-full grid-cols-1 gap-6 md:grid-cols-2">
       {products.map((product) => {
         return (
           <ProductCard

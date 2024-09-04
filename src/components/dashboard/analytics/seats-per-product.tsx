@@ -54,12 +54,12 @@ export const SeatsPerProduct = (props: Props) => {
     .sort((a, b) => b.total - a.total);
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader>
         <CardTitle>Seats per Product</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-[200px]">
+        <div className="h-[350px]">
           <ResponsiveContainer width={"100%"} height={"100%"}>
             <ChartContainer config={chartConfig}>
               <BarChart data={creditsByProduct}>
