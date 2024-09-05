@@ -20,9 +20,9 @@ export const WelcomeCard = (props: Props) => {
       <CardHeader>
         <CardTitle>Welcome back, {name}!</CardTitle>
         <CardDescription>
-          In this page, you can see an overview of your organization's usage and
-          products. Click the buttons below to manage your seats or purchase
-          more.
+          In this page, you can see an overview of your organization&apos;s
+          usage and products. Click the buttons below to manage your seats or
+          purchase more.
         </CardDescription>
       </CardHeader>
       <CardContent>
