@@ -17,8 +17,8 @@ type Props = {
 };
 
 const chartConfig = {
-  total: {
-    label: "Total",
+  remaining: {
+    label: "Remaining",
     color: "hsl(var(--chart-1))",
   },
   assigned: {
@@ -40,7 +40,9 @@ export const SeatsPerProduct = (props: Props) => {
   const initialCourseData = Object.entries(courseMap).map(
     ([productId, course]) => ({
       course,
-      total: seats.filter((seat) => seat.productId === productId).length,
+      remaining: seats.filter(
+        (seat) => seat.productId === productId && !seat.assignedAt,
+      ).length,
       assigned: seats.filter(
         (seat) => seat.productId === productId && seat.assignedAt,
       ).length,
@@ -48,9 +50,11 @@ export const SeatsPerProduct = (props: Props) => {
   );
 
   const creditsByProduct = initialCourseData
-    .filter((course) => course.total > 0)
+    .filter((course) => course.remaining > 0 || course.assigned > 0)
     // sort by total seats
-    .sort((a, b) => b.total - a.total);
+    .sort((a, b) =>
+      a.remaining + a.assigned < b.remaining + b.assigned ? 1 : -1,
+    );
 
   return (
     <Card className="h-full">
@@ -72,8 +76,18 @@ export const SeatsPerProduct = (props: Props) => {
                   cursor={false}
                   content={<ChartTooltipContent indicator="dashed" />}
                 />
-                <Bar dataKey="total" fill="hsl(var(--chart-1))" radius={4} />
-                <Bar dataKey="assigned" fill="hsl(var(--chart-2))" radius={4} />
+                <Bar
+                  dataKey="remaining"
+                  fill="hsl(var(--chart-1))"
+                  radius={[0, 0, 4, 4]}
+                  stackId="a"
+                />
+                <Bar
+                  dataKey="assigned"
+                  fill="hsl(var(--chart-2))"
+                  radius={[4, 4, 0, 0]}
+                  stackId="a"
+                />
                 <ChartLegend
                   content={<ChartLegendContent />}
                   className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
