@@ -7,10 +7,16 @@ import {
   ChartLegend,
   ChartLegendContent,
   ChartTooltip,
-  ChartTooltipContent,
 } from "@/components/ui/chart";
 import { Seat } from "@prisma/client";
-import { Bar, BarChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import {
+  Bar,
+  BarChart,
+  ResponsiveContainer,
+  TooltipProps,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 type Props = {
   seats: Seat[];
@@ -49,33 +55,65 @@ export const SeatsPerProduct = (props: Props) => {
     }),
   );
 
-  const creditsByProduct = initialCourseData
+  const seatsByProduct = initialCourseData
     .filter((course) => course.remaining > 0 || course.assigned > 0)
     // sort by total seats
     .sort((a, b) =>
       a.remaining + a.assigned < b.remaining + b.assigned ? 1 : -1,
     );
 
+  const CustomTooltip = ({
+    active,
+    payload,
+    label,
+  }: TooltipProps<number, string>) => {
+    if (active && payload && payload.length) {
+      const remaining = payload[0].value as number;
+      const assigned = payload[1].value as number;
+      const total = remaining + assigned;
+      return (
+        <div className="rounded-lg border bg-background p-2 shadow-sm">
+          <div className="font-medium">{label}</div>
+          <div className="text-sm">
+            <div className="flex items-center gap-2">
+              <div
+                className="h-3 w-3 rounded-full"
+                style={{ backgroundColor: chartConfig.remaining.color }}
+              ></div>
+              Remaining: {remaining}
+            </div>
+            <div className="flex items-center gap-2">
+              <div
+                className="h-3 w-3 rounded-full"
+                style={{ backgroundColor: chartConfig.assigned.color }}
+              ></div>
+              Assigned: {assigned}
+            </div>
+            <div className="font-semibold">Total: {total}</div>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
+
   return (
-    <Card className="h-full">
+    <Card className="h-full max-w-full">
       <CardHeader>
         <CardTitle>Seats per Product</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-[300px]">
+        <div className="h-[400px]">
           <ResponsiveContainer width={"100%"} height={"100%"}>
             <ChartContainer config={chartConfig}>
-              <BarChart data={creditsByProduct}>
+              <BarChart data={seatsByProduct}>
                 <XAxis dataKey="course" />
                 <YAxis
                   type="number"
                   domain={[0, "dataMax"]}
                   allowDecimals={false}
                 />
-                <ChartTooltip
-                  cursor={false}
-                  content={<ChartTooltipContent indicator="dashed" />}
-                />
+                <ChartTooltip cursor={false} content={<CustomTooltip />} />
                 <Bar
                   dataKey="remaining"
                   fill="hsl(var(--chart-1))"

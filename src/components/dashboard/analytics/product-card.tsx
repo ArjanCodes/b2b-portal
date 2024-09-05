@@ -36,7 +36,7 @@ export const ProductCard = async (props: Props) => {
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
 
   return (
-    <Card className="flex h-full flex-col">
+    <Card className="flex h-full max-w-full flex-col">
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
           <div className="relative">

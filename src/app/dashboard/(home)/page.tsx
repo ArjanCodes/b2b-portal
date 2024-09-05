@@ -1,6 +1,7 @@
 import { ProductCard } from "@/components/dashboard/analytics/product-card";
 import { SeatsPerProduct } from "@/components/dashboard/analytics/seats-per-product";
 import { SeatsUsage } from "@/components/dashboard/analytics/seats-usage";
+import { WelcomeCard } from "@/components/dashboard/analytics/welcome-card";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
@@ -26,21 +27,11 @@ export default async function Page() {
   });
 
   return (
-    <main className="p-4 lg:gap-8 lg:p-6">
-      <div className="grid grid-cols-3 gap-6">
-        <div className="col-span-2 space-y-4">
-          <div className="pb-4">
-            <h2 className="text-2xl font-semibold">
-              Welcome back, {user.name}!
-            </h2>
-            <p className="max-w-3xl text-pretty text-base text-muted-foreground">
-              Here&apos;s a quick overview of your account. You can view your
-              total seats and seats per course below. To view more details,
-              click on the buttons to navigate to the respective pages.
-            </p>
-          </div>
-          <h3 className="text-pretty text-xl font-semibold">Products</h3>
-          <div className="grid grid-cols-2 gap-6">
+    <main className="p-4 xl:gap-8 xl:p-6">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-3">
+        <div className="space-y-6 md:col-span-2">
+          <WelcomeCard name={user.name} />
+          <div className="grid gap-6 xl:grid-cols-2">
             {products.map((product) => {
               return (
                 <ProductCard
@@ -54,12 +45,12 @@ export default async function Page() {
             })}
           </div>
         </div>
-        <div className="space-y-4">
-          <div className="h-fit">
-            <SeatsUsage seats={seats} />
-          </div>
-          <div className="h-fit">
+        <div className="xl:grid-row-6 grid gap-6">
+          <div className="order-last h-full xl:order-first xl:row-span-5">
             <SeatsPerProduct seats={seats} />
+          </div>
+          <div className="h-full">
+            <SeatsUsage seats={seats} />
           </div>
         </div>
       </div>

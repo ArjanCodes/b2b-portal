@@ -15,7 +15,7 @@ export const SeatsUsage = (props: Props) => {
   const progress = (assignedSeatCount / totalCount) * 100;
 
   return (
-    <Card>
+    <Card className="h-full max-w-full">
       <CardContent className="py-6">
         <div className="space-y-4">
           <div className="flex justify-between text-xl">
@@ -26,7 +26,7 @@ export const SeatsUsage = (props: Props) => {
           </div>
           <Progress value={progress} className="h-4" />
           <p className="text-sm text-muted-foreground">
-            {progress.toFixed(1)}% of total seats assigned
+            {progress.toFixed(1)}% of all seats assigned
           </p>
         </div>
       </CardContent>
