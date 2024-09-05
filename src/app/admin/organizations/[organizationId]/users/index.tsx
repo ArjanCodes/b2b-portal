@@ -2,11 +2,13 @@ import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
 import { searchInvitations } from "@/lib/crud/invitations";
 import { searchUsers } from "@/lib/crud/users";
+import { CreateUser } from "./create";
 import { Users } from "./table";
 
 type Props = {
@@ -64,6 +66,9 @@ export const OrganizationUsers = async (props: Props) => {
       <CardContent>
         <Users data={data} />
       </CardContent>
+      <CardFooter>
+        <CreateUser organizationId={organizationId} />
+      </CardFooter>
     </Card>
   );
 };
