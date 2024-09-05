@@ -35,7 +35,6 @@ export const Sidebar = () => {
             icon={<Building className="size-4" />}
             label="Organization"
             href={basePath + "/organization"}
-            active={false}
           >
             <SidebarItem>
               <SidebarLink href={basePath + "/organization"}>
