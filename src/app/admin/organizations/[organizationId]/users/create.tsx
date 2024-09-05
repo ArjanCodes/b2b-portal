@@ -69,7 +69,7 @@ export const CreateUser = (props: Props) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant="outline">
+        <Button>
           <PlusIcon className="mr-2 size-4" />
           Create user
         </Button>
