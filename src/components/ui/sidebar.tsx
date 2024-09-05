@@ -82,7 +82,7 @@ const SidebarLink = React.forwardRef<
       ref={ref}
       href={href}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-2 text-muted-foreground transition-all hover:text-primary",
+        "flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:text-primary",
         active && "bg-muted text-primary",
         className,
       )}
@@ -103,9 +103,7 @@ const SidebarExpandableItem = React.forwardRef<
   }
 >(({ className, icon, label, href, ...props }, ref) => {
   const pathname = usePathname();
-  const [isOpen, setIsOpen] = React.useState(
-    pathname === href || pathname.startsWith(href),
-  );
+  const [isOpen, setIsOpen] = React.useState(true);
 
   const handleClick = (event: React.MouseEvent<HTMLAnchorElement>) => {
     if (href !== pathname) {
@@ -115,10 +113,6 @@ const SidebarExpandableItem = React.forwardRef<
     event.preventDefault();
     setIsOpen(!isOpen);
   };
-
-  React.useEffect(() => {
-    setIsOpen(pathname === href || pathname.startsWith(href));
-  }, [pathname, href]);
 
   return (
     <li ref={ref} className={cn("", className)} {...props}>

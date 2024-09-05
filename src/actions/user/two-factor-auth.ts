@@ -19,7 +19,7 @@ export const twoFactorEnableAction = authActionClient.action(async () => {
 
   await createTwoFactorCode(user);
 
-  return redirect("/dashboard/settings/2fa");
+  return redirect("/dashboard/profile/2fa");
 });
 
 export const twoFactorDisableAction = authActionClient.action(async () => {
@@ -33,7 +33,7 @@ export const twoFactorDisableAction = authActionClient.action(async () => {
     twoFactorSecret: null,
   });
 
-  revalidatePath("/dashboard/settings");
+  revalidatePath("/dashboard/profile");
 });
 
 export const twoFactorVerifyAction = authActionClient
@@ -55,5 +55,5 @@ export const twoFactorVerifyAction = authActionClient
       twoFactorEnabled: true,
     });
 
-    revalidatePath("/dashboard/settings");
+    revalidatePath("/dashboard/profile");
   });

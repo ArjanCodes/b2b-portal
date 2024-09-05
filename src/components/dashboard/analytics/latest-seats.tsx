@@ -1,11 +1,5 @@
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   Table,
   TableBody,
@@ -55,13 +49,10 @@ export const LatestSeatsTable = async () => {
   });
 
   return (
-    <Card>
+    <Card className="h-full">
       <CardHeader className="flex flex-col gap-2 md:flex-row md:items-center md:gap-0">
         <div className="grid gap-2">
-          <CardTitle>Seats</CardTitle>
-          <CardDescription>
-            Here are the latest seats assigned to your organization.
-          </CardDescription>
+          <CardTitle>Latest seats</CardTitle>
         </div>
         <Button asChild className="gap-1 md:ml-auto" variant="default">
           <Link href={`/dashboard/organization/seats`}>

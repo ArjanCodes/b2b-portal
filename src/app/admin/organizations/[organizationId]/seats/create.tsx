@@ -85,9 +85,10 @@ export const CreateEmptySeats = (props: Props) => {
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Create user in organization</DialogTitle>
+          <DialogTitle>Create empty seats for a course</DialogTitle>
           <DialogDescription>
-            Fill in the details below to create a new user in the organization.
+            Select a product and the number of empty seats you want to create.
+            You can assign these seats to users later.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>

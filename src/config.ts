@@ -17,6 +17,8 @@ const featureFlags = {
   signUpEnabled: false,
   // This feature will only be enabled when the bulk unassign feature is requested by the client
   bulkUnassignEnabled: false,
+  // This feature will only be enabled when the ordering feature is implemented
+  orderingEnabled: false,
 };
 
 const sendgridTemplateIds = {

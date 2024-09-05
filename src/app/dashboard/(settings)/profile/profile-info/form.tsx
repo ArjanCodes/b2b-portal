@@ -87,7 +87,7 @@ export const UpdateProfileForm = (props: Props) => {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button asChild size="icon" variant="outline">
-                      <Link href="/dashboard/settings/change-email">
+                      <Link href="/dashboard/profile/change-email">
                         <Edit2Icon className="size-4" />
                       </Link>
                     </Button>

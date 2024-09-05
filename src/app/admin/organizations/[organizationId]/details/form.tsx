@@ -11,11 +11,18 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
 import { updateOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Organization } from "@prisma/client";
-import { Loader2Icon } from "lucide-react";
+import { InfoIcon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import Link from "next/link";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -78,7 +85,31 @@ export const UpdateOrganization = (props: Props) => {
           name="stripeCustomerId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Stripe customer ID</FormLabel>
+              <FormLabel className="inline-flex items-center">
+                <Link
+                  href={`https://dashboard.stripe.com/customers/${field.value}`}
+                  className="hover:underline"
+                  target="_blank"
+                >
+                  Stripe customer ID
+                </Link>
+
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href={`https://stripe.com/docs/api/customers`}
+                        target="_blank"
+                      >
+                        <InfoIcon className="ml-1 size-3" />
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Click here to view the customer in the Stripe.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </FormLabel>
               <FormControl>
                 <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
               </FormControl>

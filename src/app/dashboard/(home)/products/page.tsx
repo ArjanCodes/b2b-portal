@@ -7,8 +7,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
+import { config } from "@/config";
 import { validateLuciaSession } from "@/lib/auth";
-import { redirect } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { ProductsFilter } from "./filter";
 import { ProductsList } from "./list";
@@ -20,6 +21,9 @@ export default async function Page({
     filterOwned?: boolean;
   };
 }) {
+  if (!config.featureFlags.orderingEnabled) {
+    notFound();
+  }
   const { user } = await validateLuciaSession();
 
   if (!user) {

@@ -19,6 +19,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Seat } from "@prisma/client";
 import Link from "next/link";
 
 const chartConfig = {
@@ -36,11 +37,39 @@ const chartConfig = {
 } satisfies ChartConfig;
 
 export function SeatsOverview(props: {
-  chartData: { title: string; amount: number; fill: string }[];
+  // chartData: { title: string; amount: number; fill: string }[];
+  seats: Seat[];
 }) {
+  const { seats } = props;
+
+  const { assigned, remaining } = seats.reduce(
+    (acc, seat) => {
+      if (seat.assignedAt) {
+        acc.assigned += 1;
+      } else {
+        acc.remaining += 1;
+      }
+      return acc;
+    },
+    { assigned: 0, remaining: 0 },
+  );
+
+  const chartData = [
+    {
+      title: "Assigned",
+      amount: assigned,
+      fill: "hsl(var(--chart-1))",
+    },
+    {
+      title: "Remaining",
+      amount: remaining,
+      fill: "hsl(var(--chart-2))",
+    },
+  ];
+
   const totalSeats = React.useMemo(() => {
-    return props.chartData.reduce((acc, curr) => acc + curr.amount, 0);
-  }, [props.chartData]);
+    return chartData.reduce((acc, curr) => acc + curr.amount, 0);
+  }, [chartData]);
 
   return (
     <Card className="flex flex-col">
@@ -56,7 +85,7 @@ export function SeatsOverview(props: {
             <PieChart>
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
               <Pie
-                data={props.chartData}
+                data={chartData}
                 dataKey="amount"
                 nameKey="title"
                 innerRadius={60}

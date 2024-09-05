@@ -19,6 +19,7 @@ import {
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
+import { Seat } from "@prisma/client";
 import Link from "next/link";
 
 const chartConfig = {
@@ -47,12 +48,61 @@ const chartConfig = {
   },
 } satisfies ChartConfig;
 
-export function SeatsPerCourseChart(props: {
-  chartData: { course: string; amount: number; fill: string }[];
-}) {
+export function SeatsPerCourseChart(props: { seats: Seat[] }) {
+  const { seats } = props;
+
+  const chartData = seats.reduce(
+    (acc, curr) => {
+      const course = acc.find((course) => course.course === curr.productId);
+
+      if (course) {
+        course.amount += 1;
+      }
+
+      return acc;
+    },
+    [
+      {
+        course: "30DDC",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e342",
+        ).length,
+        fill: "hsl(var(--chart-1))",
+      },
+      {
+        course: "NLP",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb942a33dd06c85e346",
+        ).length,
+        fill: "hsl(var(--chart-4))",
+      },
+      {
+        course: "TSAM",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb942a33dd06c85e345",
+        ).length,
+        fill: "hsl(var(--chart-2))",
+      },
+      {
+        course: "TSDM",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e343",
+        ).length,
+        fill: "hsl(var(--chart-3))",
+      },
+      {
+        course: "MINDSET",
+        amount: seats.filter(
+          (seat) => seat.productId === "66951fb842a33dd06c85e344",
+        ).length,
+        fill: "hsl(var(--chart-5))",
+      },
+    ],
+  );
+
   const totalSeats = React.useMemo(() => {
-    return props.chartData.reduce((acc, curr) => acc + curr.amount, 0);
-  }, [props.chartData]);
+    return chartData.reduce((acc, curr) => acc + curr.amount, 0);
+  }, [chartData]);
 
   return (
     <Card className="flex flex-col">
@@ -68,7 +118,7 @@ export function SeatsPerCourseChart(props: {
             <PieChart>
               <ChartTooltip cursor={false} content={<ChartTooltipContent />} />
               <Pie
-                data={props.chartData}
+                data={chartData}
                 dataKey="amount"
                 nameKey="course"
                 innerRadius={60}

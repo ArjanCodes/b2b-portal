@@ -85,7 +85,7 @@ export const AvatarMenu = (props: {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/dashboard/settings">Settings</Link>
+              <Link href="/dashboard/profile">Settings</Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
               <Link href="mailto:business@arjancodes.com">Support</Link>
