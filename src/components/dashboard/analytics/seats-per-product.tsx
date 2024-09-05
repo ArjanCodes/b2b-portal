@@ -4,6 +4,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   ChartConfig,
   ChartContainer,
+  ChartLegend,
+  ChartLegendContent,
   ChartTooltip,
   ChartTooltipContent,
 } from "@/components/ui/chart";
@@ -45,10 +47,7 @@ export const SeatsPerProduct = (props: Props) => {
     }),
   );
 
-  const creditsByProduct = seats
-    .reduce((acc, curr) => {
-      return acc;
-    }, initialCourseData)
+  const creditsByProduct = initialCourseData
     .filter((course) => course.total > 0)
     // sort by total seats
     .sort((a, b) => b.total - a.total);
@@ -59,7 +58,7 @@ export const SeatsPerProduct = (props: Props) => {
         <CardTitle>Seats per Product</CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="h-[350px]">
+        <div className="h-[300px]">
           <ResponsiveContainer width={"100%"} height={"100%"}>
             <ChartContainer config={chartConfig}>
               <BarChart data={creditsByProduct}>
@@ -75,6 +74,10 @@ export const SeatsPerProduct = (props: Props) => {
                 />
                 <Bar dataKey="total" fill="hsl(var(--chart-1))" radius={4} />
                 <Bar dataKey="assigned" fill="hsl(var(--chart-2))" radius={4} />
+                <ChartLegend
+                  content={<ChartLegendContent />}
+                  className="-translate-y-2 flex-wrap gap-2 [&>*]:basis-1/4 [&>*]:justify-center"
+                />
               </BarChart>
             </ChartContainer>
           </ResponsiveContainer>
