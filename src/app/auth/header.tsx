@@ -9,15 +9,15 @@ export const AuthHeader = async () => {
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Image
             src="/logo-dark.png"
-            width={140}
-            height={70}
+            width={190}
+            height={95}
             alt="ArjanCodes Logo"
             className="hidden hover:brightness-110 dark:block"
           />
           <Image
             src="/logo-light.png"
-            width={140}
-            height={70}
+            width={190}
+            height={95}
             alt="ArjanCodes Logo"
             className="block hover:brightness-95 dark:hidden"
           />
