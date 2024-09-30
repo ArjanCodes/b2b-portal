@@ -17,6 +17,9 @@ export const Header = async () => {
         <Link href="/dashboard">Dashboard</Link>
       </Button>
       <Button asChild variant="ghost">
+        <Link href="/dashboard/store">Store</Link>
+      </Button>
+      <Button asChild variant="ghost">
         <Link href="/api/v0/reference">API reference</Link>
       </Button>
       <Button asChild variant="ghost" size="icon" className="rounded-full">
