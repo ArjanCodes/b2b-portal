@@ -17,6 +17,9 @@ export default async function Page() {
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
       <div className="grid gap-6">
+        <div className="flex items-center">
+          <h1 className="text-lg font-semibold md:text-2xl">Store</h1>
+        </div>
         <div className="space-y-6">
           <div className="grid gap-6 xl:grid-cols-3">
             {products.map((product) => {
