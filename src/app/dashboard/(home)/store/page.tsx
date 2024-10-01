@@ -1,7 +1,7 @@
-import { ProductCard } from "@/components/dashboard/analytics/product-card";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchProducts } from "@/lib/crud/products";
 import { redirect } from "next/navigation";
+import { ProductCard } from "./card";
 
 export default async function Page() {
   const { user } = await validateLuciaSession();
