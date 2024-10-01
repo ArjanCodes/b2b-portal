@@ -1,13 +1,22 @@
 import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { HamburgerMenuLink } from "@/components/ui/hamburger-menu-link";
+import { Separator } from "@/components/ui/separator";
 import {
   Sheet,
   SheetClose,
   SheetContent,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import { Building, Home, Menu, Settings, ShoppingCart } from "lucide-react";
+import {
+  Armchair,
+  Building,
+  Home,
+  Key,
+  Menu,
+  Settings,
+  Store,
+} from "lucide-react";
 
 export const HamburgerMenu = () => {
   const basePath = "/dashboard";
@@ -32,12 +41,22 @@ export const HamburgerMenu = () => {
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink
-              href={basePath + "/products"}
-              basePath={basePath}
-            >
-              <ShoppingCart className="size-5" />
-              Products
+            <HamburgerMenuLink href={basePath + "/seats"} basePath={basePath}>
+              <Armchair className="size-5" />
+              Assigned Seats
+            </HamburgerMenuLink>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath + "/store"} basePath={basePath}>
+              <Store className="size-5" />
+              Store
+            </HamburgerMenuLink>
+          </SheetClose>
+          <Separator />
+          <SheetClose asChild>
+            <HamburgerMenuLink href={"/api/v0/reference"} basePath={basePath}>
+              <Key className="size-5" />
+              API Reference
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
