@@ -2,12 +2,12 @@ import {
   Card,
   CardContent,
   CardDescription,
-  CardFooter,
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
+import { ProductCardFooter } from "./card-footer";
 
 type Props = {
   id: string;
@@ -50,7 +50,7 @@ export const ProductCard = async (props: Props) => {
           </div>
         </CardContent>
       </Link>
-      <CardFooter className="mt-auto flex w-full flex-col items-center gap-2"></CardFooter>
+      <ProductCardFooter productId={id} />
     </Card>
   );
 };

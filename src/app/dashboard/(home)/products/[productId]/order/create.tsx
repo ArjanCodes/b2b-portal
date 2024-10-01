@@ -24,6 +24,7 @@ import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 import { getDiscount } from "./discount";
@@ -37,6 +38,9 @@ type Props = {
 
 export const CreateOrder = (props: Props) => {
   const { stripeProductId, price, productName, children } = props;
+  const searchParams = useSearchParams();
+  const router = useRouter();
+  const pathname = usePathname();
   const { executeAsync, isExecuting } = useAction(createOrderAction);
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
@@ -44,13 +48,20 @@ export const CreateOrder = (props: Props) => {
     mode: "onChange",
     defaultValues: {
       productId: stripeProductId,
-      quantity: 1,
+      quantity: Number(searchParams.get("qty")) || 1,
       reference: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
     await executeAsync(values);
+  }
+
+  async function onChange(values: z.infer<typeof createOrderActionSchema>) {
+    const { quantity } = values;
+    const search = new URLSearchParams(searchParams);
+    search.set("qty", quantity.toString());
+    router.replace(pathname + "?" + search.toString());
   }
 
   const tax = 0;
@@ -75,6 +86,7 @@ export const CreateOrder = (props: Props) => {
             <Form {...form}>
               <form
                 onSubmit={form.handleSubmit(onSubmit)}
+                onChange={form.handleSubmit(onChange)}
                 className="grid gap-8"
               >
                 <div className="grid grid-cols-1 gap-4">
