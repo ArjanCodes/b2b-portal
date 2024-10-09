@@ -9,10 +9,9 @@ import {
 import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { getProductById } from "@/lib/crud/products";
-import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
-import Stripe from "stripe";
 import { CreateOrder } from "./create";
+import { StripeProvider } from "./stripe-provider";
 
 type Props = {
   params: { productId: string };
@@ -33,14 +32,6 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const stripeCustomer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId!,
-  )) as Stripe.Customer;
-
-  if (!stripeCustomer) {
-    notFound();
-  }
-
   const {
     params: { productId },
   } = props;
@@ -50,19 +41,6 @@ export default async function Page(props: Props) {
   if (!product) {
     notFound();
   }
-
-  const stripeProduct = await stripe.products.retrieve(
-    product.stripeProductId,
-    {
-      expand: ["default_price"],
-    },
-  );
-
-  if (!stripeProduct) {
-    notFound();
-  }
-
-  const price = stripeProduct.default_price as Stripe.Price;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -82,20 +60,11 @@ export default async function Page(props: Props) {
         </Breadcrumb>
       </div>
 
-      <CreateOrder
-        stripeProductId={product.stripeProductId}
-        price={price.unit_amount || 0}
-        productName={product.name}
-      >
-        <span>{stripeCustomer.name || stripeCustomer.email}</span>
-        <span>{stripeCustomer.address?.line1}</span>
-        <span>{stripeCustomer.address?.line2}</span>
-        <span>
-          {stripeCustomer.address?.city}, {stripeCustomer.address?.state}{" "}
-          {stripeCustomer.address?.postal_code}
-        </span>
-        <span>{stripeCustomer.address?.country}</span>
-      </CreateOrder>
+      <StripeProvider productId={product.stripeProductId}>
+        {({ customer, product }) => (
+          <CreateOrder product={product} customer={customer} />
+        )}
+      </StripeProvider>
     </main>
   );
 }
