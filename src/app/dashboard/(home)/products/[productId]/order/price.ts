@@ -45,7 +45,6 @@ const getTaxCalculation = (
       ],
     })
     .then((taxCalculation) => {
-      console.log("taxCalculation", taxCalculation);
       return taxCalculation.amount_total;
     })
     .catch((err) => {
@@ -123,7 +122,7 @@ export const usePriceBreakdown = ({
     };
 
     calculatePriceBreakdown();
-  }, [quantity, product, customer]);
+  }, [quantity]);
 
   return {
     ...breakdown,

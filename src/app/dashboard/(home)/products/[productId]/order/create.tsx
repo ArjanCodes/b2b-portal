@@ -22,6 +22,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAction } from "next-safe-action/hooks";
@@ -68,7 +69,7 @@ export const CreateOrder = (props: Props) => {
 
   const unitPrice = (product.default_price as Stripe.Price).unit_amount || 0;
 
-  const { subtotal, tax, total, discount, discountPercentage } =
+  const { isPending, subtotal, tax, total, discount, discountPercentage } =
     usePriceBreakdown({
       quantity: form.watch("quantity") || 1,
       customer,
@@ -159,22 +160,38 @@ export const CreateOrder = (props: Props) => {
             <li className="font-semibold">Price Breakdown</li>
             <li className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
-              <span>€{subtotal.toFixed(2)}</span>
+              {isPending ? (
+                <Skeleton className="h-4 w-16" />
+              ) : (
+                <span>€{subtotal.toFixed(2)}</span>
+              )}
             </li>
             <li className="flex items-center justify-between">
               <span className="text-muted-foreground">Tax</span>
-              <span>€{tax.toFixed(2)}</span>
+              {isPending ? (
+                <Skeleton className="h-4 w-16" />
+              ) : (
+                <span>€{tax.toFixed(2)}</span>
+              )}
             </li>
             <li className="flex items-center justify-between">
               <span className="text-muted-foreground">
                 Discount{" "}
                 {discountPercentage > 0 ? `(${discountPercentage}%)` : ""}
               </span>
-              <span>-€{discount.toFixed(2)}</span>
+              {isPending ? (
+                <Skeleton className="h-4 w-16" />
+              ) : (
+                <span>-€{discount.toFixed(2)}</span>
+              )}
             </li>
             <li className="flex items-center justify-between font-semibold">
               <span className="text-muted-foreground">Total</span>
-              <span>€{total.toFixed(2)}</span>
+              {isPending ? (
+                <Skeleton className="h-4 w-16" />
+              ) : (
+                <span>€{total.toFixed(2)}</span>
+              )}
             </li>
           </ul>
         </div>
