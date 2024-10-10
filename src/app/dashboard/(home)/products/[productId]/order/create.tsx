@@ -1,5 +1,5 @@
 "use client";
-import { createOrderAction } from "@/actions/order";
+import { createOrderAction } from "@/actions/order/create";
 import { createOrderActionSchema } from "@/validations/order";
 
 import { Button } from "@/components/ui/button";
@@ -25,6 +25,7 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
@@ -44,7 +45,9 @@ export const CreateOrder = (props: Props) => {
   const router = useRouter();
   const pathname = usePathname();
 
-  const { executeAsync, isExecuting } = useAction(createOrderAction);
+  const { executeAsync, isExecuting } = useAction(createOrderAction, {
+    onSuccess: () => {},
+  });
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
     resolver: zodResolver(createOrderActionSchema),
@@ -105,6 +108,7 @@ export const CreateOrder = (props: Props) => {
             </div>
             <Form {...form}>
               <form
+                id="create-order-form"
                 onSubmit={form.handleSubmit(onSubmit)}
                 onChange={form.handleSubmit(onChange)}
                 className="grid gap-8"
@@ -214,7 +218,12 @@ export const CreateOrder = (props: Props) => {
         <Separator className={cn("mt-4")} />
       </CardContent>
       <CardFooter>
-        <Button>Place Order</Button>
+        <Button type="submit" disabled={isExecuting} form="create-order-form">
+          {isExecuting ? (
+            <Loader2Icon className="mr-2 size-4 animate-spin" />
+          ) : null}
+          Place Order
+        </Button>
       </CardFooter>
     </Card>
   );
