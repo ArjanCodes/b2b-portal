@@ -81,7 +81,7 @@ export const ProductCard = async (props: Props) => {
           </Button>
         ) : null}
         <Button size="lg" className="w-full" variant="outline" asChild>
-          <Link href="/dashboard/store">
+          <Link href={`/dashboard/products/${id}/order`}>
             <ShoppingCart className="mr-2 size-4" />
             {seats.length ? "Purchase more seats" : "Purchase seats"}
           </Link>

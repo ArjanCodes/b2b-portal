@@ -84,7 +84,7 @@ export const usePriceBreakdown = ({
             unitPrice * quantity * (1 - discountPercentage / 100),
           )) / 100;
 
-        const tax = subtotal - discount - total;
+        const tax = total - (subtotal - discount);
 
         setBreakdown({
           subtotal,
