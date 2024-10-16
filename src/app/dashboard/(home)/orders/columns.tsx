@@ -138,12 +138,17 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const invoice = row.original;
       return (
         <div className="flex items-center justify-end gap-2">
-          <Button asChild size="sm">
+          <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
             <Link href={invoice.hosted_invoice_url || ""} target="_blank">
               View Invoice
             </Link>
           </Button>
-          <Button asChild size="sm" variant="outline">
+          <Button
+            asChild
+            size="sm"
+            variant="outline"
+            onClick={(e) => e.stopPropagation()}
+          >
             <Link href={invoice.invoice_pdf || ""}>Download Invoice</Link>
           </Button>
         </div>

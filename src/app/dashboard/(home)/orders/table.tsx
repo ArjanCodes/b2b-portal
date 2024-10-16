@@ -21,7 +21,6 @@ import {
   DropdownMenuContent,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Input } from "@/components/ui/input";
 import {
   Table,
   TableBody,
@@ -30,6 +29,8 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
+import { useRouter } from "next/navigation";
 import Stripe from "stripe";
 import { columns } from "./columns";
 
@@ -43,6 +44,8 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
+
+  const router = useRouter();
 
   const table = useReactTable({
     data,
@@ -63,17 +66,13 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
     },
   });
 
+  const onRowClick = (invoice: Stripe.Invoice) => {
+    router.push(`/dashboard/orders/${invoice.id}`);
+  };
+
   return (
     <div className="w-full">
       <div className="flex items-center py-6">
-        <Input
-          placeholder="Filter by product..."
-          value={(table.getColumn("product")?.getFilterValue() as string) ?? ""}
-          onChange={(event) =>
-            table.getColumn("product")?.setFilterValue(event.target.value)
-          }
-          className="max-w-sm"
-        />
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="ml-auto">
@@ -127,7 +126,10 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="h-12"
+                  className={cn("h-12", "cursor-pointer")}
+                  onClick={(e) => {
+                    onRowClick?.(row.original);
+                  }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
