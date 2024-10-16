@@ -17,7 +17,7 @@ const getTaxCalculation = async (
   return stripe.tax.calculations
     .create({
       customer: customer.id,
-      currency: customer.currency || "usd",
+      currency: customer.currency || "eur",
       line_items: [
         {
           product: product.id,

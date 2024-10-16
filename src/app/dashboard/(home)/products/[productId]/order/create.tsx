@@ -112,7 +112,7 @@ export const CreateOrder = (props: Props) => {
             <div>
               <h3 className="text-lg font-semibold">{product.name}</h3>
               <p className="text-base text-muted-foreground">
-                Unit Price: ${(unitPrice / 100).toFixed(2)}
+                Unit Price: €{(unitPrice / 100).toFixed(2)}
               </p>
             </div>
             <Form {...form}>
