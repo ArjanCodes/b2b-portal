@@ -109,6 +109,27 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       <div className="capitalize">{row.getValue("status")}</div>
     ),
   },
+  {
+    accessorKey: "reference",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Reference
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const customFields = row.original.custom_fields;
+      const referenceField = (customFields || []).find(
+        (field) => field.name === "Reference",
+      );
+      return <div>{referenceField?.value}</div>;
+    },
+  },
 
   {
     id: "actions",

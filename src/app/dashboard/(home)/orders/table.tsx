@@ -94,7 +94,7 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
                       column.toggleVisibility(!!value)
                     }
                   >
-                    {column.id.replace(/([A-Z])/g, " $1")}
+                    {column.id.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
                   </DropdownMenuCheckboxItem>
                 );
               })}
