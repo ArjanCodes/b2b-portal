@@ -6,7 +6,7 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { Armchair, Home, Store } from "lucide-react";
+import { Armchair, Home, Package2Icon, Store } from "lucide-react";
 
 export const Sidebar = () => {
   const basePath = "/dashboard";
@@ -34,6 +34,12 @@ export const Sidebar = () => {
             <SidebarLink href={basePath + "/store"}>
               <Store className="size-4" />
               Store
+            </SidebarLink>
+          </SidebarItem>
+          <SidebarItem>
+            <SidebarLink href={basePath + "/orders"}>
+              <Package2Icon className="size-4" />
+              Orders
             </SidebarLink>
           </SidebarItem>
         </nav>

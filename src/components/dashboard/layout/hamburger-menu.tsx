@@ -14,6 +14,7 @@ import {
   Home,
   Key,
   Menu,
+  Package2Icon,
   Settings,
   Store,
 } from "lucide-react";
@@ -50,6 +51,12 @@ export const HamburgerMenu = () => {
             <HamburgerMenuLink href={basePath + "/store"} basePath={basePath}>
               <Store className="size-5" />
               Store
+            </HamburgerMenuLink>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink href={basePath + "/orders"} basePath={basePath}>
+              <Package2Icon className="size-5" />
+              Orders
             </HamburgerMenuLink>
           </SheetClose>
           <Separator />
