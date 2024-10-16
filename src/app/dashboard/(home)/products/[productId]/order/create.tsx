@@ -29,6 +29,7 @@ import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
 import { usePriceBreakdown } from "./price";
@@ -46,7 +47,15 @@ export const CreateOrder = (props: Props) => {
   const pathname = usePathname();
 
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
-    onSuccess: () => {},
+    onSuccess: () => {
+      toast.success("Order created successfully");
+      router.push("/dashboard/orders");
+    },
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to create order",
+      );
+    },
   });
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
