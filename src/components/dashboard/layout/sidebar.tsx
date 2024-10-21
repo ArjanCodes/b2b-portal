@@ -25,19 +25,19 @@ export const DashboardSidebar = () => {
             </SidebarLink>
           </SidebarItem>
           <SidebarItem>
-            <SidebarLink href={basePath + "/seats"}>
+            <SidebarLink href={basePath + "/seats"} highlightSublinks>
               <Armchair className="size-4" />
               Assigned seats
             </SidebarLink>
           </SidebarItem>
           <SidebarItem>
-            <SidebarLink href={basePath + "/store"}>
+            <SidebarLink href={basePath + "/store"} highlightSublinks>
               <Store className="size-4" />
               Store
             </SidebarLink>
           </SidebarItem>
           <SidebarItem>
-            <SidebarLink href={basePath + "/orders"}>
+            <SidebarLink href={basePath + "/orders"} highlightSublinks>
               <Package2Icon className="size-4" />
               Orders
             </SidebarLink>

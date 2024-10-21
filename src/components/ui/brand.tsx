@@ -18,15 +18,15 @@ export const Brand = (props: Props) => {
     >
       <Image
         src="/logo-dark.png"
-        width={width || 190}
-        height={height || 95}
+        width={width || 180}
+        height={height || 90}
         alt="ArjanCodes Logo"
         className="hidden hover:brightness-110 dark:block"
       />
       <Image
         src="/logo-light.png"
-        width={width || 190}
-        height={height || 95}
+        width={width || 180}
+        height={height || 90}
         alt="ArjanCodes Logo"
         className="block hover:brightness-95 dark:hidden"
       />

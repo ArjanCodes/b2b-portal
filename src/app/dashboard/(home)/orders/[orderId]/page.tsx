@@ -66,7 +66,7 @@ const Page = async (props: Props) => {
     }).format(amount / 100);
   };
 
-  const invoiceTotal = invoice.lines.data.reduce((acc, item) => {
+  const invoiceTotal = (invoice.lines || []).data.reduce((acc, item) => {
     acc +=
       item.amount -
       (item.discount_amounts?.[0]?.amount || 0) +
