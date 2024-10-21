@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/sidebar";
 import { Armchair, Home, Package2Icon, Store } from "lucide-react";
 
-export const Sidebar = () => {
+export const DashboardSidebar = () => {
   const basePath = "/dashboard";
 
   return (

@@ -15,7 +15,7 @@ import {
   Users2Icon,
 } from "lucide-react";
 
-export const Sidebar = () => {
+export const SettingsSidebar = () => {
   const basePath = "/dashboard";
 
   return (
