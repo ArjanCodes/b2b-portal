@@ -67,7 +67,10 @@ const Page = async (props: Props) => {
   };
 
   const invoiceTotal = invoice.lines.data.reduce((acc, item) => {
-    acc += item.amount;
+    acc +=
+      item.amount -
+      (item.discount_amounts?.[0]?.amount || 0) +
+      (item.tax_amounts?.[0]?.amount || 0);
     return acc;
   }, 0);
 
@@ -197,7 +200,7 @@ const Page = async (props: Props) => {
                             {formatCurrency(tax)}
                           </TableCell>
                           <TableCell className="text-right">
-                            {formatCurrency(item.amount)}
+                            {formatCurrency(item.amount - discount + tax)}
                           </TableCell>
                         </TableRow>
                       );
