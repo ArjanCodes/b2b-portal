@@ -66,6 +66,11 @@ const Page = async (props: Props) => {
     }).format(amount / 100);
   };
 
+  const invoiceTotal = invoice.lines.data.reduce((acc, item) => {
+    acc += item.amount;
+    return acc;
+  }, 0);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -176,7 +181,9 @@ const Page = async (props: Props) => {
 
                       return (
                         <TableRow key={item.id}>
-                          <TableCell>{item.description}</TableCell>
+                          <TableCell className="py-4">
+                            {item.description}
+                          </TableCell>
                           <TableCell className="text-right">
                             {item.quantity}
                           </TableCell>
@@ -197,12 +204,11 @@ const Page = async (props: Props) => {
                     })}
                   </TableBody>
                   <TableFooter>
-                    <TableRow>
-                      <TableCell colSpan={2}>Total</TableCell>
-                      <TableCell className="text-right">$1,000.00</TableCell>
-                      <TableCell className="text-right">$0.00</TableCell>
-                      <TableCell className="text-right">$0.00</TableCell>
-                      <TableCell className="text-right">$2,500.00</TableCell>
+                    <TableRow className="">
+                      <TableCell colSpan={5}>Total</TableCell>
+                      <TableCell className="text-right">
+                        {formatCurrency(invoiceTotal)}
+                      </TableCell>
                     </TableRow>
                   </TableFooter>
                 </Table>
