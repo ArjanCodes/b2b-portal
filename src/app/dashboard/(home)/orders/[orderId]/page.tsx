@@ -8,6 +8,15 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableFooter,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 import { validateLuciaSession } from "@/lib/auth";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
@@ -49,6 +58,13 @@ const Page = async (props: Props) => {
   if (invoice.customer !== organization.stripeCustomerId) {
     notFound();
   }
+
+  const formatCurrency = (amount: number) => {
+    return new Intl.NumberFormat("en-US", {
+      style: "currency",
+      currency: invoice.currency.toUpperCase(),
+    }).format(amount / 100);
+  };
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -121,7 +137,7 @@ const Page = async (props: Props) => {
             <CardTitle>Order Details</CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="grid gap-4">
+            <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <h3 className="text-sm font-medium text-muted-foreground">
@@ -137,22 +153,59 @@ const Page = async (props: Props) => {
                 </div>
               </div>
               <div>
-                <h3 className="text-sm font-medium text-muted-foreground">
-                  Line Items
+                <h3 className="mb-2 text-sm font-medium text-muted-foreground">
+                  Order Items
                 </h3>
-                <ul className="mt-2 space-y-2">
-                  {invoice.lines.data.map((item) => (
-                    <li key={item.id} className="flex justify-between text-sm">
-                      <span>{item.description}</span>
-                      <span>
-                        {new Intl.NumberFormat("en-US", {
-                          style: "currency",
-                          currency: invoice.currency.toUpperCase(),
-                        }).format(item.amount / 100)}
-                      </span>
-                    </li>
-                  ))}
-                </ul>
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Item</TableHead>
+                      <TableHead className="text-right">Quantity</TableHead>
+                      <TableHead className="text-right">Unit Price</TableHead>
+                      <TableHead className="text-right">Discount</TableHead>
+                      <TableHead className="text-right">Tax</TableHead>
+                      <TableHead className="text-right">Total</TableHead>
+                    </TableRow>
+                  </TableHeader>
+                  <TableBody>
+                    {invoice.lines.data.map((item) => {
+                      const unitPrice =
+                        Number(item.unit_amount_excluding_tax) || 0;
+                      const discount = item.discount_amounts?.[0]?.amount || 0;
+                      const tax = item.tax_amounts?.[0]?.amount || 0;
+
+                      return (
+                        <TableRow key={item.id}>
+                          <TableCell>{item.description}</TableCell>
+                          <TableCell className="text-right">
+                            {item.quantity}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatCurrency(unitPrice)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatCurrency(discount)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatCurrency(tax)}
+                          </TableCell>
+                          <TableCell className="text-right">
+                            {formatCurrency(item.amount)}
+                          </TableCell>
+                        </TableRow>
+                      );
+                    })}
+                  </TableBody>
+                  <TableFooter>
+                    <TableRow>
+                      <TableCell colSpan={2}>Total</TableCell>
+                      <TableCell className="text-right">$1,000.00</TableCell>
+                      <TableCell className="text-right">$0.00</TableCell>
+                      <TableCell className="text-right">$0.00</TableCell>
+                      <TableCell className="text-right">$2,500.00</TableCell>
+                    </TableRow>
+                  </TableFooter>
+                </Table>
               </div>
             </div>
           </CardContent>
