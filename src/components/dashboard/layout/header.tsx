@@ -13,10 +13,10 @@ export const Header = async () => {
     <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
       <HamburgerMenu />
       <div className="w-full flex-1" />
-      <Button asChild variant="ghost">
+      <Button asChild variant="ghost" className="hidden md:inline-block">
         <Link href="/dashboard">Dashboard</Link>
       </Button>
-      <Button asChild variant="ghost">
+      <Button asChild variant="ghost" className="hidden md:inline-block">
         <Link href="/api/v0/reference">API reference</Link>
       </Button>
       <Button asChild variant="ghost" size="icon" className="rounded-full">

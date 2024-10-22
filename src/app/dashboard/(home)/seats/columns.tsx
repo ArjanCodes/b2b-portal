@@ -59,7 +59,7 @@ export const columns: ColumnDef<TableSeat>[] = [
       return (
         <Link
           className="ml-4 capitalize"
-          href={`/dashboard/products/${product.id}`}
+          href={`/dashboard/products/${product.id}/seats`}
         >
           {product.name}
         </Link>

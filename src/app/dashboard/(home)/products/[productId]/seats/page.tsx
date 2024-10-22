@@ -20,9 +20,9 @@ import { getProductById } from "@/lib/crud/products";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { AssignSeat } from "./(seats)/assign";
-import { BulkAssign } from "./(seats)/bulk-assign";
-import { SeatsTable } from "./(seats)/table";
+import { AssignSeat } from "./assign";
+import { BulkAssign } from "./bulk-assign";
+import { SeatsTable } from "./table";
 
 type Props = {
   params: { productId: string };

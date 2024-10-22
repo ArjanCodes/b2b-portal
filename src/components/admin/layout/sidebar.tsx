@@ -11,7 +11,7 @@ import { validateLuciaSession } from "@/lib/auth";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { Building, Home } from "lucide-react";
 
-export const Sidebar = async () => {
+export const AdminSidebar = async () => {
   const basePath = "/admin";
 
   const { user } = await validateLuciaSession();

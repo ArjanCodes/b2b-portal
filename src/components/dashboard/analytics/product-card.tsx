@@ -61,7 +61,7 @@ export const ProductCard = async (props: Props) => {
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
         {seats.length ? (
           <Button size="lg" className="w-full" asChild>
-            <Link href={`/dashboard/products/${id}`}>
+            <Link href={`/dashboard/products/${id}/seats`}>
               {remainingSeats.length ? (
                 <UserRoundPlusIcon className="mr-2 size-4" />
               ) : (
@@ -81,11 +81,7 @@ export const ProductCard = async (props: Props) => {
           </Button>
         ) : null}
         <Button size="lg" className="w-full" variant="outline" asChild>
-          <Link
-            href="https://arjancodes.com/teams/"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
+          <Link href={`/dashboard/products/${id}/order`}>
             <ShoppingCart className="mr-2 size-4" />
             {seats.length ? "Purchase more seats" : "Purchase seats"}
           </Link>

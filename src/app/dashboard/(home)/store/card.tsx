@@ -1,0 +1,56 @@
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardTitle,
+} from "@/components/ui/card";
+import { LoadingImage } from "@/components/ui/loading-image";
+import { validateLuciaSession } from "@/lib/auth";
+import Link from "next/link";
+import { ProductCardFooter } from "./card-footer";
+
+type Props = {
+  id: string;
+  imageUrl: string;
+  name: string;
+  description: string;
+};
+
+export const ProductCard = async (props: Props) => {
+  const { id, imageUrl, name, description } = props;
+
+  const { user } = await validateLuciaSession();
+
+  if (!user) {
+    return null;
+  }
+
+  return (
+    <Card className="flex h-full max-w-full flex-col">
+      <Link href={`/dashboard/products/${id}/order`}>
+        <CardContent className="flex flex-col gap-4">
+          <div className="w-full shrink-0 pt-6">
+            <div className="relative">
+              <LoadingImage
+                src={imageUrl}
+                alt={name}
+                width={360}
+                height={202.5}
+                className="w-full rounded-lg object-cover"
+              />
+            </div>
+          </div>
+          <div className="flex h-full flex-col gap-6">
+            <div className="space-y-2">
+              <CardTitle className="text-2xl font-bold">{name}</CardTitle>
+              <CardDescription className="text-base text-muted-foreground">
+                {description}
+              </CardDescription>
+            </div>
+          </div>
+        </CardContent>
+      </Link>
+      <ProductCardFooter productId={id} />
+    </Card>
+  );
+};
