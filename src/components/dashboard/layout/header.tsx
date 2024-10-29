@@ -8,11 +8,7 @@ import { HeaderLink } from "./header-link";
 export const Header = async () => {
   const { user } = await validateLuciaSession();
 
-  const dashboardActiveRoutes = [
-    "/dashboard/store",
-    "/dashboard/courses",
-    "/dashboard/learners",
-  ];
+  const dashboardActiveRoutes = ["/dashboard/courses", "/dashboard/learners"];
   const settingsActiveRoutes = [
     "/dashboard/organization",
     "/dashboard/organization/members",

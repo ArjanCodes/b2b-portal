@@ -6,7 +6,7 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { Armchair, Home, Store } from "lucide-react";
+import { Armchair, BookOpenText, Home } from "lucide-react";
 
 export const DashboardSidebar = () => {
   const basePath = "/dashboard";
@@ -31,9 +31,9 @@ export const DashboardSidebar = () => {
             </SidebarLink>
           </SidebarItem>
           <SidebarItem>
-            <SidebarLink href={basePath + "/store"} highlightSublinks>
-              <Store className="size-4" />
-              Store
+            <SidebarLink href={basePath + "/courses"} highlightSublinks>
+              <BookOpenText className="size-4" />
+              Courses
             </SidebarLink>
           </SidebarItem>
         </nav>

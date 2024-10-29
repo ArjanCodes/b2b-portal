@@ -10,12 +10,12 @@ import {
 } from "@/components/ui/sheet";
 import {
   Armchair,
+  BookOpenText,
   Building,
   Home,
   Key,
   Menu,
   Settings,
-  Store,
 } from "lucide-react";
 
 export const HamburgerMenu = () => {
@@ -47,9 +47,9 @@ export const HamburgerMenu = () => {
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/store"} basePath={basePath}>
-              <Store className="size-5" />
-              Store
+            <HamburgerMenuLink href={basePath + "/courses"} basePath={basePath}>
+              <BookOpenText className="size-5" />
+              Courses
             </HamburgerMenuLink>
           </SheetClose>
           <Separator />

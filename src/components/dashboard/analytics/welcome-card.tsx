@@ -39,7 +39,7 @@ export const WelcomeCard = (props: Props) => {
             className="w-full sm:w-auto"
             asChild
           >
-            <Link href="/dashboard/store">
+            <Link href="/dashboard/courses">
               <ShoppingCart className="mr-2 size-4" />
               Purchase seats
             </Link>
