@@ -1,9 +1,29 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { Skeleton } from "@/components/ui/skeleton";
+import { config } from "@/config";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
-import { redirect } from "next/navigation";
-import { ProductCard } from "./card";
+import { notFound, redirect } from "next/navigation";
+import { Suspense } from "react";
+import { ProductsFilter } from "./filter";
+import { ProductsList } from "./list";
 
-export default async function Page() {
+export default async function Page({
+  searchParams,
+}: {
+  searchParams?: {
+    filterOwned?: boolean;
+  };
+}) {
+  if (!config.featureFlags.orderingEnabled) {
+    notFound();
+  }
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -12,30 +32,41 @@ export default async function Page() {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const products = await searchProducts({});
+  const filterOwned = searchParams?.filterOwned;
 
   return (
-    <main className="p-4 xl:gap-8 xl:p-6">
-      <div className="grid gap-6">
-        <div className="flex items-center">
-          <h1 className="text-lg font-semibold md:text-2xl">Store</h1>
-        </div>
-        <div className="space-y-6">
-          <div className="grid gap-6 xl:grid-cols-3">
-            {products.map((product) => {
-              return (
-                <ProductCard
-                  key={product.id}
-                  id={product.id}
-                  name={product.name}
-                  imageUrl={product.imageUrl!}
-                  description={product.description!}
-                />
-              );
-            })}
-          </div>
-        </div>
+    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      <div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>Courses</BreadcrumbPage>
+          </BreadcrumbList>
+        </Breadcrumb>
       </div>
+      <div className="flex flex-col gap-2">
+        <h1 className="text-lg font-semibold md:text-2xl">Courses</h1>
+        <p className="text-sm text-muted-foreground md:text-base">
+          In this page you can see all the courses we offer. You can filter the
+          list to show only the courses you own.
+        </p>
+      </div>
+      <ProductsFilter />
+      <Suspense
+        key={filterOwned ? "filterOwned" : "showAll"}
+        fallback={
+          <div className="grid gap-4 lg:grid-cols-3">
+            {Array.from({ length: 6 }).map((_, index) => (
+              <Skeleton className="h-[450px] w-full rounded-xl" key={index} />
+            ))}
+          </div>
+        }
+      >
+        <ProductsList filterOwned={filterOwned} />
+      </Suspense>
     </main>
   );
 }

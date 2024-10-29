@@ -51,11 +51,9 @@ export default async function Page(props: Props) {
               <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbItem>Products</BreadcrumbItem>
+            <BreadcrumbItem>Courses</BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>
-              {product ? product.name : "Product"}
-            </BreadcrumbPage>
+            <BreadcrumbPage>{product ? product.name : "Course"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>

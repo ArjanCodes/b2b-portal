@@ -3,7 +3,7 @@
 import {
   DISCOUNT_TO_COUPON,
   getDiscount,
-} from "@/app/dashboard/(home)/products/[productId]/order/discount";
+} from "@/app/dashboard/(home)/courses/[productId]/order/discount";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";

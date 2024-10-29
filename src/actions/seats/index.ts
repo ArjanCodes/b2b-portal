@@ -37,7 +37,7 @@ export const assignSeatAction = authActionClient
 
     const seats = (await response.json()) as Seat[];
 
-    revalidatePath(`/dashboard/products/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${productId}/seats`);
 
     return {
       data: seats,
@@ -94,7 +94,7 @@ export const bulkSeatAssignmentAction = authActionClient
 
       const newSeats = (await response.json()) as Seat[];
 
-      revalidatePath(`/dashboard/products/${productId}/seats`);
+      revalidatePath(`/dashboard/courses/${productId}/seats`);
 
       return {
         data: newSeats,
@@ -132,7 +132,7 @@ export const unassignSeatAction = authActionClient
       throw new ActionError("Failed to unassign seat");
     }
 
-    revalidatePath(`/dashboard/products/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${productId}/seats`);
 
     return {
       data: seatId,
@@ -159,7 +159,7 @@ export const bulkUnassignSeatsAction = authActionClient
 
     const newSeats = (await response.json()) as Seat[];
 
-    revalidatePath(`/dashboard/products/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${productId}/seats`);
 
     return {
       data: newSeats,

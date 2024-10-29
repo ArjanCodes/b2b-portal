@@ -1,4 +1,4 @@
-import { ProductCard } from "@/app/dashboard/(home)/products/card";
+import { ProductCard } from "@/app/dashboard/(home)/courses/card";
 import { searchProducts } from "@/lib/crud/products";
 
 type Props = {
