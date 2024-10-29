@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Stripe from "stripe";
 import { getDiscount } from "./discount";
 
@@ -63,49 +63,54 @@ export const usePriceBreakdown = ({
   const [isPending, setIsPending] = useState(false);
   const [error, setError] = useState<Error | null>(null);
 
-  useEffect(() => {
-    const calculatePriceBreakdown = async () => {
-      setIsPending(true);
-      setError(null);
+  const unitPrice = useMemo(() => {
+    return (product.default_price as Stripe.Price).unit_amount || 0;
+  }, [product]);
 
-      try {
-        const unitPrice =
-          (product.default_price as Stripe.Price).unit_amount || 0;
-        const discountPercentage = getDiscount(quantity) || 0;
-        const discount =
-          ((unitPrice * quantity) / 100) * (discountPercentage / 100);
-        const subtotal = (unitPrice / 100) * quantity;
-
-        const total =
-          (await getTaxCalculation(
-            customer,
-            product,
-            quantity,
-            unitPrice * quantity * (1 - discountPercentage / 100),
-          )) / 100;
-
-        const tax = total - (subtotal - discount);
-
-        setBreakdown({
-          subtotal,
-          tax,
-          total,
-          discount,
-          discountPercentage,
-        });
-      } catch (err) {
-        setError(
-          err instanceof Error
-            ? err
-            : new Error("An error occurred during calculation"),
-        );
-      } finally {
-        setIsPending(false);
-      }
-    };
-
-    calculatePriceBreakdown();
+  const discountPercentage = useMemo(() => {
+    return getDiscount(quantity) || 0;
   }, [quantity]);
+
+  const calculatePriceBreakdown = useCallback(async () => {
+    setIsPending(true);
+    setError(null);
+
+    try {
+      const discount =
+        ((unitPrice * quantity) / 100) * (discountPercentage / 100);
+      const subtotal = (unitPrice / 100) * quantity;
+
+      const total =
+        (await getTaxCalculation(
+          customer,
+          product,
+          quantity,
+          unitPrice * quantity * (1 - discountPercentage / 100),
+        )) / 100;
+
+      const tax = total - (subtotal - discount);
+
+      setBreakdown({
+        subtotal,
+        tax,
+        total,
+        discount,
+        discountPercentage,
+      });
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err
+          : new Error("An error occurred during calculation"),
+      );
+    } finally {
+      setIsPending(false);
+    }
+  }, [quantity, customer, product, unitPrice, discountPercentage]);
+
+  useEffect(() => {
+    calculatePriceBreakdown();
+  }, [calculatePriceBreakdown]);
 
   return {
     ...breakdown,

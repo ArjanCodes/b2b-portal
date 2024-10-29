@@ -177,24 +177,26 @@ export const CreateOrder = (props: Props) => {
                         </div>
                         {isCustom ? (
                           <div className="mt-2 flex items-center">
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={decrementQuantity}
+                              className="mr-2"
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
                             <FormControl>
                               <Input
                                 placeholder="Quantity"
                                 type="number"
                                 min={1}
                                 max={100}
+                                className="w-36 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 {...field}
                               />
                             </FormControl>
-                            <Button
-                              type="button"
-                              variant="outline"
-                              size="icon"
-                              onClick={decrementQuantity}
-                              className="ml-2"
-                            >
-                              <Minus className="h-4 w-4" />
-                            </Button>
+
                             <Button
                               type="button"
                               variant="outline"
