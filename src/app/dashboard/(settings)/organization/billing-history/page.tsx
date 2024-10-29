@@ -49,7 +49,13 @@ const Page = async (props: Props) => {
               <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>Orders</BreadcrumbPage>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard/organization">
+                Organization
+              </BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>Billing history</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
