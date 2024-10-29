@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDownIcon } from "@radix-ui/react-icons";
 import {
   ColumnFiltersState,
   SortingState,
@@ -15,12 +14,6 @@ import {
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
-import {
-  DropdownMenu,
-  DropdownMenuCheckboxItem,
-  DropdownMenuContent,
-  DropdownMenuTrigger,
-} from "@/components/ui/dropdown-menu";
 import {
   Table,
   TableBody,
@@ -68,7 +61,7 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
 
   return (
     <div className="w-full">
-      <div className="flex items-center py-6">
+      {/* <div className="flex items-center py-6">
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="ml-auto">
@@ -95,7 +88,7 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
               })}
           </DropdownMenuContent>
         </DropdownMenu>
-      </div>
+      </div> */}
       <div className="rounded-md border">
         <Table>
           <TableHeader>

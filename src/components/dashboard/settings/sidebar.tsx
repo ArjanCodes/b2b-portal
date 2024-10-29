@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/sidebar";
 import {
   Building,
+  Package2Icon,
   ReceiptText,
   Settings2Icon,
   User2Icon,
@@ -52,6 +53,12 @@ export const SettingsSidebar = () => {
               <SidebarLink href={basePath + "/organization/members"}>
                 <Users2Icon className="mr-2 size-4" />
                 Members
+              </SidebarLink>
+            </SidebarItem>
+            <SidebarItem>
+              <SidebarLink href={basePath + "/organization/billing-history"}>
+                <Package2Icon className="mr-2 size-4" />
+                Billing history
               </SidebarLink>
             </SidebarItem>
           </SidebarExpandableItem>

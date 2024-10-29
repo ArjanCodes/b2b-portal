@@ -50,7 +50,6 @@ export const CreateOrder = (props: Props) => {
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
     onSuccess: () => {
       toast.success("Order created successfully");
-      router.push("/dashboard/orders");
     },
     onError: ({ error }) => {
       toast.error(
