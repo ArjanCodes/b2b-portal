@@ -1,13 +1,14 @@
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
   CardDescription,
+  CardFooter,
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { validateLuciaSession } from "@/lib/auth";
 import Link from "next/link";
-import { ProductCardFooter } from "./card-footer";
 
 type Props = {
   id: string;
@@ -50,7 +51,11 @@ export const ProductCard = async (props: Props) => {
           </div>
         </CardContent>
       </Link>
-      <ProductCardFooter productId={id} />
+      <CardFooter className="flex flex-col space-y-4">
+        <Button className="w-full" size="lg" asChild>
+          <Link href={`/dashboard/products/${id}/order`}>Order Now</Link>
+        </Button>
+      </CardFooter>
     </Card>
   );
 };
