@@ -66,10 +66,6 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
     },
   });
 
-  const onRowClick = (invoice: Stripe.Invoice) => {
-    router.push(`/dashboard/orders/${invoice.id}`);
-  };
-
   return (
     <div className="w-full">
       <div className="flex items-center py-6">
@@ -126,10 +122,7 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={cn("h-12", "cursor-pointer")}
-                  onClick={(e) => {
-                    onRowClick?.(row.original);
-                  }}
+                  className={cn("h-12")}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>

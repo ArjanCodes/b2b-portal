@@ -51,7 +51,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Amount Due
+          Amount
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
@@ -66,20 +66,20 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
   },
 
   {
-    accessorKey: "due_date",
+    accessorKey: "created",
     header: ({ column }) => {
       return (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Due Date
+          Order Date
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
     },
     cell: ({ row }) => {
-      const dueDate = row.getValue("due_date") as number;
+      const dueDate = row.getValue("created") as number;
       if (!dueDate) return null;
       return (
         <div className="capitalize">
@@ -105,9 +105,24 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => (
-      <div className="capitalize">{row.getValue("status")}</div>
-    ),
+    cell: ({ row }) => {
+      const invoice = row.original;
+
+      return invoice.status === "open" ? (
+        invoice.due_date && (
+          <span>
+            Due on{" "}
+            {new Date(invoice.due_date * 1000).toLocaleDateString("en-US", {
+              day: "numeric",
+              month: "short",
+              year: "numeric",
+            })}
+          </span>
+        )
+      ) : (
+        <div className="capitalize">invoice.status</div>
+      );
+    },
   },
   {
     accessorKey: "reference",
@@ -138,19 +153,22 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const invoice = row.original;
       return (
         <div className="flex items-center justify-end gap-2">
-          <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
-            <Link href={invoice.hosted_invoice_url || ""} target="_blank">
-              View Invoice
-            </Link>
-          </Button>
-          <Button
-            asChild
-            size="sm"
-            variant="outline"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <Link href={invoice.invoice_pdf || ""}>Download Invoice</Link>
-          </Button>
+          {invoice.status === "paid" ? (
+            <Button
+              asChild
+              size="sm"
+              variant="outline"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <Link href={invoice.invoice_pdf || ""}>Download Invoice</Link>
+            </Button>
+          ) : (
+            <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
+              <Link href={invoice.hosted_invoice_url || ""} target="_blank">
+                Pay Invoice
+              </Link>
+            </Button>
+          )}
         </div>
       );
     },

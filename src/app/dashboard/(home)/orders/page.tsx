@@ -55,10 +55,10 @@ const Page = async (props: Props) => {
       </div>
       <Card>
         <CardHeader>
-          <CardTitle>Your orders</CardTitle>
+          <CardTitle>Billing history</CardTitle>
           <CardDescription>
             Here you can find all the orders you have made. You can view the
-            status of each order and download invoices.
+            status of each order and either pay or download the invoices.
           </CardDescription>
         </CardHeader>
         <CardContent>
