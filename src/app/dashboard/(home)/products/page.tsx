@@ -43,15 +43,15 @@ export default async function Page({
               <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>Products</BreadcrumbPage>
+            <BreadcrumbPage>Courses</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
       <div className="flex flex-col gap-2">
-        <h1 className="text-lg font-semibold md:text-2xl">Products</h1>
+        <h1 className="text-lg font-semibold md:text-2xl">Courses</h1>
         <p className="text-sm text-muted-foreground md:text-base">
-          In this page you can see all the products we offer. You can filter the
-          list to show only the products you own.
+          In this page you can see all the courses we offer. You can filter the
+          list to show only the courses you own.
         </p>
       </div>
       <ProductsFilter />

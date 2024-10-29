@@ -49,7 +49,7 @@ export const ProductsFilter = () => {
       <ToggleWithCheck
         className="w-fit rounded-2xl"
         variant="outline"
-        aria-label="Only owned products"
+        aria-label="Only owned courses"
         pressed={filterOwned}
         onPressedChange={(pressed) => {
           const search = new URLSearchParams(searchParams);
@@ -67,7 +67,7 @@ export const ProductsFilter = () => {
           router.replace(url);
         }}
       >
-        Only owned products
+        Only owned courses
       </ToggleWithCheck>
     </div>
   );
