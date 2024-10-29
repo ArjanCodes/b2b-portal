@@ -1,6 +1,6 @@
 import { config, environment } from "@/config";
 import { validateSession } from "@/lib/auth";
-import { getProductById } from "@/lib/crud/products";
+import { getCourseById } from "@/lib/crud/courses";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
 import { grantProduct, type KajabiProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -9,7 +9,7 @@ import { z } from "zod";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { productId: string } },
+  { params }: { params: { courseId: string } },
 ) {
   const organization = await validateSession(request);
 
@@ -26,10 +26,10 @@ export async function GET(
     );
   }
 
-  const product = await getProductById(params.productId);
+  const course = await getCourseById(params.courseId);
 
-  if (!product) {
-    logger.error(`Product not found for ${params.productId}`);
+  if (!course) {
+    logger.error(`Course not found for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -43,10 +43,10 @@ export async function GET(
 
   const seats = await searchSeats({
     organizationId: organization.id,
-    productId: params.productId,
+    courseId: params.courseId,
   });
 
-  logger.info(`${seats.length || 0} seats found for ${params.productId}`);
+  logger.info(`${seats.length || 0} seats found for ${params.courseId}`);
 
   return NextResponse.json({
     seats,
@@ -55,7 +55,7 @@ export async function GET(
 
 export async function POST(
   request: NextRequest,
-  { params }: { params: { productId: string } },
+  { params }: { params: { courseId: string } },
 ) {
   const organization = await validateSession(request);
 
@@ -72,10 +72,10 @@ export async function POST(
     );
   }
 
-  const product = await getProductById(params.productId);
+  const course = await getCourseById(params.courseId);
 
-  if (!product) {
-    logger.error(`Product not found for ${params.productId}`);
+  if (!course) {
+    logger.error(`Course not found for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -111,7 +111,7 @@ export async function POST(
   // Get all organization seats
   const dbSeats = await searchSeats({
     organizationId: organization.id,
-    productId: params.productId,
+    courseId: params.courseId,
   });
 
   // Check if there are any available seats
@@ -120,7 +120,7 @@ export async function POST(
   );
 
   if (availableSeats.length <= 0) {
-    logger.error(`No available seats for ${params.productId}`);
+    logger.error(`No available seats for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "No available seats",
@@ -140,7 +140,7 @@ export async function POST(
   );
 
   if (seatsToBeAssigned.length <= 0) {
-    logger.error(`All seats are already assigned for ${params.productId}`);
+    logger.error(`All seats are already assigned for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "All seats are already assigned",
@@ -152,7 +152,7 @@ export async function POST(
   }
 
   if (seatsToBeAssigned.length > availableSeats.length) {
-    logger.error(`Not enough available seats for ${params.productId}`);
+    logger.error(`Not enough available seats for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "Not enough available seats",
@@ -177,7 +177,7 @@ export async function POST(
         const lastName = seat.name?.split(" ")[1] || "";
 
         await grantProduct(
-          product.name as KajabiProduct,
+          course.name as KajabiProduct,
           firstName,
           lastName,
           seat.email,
@@ -197,7 +197,7 @@ export async function POST(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { productId: string } },
+  { params }: { params: { courseId: string } },
 ) {
   if (!config.featureFlags.bulkUnassignEnabled) {
     return NextResponse.json({ error: "Not found" }, { status: 404 });
@@ -218,10 +218,10 @@ export async function DELETE(
     );
   }
 
-  const product = await getProductById(params.productId);
+  const course = await getCourseById(params.courseId);
 
-  if (!product) {
-    logger.error(`Product not found for ${params.productId}`);
+  if (!course) {
+    logger.error(`Course not found for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "Not found",
@@ -251,7 +251,7 @@ export async function DELETE(
 
   const seats = await searchSeats({
     organizationId: organization.id,
-    productId: params.productId,
+    courseId: params.courseId,
   });
 
   const seatIds = validationResponse.data.seatIds;
@@ -264,7 +264,7 @@ export async function DELETE(
   );
 
   if (seatsToBeUnassigned.length <= 0) {
-    logger.error(`No seats to unassign for ${params.productId}`);
+    logger.error(`No seats to unassign for ${params.courseId}`);
     return NextResponse.json(
       {
         error: "No seats to unassign",
@@ -282,7 +282,7 @@ export async function DELETE(
   });
 
   logger.info(
-    `${updatedSeats.count || 0} seats unassigned for ${params.productId}`,
+    `${updatedSeats.count || 0} seats unassigned for ${params.courseId}`,
   );
 
   return NextResponse.json({
@@ -328,6 +328,6 @@ const assignSeatSchema = z
   });
 
 const unassignSeatSchema = z.object({
-  productId: z.string(),
+  courseId: z.string(),
   seatIds: z.array(z.string()),
 });

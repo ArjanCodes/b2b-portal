@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
+import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 import { SeatsTable } from "./table";
@@ -23,22 +23,22 @@ export default async function Page() {
     assignedAt: { not: null },
   });
 
-  const products = await searchProducts({
+  const courses = await searchCourses({
     id: {
-      in: Array.from(new Set(seats.map((seat) => seat.productId))),
+      in: Array.from(new Set(seats.map((seat) => seat.courseId))),
     },
   });
 
   const data = seats.map((seat) => {
-    const product = products.find((product) => product.id === seat.productId);
+    const course = courses.find((course) => course.id === seat.courseId);
 
     return {
       id: seat.id,
       name: seat?.name || "",
       email: seat?.email || "",
-      product: {
-        name: product?.name || "",
-        id: product?.id || "",
+      course: {
+        name: course?.name || "",
+        id: course?.id || "",
       },
       assignedAt: seat.assignedAt || new Date(),
     };
@@ -54,7 +54,7 @@ export default async function Page() {
             </CardTitle>
             <CardDescription className="md:text-base">
               You can view the list of all assigned seats in your organization.
-              You can filter the list by name, email, or product name.
+              You can filter the list by name, email, or course name.
             </CardDescription>
           </CardHeader>
           <CardContent>

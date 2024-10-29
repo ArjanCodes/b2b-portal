@@ -61,14 +61,14 @@ export const columns: ColumnDef<TableSeat>[] = [
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {
-    accessorKey: "product.name",
+    accessorKey: "course.name",
     header: ({ column }) => {
       return (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Product name
+          Course name
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
@@ -116,7 +116,7 @@ export const columns: ColumnDef<TableSeat>[] = [
 
       return (
         <div className="text-right">
-          <AssignSeat seatId={original.id} productId={original.product?.id!} />
+          <AssignSeat seatId={original.id} courseId={original.course?.id!} />
         </div>
       );
     },

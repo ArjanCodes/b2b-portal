@@ -14,14 +14,14 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 type Props = {
-  productId: string;
+  courseId: string;
   disabled?: boolean;
 };
 
 export const AssignSeat = (props: Props) => {
-  const { productId, disabled } = props;
+  const { courseId, disabled } = props;
 
-  const boundAssignSeatAction = assignSeatAction.bind(null, productId);
+  const boundAssignSeatAction = assignSeatAction.bind(null, courseId);
 
   const form = useForm<z.infer<typeof assignSeatActionSchema>>({
     resolver: zodResolver(assignSeatActionSchema),

@@ -1,8 +1,8 @@
 "use server";
 
 import { environment } from "@/config";
+import { getCourseById } from "@/lib/crud/courses";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { getProductById } from "@/lib/crud/products";
 import {
   createSeats,
   deleteSeats,
@@ -23,7 +23,7 @@ import { revalidatePath } from "next/cache";
 export const createEmptySeatsAction = sysAdminActionClient
   .schema(createEmptySeatsSchema)
   .action(async ({ parsedInput }) => {
-    const { organizationId, productId, seats } = parsedInput;
+    const { organizationId, courseId, seats } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
 
@@ -32,18 +32,18 @@ export const createEmptySeatsAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const product = await getProductById(productId);
+    const course = await getCourseById(courseId);
 
-    if (!product) {
-      logger.error(`Product not found for ${productId}`);
-      throw new ActionError("Product not found");
+    if (!course) {
+      logger.error(`Course not found for ${courseId}`);
+      throw new ActionError("Course not found");
     }
 
     // Create empty seats
     const emptySeats = await createSeats(
       Array.from({ length: seats }).map(() => ({
         organizationId,
-        productId,
+        courseId,
         name: "",
         email: "",
         assignedAt: null,
@@ -95,11 +95,11 @@ export const deleteSeatsAction = sysAdminActionClient
 
       await Promise.all(
         assignedSeats.map(async (seat) => {
-          const product = await getProductById(seat.productId);
+          const course = await getCourseById(seat.courseId);
 
-          if (!product) {
-            logger.error(`Product not found for ${seat.productId}`);
-            throw new ActionError("Product not found");
+          if (!course) {
+            logger.error(`Course not found for ${seat.courseId}`);
+            throw new ActionError("Course not found");
           }
 
           if (!seat.email || !seat.name) {
@@ -108,7 +108,7 @@ export const deleteSeatsAction = sysAdminActionClient
           }
 
           await revokeProduct(
-            product?.name as KajabiProduct,
+            course?.name as KajabiProduct,
             seat.name?.split(" ")[0],
             seat.name?.split(" ")[1],
             seat.email,
@@ -140,13 +140,13 @@ export const deleteSeatsAction = sysAdminActionClient
 export const assignSeatAction = sysAdminActionClient
   .schema(assignSeatSchema)
   .action(async ({ parsedInput }) => {
-    const { seatId, name, email, productId } = parsedInput;
+    const { seatId, name, email, courseId } = parsedInput;
 
-    const product = await getProductById(productId);
+    const course = await getCourseById(courseId);
 
-    if (!product) {
-      logger.error(`Product not found for ${productId}`);
-      throw new ActionError("Product not found");
+    if (!course) {
+      logger.error(`Course not found for ${courseId}`);
+      throw new ActionError("Course not found");
     }
 
     const seat = await getSeatById(seatId);
@@ -172,7 +172,7 @@ export const assignSeatAction = sysAdminActionClient
       const lastName = seat.name?.split(" ")[1];
 
       await grantProduct(
-        product.name as KajabiProduct,
+        course.name as KajabiProduct,
         firstName,
         lastName,
         seat.email,

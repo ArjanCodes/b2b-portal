@@ -1,6 +1,6 @@
 import { environment } from "@/config";
 import { validateSession } from "@/lib/auth";
-import { getProductById } from "@/lib/crud/products";
+import { getCourseById } from "@/lib/crud/courses";
 import { searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { KajabiProduct, revokeProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -8,7 +8,7 @@ import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(
   request: NextRequest,
-  { params }: { params: { productId: string; seatId: string } },
+  { params }: { params: { courseId: string; seatId: string } },
 ) {
   const organization = await validateSession(request);
 
@@ -24,15 +24,15 @@ export async function GET(
     );
   }
 
-  const { productId, seatId } = params;
+  const { courseId, seatId } = params;
 
-  const product = await getProductById(productId);
+  const course = await getCourseById(courseId);
 
-  if (!product) {
-    logger.error(`Product not found for ${productId}`);
+  if (!course) {
+    logger.error(`Course not found for ${courseId}`);
     return NextResponse.json(
       {
-        message: "Product not found",
+        message: "Course not found",
       },
       {
         status: 404,
@@ -42,7 +42,7 @@ export async function GET(
 
   const seats = await searchSeats(
     {
-      productId,
+      courseId,
       id: seatId,
       organizationId: organization.id,
     },
@@ -70,7 +70,7 @@ export async function GET(
 
 export async function DELETE(
   request: NextRequest,
-  { params }: { params: { productId: string; seatId: string } },
+  { params }: { params: { courseId: string; seatId: string } },
 ) {
   const organization = await validateSession(request);
 
@@ -86,15 +86,15 @@ export async function DELETE(
     );
   }
 
-  const { productId, seatId } = params;
+  const { courseId, seatId } = params;
 
-  const product = await getProductById(productId);
+  const course = await getCourseById(courseId);
 
-  if (!product) {
-    logger.error(`Product not found for ${productId}`);
+  if (!course) {
+    logger.error(`Course not found for ${courseId}`);
     return NextResponse.json(
       {
-        message: "Product not found",
+        message: "Course not found",
       },
       {
         status: 404,
@@ -103,7 +103,7 @@ export async function DELETE(
   }
 
   const seats = await searchSeats({
-    productId,
+    courseId,
     id: seatId,
     organizationId: organization.id,
   });
@@ -164,7 +164,7 @@ export async function DELETE(
     const lastName = seat.name?.split(" ")[1] || "";
 
     await revokeProduct(
-      product.name as KajabiProduct,
+      course.name as KajabiProduct,
       firstName,
       lastName,
       seat.email,

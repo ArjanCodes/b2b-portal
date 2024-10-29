@@ -32,7 +32,7 @@ export type TableSeat = {
   id: string;
   name: string;
   email: string;
-  product?: {
+  course?: {
     name: string;
     id: string;
   };
@@ -90,7 +90,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
       .map((item) => {
         return {
           id: item.id,
-          productId: item.original.product?.id ?? "",
+          courseId: item.original.course?.id ?? "",
         };
       });
   }, [table.getState().rowSelection]);
@@ -116,13 +116,13 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
       ) : (
         <div className="flex items-center py-6">
           <Input
-            placeholder="Filter by name, email, or product name..."
+            placeholder="Filter by name, email, or course name..."
             value={table.getState().globalFilter ?? ""}
             onChange={(event) => {
               table.setGlobalFilter(event.target.value || undefined);
               table.setColumnFilters([
                 {
-                  id: "product",
+                  id: "course",
                   value: event.target.value,
                 },
               ]);

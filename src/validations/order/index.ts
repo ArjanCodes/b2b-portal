@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 export const createOrderActionSchema = z.object({
-  productId: z.string(),
+  courseId: z.string(),
   quantity: z.coerce.number().int().min(1).max(100),
   reference: z.string().optional(),
 });

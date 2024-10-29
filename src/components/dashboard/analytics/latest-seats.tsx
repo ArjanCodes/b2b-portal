@@ -9,7 +9,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
+import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
@@ -40,11 +40,11 @@ export const LatestSeatsTable = async () => {
     return null;
   }
 
-  const productIds = new Set(latestSeats.map((seat) => seat.productId));
+  const courseIds = new Set(latestSeats.map((seat) => seat.courseId));
 
-  const products = await searchProducts({
+  const courses = await searchCourses({
     id: {
-      in: [...productIds],
+      in: [...courseIds],
     },
   });
 
@@ -66,7 +66,7 @@ export const LatestSeatsTable = async () => {
           <TableHeader>
             <TableRow>
               <TableHead>Name</TableHead>
-              <TableHead>Product</TableHead>
+              <TableHead>Course</TableHead>
               <TableHead className="hidden md:table-cell">Date</TableHead>
             </TableRow>
           </TableHeader>
@@ -88,10 +88,7 @@ export const LatestSeatsTable = async () => {
                   </div>
                 </TableCell>
                 <TableCell>
-                  {
-                    products.find((product) => product.id === seat.productId)!
-                      .name
-                  }
+                  {courses.find((course) => course.id === seat.courseId)!.name}
                 </TableCell>
                 <TableCell className="hidden md:table-cell">
                   {new Date(seat.assignedAt!).toLocaleDateString()}

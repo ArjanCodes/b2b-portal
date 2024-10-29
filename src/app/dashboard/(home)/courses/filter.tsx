@@ -3,7 +3,7 @@ import { ToggleWithCheck } from "@/components/ui/toggle-with-check";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
 
-export const ProductsFilter = () => {
+export const CoursesFilter = () => {
   const searchParams = useSearchParams();
   const [filterOwned, setFilterOwned] = useState(
     searchParams.has("filterOwned")
@@ -40,7 +40,7 @@ export const ProductsFilter = () => {
       <ToggleWithCheck
         className="w-fit rounded-2xl"
         variant="outline"
-        aria-label="Show all products"
+        aria-label="Show all courses"
         pressed={showAll}
         onPressedChange={handlePressChange}
       >

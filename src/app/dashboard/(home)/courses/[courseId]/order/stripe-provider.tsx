@@ -5,10 +5,10 @@ import React from "react";
 import Stripe from "stripe";
 
 type Props = {
-  productId: string;
+  courseId: string;
   children: (props: {
     customer: Stripe.Customer;
-    product: Stripe.Product;
+    stripeProduct: Stripe.Product;
   }) => React.ReactNode;
 };
 
@@ -33,11 +33,11 @@ export const StripeProvider = async (props: Props) => {
     return null;
   }
 
-  const product = await stripe.products.retrieve(props.productId, {
+  const stripeProduct = await stripe.products.retrieve(props.courseId, {
     expand: ["default_price"],
   });
 
-  if (!product) {
+  if (!stripeProduct) {
     return null;
   }
 
@@ -46,7 +46,7 @@ export const StripeProvider = async (props: Props) => {
       {children({
         // This is a workaround to avoid passing the Stripe object that is not serializable
         customer: JSON.parse(JSON.stringify(customer)),
-        product: JSON.parse(JSON.stringify(product)),
+        stripeProduct: JSON.parse(JSON.stringify(stripeProduct)),
       })}
     </>
   );

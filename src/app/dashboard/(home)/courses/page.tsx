@@ -11,8 +11,8 @@ import { config } from "@/config";
 import { validateLuciaSession } from "@/lib/auth";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
-import { ProductsFilter } from "./filter";
-import { ProductsList } from "./list";
+import { CoursesFilter } from "./filter";
+import { CoursesList } from "./list";
 
 export default async function Page({
   searchParams,
@@ -54,7 +54,7 @@ export default async function Page({
           list to show only the courses you own.
         </p>
       </div>
-      <ProductsFilter />
+      <CoursesFilter />
       <Suspense
         key={filterOwned ? "filterOwned" : "showAll"}
         fallback={
@@ -65,7 +65,7 @@ export default async function Page({
           </div>
         }
       >
-        <ProductsList filterOwned={filterOwned} />
+        <CoursesList filterOwned={filterOwned} />
       </Suspense>
     </main>
   );

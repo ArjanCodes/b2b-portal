@@ -6,14 +6,14 @@ import Stripe from "stripe";
 
 export const columns: ColumnDef<Stripe.Invoice>[] = [
   {
-    accessorKey: "product",
+    accessorKey: "course",
     header: ({ column }) => {
       return (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Product
+          Course
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );

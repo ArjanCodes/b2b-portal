@@ -38,20 +38,20 @@ export const columns: ColumnDef<TableSeat>[] = [
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {
-    accessorKey: "product",
+    accessorKey: "course",
     header: ({ column }) => {
       return (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Product name
+          Course name
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
     },
     cell: ({ row }) => {
-      const product = row.getValue("product") as {
+      const course = row.getValue("course") as {
         name: string;
         id: string;
       };
@@ -59,9 +59,9 @@ export const columns: ColumnDef<TableSeat>[] = [
       return (
         <Link
           className="ml-4 capitalize"
-          href={`/dashboard/courses/${product.id}/seats`}
+          href={`/dashboard/courses/${course.id}/seats`}
         >
-          {product.name}
+          {course.name}
         </Link>
       );
     },

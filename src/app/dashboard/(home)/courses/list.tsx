@@ -1,13 +1,13 @@
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
+import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
-import { ProductCard } from "./card";
+import { CourseCard } from "./card";
 type Props = {
   filterOwned?: boolean;
 };
 
-export const ProductsList = async (props: Props) => {
+export const CoursesList = async (props: Props) => {
   const { user } = await validateLuciaSession();
 
   if (!user) {
@@ -22,23 +22,23 @@ export const ProductsList = async (props: Props) => {
     organizationId: user.organizationId,
   });
 
-  const productIds = new Set(seats.map((seat) => seat.productId));
+  const courseIds = new Set(seats.map((seat) => seat.courseId));
 
-  const products = await searchProducts({
+  const courses = await searchCourses({
     id: {
-      in: filterOwned ? [...productIds] : undefined,
+      in: filterOwned ? [...courseIds] : undefined,
     },
   });
 
   return (
     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      {(products || []).map((product) => (
-        <ProductCard
-          key={product.id}
-          id={product.id}
-          imageUrl={product.imageUrl!}
-          name={product.name}
-          description={product.description!}
+      {(courses || []).map((course) => (
+        <CourseCard
+          key={course.id}
+          id={course.id}
+          imageUrl={course.imageUrl!}
+          name={course.name}
+          description={course.description!}
         />
       ))}
     </div>

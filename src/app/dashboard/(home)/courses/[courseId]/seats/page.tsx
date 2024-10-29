@@ -16,7 +16,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
-import { getProductById } from "@/lib/crud/products";
+import { getCourseById } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -25,7 +25,7 @@ import { BulkAssign } from "./bulk-assign";
 import { SeatsTable } from "./table";
 
 type Props = {
-  params: { productId: string };
+  params: { courseId: string };
 };
 
 export default async function Page(props: Props) {
@@ -38,18 +38,18 @@ export default async function Page(props: Props) {
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   const {
-    params: { productId },
+    params: { courseId },
   } = props;
 
-  const product = await getProductById(productId);
+  const course = await getCourseById(courseId);
 
-  if (!product) {
+  if (!course) {
     notFound();
   }
 
   const seats = await searchSeats({
     organizationId: user.organizationId,
-    productId: product.id,
+    courseId: course.id,
   });
 
   const assignedSeats = seats.filter((seat) => seat.assignedAt);
@@ -76,17 +76,17 @@ export default async function Page(props: Props) {
             <BreadcrumbSeparator />
             <BreadcrumbItem>Courses</BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>{product ? product.name : "Course"}</BreadcrumbPage>
+            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
       <div className="grid items-center gap-8 p-2 pb-10 xl:grid-cols-2">
         <div className="order-2 space-y-4 xl:order-1">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-            {product.name}
+            {course.name}
           </h1>
           <p className="text-base text-muted-foreground md:text-lg">
-            {product.description}
+            {course.description}
           </p>
           <div className="flex items-center gap-4">
             <div className="flex items-center gap-2 text-primary">
@@ -110,10 +110,10 @@ export default async function Page(props: Props) {
         </div>
         <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
           <LoadingImage
-            src={product.imageUrl!}
+            src={course.imageUrl!}
             width={480}
             height={270}
-            alt={product.name}
+            alt={course.name}
           />
         </div>
       </div>
@@ -131,7 +131,7 @@ export default async function Page(props: Props) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <AssignSeat productId={product.id} />
+            <AssignSeat courseId={course.id} />
             <Separator className="my-2" />
 
             <div className="text-muted-foreground">
@@ -139,7 +139,7 @@ export default async function Page(props: Props) {
               assign seats. The file should be in .xlsx or .csv format.
             </div>
 
-            <BulkAssign productId={product.id} />
+            <BulkAssign courseId={course.id} />
           </CardContent>
         </Card>
 

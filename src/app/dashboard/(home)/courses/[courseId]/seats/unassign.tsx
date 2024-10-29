@@ -47,7 +47,7 @@ export const UnassignSeat = (props: Props) => {
   const handleClickUnassignSeat = async () => {
     await executeAsync({
       seatId: seat.id,
-      productId: params.productId as string,
+      courseId: params.courseId as string,
     });
   };
 

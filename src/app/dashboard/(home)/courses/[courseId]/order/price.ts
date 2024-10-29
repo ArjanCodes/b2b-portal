@@ -6,7 +6,7 @@ import { getDiscount } from "./discount";
 
 const getTaxCalculation = async (
   customer: Stripe.Customer,
-  product: Stripe.Product,
+  stripeProduct: Stripe.Product,
   quantity: number,
   amount: number,
 ) => {
@@ -20,10 +20,10 @@ const getTaxCalculation = async (
       currency: customer.currency || "eur",
       line_items: [
         {
-          product: product.id,
+          product: stripeProduct.id,
           quantity,
           amount,
-          reference: product.name,
+          reference: stripeProduct.name,
         },
       ],
     })
@@ -47,11 +47,11 @@ interface PriceBreakdown {
 export const usePriceBreakdown = ({
   quantity,
   customer,
-  product,
+  stripeProduct,
 }: {
   quantity: number;
   customer: Stripe.Customer;
-  product: Stripe.Product;
+  stripeProduct: Stripe.Product;
 }) => {
   const [breakdown, setBreakdown] = useState<PriceBreakdown>({
     subtotal: 0,
@@ -64,8 +64,8 @@ export const usePriceBreakdown = ({
   const [error, setError] = useState<Error | null>(null);
 
   const unitPrice = useMemo(() => {
-    return (product.default_price as Stripe.Price).unit_amount || 0;
-  }, [product]);
+    return (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
+  }, [stripeProduct]);
 
   const discountPercentage = useMemo(() => {
     return getDiscount(quantity) || 0;
@@ -83,7 +83,7 @@ export const usePriceBreakdown = ({
       const total =
         (await getTaxCalculation(
           customer,
-          product,
+          stripeProduct,
           quantity,
           unitPrice * quantity * (1 - discountPercentage / 100),
         )) / 100;
@@ -106,7 +106,7 @@ export const usePriceBreakdown = ({
     } finally {
       setIsPending(false);
     }
-  }, [quantity, customer, product, unitPrice, discountPercentage]);
+  }, [quantity, customer, stripeProduct, unitPrice, discountPercentage]);
 
   useEffect(() => {
     calculatePriceBreakdown();

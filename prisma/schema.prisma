@@ -107,7 +107,7 @@ type Price {
   currency      Currency
 }
 
-model Product {
+model Course {
   id              String  @id @default(auto()) @map("_id") @db.ObjectId
   stripeProductId String  @unique
   name            String
@@ -116,7 +116,7 @@ model Product {
   metadata        Json?
   prices          Price[]
 
-  @@map("products")
+  @@map("courses")
 }
 
 model Seat {
@@ -124,7 +124,7 @@ model Seat {
   name           String?
   email          String?   @unique
   organizationId String    @db.ObjectId
-  productId      String    @db.ObjectId
+  courseId       String    @db.ObjectId
   assignedAt     DateTime?
 
   Organization Organization @relation(fields: [organizationId], references: [id])

@@ -1,8 +1,8 @@
-import { getProducts } from "@/lib/crud/products";
+import { getCourses } from "@/lib/crud/courses";
 import { NextResponse, type NextRequest } from "next/server";
 
 export async function GET(_request: NextRequest) {
-  const products = await getProducts({
+  const courses = await getCourses({
     id: true,
     name: true,
     description: true,
@@ -19,6 +19,6 @@ export async function GET(_request: NextRequest) {
   });
 
   return NextResponse.json({
-    products: products || [],
+    courses: courses || [],
   });
 }

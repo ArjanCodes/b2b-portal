@@ -18,9 +18,9 @@ import { revalidatePath } from "next/cache";
 export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
   .bindArgsSchemas(assignSeatBindArgsSchema)
-  .action(async ({ parsedInput, bindArgsParsedInputs: [productId] }) => {
+  .action(async ({ parsedInput, bindArgsParsedInputs: [courseId] }) => {
     const response = await serverSideFetch(
-      `/api/v0/products/${productId}/seats`,
+      `/api/v0/courses/${courseId}/seats`,
       {
         method: "POST",
         body: JSON.stringify(parsedInput.seats),
@@ -37,7 +37,7 @@ export const assignSeatAction = authActionClient
 
     const seats = (await response.json()) as Seat[];
 
-    revalidatePath(`/dashboard/courses/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
       data: seats,
@@ -49,7 +49,7 @@ export const bulkSeatAssignmentAction = authActionClient
   .action(
     async ({
       parsedInput: { bulkUpload },
-      bindArgsParsedInputs: [productId],
+      bindArgsParsedInputs: [courseId],
     }) => {
       const file = bulkUpload;
 
@@ -79,7 +79,7 @@ export const bulkSeatAssignmentAction = authActionClient
       }
 
       const response = await serverSideFetch(
-        `/api/v0/products/${productId}/seats`,
+        `/api/v0/courses/${courseId}/seats`,
         {
           method: "POST",
           body: JSON.stringify(seats),
@@ -94,7 +94,7 @@ export const bulkSeatAssignmentAction = authActionClient
 
       const newSeats = (await response.json()) as Seat[];
 
-      revalidatePath(`/dashboard/courses/${productId}/seats`);
+      revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
       return {
         data: newSeats,
@@ -104,7 +104,7 @@ export const bulkSeatAssignmentAction = authActionClient
 
 export const unassignSeatAction = authActionClient
   .schema(unassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatId, productId } }) => {
+  .action(async ({ parsedInput: { seatId, courseId } }) => {
     // Check if seat is assigned
     const seat = await getSeatById(seatId);
 
@@ -122,7 +122,7 @@ export const unassignSeatAction = authActionClient
     }
 
     const response = await serverSideFetch(
-      `/api/v0/products/${productId}/seats/${seatId}`,
+      `/api/v0/courses/${courseId}/seats/${seatId}`,
       {
         method: "DELETE",
       },
@@ -132,7 +132,7 @@ export const unassignSeatAction = authActionClient
       throw new ActionError("Failed to unassign seat");
     }
 
-    revalidatePath(`/dashboard/courses/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
       data: seatId,
@@ -141,14 +141,14 @@ export const unassignSeatAction = authActionClient
 
 export const bulkUnassignSeatsAction = authActionClient
   .schema(bulkUnassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatIds, productId } }) => {
+  .action(async ({ parsedInput: { seatIds, courseId } }) => {
     const response = await serverSideFetch(
-      `/api/v0/products/${productId}/seats`,
+      `/api/v0/courses/${courseId}/seats`,
       {
         method: "DELETE",
         body: JSON.stringify({
           seatIds,
-          productId,
+          courseId,
         }),
       },
     );
@@ -159,7 +159,7 @@ export const bulkUnassignSeatsAction = authActionClient
 
     const newSeats = (await response.json()) as Seat[];
 
-    revalidatePath(`/dashboard/courses/${productId}/seats`);
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
       data: newSeats,

@@ -18,7 +18,7 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 type Props = {
-  productId: string;
+  courseId: string;
   disabled?: boolean;
 };
 
@@ -27,7 +27,7 @@ const formInput = z.object({
 });
 
 export const BulkAssign = (props: Props) => {
-  const { productId, disabled } = props;
+  const { courseId, disabled } = props;
 
   const form = useForm<z.infer<typeof formInput>>({
     resolver: zodResolver(formInput),
@@ -35,7 +35,7 @@ export const BulkAssign = (props: Props) => {
 
   const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
     null,
-    productId,
+    courseId,
   );
   const { executeAsync, isExecuting } = useAction(
     boundBulkSeatAssignmentAction,

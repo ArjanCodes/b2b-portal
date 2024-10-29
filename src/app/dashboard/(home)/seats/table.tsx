@@ -36,7 +36,7 @@ export type TableSeat = {
   id: string;
   name: string;
   email: string;
-  product?: {
+  course?: {
     name: string;
     id: string;
   };
@@ -85,7 +85,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
     <div className="w-full">
       <div className="flex items-center py-6">
         <Input
-          placeholder="Filter by name, email, or product name..."
+          placeholder="Filter by name, email, or course name..."
           value={table.getState().globalFilter ?? ""}
           onChange={(event) =>
             table.setGlobalFilter(event.target.value || undefined)

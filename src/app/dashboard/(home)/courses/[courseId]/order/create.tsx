@@ -36,12 +36,12 @@ import { z } from "zod";
 import { usePriceBreakdown } from "./price";
 
 type Props = {
-  product: Stripe.Product;
+  stripeProduct: Stripe.Product;
   customer: Stripe.Customer;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { product, customer } = props;
+  const { stripeProduct, customer } = props;
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -62,7 +62,7 @@ export const CreateOrder = (props: Props) => {
     resolver: zodResolver(createOrderActionSchema),
     mode: "onChange",
     defaultValues: {
-      productId: product.id,
+      courseId: stripeProduct.id,
       quantity: Math.max(Number(searchParams.get("qty")) || 1, 1),
       reference: "",
     },
@@ -100,13 +100,14 @@ export const CreateOrder = (props: Props) => {
     router.replace(pathname + "?" + search.toString());
   }
 
-  const unitPrice = (product.default_price as Stripe.Price).unit_amount || 0;
+  const unitPrice =
+    (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
 
   const { isPending, subtotal, tax, total, discount, discountPercentage } =
     usePriceBreakdown({
       quantity: form.watch("quantity") || 1,
       customer,
-      product,
+      stripeProduct,
     });
 
   return (
@@ -122,16 +123,16 @@ export const CreateOrder = (props: Props) => {
         <div className="flex flex-col gap-8 pb-4 md:flex-row">
           <div className="w-full md:w-1/3">
             <LoadingImage
-              src={product.images[0]}
+              src={stripeProduct.images[0]}
               width={379}
               height={213}
-              alt={product.name}
+              alt={stripeProduct.name}
               className="rounded-xl"
             />
           </div>
           <div className="w-full space-y-4 md:w-2/3">
             <div>
-              <h3 className="text-lg font-semibold">{product.name}</h3>
+              <h3 className="text-lg font-semibold">{stripeProduct.name}</h3>
               <p className="text-base text-muted-foreground">
                 Unit Price: €{(unitPrice / 100).toFixed(2)}
               </p>
@@ -153,6 +154,7 @@ export const CreateOrder = (props: Props) => {
                         <div className="flex items-center space-x-2">
                           {[1, 5, 10, 25, 50].map((value) => (
                             <Button
+                              key={value}
                               type="button"
                               size="icon"
                               variant={

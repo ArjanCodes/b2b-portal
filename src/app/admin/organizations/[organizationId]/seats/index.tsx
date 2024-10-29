@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchProducts } from "@/lib/crud/products";
+import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { CreateEmptySeats } from "./create";
 import { SeatsTable } from "./table";
@@ -18,21 +18,21 @@ type Props = {
 export const OrganizationSeats = async (props: Props) => {
   const { organizationId } = props;
 
-  const [seats, products] = await Promise.all([
+  const [seats, courses] = await Promise.all([
     searchSeats({ organizationId }),
-    searchProducts({}),
+    searchCourses({}),
   ]);
 
   const tableData = seats.map((seat) => {
-    const product = products.find((product) => product.id === seat.productId);
+    const course = courses.find((course) => course.id === seat.courseId);
 
     return {
       id: seat.id,
       name: seat?.name || "",
       email: seat?.email || "",
-      product: {
-        id: product?.id || "",
-        name: product?.name || "",
+      course: {
+        id: course?.id || "",
+        name: course?.name || "",
       },
       assignedAt: seat.assignedAt || null,
     };
@@ -48,7 +48,7 @@ export const OrganizationSeats = async (props: Props) => {
         <SeatsTable data={tableData} />
       </CardContent>
       <CardFooter>
-        <CreateEmptySeats organizationId={organizationId} products={products} />
+        <CreateEmptySeats organizationId={organizationId} courses={courses} />
       </CardFooter>
     </Card>
   );

@@ -19,7 +19,7 @@ import { toast } from "sonner";
 
 type Props = {
   organizationId: string;
-  seats: { id: string; productId: string }[];
+  seats: { id: string; courseId: string }[];
   onSettled?: () => void;
 };
 

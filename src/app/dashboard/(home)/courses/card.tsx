@@ -19,7 +19,7 @@ type Props = {
   description: string;
 };
 
-export const ProductCard = async (props: Props) => {
+export const CourseCard = async (props: Props) => {
   const { id, imageUrl, name, description } = props;
 
   const { user } = await validateLuciaSession();
@@ -30,7 +30,7 @@ export const ProductCard = async (props: Props) => {
 
   const seats = await searchSeats({
     organizationId: user.organizationId,
-    productId: id,
+    courseId: id,
   });
 
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);

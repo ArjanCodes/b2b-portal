@@ -37,7 +37,7 @@ export const assignSeatActionSchema = z
   });
 
 // Might be moved later in the schema above
-export const assignSeatBindArgsSchema: [productId: z.ZodString] = [z.string()];
+export const assignSeatBindArgsSchema: [courseId: z.ZodString] = [z.string()];
 
 export const bulkSeatAssignmentSchema = formData().pipe(
   z.object({
@@ -46,16 +46,16 @@ export const bulkSeatAssignmentSchema = formData().pipe(
 );
 
 // Might be moved later in the schema above
-export const bulkSeatAssignmentBindArgsSchema: [productId: z.ZodString] = [
+export const bulkSeatAssignmentBindArgsSchema: [courseId: z.ZodString] = [
   z.string(),
 ];
 
 export const unassignSeatActionSchema = z.object({
   seatId: z.string(),
-  productId: z.string(),
+  courseId: z.string(),
 });
 
 export const bulkUnassignSeatActionSchema = z.object({
   seatIds: z.array(z.string()),
-  productId: z.string(),
+  courseId: z.string(),
 });

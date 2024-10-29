@@ -24,7 +24,7 @@ export const Analytics = async () => {
 
   const seatsPerCourse = seats.reduce(
     (acc, curr) => {
-      const course = acc.find((course) => course.course === curr.productId);
+      const course = acc.find((course) => course.course === curr.courseId);
 
       if (course) {
         course.amount += 1;
@@ -36,35 +36,35 @@ export const Analytics = async () => {
       {
         course: "30DDC",
         amount: seats.filter(
-          (seat) => seat.productId === "66951fb842a33dd06c85e342",
+          (seat) => seat.courseId === "66951fb842a33dd06c85e342",
         ).length,
         fill: "hsl(var(--chart-1))",
       },
       {
         course: "NLP",
         amount: seats.filter(
-          (seat) => seat.productId === "66951fb942a33dd06c85e346",
+          (seat) => seat.courseId === "66951fb942a33dd06c85e346",
         ).length,
         fill: "hsl(var(--chart-4))",
       },
       {
         course: "TSAM",
         amount: seats.filter(
-          (seat) => seat.productId === "66951fb942a33dd06c85e345",
+          (seat) => seat.courseId === "66951fb942a33dd06c85e345",
         ).length,
         fill: "hsl(var(--chart-2))",
       },
       {
         course: "TSDM",
         amount: seats.filter(
-          (seat) => seat.productId === "66951fb842a33dd06c85e343",
+          (seat) => seat.courseId === "66951fb842a33dd06c85e343",
         ).length,
         fill: "hsl(var(--chart-3))",
       },
       {
         course: "MINDSET",
         amount: seats.filter(
-          (seat) => seat.productId === "66951fb842a33dd06c85e344",
+          (seat) => seat.courseId === "66951fb842a33dd06c85e344",
         ).length,
         fill: "hsl(var(--chart-5))",
       },

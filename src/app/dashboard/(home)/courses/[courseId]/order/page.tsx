@@ -7,14 +7,14 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { validateLuciaSession } from "@/lib/auth";
+import { getCourseById } from "@/lib/crud/courses";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { getProductById } from "@/lib/crud/products";
 import { notFound, redirect } from "next/navigation";
 import { CreateOrder } from "./create";
 import { StripeProvider } from "./stripe-provider";
 
 type Props = {
-  params: { productId: string };
+  params: { courseId: string };
 };
 
 export default async function Page(props: Props) {
@@ -33,12 +33,12 @@ export default async function Page(props: Props) {
   }
 
   const {
-    params: { productId },
+    params: { courseId },
   } = props;
 
-  const product = await getProductById(productId);
+  const course = await getCourseById(courseId);
 
-  if (!product) {
+  if (!course) {
     notFound();
   }
 
@@ -53,14 +53,14 @@ export default async function Page(props: Props) {
             <BreadcrumbSeparator />
             <BreadcrumbItem>Courses</BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>{product ? product.name : "Course"}</BreadcrumbPage>
+            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
 
-      <StripeProvider productId={product.stripeProductId}>
-        {({ customer, product }) => (
-          <CreateOrder product={product} customer={customer} />
+      <StripeProvider courseId={course.stripeProductId}>
+        {({ customer, stripeProduct }) => (
+          <CreateOrder stripeProduct={stripeProduct} customer={customer} />
         )}
       </StripeProvider>
     </main>
