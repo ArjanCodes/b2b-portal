@@ -63,7 +63,7 @@ export const CreateOrder = (props: Props) => {
     mode: "onChange",
     defaultValues: {
       productId: product.id,
-      quantity: Number(searchParams.get("qty")) || 1,
+      quantity: Math.max(Number(searchParams.get("qty")) || 1, 1),
       reference: "",
     },
   });
