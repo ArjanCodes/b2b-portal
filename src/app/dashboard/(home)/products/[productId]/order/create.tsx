@@ -25,9 +25,10 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, Minus, Plus } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -67,6 +68,27 @@ export const CreateOrder = (props: Props) => {
       reference: "",
     },
   });
+
+  const [isCustom, setIsCustom] = useState(false);
+
+  const handleQuantityChange = (value: number) => {
+    form.setValue("quantity", value);
+    setIsCustom(false);
+  };
+
+  const handleCustomQuantity = () => {
+    setIsCustom(true);
+  };
+
+  const incrementQuantity = () => {
+    const currentValue = form.getValues("quantity");
+    form.setValue("quantity", Math.min(currentValue + 1, 100));
+  };
+
+  const decrementQuantity = () => {
+    const currentValue = form.getValues("quantity");
+    form.setValue("quantity", Math.max(currentValue - 1, 1));
+  };
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
     await executeAsync(values);
@@ -129,15 +151,66 @@ export const CreateOrder = (props: Props) => {
                     render={({ field }) => (
                       <FormItem>
                         <FormLabel>Quantity</FormLabel>
-                        <FormControl>
-                          <Input
-                            placeholder="Quantity"
-                            type="number"
-                            min={1}
-                            max={100}
-                            {...field}
-                          />
-                        </FormControl>
+                        <div className="flex items-center space-x-2">
+                          {[1, 5, 10, 25, 50].map((value) => (
+                            <Button
+                              type="button"
+                              size="icon"
+                              variant={
+                                !isCustom && field.value === value
+                                  ? "default"
+                                  : "outline"
+                              }
+                              onClick={() => handleQuantityChange(value)}
+                            >
+                              {value}
+                            </Button>
+                          ))}
+
+                          <Button
+                            type="button"
+                            variant={isCustom ? "default" : "outline"}
+                            onClick={handleCustomQuantity}
+                          >
+                            Custom
+                          </Button>
+                        </div>
+                        {isCustom ? (
+                          <div className="mt-2 flex items-center">
+                            <FormControl>
+                              <Input
+                                placeholder="Quantity"
+                                type="number"
+                                min={1}
+                                max={100}
+                                {...field}
+                              />
+                            </FormControl>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={decrementQuantity}
+                              className="ml-2"
+                            >
+                              <Minus className="h-4 w-4" />
+                            </Button>
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="icon"
+                              onClick={incrementQuantity}
+                              className="ml-2"
+                            >
+                              <Plus className="h-4 w-4" />
+                            </Button>
+                          </div>
+                        ) : null}
+                        <FormDescription>
+                          Select a predefined quantity or enter a custom amount.
+                          The quantity chosen will determine the discount
+                          applied to your order.
+                        </FormDescription>
                         <FormMessage />
                       </FormItem>
                     )}
