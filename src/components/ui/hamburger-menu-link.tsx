@@ -7,10 +7,11 @@ import { usePathname } from "next/navigation";
 type Props = LinkProps & {
   basePath: string;
   children: React.ReactNode;
+  target?: string;
 };
 
 export const HamburgerMenuLink = (props: Props) => {
-  const { basePath, children, href, ...rest } = props;
+  const { basePath, children, href, target, ...rest } = props;
 
   const pathname = usePathname();
 
@@ -26,6 +27,7 @@ export const HamburgerMenuLink = (props: Props) => {
         "mx-[-0.65rem] flex items-center gap-4 rounded-xl px-3 py-2 text-muted-foreground hover:text-foreground",
         active && "bg-muted text-foreground",
       )}
+      target={target}
       {...rest}
     >
       {children}

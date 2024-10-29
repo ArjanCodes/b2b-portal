@@ -61,7 +61,11 @@ export const HamburgerMenu = () => {
           </SheetClose>
           <Separator />
           <SheetClose asChild>
-            <HamburgerMenuLink href={"/api/v0/reference"} basePath={basePath}>
+            <HamburgerMenuLink
+              href={"/api/v0/reference"}
+              basePath={basePath}
+              target="_blank"
+            >
               <Key className="size-5" />
               API Reference
             </HamburgerMenuLink>

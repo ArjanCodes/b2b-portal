@@ -1,6 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { validateLuciaSession } from "@/lib/auth";
-import { SettingsIcon } from "lucide-react";
+import { SquareArrowOutUpRight } from "lucide-react";
 import Link from "next/link";
 import { AvatarMenu } from "../../ui/avatar-menu";
 import { ModeToggle } from "../../ui/mode-toggle";
@@ -17,13 +17,19 @@ export const Header = async () => {
         <Link href="/dashboard">Dashboard</Link>
       </Button>
       <Button asChild variant="ghost" className="hidden md:inline-block">
-        <Link href="/api/v0/reference">API reference</Link>
+        <Link href="/dashboard/profile">Settings</Link>
       </Button>
-      <Button asChild variant="ghost" size="icon" className="rounded-full">
-        <Link href="/dashboard/profile">
-          <SettingsIcon className="size-5" />
+      <Button
+        asChild
+        variant="ghost"
+        className="hidden md:inline-flex md:gap-2"
+      >
+        <Link href="/api/v0/reference">
+          <span>API reference</span>
+          <SquareArrowOutUpRight className="size-4" />
         </Link>
       </Button>
+
       <ModeToggle />
       {user ? (
         <AvatarMenu
