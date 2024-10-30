@@ -90,8 +90,9 @@ model Organization {
   appId            String  @unique
   apiKey           String? @unique
 
-  users User[]
-  seats Seat[]
+  users   User[]
+  seats   Seat[]
+  Learner Learner[]
 
   @@map("organizations")
 }
@@ -119,10 +120,21 @@ model Course {
   @@map("courses")
 }
 
+model Learner {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  email          String   @unique
+  organizationId String   @db.ObjectId
+  createdAt      DateTime @default(now())
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("learners")
+}
+
 model Seat {
   id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  name           String?
-  email          String?   @unique
+  learnerId      String?
   organizationId String    @db.ObjectId
   courseId       String    @db.ObjectId
   assignedAt     DateTime?
