@@ -24,6 +24,7 @@ type Props = {
 
 const formInput = z.object({
   bulkUpload: z.instanceof(File),
+  courseId: z.string(),
 });
 
 export const BulkAssign = (props: Props) => {
@@ -31,26 +32,22 @@ export const BulkAssign = (props: Props) => {
 
   const form = useForm<z.infer<typeof formInput>>({
     resolver: zodResolver(formInput),
+    defaultValues: {
+      courseId,
+    },
   });
 
-  const boundBulkSeatAssignmentAction = bulkSeatAssignmentAction.bind(
-    null,
-    courseId,
-  );
-  const { executeAsync, isExecuting } = useAction(
-    boundBulkSeatAssignmentAction,
-    {
-      onError: ({ error }) => {
-        toast.error(
-          error.fetchError || error.serverError || "Failed to assign seats",
-        );
-      },
-      onSuccess: () => {
-        toast.success("Seats assigned successfully");
-        form.reset();
-      },
+  const { executeAsync, isExecuting } = useAction(bulkSeatAssignmentAction, {
+    onError: ({ error }) => {
+      toast.error(
+        error.fetchError || error.serverError || "Failed to assign seats",
+      );
     },
-  );
+    onSuccess: () => {
+      toast.success("Seats assigned successfully");
+      form.reset();
+    },
+  });
 
   async function onSubmit(values: z.infer<typeof formInput>) {
     const formData = new FormData();

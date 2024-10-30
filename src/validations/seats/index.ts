@@ -9,6 +9,7 @@ export const assignSeatActionSchema = z
         email: z.string().email({
           message: "Invalid email address",
         }),
+        courseId: z.string(),
       }),
     ),
   })
@@ -36,19 +37,12 @@ export const assignSeatActionSchema = z
     }
   });
 
-// Might be moved later in the schema above
-export const assignSeatBindArgsSchema: [courseId: z.ZodString] = [z.string()];
-
 export const bulkSeatAssignmentSchema = formData().pipe(
   z.object({
+    courseId: z.string(),
     bulkUpload: z.instanceof(File),
   }),
 );
-
-// Might be moved later in the schema above
-export const bulkSeatAssignmentBindArgsSchema: [courseId: z.ZodString] = [
-  z.string(),
-];
 
 export const unassignSeatActionSchema = z.object({
   seatId: z.string(),

@@ -6,8 +6,6 @@ import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   assignSeatActionSchema,
-  assignSeatBindArgsSchema,
-  bulkSeatAssignmentBindArgsSchema,
   bulkSeatAssignmentSchema,
   bulkUnassignSeatActionSchema,
   unassignSeatActionSchema,
@@ -17,8 +15,8 @@ import { revalidatePath } from "next/cache";
 
 export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
-  .bindArgsSchemas(assignSeatBindArgsSchema)
-  .action(async ({ parsedInput, bindArgsParsedInputs: [courseId] }) => {
+  .action(async ({ parsedInput }) => {
+    const courseId = parsedInput.seats[0].courseId;
     const response = await serverSideFetch(
       `/api/v0/courses/${courseId}/seats`,
       {
@@ -45,62 +43,56 @@ export const assignSeatAction = authActionClient
   });
 export const bulkSeatAssignmentAction = authActionClient
   .schema(bulkSeatAssignmentSchema)
-  .bindArgsSchemas(bulkSeatAssignmentBindArgsSchema)
-  .action(
-    async ({
-      parsedInput: { bulkUpload },
-      bindArgsParsedInputs: [courseId],
-    }) => {
-      const file = bulkUpload;
+  .action(async ({ parsedInput: { bulkUpload, courseId } }) => {
+    const file = bulkUpload;
 
-      // Check if file is csv or xlsx
-      const isCSV = file.type === "text/csv";
-      const isXLSX =
-        file.type ===
-        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+    // Check if file is csv or xlsx
+    const isCSV = file.type === "text/csv";
+    const isXLSX =
+      file.type ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 
-      let seats: Record<string, string>[] = [];
+    let seats: Record<string, string>[] = [];
 
-      if (isCSV) {
-        seats = await parseCsv(file, {
-          selectedColumns: ["name", "email"],
-          delimiter: ",",
-        });
-      } else if (isXLSX) {
-        seats = await parseXlsx(file, {
-          selectedColumns: ["name", "email"],
-        });
-      } else {
-        throw new ActionError("File type not supported");
-      }
+    if (isCSV) {
+      seats = await parseCsv(file, {
+        selectedColumns: ["name", "email"],
+        delimiter: ",",
+      });
+    } else if (isXLSX) {
+      seats = await parseXlsx(file, {
+        selectedColumns: ["name", "email"],
+      });
+    } else {
+      throw new ActionError("File type not supported");
+    }
 
-      if (seats.length === 0) {
-        throw new ActionError("No seats found in file");
-      }
+    if (seats.length === 0) {
+      throw new ActionError("No seats found in file");
+    }
 
-      const response = await serverSideFetch(
-        `/api/v0/courses/${courseId}/seats`,
-        {
-          method: "POST",
-          body: JSON.stringify(seats),
-        },
-      );
+    const response = await serverSideFetch(
+      `/api/v0/courses/${courseId}/seats`,
+      {
+        method: "POST",
+        body: JSON.stringify(seats),
+      },
+    );
 
-      if (!response.ok) {
-        const { error } = (await response.json()) as { error?: string };
+    if (!response.ok) {
+      const { error } = (await response.json()) as { error?: string };
 
-        throw new ActionError(error || "Failed to assign seat(s)");
-      }
+      throw new ActionError(error || "Failed to assign seat(s)");
+    }
 
-      const newSeats = (await response.json()) as Seat[];
+    const newSeats = (await response.json()) as Seat[];
 
-      revalidatePath(`/dashboard/courses/${courseId}/seats`);
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
-      return {
-        data: newSeats,
-      };
-    },
-  );
+    return {
+      data: newSeats,
+    };
+  });
 
 export const unassignSeatAction = authActionClient
   .schema(unassignSeatActionSchema)

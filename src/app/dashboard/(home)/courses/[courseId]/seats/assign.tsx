@@ -21,12 +21,10 @@ type Props = {
 export const AssignSeat = (props: Props) => {
   const { courseId, disabled } = props;
 
-  const boundAssignSeatAction = assignSeatAction.bind(null, courseId);
-
   const form = useForm<z.infer<typeof assignSeatActionSchema>>({
     resolver: zodResolver(assignSeatActionSchema),
     defaultValues: {
-      seats: [{ name: "", email: "" }],
+      seats: [{ name: "", email: "", courseId }],
     },
     mode: "onChange",
   });
@@ -36,7 +34,7 @@ export const AssignSeat = (props: Props) => {
     control: form.control,
   });
 
-  const { executeAsync, isExecuting } = useAction(boundAssignSeatAction, {
+  const { executeAsync, isExecuting } = useAction(assignSeatAction, {
     onSuccess: () => {
       toast.success("Seat(s) assigned successfully.");
       form.reset();
@@ -104,7 +102,7 @@ export const AssignSeat = (props: Props) => {
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={() => append({ name: "", email: "" })}
+                    onClick={() => append({ name: "", email: "", courseId })}
                     disabled={disabled}
                   >
                     <PlusIcon className="size-4" />
