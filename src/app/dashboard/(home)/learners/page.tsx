@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { searchLearners } from "@/lib/crud/learners";
 import { redirect } from "next/navigation";
@@ -53,22 +53,14 @@ export default async function Page() {
             their details manually or by importing a csv/xlsx file.
           </CardDescription>
         </CardHeader>
-        <CardContent>
-          <Tabs defaultValue="form" className="w-full">
-            <TabsList className="grid w-full max-w-md grid-cols-2">
-              <TabsTrigger value="form">Manual</TabsTrigger>
-              <TabsTrigger value="upload">File Upload</TabsTrigger>
-            </TabsList>
-            <TabsContent value="form" className="max-w-2xl">
-              <div className="my-4 text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                Add learners manually by filling in their details.
-              </div>
-              <AddLearnersManual />
-            </TabsContent>
-            <TabsContent value="upload" className="max-w-2xl">
-              <AddLearnersFileUpload />
-            </TabsContent>
-          </Tabs>
+        <CardContent className="flex flex-col gap-4">
+          <AddLearnersManual />
+          <Separator className="my-2" />
+          <div className="text-muted-foreground">
+            Alternatively, you can bulk upload the list of learners to add. The
+            file should be in .xlsx or .csv format.
+          </div>
+          <AddLearnersFileUpload />
         </CardContent>
       </Card>
     </main>

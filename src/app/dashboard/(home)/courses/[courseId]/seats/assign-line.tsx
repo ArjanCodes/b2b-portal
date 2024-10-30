@@ -68,6 +68,7 @@ export const AssignLine = (props: Props) => {
                 learners={learners}
                 className="w-full"
                 placeholder="Name"
+                onCreateNew={() => ref.current?.focus()}
               />
             </FormControl>
           </FormItem>

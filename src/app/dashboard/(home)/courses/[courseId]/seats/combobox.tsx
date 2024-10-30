@@ -17,15 +17,17 @@ import { Popover, PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 import { Learner } from "@prisma/client";
 
-type ComboboxFormInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
-  learners?: Learner[];
-  emptyText?: string;
-};
+type LearnerComboboxFormInputProps =
+  React.InputHTMLAttributes<HTMLInputElement> & {
+    learners?: Learner[];
+    emptyText?: string;
+    onCreateNew?: () => void;
+  };
 
 export const LearnerComboboxInput = React.forwardRef<
   HTMLInputElement,
-  ComboboxFormInputProps
->(({ learners, emptyText = "", className, ...props }, ref) => {
+  LearnerComboboxFormInputProps
+>(({ learners, emptyText = "", className, onCreateNew, ...props }, ref) => {
   const { setValue, watch } = useFormContext();
   const watchedValue = watch(props.name!);
 
@@ -37,15 +39,20 @@ export const LearnerComboboxInput = React.forwardRef<
       learners?.map((learner) => ({
         value: learner.name,
         label: learner.name,
+        email: learner.email,
       })) ?? []
-    ).filter((option) =>
-      option.label.toLowerCase().includes(search.toLowerCase()),
     );
-  }, [learners, search]);
+  }, [learners]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
-      <Command>
+      <Command
+        filter={(value, search, keywords) => {
+          const extendValue = value + " " + (keywords || []).join(" ");
+          if (extendValue.includes(search)) return 1;
+          return 0;
+        }}
+      >
         <PopoverPrimitive.Anchor asChild>
           <CommandPrimitive.Input
             asChild
@@ -88,16 +95,20 @@ export const LearnerComboboxInput = React.forwardRef<
           className="w-[--radix-popover-trigger-width] p-0"
         >
           <CommandList>
-            {search && options.every((option) => option.label !== search) && (
+            {search && !options.every((option) => option.value === search) && (
               <CommandGroup>
-                <CommandItem className="px-2 py-2">
+                <CommandItem
+                  className="px-2 py-2"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onSelect={onCreateNew}
+                >
                   <Plus className={cn("mr-2 h-4 w-4")} />
                   Create new learner for {search}
                 </CommandItem>
               </CommandGroup>
             )}
 
-            <CommandGroup>
+            <CommandGroup heading="Existing learners">
               {options.map((option) => (
                 <CommandItem
                   key={option.value}
@@ -131,7 +142,11 @@ export const LearnerComboboxInput = React.forwardRef<
                         : "opacity-0",
                     )}
                   />
-                  {option.label}
+                  <div className="space-x-1">
+                    <span>{option.label}</span>
+                    <span>-</span>
+                    <span className="text-xs">{option.email}</span>
+                  </div>
                 </CommandItem>
               ))}
             </CommandGroup>
