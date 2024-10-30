@@ -173,6 +173,7 @@ export async function POST(
       }
 
       if (environment === "production") {
+        // Get learner
         const firstName = seat.name?.split(" ")[0] || "";
         const lastName = seat.name?.split(" ")[1] || "";
 

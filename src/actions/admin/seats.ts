@@ -44,9 +44,6 @@ export const createEmptySeatsAction = sysAdminActionClient
       Array.from({ length: seats }).map(() => ({
         organizationId,
         courseId,
-        name: "",
-        email: "",
-        assignedAt: null,
       })),
     );
 
@@ -102,10 +99,12 @@ export const deleteSeatsAction = sysAdminActionClient
             throw new ActionError("Course not found");
           }
 
-          if (!seat.email || !seat.name) {
+          if (!seat.learnerId) {
             logger.error(`Seat not assigned for ${seat.id}`);
             throw new ActionError("Seat not assigned");
           }
+
+          // TODO: Retrieve the learner
 
           await revokeProduct(
             course?.name as KajabiProduct,
@@ -163,10 +162,12 @@ export const assignSeatAction = sysAdminActionClient
 
     // First assign the seat in Kajabi
     if (environment === "production") {
-      if (!seat.email || !seat.name) {
+      if (!seat.learnerId) {
         logger.error(`Seat not assigned for ${seatId}`);
         throw new ActionError("Seat not assigned");
       }
+
+      // TODO: Retrieve the learner
 
       const firstName = seat.name?.split(" ")[0];
       const lastName = seat.name?.split(" ")[1];

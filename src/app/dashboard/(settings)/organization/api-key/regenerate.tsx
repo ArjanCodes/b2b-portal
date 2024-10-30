@@ -45,7 +45,6 @@ export const RegenerateApiKey = () => {
           error.serverError ||
           "Failed to regenerate API credentials",
       );
-      return Promise.reject();
     },
   });
 

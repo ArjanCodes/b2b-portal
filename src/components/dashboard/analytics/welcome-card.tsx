@@ -28,7 +28,7 @@ export const WelcomeCard = (props: Props) => {
       <CardContent>
         <div className="flex flex-col gap-4 sm:flex-row">
           <Button size="lg" className="w-full sm:w-auto" asChild>
-            <Link href="/dashboard/seats">
+            <Link href="/dashboard/learners">
               <UserRoundPlusIcon className="mr-2 size-4" />
               Assign seats
             </Link>

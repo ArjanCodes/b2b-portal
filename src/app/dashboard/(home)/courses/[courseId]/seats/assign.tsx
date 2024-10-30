@@ -1,10 +1,10 @@
 "use client";
-import { assignSeatAction } from "@/actions/seats";
+import { assignSeatAction } from "@/actions/seat";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { assignSeatActionSchema } from "@/validations/seats";
+import { assignSeatActionSchema } from "@/validations/seat";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -43,7 +43,6 @@ export const AssignSeat = (props: Props) => {
       toast.error(
         error.fetchError || error.serverError || "Failed to assign seat(s).",
       );
-      return Promise.reject();
     },
   });
 

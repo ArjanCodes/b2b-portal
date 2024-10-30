@@ -28,7 +28,7 @@ import { useParams } from "next/navigation";
 import { columns } from "./columns";
 import { DeleteSeats } from "./delete";
 
-export type TableSeat = {
+export type Seat = {
   id: string;
   name: string;
   email: string;
@@ -39,7 +39,7 @@ export type TableSeat = {
   assignedAt: Date | null;
 };
 
-export function SeatsTable({ data }: { data: TableSeat[] }) {
+export function SeatsTable({ data }: { data: Seat[] }) {
   const { organizationId } = useParams<{
     organizationId: string;
   }>();

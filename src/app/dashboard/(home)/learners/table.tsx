@@ -32,22 +32,17 @@ import {
 } from "@/components/ui/table";
 import { columns } from "./columns";
 
-export type TableSeat = {
+export type Learner = {
   id: string;
   name: string;
   email: string;
-  course?: {
-    name: string;
-    id: string;
-  };
-  assignedAt: Date;
 };
 
-export function SeatsTable({ data }: { data: TableSeat[] }) {
+export function LearnersTable({ data }: { data: Learner[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([
     {
-      id: "assignedAt",
-      desc: true,
+      id: "name",
+      desc: false,
     },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -85,7 +80,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
     <div className="w-full">
       <div className="flex items-center py-6">
         <Input
-          placeholder="Filter by name, email, or course name..."
+          placeholder="Filter by name or email..."
           value={table.getState().globalFilter ?? ""}
           onChange={(event) =>
             table.setGlobalFilter(event.target.value || undefined)
@@ -163,7 +158,7 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  You haven&apos;t assigned any seats yet.
+                  No learners to display.
                 </TableCell>
               </TableRow>
             )}

@@ -28,6 +28,13 @@ export const getLearnerById = async (id: string) => {
 
   return learner;
 };
+export const getLearnerByEmail = async (email: string) => {
+  const learner = await db.learner.findUnique({
+    where: { email },
+  });
+
+  return learner;
+};
 
 export const updateLearnerById = async (
   id: string,
@@ -60,7 +67,12 @@ export const updateLearnersById = async (
   return learners;
 };
 
-export const createLearner = async (data: Prisma.LearnerCreateInput) => {
+export const createLearner = async (
+  data: Prisma.XOR<
+    Prisma.LearnerCreateInput,
+    Prisma.LearnerUncheckedCreateInput
+  >,
+) => {
   const learner = await db.learner.create({
     data,
   });
@@ -74,6 +86,14 @@ export const createLearners = async (data: Prisma.LearnerCreateManyInput[]) => {
   });
 
   return learners;
+};
+
+export const deleteLearnerById = async (id: string) => {
+  const learner = await db.learner.delete({
+    where: { id },
+  });
+
+  return learner;
 };
 
 export const deleteLearners = async (where: Prisma.LearnerWhereInput) => {

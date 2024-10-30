@@ -9,9 +9,9 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
-  Armchair,
   BookOpenText,
   Building,
+  GraduationCap,
   Home,
   Key,
   Menu,
@@ -40,16 +40,20 @@ export const HamburgerMenu = () => {
               Home
             </HamburgerMenuLink>
           </SheetClose>
-          <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/seats"} basePath={basePath}>
-              <Armchair className="size-5" />
-              Assigned Seats
-            </HamburgerMenuLink>
-          </SheetClose>
+
           <SheetClose asChild>
             <HamburgerMenuLink href={basePath + "/courses"} basePath={basePath}>
               <BookOpenText className="size-5" />
               Courses
+            </HamburgerMenuLink>
+          </SheetClose>
+          <SheetClose asChild>
+            <HamburgerMenuLink
+              href={basePath + "/learners"}
+              basePath={basePath}
+            >
+              <GraduationCap className="size-5" />
+              Learners
             </HamburgerMenuLink>
           </SheetClose>
           <Separator />

@@ -9,7 +9,7 @@ import {
   bulkSeatAssignmentSchema,
   bulkUnassignSeatActionSchema,
   unassignSeatActionSchema,
-} from "@/validations/seats";
+} from "@/validations/seat";
 import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 

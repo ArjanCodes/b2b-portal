@@ -1,6 +1,6 @@
 "use client";
 
-import { bulkSeatAssignmentAction } from "@/actions/seats";
+import { bulkSeatAssignmentAction } from "@/actions/seat";
 import { Button } from "@/components/ui/button";
 import {
   Form,
