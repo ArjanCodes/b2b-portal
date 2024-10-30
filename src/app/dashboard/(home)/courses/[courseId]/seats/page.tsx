@@ -17,11 +17,12 @@ import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getCourseById } from "@/lib/crud/courses";
+import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeat } from "./assign";
-import { BulkAssign } from "./bulk-assign";
+import { BulkAssign } from "./file-upload";
 import { SeatsTable } from "./table";
 
 type Props = {
@@ -52,18 +53,23 @@ export default async function Page(props: Props) {
     courseId: course.id,
   });
 
-  const assignedSeats = seats.filter((seat) => seat.assignedAt);
+  const assignedSeats = seats.filter(
+    (seat) => seat.learnerId && seat.assignedAt,
+  );
 
   const availableSeats = seats.length - assignedSeats.length;
 
-  const tableData = assignedSeats.map((seat) => {
-    return {
-      id: seat.id,
-      name: seat?.name || "",
-      email: seat?.email || "",
-      assignedAt: seat.assignedAt || new Date(),
-    };
-  });
+  const tableData = await Promise.all(
+    assignedSeats.map(async (seat) => {
+      const learner = await getLearnerById(seat.learnerId!);
+      return {
+        id: seat.id,
+        name: learner?.name || "Unknown",
+        email: learner?.email || "Unknown",
+        assignedAt: seat.assignedAt || new Date(),
+      };
+    }),
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
