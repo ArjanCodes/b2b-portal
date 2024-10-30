@@ -1,7 +1,7 @@
 import { environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getCourseById } from "@/lib/crud/courses";
-import { searchLearners } from "@/lib/crud/learners";
+import { createLearner, searchLearners } from "@/lib/crud/learners";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
 import { grantProduct, type KajabiProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -140,6 +140,26 @@ export async function POST(
     },
   });
 
+  if (learners.length < input.length) {
+    // Create learners that do not exist
+    logger.info(`Not all learners exist for ${organization.id}, creating them`);
+    const newLearners = input.filter(
+      (seat) => !learners.some((learner) => learner.email === seat.email),
+    );
+
+    for (const learner of newLearners) {
+      const newLearner = await createLearner({
+        organizationId: organization.id,
+        email: learner.email,
+        name: learner.name,
+      });
+
+      logger.info(`Created learner ${newLearner.id} for ${organization.id}`);
+
+      learners.push(newLearner);
+    }
+  }
+
   const learnerIds = learners.map((learner) => learner.id);
 
   // Learner ids that are already assigned should be removed
@@ -156,7 +176,6 @@ export async function POST(
   }
 
   // Remove emails from input that are already assigned
-
   if (seatsToBeAssigned.length <= 0) {
     logger.error(`All seats are already assigned for ${params.courseId}`);
     return NextResponse.json(

@@ -53,6 +53,7 @@ export const BulkAssign = (props: Props) => {
   async function onSubmit(values: z.infer<typeof formInput>) {
     const formData = new FormData();
     formData.append("bulkUpload", values.bulkUpload);
+    formData.append("courseId", values.courseId);
 
     await executeAsync(formData);
   }
