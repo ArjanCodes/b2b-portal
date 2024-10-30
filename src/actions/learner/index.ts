@@ -44,6 +44,10 @@ export const createLearnerAction = authActionClient
       newLearners.push(newLearner);
     }
 
+    if (newLearners.length === 0) {
+      throw new ActionError("All learners already exist");
+    }
+
     logger.info(
       `Created learner(s): ${newLearners.map((learner) => learner.email).join(", ")}`,
     );
@@ -102,6 +106,10 @@ export const bulkCreateLearnersAction = authActionClient
       });
 
       newLearners.push(newLearner);
+    }
+
+    if (newLearners.length === 0) {
+      throw new ActionError("All learners already exist");
     }
 
     logger.info(
