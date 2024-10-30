@@ -1,6 +1,7 @@
 import { environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getCourseById } from "@/lib/crud/courses";
+import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { KajabiProduct, revokeProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -122,7 +123,7 @@ export async function DELETE(
 
   const seat = seats[0];
 
-  if (!seat.assignedAt) {
+  if (!seat.assignedAt || !seat.learnerId) {
     logger.error(`Seat is not assigned`);
     return NextResponse.json(
       {
@@ -147,8 +148,23 @@ export async function DELETE(
   }
 
   if (environment === "production") {
-    logger.info(`Revoking seat for ${seat.email} in Kajabi`);
-    if (!seat.name || !seat.email) {
+    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+
+    const learner = await getLearnerById(seat.learnerId);
+
+    if (!learner) {
+      logger.error(`Learner not found for ${seat.learnerId}`);
+      return NextResponse.json(
+        {
+          message: "Learner not found",
+        },
+        {
+          status: 404,
+        },
+      );
+    }
+
+    if (!learner.name || !learner.email) {
       logger.error(`Seat is not assigned for ${seat.id}`);
       return NextResponse.json(
         {
@@ -160,17 +176,17 @@ export async function DELETE(
       );
     }
 
-    const firstName = seat.name?.split(" ")[0] || "";
-    const lastName = seat.name?.split(" ")[1] || "";
+    const firstName = learner.name?.split(" ")[0] || "";
+    const lastName = learner.name?.split(" ")[1] || "";
 
     await revokeProduct(
       course.name as KajabiProduct,
       firstName,
       lastName,
-      seat.email,
+      learner.email,
     );
 
-    logger.info(`Seat for ${seat.email} revoked in Kajabi`);
+    logger.info(`Seat for ${learner.email} revoked in Kajabi`);
   }
 
   const unassignedSeat = await updateSeatById(seat.id, {
