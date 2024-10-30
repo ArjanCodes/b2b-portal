@@ -7,7 +7,6 @@ import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   assignSeatActionSchema,
   bulkSeatAssignmentSchema,
-  bulkUnassignSeatActionSchema,
   unassignSeatActionSchema,
 } from "@/validations/seat";
 import { Seat } from "@prisma/client";
@@ -128,32 +127,5 @@ export const unassignSeatAction = authActionClient
 
     return {
       data: seatId,
-    };
-  });
-
-export const bulkUnassignSeatsAction = authActionClient
-  .schema(bulkUnassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatIds, courseId } }) => {
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats`,
-      {
-        method: "DELETE",
-        body: JSON.stringify({
-          seatIds,
-          courseId,
-        }),
-      },
-    );
-
-    if (!response.ok) {
-      throw new ActionError("Failed to assign seat");
-    }
-
-    const newSeats = (await response.json()) as Seat[];
-
-    revalidatePath(`/dashboard/courses/${courseId}/seats`);
-
-    return {
-      data: newSeats,
     };
   });

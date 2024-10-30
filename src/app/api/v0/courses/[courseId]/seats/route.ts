@@ -1,6 +1,7 @@
-import { config, environment } from "@/config";
+import { environment } from "@/config";
 import { validateSession } from "@/lib/auth";
 import { getCourseById } from "@/lib/crud/courses";
+import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
 import { grantProduct, type KajabiProduct } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -131,10 +132,30 @@ export async function POST(
     );
   }
 
+  // Check learners
+  const learners = await searchLearners({
+    organizationId: organization.id,
+    email: {
+      in: input.map((seat) => seat.email),
+    },
+  });
+
+  const learnerIds = learners.map((learner) => learner.id);
+
+  // Learner ids that are already assigned should be removed
+  // Check in dbSeats if the learnerId is already assigned
+
+  const seatsToBeAssigned: string[] = [];
+
+  for (const learnerId of learnerIds) {
+    const learnerSeats = dbSeats.filter((seat) => seat.learnerId === learnerId);
+
+    if (learnerSeats.length <= 0) {
+      seatsToBeAssigned.push(learnerId);
+    }
+  }
+
   // Remove emails from input that are already assigned
-  const seatsToBeAssigned = input.filter(
-    (seat) => !dbSeats.some((dbSeat) => dbSeat.learnerId && dbSeat.assignedAt),
-  );
 
   if (seatsToBeAssigned.length <= 0) {
     logger.error(`All seats are already assigned for ${params.courseId}`);
@@ -162,130 +183,40 @@ export async function POST(
 
   // Assign seats
   const updatedSeats = await Promise.all(
-    seatsToBeAssigned.map(async (seat) => {
+    seatsToBeAssigned.map(async (id) => {
       const availableSeat = availableSeats.pop();
 
       if (!availableSeat) {
         return null;
       }
 
+      const learner = learners.find((learner) => learner.id === id);
+
+      if (!learner) {
+        return null;
+      }
+
       if (environment === "production") {
         // Get learner
-        const firstName = seat.name?.split(" ")[0] || "";
-        const lastName = seat.name?.split(" ")[1] || "";
+        const firstName = learner.name?.split(" ")[0] || "";
+        const lastName = learner.name?.split(" ")[1] || "";
 
         await grantProduct(
           course.name as KajabiProduct,
           firstName,
           lastName,
-          seat.email,
+          learner.email,
         );
       }
 
       return updateSeatsById([availableSeat.id], {
-        name: seat.name,
-        email: seat.email,
+        learnerId: id,
         assignedAt: new Date(),
       });
     }),
   );
 
   return NextResponse.json({ updatedSeats });
-}
-
-export async function DELETE(
-  request: NextRequest,
-  { params }: { params: { courseId: string } },
-) {
-  if (!config.featureFlags.bulkUnassignEnabled) {
-    return NextResponse.json({ error: "Not found" }, { status: 404 });
-  }
-
-  const organization = await validateSession(request);
-
-  if (!organization) {
-    logger.error(`Organization not found`);
-    return NextResponse.json(
-      {
-        error: "Unauthorized",
-      },
-      {
-        status: 401,
-        statusText: "Unauthorized",
-      },
-    );
-  }
-
-  const course = await getCourseById(params.courseId);
-
-  if (!course) {
-    logger.error(`Course not found for ${params.courseId}`);
-    return NextResponse.json(
-      {
-        error: "Not found",
-      },
-      {
-        status: 404,
-        statusText: "Not found",
-      },
-    );
-  }
-
-  const body = await request.json();
-
-  const validationResponse = unassignSeatSchema.safeParse(body);
-
-  if (!validationResponse.success) {
-    logger.error("Invalid request body", validationResponse.error);
-    return NextResponse.json(
-      {
-        error: "Invalid request body",
-      },
-      {
-        status: 400,
-      },
-    );
-  }
-
-  const seats = await searchSeats({
-    organizationId: organization.id,
-    courseId: params.courseId,
-  });
-
-  const seatIds = validationResponse.data.seatIds;
-
-  const seatsToBeUnassigned = seats.filter(
-    (seat) =>
-      seatIds.includes(seat.id) &&
-      seat.assignedAt &&
-      seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 > Date.now(),
-  );
-
-  if (seatsToBeUnassigned.length <= 0) {
-    logger.error(`No seats to unassign for ${params.courseId}`);
-    return NextResponse.json(
-      {
-        error: "No seats to unassign",
-      },
-      {
-        status: 400,
-      },
-    );
-  }
-
-  const updatedSeats = await updateSeatsById(seatIds, {
-    name: null,
-    email: null,
-    assignedAt: null,
-  });
-
-  logger.info(
-    `${updatedSeats.count || 0} seats unassigned for ${params.courseId}`,
-  );
-
-  return NextResponse.json({
-    seats: updatedSeats,
-  });
 }
 
 // Schemas used for input validation
@@ -324,8 +255,3 @@ const assignSeatSchema = z
       }
     }
   });
-
-const unassignSeatSchema = z.object({
-  courseId: z.string(),
-  seatIds: z.array(z.string()),
-});

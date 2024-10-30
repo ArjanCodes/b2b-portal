@@ -39,6 +39,7 @@ export const BulkAssign = (props: Props) => {
 
   const { executeAsync, isExecuting } = useAction(bulkSeatAssignmentAction, {
     onError: ({ error }) => {
+      console.error(error);
       toast.error(
         error.fetchError || error.serverError || "Failed to assign seats",
       );
