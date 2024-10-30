@@ -1,6 +1,5 @@
 "use client";
 
-import { ComboboxInput } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -8,8 +7,9 @@ import { cn } from "@/lib/utils";
 import { Learner } from "@prisma/client";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
+import { LearnerComboboxInput } from "./combobox";
 
 type Props = {
   index: number;
@@ -43,6 +43,7 @@ export const AssignLine = (props: Props) => {
   const { index, form, disabled, learners, fieldArray } = props;
 
   const { append, remove, fields } = fieldArray;
+  const ref = useRef<HTMLInputElement>(null);
 
   const params = useParams<{ courseId: string }>();
 
@@ -50,9 +51,7 @@ export const AssignLine = (props: Props) => {
     const learner = learners?.find(
       (learner) => learner.name === form.watch(`seats.${index}.name`),
     );
-    if (learner) {
-      form.setValue(`seats.${index}.email`, learner.email);
-    }
+    form.setValue(`seats.${index}.email`, learner?.email || "");
   }, [form.watch(`seats.${index}.name`)]);
 
   return (
@@ -64,14 +63,9 @@ export const AssignLine = (props: Props) => {
         render={({ field }) => (
           <FormItem className="w-full">
             <FormControl>
-              <ComboboxInput
+              <LearnerComboboxInput
                 {...field}
-                options={
-                  learners?.map((learner) => ({
-                    value: learner.name,
-                    label: learner.name,
-                  })) || []
-                }
+                learners={learners}
                 className="w-full"
                 placeholder="Name"
               />
@@ -93,6 +87,7 @@ export const AssignLine = (props: Props) => {
                 placeholder="Email address"
                 required
                 {...field}
+                ref={ref}
               />
             </FormControl>
           </FormItem>

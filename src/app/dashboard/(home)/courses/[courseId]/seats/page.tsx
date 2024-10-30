@@ -134,8 +134,8 @@ export default async function Page(props: Props) {
               Assign seats
             </CardTitle>
             <CardDescription className="md:text-base">
-              You can assign seats for your team members to join the course.
-              There is a grace period of 24 hours for the assigned seats to be
+              You can assign seats for your learners to join the course. There
+              is a grace period of 24 hours for the assigned seats to be
               confirmed. After the grace period, the assigned seats will be made
               permanent.
             </CardDescription>
@@ -145,8 +145,8 @@ export default async function Page(props: Props) {
             <Separator className="my-2" />
 
             <div className="text-muted-foreground">
-              Alternatively, you can bulk upload the list of team members to
-              assign seats. The file should be in .xlsx or .csv format.
+              Alternatively, you can bulk upload the list of learners to assign
+              seats. The file should be in .xlsx or .csv format.
             </div>
 
             <BulkAssign courseId={course.id} />

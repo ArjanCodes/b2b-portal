@@ -37,14 +37,11 @@ export const ComboboxInput = React.forwardRef<
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
 
-  React.useEffect(() => {
-    if (watchedValue) {
-      const selectedOption = options.find(
-        (option) => option.value === watchedValue,
-      );
-      setSearch(selectedOption?.label || "");
-    }
-  }, [watchedValue, options]);
+  const filteredOptions = React.useMemo(() => {
+    return options.filter((option) =>
+      option.label.toLowerCase().includes(search.toLowerCase()),
+    );
+  }, [options, search]);
 
   return (
     <Popover open={open} onOpenChange={setOpen}>
@@ -76,6 +73,7 @@ export const ComboboxInput = React.forwardRef<
           </CommandPrimitive.Input>
         </PopoverPrimitive.Anchor>
         {!open && <CommandList aria-hidden="true" className="hidden" />}
+
         <PopoverContent
           asChild
           onOpenAutoFocus={(e) => e.preventDefault()}
@@ -90,9 +88,9 @@ export const ComboboxInput = React.forwardRef<
           className="w-[--radix-popover-trigger-width] p-0"
         >
           <CommandList>
-            <CommandEmpty>{emptyText}</CommandEmpty>
+            {emptyText ? <CommandEmpty>{emptyText}</CommandEmpty> : null}
             <CommandGroup>
-              {options.map((option) => (
+              {filteredOptions.map((option) => (
                 <CommandItem
                   key={option.value}
                   value={option.value}
