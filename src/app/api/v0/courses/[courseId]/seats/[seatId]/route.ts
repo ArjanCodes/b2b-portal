@@ -174,8 +174,7 @@ export async function DELETE(
   }
 
   const unassignedSeat = await updateSeatById(seat.id, {
-    name: "",
-    email: "",
+    learnerId: null,
     assignedAt: null,
   });
 

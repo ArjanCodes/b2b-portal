@@ -17,11 +17,11 @@ import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
 import { getCourseById } from "@/lib/crud/courses";
-import { getLearnerById } from "@/lib/crud/learners";
+import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { AssignSeat } from "./assign";
+import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
 import { SeatsTable } from "./table";
 
@@ -70,6 +70,10 @@ export default async function Page(props: Props) {
       };
     }),
   );
+
+  const learners = await searchLearners({
+    organizationId: user.organizationId,
+  });
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -137,7 +141,7 @@ export default async function Page(props: Props) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <AssignSeat courseId={course.id} />
+            <AssignSeats courseId={course.id} learners={learners} />
             <Separator className="my-2" />
 
             <div className="text-muted-foreground">

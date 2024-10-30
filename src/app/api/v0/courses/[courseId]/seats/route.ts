@@ -116,7 +116,7 @@ export async function POST(
 
   // Check if there are any available seats
   const availableSeats = dbSeats.filter(
-    (seat) => !seat.email && !seat.assignedAt,
+    (seat) => !seat.learnerId && !seat.assignedAt,
   );
 
   if (availableSeats.length <= 0) {
@@ -133,10 +133,7 @@ export async function POST(
 
   // Remove emails from input that are already assigned
   const seatsToBeAssigned = input.filter(
-    (seat) =>
-      !dbSeats.some(
-        (dbSeat) => dbSeat.email === seat.email && dbSeat.assignedAt,
-      ),
+    (seat) => !dbSeats.some((dbSeat) => dbSeat.learnerId && dbSeat.assignedAt),
   );
 
   if (seatsToBeAssigned.length <= 0) {

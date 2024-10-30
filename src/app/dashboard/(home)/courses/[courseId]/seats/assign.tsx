@@ -1,25 +1,26 @@
 "use client";
 import { assignSeatAction } from "@/actions/seat";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { Form } from "@/components/ui/form";
 import { assignSeatActionSchema } from "@/validations/seat";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import { Learner } from "@prisma/client";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { AssignLine } from "./assign-line";
 
 type Props = {
   courseId: string;
   disabled?: boolean;
+  learners?: Learner[];
 };
 
-export const AssignSeat = (props: Props) => {
-  const { courseId, disabled } = props;
+export const AssignSeats = (props: Props) => {
+  const { courseId, disabled, learners } = props;
 
   const form = useForm<z.infer<typeof assignSeatActionSchema>>({
     resolver: zodResolver(assignSeatActionSchema),
@@ -29,7 +30,7 @@ export const AssignSeat = (props: Props) => {
     mode: "onChange",
   });
 
-  const { fields, append, remove } = useFieldArray({
+  const fieldArray = useFieldArray({
     name: "seats",
     control: form.control,
   });
@@ -60,65 +61,15 @@ export const AssignSeat = (props: Props) => {
     <Form {...form}>
       <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid gap-4">
-          {fields.map((field, index) => (
-            <div className="flex items-end gap-4" key={field.id}>
-              <FormField
-                control={form.control}
-                name={`seats.${index}.name`}
-                disabled={disabled}
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormControl>
-                      <Input placeholder="Full name" {...field} />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`seats.${index}.email`}
-                disabled={disabled}
-                render={({ field }) => (
-                  <FormItem
-                    className={cn(
-                      "w-full",
-                      index === fields.length - 1 ? "" : "mr-24",
-                    )}
-                  >
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Email address"
-                        required
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              {index === fields.length - 1 ? (
-                <div className="flex gap-2">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => append({ name: "", email: "", courseId })}
-                    disabled={disabled}
-                  >
-                    <PlusIcon className="size-4" />
-                  </Button>
-
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => remove(index)}
-                    className={fields.length === 1 ? "invisible" : ""}
-                    disabled={fields.length === 1}
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              ) : null}
-            </div>
+          {fieldArray.fields.map((field, index) => (
+            <AssignLine
+              key={field.id}
+              index={index}
+              form={form}
+              disabled={disabled}
+              learners={learners}
+              fieldArray={fieldArray}
+            />
           ))}
 
           <div className="my-2">
