@@ -93,7 +93,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
           courseId: item.original.course?.id ?? "",
         };
       });
-  }, [table.getState().rowSelection]);
+  }, [table]);
 
   return (
     <div className="w-full">

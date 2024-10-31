@@ -98,11 +98,11 @@ export const LearnerComboboxInput = React.forwardRef<
             {search && !options.every((option) => option.value === search) && (
               <CommandGroup>
                 <CommandItem
-                  className="px-2 py-2"
+                  className="p-2"
                   onMouseDown={(e) => e.preventDefault()}
                   onSelect={onCreateNew}
                 >
-                  <Plus className={cn("mr-2 h-4 w-4")} />
+                  <Plus className={cn("mr-2 size-4")} />
                   Create new learner for {search}
                 </CommandItem>
               </CommandGroup>
@@ -132,11 +132,11 @@ export const LearnerComboboxInput = React.forwardRef<
                     );
                     setOpen(false);
                   }}
-                  className="px-2 py-2"
+                  className="p-2"
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
+                      "mr-2 size-4",
                       watchedValue === option.value
                         ? "opacity-100"
                         : "opacity-0",

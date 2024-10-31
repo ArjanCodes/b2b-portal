@@ -113,11 +113,11 @@ export const ComboboxInput = React.forwardRef<
                     );
                     setOpen(false);
                   }}
-                  className="px-2 py-2"
+                  className="p-2"
                 >
                   <Check
                     className={cn(
-                      "mr-2 h-4 w-4",
+                      "mr-2 size-4",
                       watchedValue === option.value
                         ? "opacity-100"
                         : "opacity-0",
