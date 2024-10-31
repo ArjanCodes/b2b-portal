@@ -3,7 +3,6 @@
 import {
   createLearner,
   deleteLearnerById,
-  deleteLearners,
   getLearnerByEmail,
   getLearnerById,
 } from "@/lib/crud/learners";
@@ -12,7 +11,6 @@ import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   bulkCreateLearnersSchema,
-  bulkDeleteLearnersActionSchema,
   createLearnerActionSchema,
   deleteLearnerActionSchema,
 } from "@/validations/learner";
@@ -139,35 +137,5 @@ export const deleteLearnerAction = authActionClient
 
     return {
       data: learner,
-    };
-  });
-
-export const bulkDeleterLearnersAction = authActionClient
-  .schema(bulkDeleteLearnersActionSchema)
-  .action(async ({ parsedInput: { learnerIds } }) => {
-    const learners = await Promise.all(
-      learnerIds.map((learnerId) => {
-        const learner = getLearnerById(learnerId);
-        if (!learner) {
-          return null;
-        }
-        return learner;
-      }),
-    );
-
-    await deleteLearners({
-      id: {
-        in: learnerIds,
-      },
-    });
-
-    logger.info(
-      `Deleted learners: ${learners.map((learner) => learner?.email).join(", ")}`,
-    );
-
-    revalidatePath(`/dashboard/learners`);
-
-    return {
-      data: learners,
     };
   });

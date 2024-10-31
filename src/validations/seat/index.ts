@@ -48,8 +48,3 @@ export const unassignSeatActionSchema = z.object({
   seatId: z.string(),
   courseId: z.string(),
 });
-
-export const bulkUnassignSeatActionSchema = z.object({
-  seatIds: z.array(z.string()),
-  courseId: z.string(),
-});
