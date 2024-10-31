@@ -2,6 +2,11 @@
 
 import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
+import {
+  createLearner,
+  getLearnerByEmail,
+  getLearnerById,
+} from "@/lib/crud/learners";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import {
   createSeats,
@@ -104,16 +109,21 @@ export const deleteSeatsAction = sysAdminActionClient
             throw new ActionError("Seat not assigned");
           }
 
-          // TODO: Retrieve the learner
+          const learner = await getLearnerById(seat.learnerId);
+
+          if (!learner) {
+            logger.error(`Learner not found for ${seat.learnerId}`);
+            throw new ActionError(`Learner not found for ${seat.learnerId}`);
+          }
 
           await revokeProduct(
             course?.name as KajabiProduct,
-            seat.name?.split(" ")[0],
-            seat.name?.split(" ")[1],
-            seat.email,
+            learner.name?.split(" ")[0],
+            learner.name?.split(" ")[1],
+            learner.email,
           );
 
-          logger.info(`Seat for ${seat.email} revoked in Kajabi`);
+          logger.info(`Seat for ${learner.email} revoked in Kajabi`);
         }),
       );
     }
@@ -155,37 +165,40 @@ export const assignSeatAction = sysAdminActionClient
       throw new ActionError("Seat not found");
     }
 
-    if (seat.assignedAt) {
+    if (seat.assignedAt && seat.learnerId) {
       logger.error(`Seat already assigned for ${seatId}`);
       throw new ActionError("Seat already assigned");
     }
 
+    let learner = await getLearnerByEmail(email);
+
+    if (!learner) {
+      learner = await createLearner({
+        organizationId: seat.organizationId,
+        email,
+        name,
+      });
+      logger.info(`Created learner ${learner.id} for ${email}`);
+    }
+
     // First assign the seat in Kajabi
     if (environment === "production") {
-      if (!seat.learnerId) {
-        logger.error(`Seat not assigned for ${seatId}`);
-        throw new ActionError("Seat not assigned");
-      }
-
-      // TODO: Retrieve the learner
-
-      const firstName = seat.name?.split(" ")[0];
-      const lastName = seat.name?.split(" ")[1];
+      const firstName = name?.split(" ")[0];
+      const lastName = name?.split(" ")[1];
 
       await grantProduct(
         course.name as KajabiProduct,
         firstName,
         lastName,
-        seat.email,
+        email,
       );
 
-      logger.info(`Seat for ${seat.email} assigned in Kajabi`);
+      logger.info(`Seat for ${learner.email} assigned in Kajabi`);
     }
 
     // Assign seat
     const assignedSeat = await updateSeatById(seatId, {
-      name,
-      email,
+      learnerId: learner.id,
       assignedAt: new Date(),
     });
 
