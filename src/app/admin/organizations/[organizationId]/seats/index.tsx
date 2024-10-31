@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { searchCourses } from "@/lib/crud/courses";
+import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { CreateEmptySeats } from "./create";
 import { SeatsTable } from "./table";
@@ -23,13 +24,20 @@ export const OrganizationSeats = async (props: Props) => {
     searchCourses({}),
   ]);
 
+  const learners = await Promise.all(
+    seats.map((seat) => {
+      return seat.learnerId ? getLearnerById(seat.learnerId) : null;
+    }),
+  );
+
   const tableData = seats.map((seat) => {
     const course = courses.find((course) => course.id === seat.courseId);
+    const learner = learners.find((learner) => learner?.id === seat.learnerId);
 
     return {
       id: seat.id,
-      name: seat?.name || "",
-      email: seat?.email || "",
+      name: learner?.name || "",
+      email: learner?.email || "",
       course: {
         id: course?.id || "",
         name: course?.name || "",
