@@ -3,7 +3,6 @@ import db from "../db";
 
 export const searchSeats = async (
   where: Prisma.SeatWhereInput,
-  include?: Prisma.SeatInclude,
   options?: {
     select?: Prisma.SeatSelect;
     take?: Prisma.SeatCountArgs["take"];
@@ -13,7 +12,6 @@ export const searchSeats = async (
 ) => {
   const seats = await db.seat.findMany({
     where,
-    include,
     ...options,
   });
 

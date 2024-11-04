@@ -47,7 +47,6 @@ export async function GET(
       id: seatId,
       organizationId: organization.id,
     },
-    {},
     {
       take: 1,
     },

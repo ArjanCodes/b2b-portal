@@ -9,6 +9,7 @@ export const createLearnerActionSchema = z
         email: z.string().email({
           message: "Invalid email address",
         }),
+        courseIds: z.array(z.string()),
       }),
     ),
   })

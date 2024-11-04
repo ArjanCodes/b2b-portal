@@ -140,8 +140,8 @@ model Seat {
   courseId       String    @db.ObjectId
   assignedAt     DateTime?
 
-  Organization Organization @relation(fields: [organizationId], references: [id])
-  Course       Course       @relation(fields: [courseId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  course       Course       @relation(fields: [courseId], references: [id])
 
   @@map("seats")
 }

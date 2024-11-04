@@ -31,7 +31,6 @@ export const getCourses = async (select?: Prisma.CourseSelect) => {
 
 export const searchCourses = async (
   where: Prisma.CourseWhereInput,
-  include?: Prisma.CourseInclude,
   options?: {
     select?: Prisma.CourseSelect;
     take?: Prisma.CourseCountArgs["take"];
@@ -41,7 +40,6 @@ export const searchCourses = async (
 ) => {
   const courses = await db.course.findMany({
     where,
-    include,
     ...options,
   });
 

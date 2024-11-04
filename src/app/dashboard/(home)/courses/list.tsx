@@ -32,13 +32,13 @@ export const CoursesList = async (props: Props) => {
       seats: {},
     },
     {
-      seats: {
-        where: {
-          organizationId: user.organizationId,
+      select: {
+        seats: {
+          where: {
+            organizationId: user.organizationId,
+          },
         },
       },
-    },
-    {
       orderBy: {
         // Order by seat count in descending order
         seats: {

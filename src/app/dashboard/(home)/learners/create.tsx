@@ -1,11 +1,13 @@
 "use client";
 import { createLearnerAction } from "@/actions/learner";
+import { ComboboxInput } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Course } from "@prisma/client";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
@@ -13,11 +15,17 @@ import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-export const AddLearnersManual = () => {
+type Props = {
+  courses: Course[];
+};
+
+export const AddLearnersManual = (props: Props) => {
+  const { courses } = props;
+
   const form = useForm<z.infer<typeof createLearnerActionSchema>>({
     resolver: zodResolver(createLearnerActionSchema),
     defaultValues: {
-      learners: [{ name: "", email: "" }],
+      learners: [{ name: "", email: "", courseIds: [] }],
     },
     mode: "onChange",
   });
@@ -87,12 +95,39 @@ export const AddLearnersManual = () => {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name={`learners.${index}.courseIds`}
+                render={({ field }) => (
+                  <FormItem
+                    className={cn(
+                      "w-full",
+                      index === fields.length - 1 ? "" : "mr-24",
+                    )}
+                  >
+                    <FormControl>
+                      <ComboboxInput
+                        placeholder="Select courses"
+                        options={(courses || []).map((course) => ({
+                          label: course.name,
+                          value: course.name,
+                        }))}
+                        multiple
+                        className="w-full"
+                        {...field}
+                      />
+                    </FormControl>
+                  </FormItem>
+                )}
+              />
               {index === fields.length - 1 ? (
                 <div className="flex gap-2">
                   <Button
                     size="icon"
                     variant="ghost"
-                    onClick={() => append({ name: "", email: "" })}
+                    onClick={() =>
+                      append({ name: "", email: "", courseIds: [] })
+                    }
                   >
                     <PlusIcon className="size-4" />
                   </Button>

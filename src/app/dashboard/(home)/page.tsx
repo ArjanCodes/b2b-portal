@@ -25,13 +25,6 @@ export default async function Page() {
       },
     },
     {
-      seats: {
-        where: {
-          organizationId: user.organizationId,
-        },
-      },
-    },
-    {
       orderBy: {
         seats: {
           _count: "desc",
