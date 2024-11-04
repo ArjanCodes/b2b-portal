@@ -30,6 +30,7 @@ export const OrganizationsTable = async () => {
         {organizations.map(async (org) => {
           const users = await searchUsers(
             { organizationId: org.id, role: "ADMIN" },
+            {},
             {
               orderBy: { createdAt: "asc" },
             },

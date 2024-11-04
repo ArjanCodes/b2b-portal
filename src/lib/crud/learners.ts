@@ -3,6 +3,7 @@ import db from "../db";
 
 export const searchLearners = async (
   where: Prisma.LearnerWhereInput,
+  include?: Prisma.LearnerInclude,
   options?: {
     select?: Prisma.LearnerSelect;
     take?: Prisma.LearnerCountArgs["take"];
@@ -12,10 +13,8 @@ export const searchLearners = async (
 ) => {
   const learners = await db.learner.findMany({
     where,
-    select: options?.select,
-    take: options?.take,
-    skip: options?.skip,
-    orderBy: options?.orderBy,
+    include,
+    ...options,
   });
 
   return learners;

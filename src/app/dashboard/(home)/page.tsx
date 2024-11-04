@@ -18,11 +18,27 @@ export default async function Page() {
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
 
-  const courses = await searchCourses({
-    id: {
-      in: Array.from(courseIds),
+  const courses = await searchCourses(
+    {
+      id: {
+        in: Array.from(courseIds),
+      },
     },
-  });
+    {
+      seats: {
+        where: {
+          organizationId: user.organizationId,
+        },
+      },
+    },
+    {
+      orderBy: {
+        seats: {
+          _count: "desc",
+        },
+      },
+    },
+  );
 
   return (
     <main className="p-4 xl:gap-8 xl:p-6">

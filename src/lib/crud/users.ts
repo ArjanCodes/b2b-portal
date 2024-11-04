@@ -51,6 +51,7 @@ export const updateUserById = async (
 
 export const searchUsers = async (
   where: Prisma.UserWhereInput,
+  include?: Prisma.UserInclude,
   options?: {
     select?: Prisma.UserSelect;
     take?: Prisma.UserCountArgs["take"];
@@ -60,10 +61,8 @@ export const searchUsers = async (
 ) => {
   const users = await db.user.findMany({
     where,
-    select: options?.select,
-    take: options?.take,
-    skip: options?.skip,
-    orderBy: options?.orderBy,
+    include,
+    ...options,
   });
 
   return users;

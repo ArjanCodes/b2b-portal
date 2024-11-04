@@ -116,6 +116,7 @@ model Course {
   imageUrl        String?
   metadata        Json?
   prices          Price[]
+  seats           Seat[]
 
   @@map("courses")
 }
@@ -140,6 +141,7 @@ model Seat {
   assignedAt     DateTime?
 
   Organization Organization @relation(fields: [organizationId], references: [id])
+  Course       Course       @relation(fields: [courseId], references: [id])
 
   @@map("seats")
 }

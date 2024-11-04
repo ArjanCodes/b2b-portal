@@ -106,6 +106,7 @@ export const deleteUserAction = sysAdminActionClient
         email,
         organizationId,
       },
+      {},
       { take: 1 },
     );
 
