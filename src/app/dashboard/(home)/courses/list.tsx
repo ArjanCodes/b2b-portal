@@ -24,29 +24,27 @@ export const CoursesList = async (props: Props) => {
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
 
-  const courses = await searchCourses(
-    {
+  const courses = await searchCourses({
+    where: {
       id: {
         in: filterOwned ? [...courseIds] : undefined,
       },
       seats: {},
     },
-    {
-      select: {
-        seats: {
-          where: {
-            organizationId: user.organizationId,
-          },
-        },
-      },
-      orderBy: {
-        // Order by seat count in descending order
-        seats: {
-          _count: "desc",
+    select: {
+      seats: {
+        where: {
+          organizationId: user.organizationId,
         },
       },
     },
-  );
+    orderBy: {
+      // Order by seat count in descending order
+      seats: {
+        _count: "desc",
+      },
+    },
+  });
 
   return (
     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">

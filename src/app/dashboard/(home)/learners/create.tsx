@@ -7,7 +7,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Course } from "@prisma/client";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect } from "react";
@@ -16,7 +15,17 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 type Props = {
-  courses: Course[];
+  courses: {
+    name: string;
+    id: string;
+    seats: {
+      id: string;
+      learnerId: string | null;
+      organizationId: string;
+      courseId: string;
+      assignedAt: Date | null;
+    }[];
+  }[];
 };
 
 export const AddLearnersManual = (props: Props) => {
@@ -98,6 +107,7 @@ export const AddLearnersManual = (props: Props) => {
               <FormField
                 control={form.control}
                 name={`learners.${index}.courseIds`}
+                disabled={courses.length === 0}
                 render={({ field }) => (
                   <FormItem
                     className={cn(
@@ -109,11 +119,16 @@ export const AddLearnersManual = (props: Props) => {
                       <ComboboxInput
                         placeholder="Select courses"
                         options={(courses || []).map((course) => ({
-                          label: course.name,
+                          label:
+                            course.name +
+                            " (" +
+                            course.seats.length +
+                            " seats available)",
                           value: course.name,
                         }))}
                         multiple
                         className="w-full"
+                        disabled={courses.length === 0}
                         {...field}
                       />
                     </FormControl>

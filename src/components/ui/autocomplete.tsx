@@ -39,7 +39,7 @@ export const ComboboxInput = React.forwardRef<
 
   const filteredOptions = React.useMemo(() => {
     return options.filter((option) =>
-      option.label.toLowerCase().includes(search.toLowerCase()),
+      option.label?.toLowerCase().includes(search.toLowerCase()),
     );
   }, [options, search]);
 

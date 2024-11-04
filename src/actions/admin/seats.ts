@@ -49,6 +49,8 @@ export const createEmptySeatsAction = sysAdminActionClient
       Array.from({ length: seats }).map(() => ({
         organizationId,
         courseId,
+        learnerId: null,
+        assignedAt: null,
       })),
     );
 

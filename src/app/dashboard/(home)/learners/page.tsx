@@ -7,8 +7,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchCourses } from "@/lib/crud/courses";
 import { searchLearners } from "@/lib/crud/learners";
+import db from "@/lib/db";
 import { redirect } from "next/navigation";
 import { AddLearnersManual } from "./create";
 import { AddLearnersFileUpload } from "./file-upload";
@@ -31,20 +31,21 @@ export default async function Page() {
     email: learner.email,
   }));
 
-  const courses = await searchCourses(
-    {},
-    {
-      select: {
-        seats: {
-          where: {
-            organizationId: user.organizationId,
-            assignedAt: null,
-            learnerId: null,
-          },
+  const courses = await db.course.findMany({
+    select: {
+      id: true,
+      name: true,
+      seats: {
+        where: {
+          organizationId: user.organizationId,
+          assignedAt: null,
+          learnerId: null,
         },
       },
     },
-  );
+  });
+
+  console.log(courses);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -70,7 +71,9 @@ export default async function Page() {
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          <AddLearnersManual courses={courses || []} />
+          <AddLearnersManual
+            courses={courses.filter((course) => course.seats.length > 0)}
+          />
           <Separator className="my-2" />
           <div className="text-muted-foreground">
             Alternatively, you can bulk upload the list of learners to add. The
