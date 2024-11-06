@@ -7,7 +7,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Learner } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -29,6 +29,8 @@ export const AssignSeats = (props: Props) => {
     },
     mode: "onChange",
   });
+
+  const [selectedLearners, setSelectedLearners] = useState<string[]>([]);
 
   const fieldArray = useFieldArray({
     name: "seats",
@@ -57,11 +59,19 @@ export const AssignSeats = (props: Props) => {
     }
   }, [form.formState.errors.seats?.root]);
 
+  useEffect(() => {
+    const selected = form
+      .watch("seats")
+      .map((seat) => seat.name)
+      .filter(Boolean);
+    setSelectedLearners(selected);
+  }, [form.watch("seats")]);
+
   return (
     <Form {...form}>
       <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid gap-4">
-          {fieldArray.fields.map((field, index) => (
+          {fieldArray?.fields.map((field, index) => (
             <AssignLine
               key={field.id}
               index={index}
@@ -69,6 +79,7 @@ export const AssignSeats = (props: Props) => {
               disabled={disabled}
               learners={learners}
               fieldArray={fieldArray}
+              selectedLearners={selectedLearners}
             />
           ))}
 

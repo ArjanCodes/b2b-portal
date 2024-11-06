@@ -59,8 +59,6 @@ export const LearnerComboboxInput = React.forwardRef<
             value={search}
             onValueChange={setSearch}
             onKeyDown={(e) => setOpen(e.key !== "Escape")}
-            onMouseDown={() => setOpen((open) => !!search || !open)}
-            onFocus={() => setOpen(true)}
             onBlur={(e) => {
               if (!e.relatedTarget?.hasAttribute("cmdk-list")) {
                 setSearch(
@@ -95,7 +93,7 @@ export const LearnerComboboxInput = React.forwardRef<
           className="w-[--radix-popover-trigger-width] p-0"
         >
           <CommandList>
-            {search && !options.every((option) => option.value === search) && (
+            {search && (
               <CommandGroup>
                 <CommandItem
                   className="p-2"
@@ -108,7 +106,7 @@ export const LearnerComboboxInput = React.forwardRef<
               </CommandGroup>
             )}
 
-            <CommandGroup heading="Existing learners">
+            <CommandGroup>
               {options.map((option) => (
                 <CommandItem
                   key={option.value}

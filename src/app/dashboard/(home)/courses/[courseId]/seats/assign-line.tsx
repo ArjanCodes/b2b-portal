@@ -37,12 +37,13 @@ type Props = {
     "seats",
     "id"
   >;
+  selectedLearners: string[];
 };
 
 export const AssignLine = (props: Props) => {
-  const { index, form, disabled, learners, fieldArray } = props;
+  const { index, form, disabled, learners, fieldArray, selectedLearners } =
+    props;
 
-  const { append, remove, fields } = fieldArray;
   const ref = useRef<HTMLInputElement>(null);
 
   const params = useParams<{ courseId: string }>();
@@ -65,7 +66,11 @@ export const AssignLine = (props: Props) => {
             <FormControl>
               <LearnerComboboxInput
                 {...field}
-                learners={learners}
+                learners={(learners || []).filter(
+                  (learner) =>
+                    !selectedLearners.includes(learner.name) ||
+                    learner.name === field.value,
+                )}
                 className="w-full"
                 placeholder="Name"
                 onCreateNew={() => ref.current?.focus()}
@@ -80,7 +85,10 @@ export const AssignLine = (props: Props) => {
         disabled={disabled}
         render={({ field }) => (
           <FormItem
-            className={cn("w-full", index === fields.length - 1 ? "" : "mr-24")}
+            className={cn(
+              "w-full",
+              index === fieldArray.fields.length - 1 ? "" : "mr-24",
+            )}
           >
             <FormControl>
               <Input
@@ -94,13 +102,17 @@ export const AssignLine = (props: Props) => {
           </FormItem>
         )}
       />
-      {index === fields.length - 1 ? (
+      {index === fieldArray.fields.length - 1 ? (
         <div className="flex gap-2">
           <Button
             size="icon"
             variant="ghost"
             onClick={() =>
-              append({ name: "", email: "", courseId: params.courseId })
+              fieldArray.append({
+                name: "",
+                email: "",
+                courseId: params.courseId,
+              })
             }
             disabled={disabled}
           >
@@ -110,9 +122,9 @@ export const AssignLine = (props: Props) => {
           <Button
             size="icon"
             variant="ghost"
-            onClick={() => remove(index)}
-            className={fields.length === 1 ? "invisible" : ""}
-            disabled={fields.length === 1}
+            onClick={() => fieldArray.remove(index)}
+            className={fieldArray.fields.length === 1 ? "invisible" : ""}
+            disabled={fieldArray.fields.length === 1}
           >
             <Trash2Icon className="size-4" />
           </Button>
