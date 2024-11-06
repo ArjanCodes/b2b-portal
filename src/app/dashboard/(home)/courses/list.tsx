@@ -32,6 +32,10 @@ export const CoursesList = async (props: Props) => {
       seats: {},
     },
     select: {
+      id: true,
+      name: true,
+      description: true,
+      imageUrl: true,
       seats: {
         where: {
           organizationId: user.organizationId,
@@ -48,9 +52,9 @@ export const CoursesList = async (props: Props) => {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-      {(courses || []).map((course) => (
+      {(courses || []).map((course, index) => (
         <CourseCard
-          key={course.id}
+          key={index}
           id={course.id}
           imageUrl={course.imageUrl!}
           name={course.name}
