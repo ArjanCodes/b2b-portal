@@ -2,7 +2,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { validateLuciaSession } from "./auth";
+import { validateLuciaSession } from "./auth/session";
 import { impersonationCookie } from "./impersonation-cookie";
 import { logger } from "./logger";
 
