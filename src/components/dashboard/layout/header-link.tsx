@@ -34,7 +34,9 @@ export const HeaderLink = (props: Props) => {
       )}
       {...buttonProps}
     >
-      <Link {...rest}>{children}</Link>
+      <Link prefetch={true} {...rest}>
+        {children}
+      </Link>
     </Button>
   );
 };

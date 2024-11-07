@@ -16,6 +16,7 @@ const Layout = (props: Props) => {
         </div>
         <div className="hidden bg-muted lg:block">
           <Image
+            loading="eager"
             src="/bg-auth.jpg"
             alt="Image"
             width="1920"

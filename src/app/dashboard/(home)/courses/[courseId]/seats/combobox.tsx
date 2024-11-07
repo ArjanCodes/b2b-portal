@@ -60,8 +60,7 @@ export const LearnerComboboxInput = React.forwardRef<
             value={search}
             onValueChange={setSearch}
             onKeyDown={(e) => {
-              // When the search field is empty, we want to close the list
-              setOpen(search.length > 0 || e.key !== "Escape");
+              setOpen(e.key !== "Escape");
             }}
             onBlur={(e) => {
               if (!e.relatedTarget?.hasAttribute("cmdk-list")) {

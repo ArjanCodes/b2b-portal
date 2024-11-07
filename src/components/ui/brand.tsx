@@ -17,6 +17,7 @@ export const Brand = (props: Props) => {
       className={cn("flex items-center gap-1", className)}
     >
       <Image
+        loading="eager"
         src="/logo-dark.png"
         width={width || 180}
         height={height || 90}
@@ -24,6 +25,7 @@ export const Brand = (props: Props) => {
         className="hidden hover:brightness-110 dark:block"
       />
       <Image
+        loading="eager"
         src="/logo-light.png"
         width={width || 180}
         height={height || 90}
