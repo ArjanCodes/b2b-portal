@@ -3,18 +3,18 @@ import { type Session as LuciaSession, type User as LuciaUser } from "lucia";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
+import { auth } from "../auth";
 import {
   getOrganizationByAppId,
   getOrganizationById,
 } from "../crud/organizations";
-import { lucia } from "../lucia";
 import { verifyApiKey } from "./api-key";
 
 export const validateLuciaSession = cache(
   async (): Promise<
     { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
   > => {
-    const sessionId = cookies().get(lucia.sessionCookieName)?.value ?? null;
+    const sessionId = cookies().get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {
       return {
         user: null,
@@ -22,11 +22,11 @@ export const validateLuciaSession = cache(
       };
     }
 
-    const result = await lucia.validateSession(sessionId);
+    const result = await auth.validateSession(sessionId);
     // next.js throws when you attempt to set cookie when rendering page
     try {
       if (result.session && result.session.fresh) {
-        const sessionCookie = lucia.createSessionCookie(result.session.id);
+        const sessionCookie = auth.createSessionCookie(result.session.id);
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,
@@ -34,7 +34,7 @@ export const validateLuciaSession = cache(
         );
       }
       if (!result.session) {
-        const sessionCookie = lucia.createBlankSessionCookie();
+        const sessionCookie = auth.createBlankSessionCookie();
         cookies().set(
           sessionCookie.name,
           sessionCookie.value,

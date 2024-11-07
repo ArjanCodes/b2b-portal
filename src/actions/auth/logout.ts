@@ -1,5 +1,5 @@
 "use server";
-import { lucia } from "@/lib/lucia";
+import { auth } from "@/lib/auth";
 import { authActionClient } from "@/lib/safe-action";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
@@ -12,9 +12,9 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
     };
   }
 
-  await lucia.invalidateSession(session.id);
+  await auth.invalidateSession(session.id);
 
-  const sessionCookie = lucia.createBlankSessionCookie();
+  const sessionCookie = auth.createBlankSessionCookie();
   cookies().set(
     sessionCookie.name,
     sessionCookie.value,

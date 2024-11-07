@@ -6,7 +6,7 @@ import db from "../db";
 import { PrismaAdapter } from "./adapter";
 const adapter = new PrismaAdapter(db.session, db.user);
 
-export const lucia = new Lucia(adapter as any, {
+export const auth = new Lucia(adapter as any, {
   sessionCookie: {
     attributes: {
       secure: environment === "production",
@@ -44,7 +44,7 @@ export const lucia = new Lucia(adapter as any, {
 
 declare module "lucia" {
   interface Register {
-    Lucia: typeof lucia;
+    Lucia: typeof auth;
     DatabaseUserAttributes: DatabaseUserAttributes;
     DatabaseSessionAttributes: DatabaseSessionAttributes;
   }

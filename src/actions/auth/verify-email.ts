@@ -1,6 +1,7 @@
 "use server";
 
 import { config } from "@/config";
+import { auth } from "@/lib/auth";
 import {
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
@@ -11,7 +12,6 @@ import {
   searchEmailVerificationCodes,
 } from "@/lib/crud/email-verification-codes";
 import { updateUserById } from "@/lib/crud/users";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { verifyEmailSchema } from "@/validations/auth/verify-email";
@@ -34,20 +34,20 @@ export const verifyEmailAction = actionClient
       throw new ActionError("Invalid verification code. Please try again.");
     }
 
-    await lucia.invalidateUserSessions(user.id);
+    await auth.invalidateUserSessions(user.id);
 
     await updateUserById(user.id, {
       emailVerified: true,
     });
 
-    const session = await lucia.createSession(
+    const session = await auth.createSession(
       user.id,
       {},
       {
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = lucia.createSessionCookie(session.id);
+    const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,

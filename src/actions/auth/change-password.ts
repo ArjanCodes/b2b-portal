@@ -1,5 +1,6 @@
 "use server";
 
+import { auth } from "@/lib/auth";
 import { hashPassword } from "@/lib/auth/password";
 import {
   deletePasswordResetToken,
@@ -7,7 +8,6 @@ import {
 } from "@/lib/crud/password-reset-tokens";
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/auth/change-password";
 import { isWithinExpirationDate } from "oslo";
@@ -49,7 +49,7 @@ export const changePasswordAction = actionClient
       `Invalidating all sessions for user: ${verificationToken.userId}`,
     );
 
-    await lucia.invalidateUserSessions(verificationToken.userId);
+    await auth.invalidateUserSessions(verificationToken.userId);
     const passwordHash = await hashPassword(password);
 
     logger.info(
