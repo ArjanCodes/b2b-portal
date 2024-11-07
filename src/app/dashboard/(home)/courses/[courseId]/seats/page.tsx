@@ -15,7 +15,7 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";

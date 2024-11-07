@@ -1,5 +1,5 @@
 import { config } from "@/config";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import SignupForm from "./form";

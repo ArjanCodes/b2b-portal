@@ -1,10 +1,7 @@
 "use server";
 
-import {
-  createTwoFactorCode,
-  validateLuciaSession,
-  verifyTwoFactorCode,
-} from "@/lib/auth";
+import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { twoFactorVerifySchema } from "@/validations/user/two-factor-auth";

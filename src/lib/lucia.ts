@@ -2,7 +2,7 @@ import { environment } from "@/config";
 import { Lucia } from "lucia";
 import { decodeHex } from "oslo/encoding";
 import { createTOTPKeyURI } from "oslo/otp";
-import { PrismaAdapter } from "./adapter";
+import { PrismaAdapter } from "./auth/adapter";
 import db from "./db";
 
 const adapter = new PrismaAdapter(db.session, db.user);

@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { SquareArrowOutUpRight } from "lucide-react";
 import { AvatarMenu } from "../../ui/avatar-menu";
 import { ModeToggle } from "../../ui/mode-toggle";

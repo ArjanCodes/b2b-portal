@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChangePasswordForm } from "./form";

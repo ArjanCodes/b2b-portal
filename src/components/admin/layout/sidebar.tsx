@@ -7,7 +7,7 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { Building, Home } from "lucide-react";
 

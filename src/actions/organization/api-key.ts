@@ -1,6 +1,6 @@
 "use server";
 
-import { generateApiKey } from "@/lib/auth";
+import { generateApiKey } from "@/lib/auth/api-key";
 import {
   getOrganizationById,
   updateOrganizationById,

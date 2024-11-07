@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { notFound } from "next/navigation";
 import { CreateOrganization } from "./create";
 import { OrganizationsTable } from "./table";

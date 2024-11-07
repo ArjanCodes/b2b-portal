@@ -1,0 +1,79 @@
+import { Organization } from "@prisma/client";
+import { type Session as LuciaSession, type User as LuciaUser } from "lucia";
+import { cookies } from "next/headers";
+import { NextRequest } from "next/server";
+import { cache } from "react";
+import {
+  getOrganizationByAppId,
+  getOrganizationById,
+} from "../crud/organizations";
+import { lucia } from "../lucia";
+import { verifyApiKey } from "./api-key";
+
+export const validateLuciaSession = cache(
+  async (): Promise<
+    { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
+  > => {
+    const sessionId = cookies().get(lucia.sessionCookieName)?.value ?? null;
+    if (!sessionId) {
+      return {
+        user: null,
+        session: null,
+      };
+    }
+
+    const result = await lucia.validateSession(sessionId);
+    // next.js throws when you attempt to set cookie when rendering page
+    try {
+      if (result.session && result.session.fresh) {
+        const sessionCookie = lucia.createSessionCookie(result.session.id);
+        cookies().set(
+          sessionCookie.name,
+          sessionCookie.value,
+          sessionCookie.attributes,
+        );
+      }
+      if (!result.session) {
+        const sessionCookie = lucia.createBlankSessionCookie();
+        cookies().set(
+          sessionCookie.name,
+          sessionCookie.value,
+          sessionCookie.attributes,
+        );
+      }
+    } catch {}
+    return result;
+  },
+);
+
+export async function validateApiCredentialsSession(
+  appId: string,
+  apiKey: string,
+): Promise<Organization | null> {
+  const dbOrganization = await getOrganizationByAppId(appId);
+
+  if (!dbOrganization || !dbOrganization.apiKey) {
+    return null;
+  }
+
+  const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
+
+  if (!validApiKey) {
+    return null;
+  }
+
+  return dbOrganization;
+}
+
+export async function validateSession(request: NextRequest) {
+  // Check Lucia session
+  const { user } = await validateLuciaSession();
+  if (user) {
+    return getOrganizationById(user.organizationId);
+  }
+
+  // If Lucia session is invalid, check API session
+  const appId = request.headers.get("X-APP-ID") || "";
+  const apiKey = request.headers.get("X-API-KEY") || "";
+  return validateApiCredentialsSession(appId, apiKey);
+}

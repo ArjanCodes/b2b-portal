@@ -3,7 +3,7 @@ import { AvatarMenu } from "@/components/ui/avatar-menu";
 
 import { ModeToggle } from "@/components/ui/mode-toggle";
 
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 
 export const Header = async () => {
   const { user } = await validateLuciaSession();

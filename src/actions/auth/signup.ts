@@ -1,11 +1,9 @@
 "use server";
 
 import { config } from "@/config";
-import {
-  generateEmailVerificationCode,
-  hashPassword,
-  validateLuciaSession,
-} from "@/lib/auth";
+import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import { hashPassword } from "@/lib/auth/password";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";

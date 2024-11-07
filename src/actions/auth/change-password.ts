@@ -1,11 +1,10 @@
 "use server";
 
-import { hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth/password";
 import {
   deletePasswordResetToken,
   findPasswordResetToken,
 } from "@/lib/crud/password-reset-tokens";
-
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { lucia } from "@/lib/lucia";

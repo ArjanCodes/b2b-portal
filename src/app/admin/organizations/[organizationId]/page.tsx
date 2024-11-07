@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound } from "next/navigation";
 import { OrganizationDetails } from "./details";

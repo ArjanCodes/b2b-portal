@@ -6,7 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound, redirect } from "next/navigation";

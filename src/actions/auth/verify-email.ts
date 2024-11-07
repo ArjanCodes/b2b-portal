@@ -3,9 +3,9 @@
 import { config } from "@/config";
 import {
   generateEmailVerificationCode,
-  validateLuciaSession,
   verifyEmailVerificationCode,
-} from "@/lib/auth";
+} from "@/lib/auth/email-verification";
+import { validateLuciaSession } from "@/lib/auth/session";
 import {
   deleteEmailVerificationCodesByUserId,
   searchEmailVerificationCodes,

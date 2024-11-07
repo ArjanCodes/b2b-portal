@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";

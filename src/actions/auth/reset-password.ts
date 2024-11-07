@@ -1,7 +1,7 @@
 "use server";
 
 import { config } from "@/config";
-import { generatePasswordResetToken } from "@/lib/auth";
+import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";

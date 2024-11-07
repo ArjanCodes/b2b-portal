@@ -1,6 +1,6 @@
 "use server";
 
-import { verifyPassword } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth/password";
 import { getUserByEmail } from "@/lib/crud/users";
 import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";

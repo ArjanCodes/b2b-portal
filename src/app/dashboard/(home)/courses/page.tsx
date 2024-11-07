@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateLuciaSession } from "@/lib/auth/session";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";
