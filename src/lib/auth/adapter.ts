@@ -1,25 +1,34 @@
 import { PrismaClient } from "@prisma/client";
+import { Lucia } from "./core";
 
 interface Register {}
 
-type UserId = Register extends {
+export type RegisteredLucia = Register extends {
+  Lucia: infer _Lucia;
+}
+  ? _Lucia extends Lucia<any, any>
+    ? _Lucia
+    : Lucia
+  : Lucia;
+
+export type UserId = Register extends {
   UserId: infer _UserId;
 }
   ? _UserId
   : string;
 
-type RegisteredDatabaseUserAttributes = Register extends {
+export type RegisteredDatabaseUserAttributes = Register extends {
   DatabaseUserAttributes: infer _DatabaseUserAttributes;
 }
   ? _DatabaseUserAttributes
   : {};
-type RegisteredDatabaseSessionAttributes = Register extends {
+export type RegisteredDatabaseSessionAttributes = Register extends {
   DatabaseSessionAttributes: infer _DatabaseSessionAttributes;
 }
   ? _DatabaseSessionAttributes
   : {};
 
-interface Adapter {
+export interface Adapter {
   getSessionAndUser(
     sessionId: string,
   ): Promise<[session: DatabaseSession | null, user: DatabaseUser | null]>;
