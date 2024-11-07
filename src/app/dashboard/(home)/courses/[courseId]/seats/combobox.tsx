@@ -49,7 +49,8 @@ export const LearnerComboboxInput = React.forwardRef<
       <Command
         filter={(value, search, keywords) => {
           const extendValue = value + " " + (keywords || []).join(" ");
-          if (extendValue.includes(search)) return 1;
+          if (extendValue.toLowerCase().includes(search.toLowerCase()))
+            return 1;
           return 0;
         }}
       >
@@ -58,7 +59,10 @@ export const LearnerComboboxInput = React.forwardRef<
             asChild
             value={search}
             onValueChange={setSearch}
-            onKeyDown={(e) => setOpen(e.key !== "Escape")}
+            onKeyDown={(e) => {
+              // When the search field is empty, we want to close the list
+              setOpen(search.length > 0 || e.key !== "Escape");
+            }}
             onBlur={(e) => {
               if (!e.relatedTarget?.hasAttribute("cmdk-list")) {
                 setSearch(
@@ -111,6 +115,7 @@ export const LearnerComboboxInput = React.forwardRef<
                 <CommandItem
                   key={option.value}
                   value={option.value}
+                  keywords={[option.label, option.email]}
                   onMouseDown={(e) => e.preventDefault()}
                   onSelect={(currentValue) => {
                     setValue(
