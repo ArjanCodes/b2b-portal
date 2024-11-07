@@ -1,13 +1,13 @@
 import { environment } from "@/config";
-import { PrismaAdapter } from "@lucia-auth/adapter-prisma";
 import { Lucia } from "lucia";
 import { decodeHex } from "oslo/encoding";
 import { createTOTPKeyURI } from "oslo/otp";
+import { PrismaAdapter } from "./adapter";
 import db from "./db";
 
 const adapter = new PrismaAdapter(db.session, db.user);
 
-export const lucia = new Lucia(adapter, {
+export const lucia = new Lucia(adapter as any, {
   sessionCookie: {
     attributes: {
       secure: environment === "production",
