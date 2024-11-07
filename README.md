@@ -95,7 +95,7 @@ This is a list of features that are implemented and planned to be implemented in
 
 ## Authentication
 
-The application uses Lucia for authentication. It uses a email and password to authenticate users with an optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
+The application uses a email and password to authenticate users with an optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
 
 ### Registration
 

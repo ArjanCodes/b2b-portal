@@ -1,6 +1,6 @@
 "use server";
 
-import { auth } from "@/lib/auth";
+import { auth } from "@/lib/authenticator";
 import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { logger } from "@/lib/logger";
 import {

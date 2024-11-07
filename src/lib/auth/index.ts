@@ -1,74 +1,43 @@
-import { environment } from "@/config";
-import { decodeHex } from "oslo/encoding";
-import { createTOTPKeyURI } from "oslo/otp";
-import db from "../db";
-import { DatabaseAdapter } from "./adapter";
-import { Authenticator } from "./core";
+export { TimeSpan } from "../date";
+export { DatabaseAdapter } from "./adapter";
+export type { Adapter, DatabaseSession, DatabaseUser } from "./adapter";
+export { Cookie, type CookieAttributes } from "./cookie";
+export { Authenticator } from "./core";
+export type {
+  Session,
+  SessionCookieAttributesOptions,
+  SessionCookieOptions,
+  User,
+} from "./core";
+export { generateId, generateIdFromEntropySize } from "./crypto";
+export type { PasswordHashingAlgorithm } from "./crypto";
+export { verifyRequestOrigin } from "./request";
+import type { Authenticator } from "./core";
 
-const adapter = new DatabaseAdapter(db.session, db.user);
+export interface Register {}
 
-export const auth = new Authenticator(adapter, {
-  sessionCookie: {
-    attributes: {
-      secure: environment === "production",
-    },
-  },
-  getSessionAttributes: (attributes) => {
-    return {
-      // attributes has the type of DatabaseSessionAttributes
-      twoFactorVerified: attributes.twoFactorVerified,
-    };
-  },
-  getUserAttributes: (attributes) => {
-    const twoFactorUri = attributes.twoFactorSecret
-      ? createTOTPKeyURI(
-          "ArjanCodes-Business",
-          attributes.email,
-          decodeHex(attributes.twoFactorSecret),
-        )
-      : null;
-
-    return {
-      // attributes has the type of DatabaseUserAttributes
-      name: attributes.name,
-      email: attributes.email,
-      emailVerified: attributes.emailVerified,
-      twoFactorEnabled: attributes.twoFactorEnabled,
-      organizationId: attributes.organizationId,
-      appId: attributes.appId,
-      apiKey: attributes?.apiKey,
-      isSysAdmin: attributes?.isSysAdmin,
-      twoFactorUri,
-    };
-  },
-});
-
-declare module "lucia" {
-  interface Register {
-    Authenticator: typeof auth;
-    DatabaseUserAttributes: DatabaseUserAttributes;
-    DatabaseSessionAttributes: DatabaseSessionAttributes;
-  }
+export type UserId = Register extends {
+  UserId: infer _UserId;
 }
+  ? _UserId
+  : string;
 
-interface DatabaseUserAttributes {
-  // User
-  name: string;
-  email: string;
-  emailVerified: boolean;
-  // Two-Factor Authentication
-  twoFactorEnabled: boolean;
-  twoFactorSecret: string;
-  // Organization
-  organizationId: string;
-  // API Key
-  appId: string;
-  apiKey?: string;
-  // Sys admin
-  isSysAdmin?: boolean;
+export type RegisteredAuthenticator = Register extends {
+  Authenticator: infer _Authenticator;
 }
+  ? _Authenticator extends Authenticator<any, any>
+    ? _Authenticator
+    : Authenticator
+  : Authenticator;
 
-interface DatabaseSessionAttributes {
-  // Two-Factor Authentication
-  twoFactorVerified?: boolean;
+export type RegisteredDatabaseUserAttributes = Register extends {
+  DatabaseUserAttributes: infer _DatabaseUserAttributes;
 }
+  ? _DatabaseUserAttributes
+  : {};
+
+export type RegisteredDatabaseSessionAttributes = Register extends {
+  DatabaseSessionAttributes: infer _DatabaseSessionAttributes;
+}
+  ? _DatabaseSessionAttributes
+  : {};

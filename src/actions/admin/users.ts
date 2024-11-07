@@ -1,8 +1,8 @@
 "use server";
 
 import { config } from "@/config";
-import { auth } from "@/lib/auth";
 import { generateInvitation } from "@/lib/auth/invitation";
+import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
   searchInvitations,

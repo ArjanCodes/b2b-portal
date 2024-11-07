@@ -1,12 +1,12 @@
 "use server";
 
 import { config } from "@/config";
-import { auth } from "@/lib/auth";
 import {
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { auth } from "@/lib/authenticator";
 import {
   deleteEmailVerificationCodesByUserId,
   searchEmailVerificationCodes,

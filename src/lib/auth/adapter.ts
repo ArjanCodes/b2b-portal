@@ -1,32 +1,9 @@
 import { PrismaClient } from "@prisma/client";
-import { Authenticator } from "./core";
-
-interface Register {}
-
-export type RegisteredAuthenticator = Register extends {
-  Authenticator: infer _Authenticator;
-}
-  ? _Authenticator extends Authenticator<any, any>
-    ? _Authenticator
-    : Authenticator
-  : Authenticator;
-
-export type UserId = Register extends {
-  UserId: infer _UserId;
-}
-  ? _UserId
-  : string;
-
-export type RegisteredDatabaseUserAttributes = Register extends {
-  DatabaseUserAttributes: infer _DatabaseUserAttributes;
-}
-  ? _DatabaseUserAttributes
-  : {};
-export type RegisteredDatabaseSessionAttributes = Register extends {
-  DatabaseSessionAttributes: infer _DatabaseSessionAttributes;
-}
-  ? _DatabaseSessionAttributes
-  : {};
+import {
+  RegisteredDatabaseSessionAttributes,
+  RegisteredDatabaseUserAttributes,
+  UserId,
+} from "./index";
 
 export interface Adapter {
   getSessionAndUser(
@@ -39,11 +16,11 @@ export interface Adapter {
   deleteUserSessions(userId: UserId): Promise<void>;
   deleteExpiredSessions(): Promise<void>;
 }
-interface DatabaseUser {
+export interface DatabaseUser {
   id: UserId;
   attributes: RegisteredDatabaseUserAttributes;
 }
-interface DatabaseSession {
+export interface DatabaseSession {
   userId: UserId;
   expiresAt: Date;
   id: string;

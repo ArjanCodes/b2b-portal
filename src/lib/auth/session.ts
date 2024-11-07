@@ -1,12 +1,12 @@
 import {
-  type Session as LuciaSession,
-  type User as LuciaUser,
+  type Session as AuthenticatorSession,
+  type User as AuthenticatorUser,
 } from "@/lib/auth/core";
+import { auth } from "@/lib/authenticator";
 import { Organization } from "@prisma/client";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
-import { auth } from "../auth";
 import {
   getOrganizationByAppId,
   getOrganizationById,
@@ -15,7 +15,8 @@ import { verifyApiKey } from "./api-key";
 
 export const validateBrowserSession = cache(
   async (): Promise<
-    { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
+    | { user: AuthenticatorUser; session: AuthenticatorSession }
+    | { user: null; session: null }
   > => {
     const sessionId = cookies().get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {
@@ -69,13 +70,13 @@ export async function validateApiCredentialsSession(
 }
 
 export async function validateSession(request: NextRequest) {
-  // Check Lucia session
+  // Check browser session
   const { user } = await validateBrowserSession();
   if (user) {
     return getOrganizationById(user.organizationId);
   }
 
-  // If Lucia session is invalid, check API session
+  // If browser session is invalid, check API session
   const appId = request.headers.get("X-APP-ID") || "";
   const apiKey = request.headers.get("X-API-KEY") || "";
   return validateApiCredentialsSession(appId, apiKey);

@@ -1,7 +1,7 @@
 "use server";
 
-import { auth } from "@/lib/auth";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { auth } from "@/lib/authenticator";
 import { getUserById, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/user/change-password";

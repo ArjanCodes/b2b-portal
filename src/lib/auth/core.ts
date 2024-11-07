@@ -1,14 +1,14 @@
+import { TimeSpan, createDate, isWithinExpirationDate } from "../date";
+import type { Adapter } from "./adapter";
+import type { Cookie, CookieAttributes } from "./cookie";
+import { CookieController } from "./cookie";
+import { generateIdFromEntropySize } from "./crypto";
 import type {
-  Adapter,
   RegisteredAuthenticator,
   RegisteredDatabaseSessionAttributes,
   RegisteredDatabaseUserAttributes,
   UserId,
-} from "./adapter";
-import type { Cookie, CookieAttributes } from "./cookie";
-import { CookieController } from "./cookie";
-import { generateIdFromEntropySize } from "./crypto";
-import { TimeSpan, createDate, isWithinExpirationDate } from "./date";
+} from "./index";
 
 type SessionAttributes =
   RegisteredAuthenticator extends Authenticator<infer _SessionAttributes, any>
@@ -106,6 +106,7 @@ export class Authenticator<
       if (!isWithinExpirationDate(databaseSession.expiresAt)) {
         continue;
       }
+      // @ts-expect-error
       sessions.push({
         id: databaseSession.id,
         expiresAt: databaseSession.expiresAt,
@@ -137,6 +138,7 @@ export class Authenticator<
       databaseSession.expiresAt.getTime() -
         this.sessionExpiresIn.milliseconds() / 2,
     );
+    // @ts-expect-error
     const session: Session = {
       ...this.getSessionAttributes(databaseSession.attributes),
       id: databaseSession.id,
@@ -152,6 +154,7 @@ export class Authenticator<
         session.expiresAt,
       );
     }
+    // @ts-expect-error
     const user: User = {
       ...this.getUserAttributes(databaseUser.attributes),
       id: databaseUser.id,
@@ -174,6 +177,7 @@ export class Authenticator<
       expiresAt: sessionExpiresAt,
       attributes,
     });
+    // @ts-expect-error
     const session: Session = {
       id: sessionId,
       userId,

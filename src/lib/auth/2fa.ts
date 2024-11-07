@@ -1,9 +1,11 @@
-import { type User as LuciaUser } from "@/lib/auth/core";
+import { type User as AuthenticatorUser } from "@/lib/auth/core";
 import { decodeHex, encodeHex } from "oslo/encoding";
 import { TOTPController, createTOTPKeyURI } from "oslo/otp";
 import { getUserById, updateUserById } from "../crud/users";
 
-export async function createTwoFactorCode(user: LuciaUser): Promise<string> {
+export async function createTwoFactorCode(
+  user: AuthenticatorUser,
+): Promise<string> {
   const twoFactorSecret = crypto.getRandomValues(new Uint8Array(20));
   const secret = encodeHex(twoFactorSecret);
 
@@ -21,7 +23,7 @@ export async function createTwoFactorCode(user: LuciaUser): Promise<string> {
 }
 
 export async function verifyTwoFactorCode(
-  user: LuciaUser,
+  user: AuthenticatorUser,
   otp: string,
 ): Promise<boolean> {
   const result = await getUserById(user.id, {

@@ -1,7 +1,7 @@
 "use server";
 
-import { auth } from "@/lib/auth";
 import { hashPassword } from "@/lib/auth/password";
+import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
   getInvitationByCode,

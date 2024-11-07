@@ -1,10 +1,10 @@
 "use server";
 
 import { config } from "@/config";
-import { auth } from "@/lib/auth";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { auth } from "@/lib/authenticator";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";

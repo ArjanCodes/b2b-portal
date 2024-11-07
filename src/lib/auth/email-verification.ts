@@ -1,4 +1,4 @@
-import { type User as LuciaUser } from "@/lib/auth/core";
+import { type User as AuthenticatorUser } from "@/lib/auth/core";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
 import { alphabet, generateRandomString } from "oslo/crypto";
 import {
@@ -26,7 +26,7 @@ export const generateEmailVerificationCode = async (
 };
 
 export const verifyEmailVerificationCode = async (
-  user: LuciaUser,
+  user: AuthenticatorUser,
   code: string,
 ): Promise<boolean> => {
   const databaseCode = await findEmailVerificationCodeByUserId(user.id);
