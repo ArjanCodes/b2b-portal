@@ -34,7 +34,7 @@ export const HeaderLink = (props: Props) => {
       )}
       {...buttonProps}
     >
-      <Link prefetch={true} {...rest}>
+      <Link prefetch={linkProps.target !== "_blank"} {...rest}>
         {children}
       </Link>
     </Button>
