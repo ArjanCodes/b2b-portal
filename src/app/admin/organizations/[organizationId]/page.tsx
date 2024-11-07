@@ -1,5 +1,5 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound } from "next/navigation";
 import { OrganizationDetails } from "./details";
@@ -11,7 +11,7 @@ export default async function Page({
 }: {
   params: { organizationId: string };
 }) {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (!user || !session || !user.isSysAdmin) {
     notFound();

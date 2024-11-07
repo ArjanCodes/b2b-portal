@@ -6,7 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound, redirect } from "next/navigation";
@@ -18,7 +18,7 @@ type Props = {
 };
 
 export default async function Page(props: Props) {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

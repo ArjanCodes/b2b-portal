@@ -6,7 +6,7 @@ import {
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import {
   deleteEmailVerificationCodesByUserId,
   searchEmailVerificationCodes,
@@ -21,7 +21,7 @@ import { cookies } from "next/headers";
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user } = await validateLuciaSession();
+    const { user } = await validateBrowserSession();
 
     if (!user) {
       throw new ActionError(
@@ -60,7 +60,7 @@ export const verifyEmailAction = actionClient
   });
 
 export const resendEmailVerificationAction = actionClient.action(async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     throw new ActionError(

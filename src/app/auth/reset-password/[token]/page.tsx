@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ChangePasswordForm } from "./form";
@@ -12,7 +12,7 @@ type Props = {
 export default async function Page(props: Props) {
   const { token } = props.params;
 
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {

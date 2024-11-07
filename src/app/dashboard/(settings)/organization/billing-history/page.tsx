@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
@@ -22,7 +22,7 @@ import { InvoicesTable } from "./table";
 type Props = {};
 
 const Page = async (props: Props) => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

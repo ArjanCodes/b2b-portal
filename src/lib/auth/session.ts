@@ -1,5 +1,8 @@
+import {
+  type Session as LuciaSession,
+  type User as LuciaUser,
+} from "@/lib/auth/core";
 import { Organization } from "@prisma/client";
-import { type Session as LuciaSession, type User as LuciaUser } from "lucia";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
@@ -10,7 +13,7 @@ import {
 } from "../crud/organizations";
 import { verifyApiKey } from "./api-key";
 
-export const validateLuciaSession = cache(
+export const validateBrowserSession = cache(
   async (): Promise<
     { user: LuciaUser; session: LuciaSession } | { user: null; session: null }
   > => {
@@ -67,7 +70,7 @@ export async function validateApiCredentialsSession(
 
 export async function validateSession(request: NextRequest) {
   // Check Lucia session
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
   if (user) {
     return getOrganizationById(user.organizationId);
   }

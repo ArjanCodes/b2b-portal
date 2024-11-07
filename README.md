@@ -38,7 +38,6 @@ A public API is created for users to interact with the application without the f
 - [React Hook Form](https://react-hook-form.com/): A performant, flexible and extensible forms library for React.
 - [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
 - [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
-- [Lucia](https://lucia-auth.com/): An auth library that abstracts away the complexity of authentication and handling sessions.
 - [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
 - [SendGrid](https://sendgrid.com/): A cloud-based email service that provides reliable transactional email delivery, scalability, and real-time analytics along with flexible APIs that make custom integration easy.
 - [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.

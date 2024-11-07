@@ -1,7 +1,7 @@
 "use server";
 
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { updateSessionById } from "@/lib/crud/sessions";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
@@ -10,7 +10,7 @@ import { verifyTotpSchema } from "@/validations/auth/verify-totp";
 export const verifyTotpAction = actionClient
   .schema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateLuciaSession();
+    const { user, session } = await validateBrowserSession();
 
     if (!session || !user) {
       logger.error(`Unauthorized`);

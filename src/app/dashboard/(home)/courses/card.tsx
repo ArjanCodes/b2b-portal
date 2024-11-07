@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchSeats } from "@/lib/crud/seats";
 import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
@@ -22,7 +22,7 @@ type Props = {
 export const CourseCard = async (props: Props) => {
   const { id, imageUrl, name, description } = props;
 
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     return null;

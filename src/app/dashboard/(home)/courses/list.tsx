@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
@@ -8,7 +8,7 @@ type Props = {
 };
 
 export const CoursesList = async (props: Props) => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

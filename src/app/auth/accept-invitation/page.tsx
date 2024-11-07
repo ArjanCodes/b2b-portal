@@ -1,9 +1,9 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { AcceptInvitationForm } from "./form";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (user) {
     redirect("/dashboard");

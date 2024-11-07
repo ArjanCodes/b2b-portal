@@ -1,4 +1,4 @@
-import { type User as LuciaUser } from "lucia";
+import { type User as LuciaUser } from "@/lib/auth/core";
 import { decodeHex, encodeHex } from "oslo/encoding";
 import { TOTPController, createTOTPKeyURI } from "oslo/otp";
 import { getUserById, updateUserById } from "../crud/users";

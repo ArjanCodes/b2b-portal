@@ -1,9 +1,9 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "./form";
 
 export default async function Page() {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (!session) {
     redirect("/auth/login");

@@ -7,14 +7,14 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { Building, Home } from "lucide-react";
 
 export const AdminSidebar = async () => {
   const basePath = "/admin";
 
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user || !user.isSysAdmin) {
     return null;

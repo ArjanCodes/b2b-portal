@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { SquareArrowOutUpRight } from "lucide-react";
 import { AvatarMenu } from "../../ui/avatar-menu";
 import { ModeToggle } from "../../ui/mode-toggle";
@@ -6,7 +6,7 @@ import { HamburgerMenu } from "./hamburger-menu";
 import { HeaderLink } from "./header-link";
 
 export const Header = async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   const dashboardActiveRoutes = ["/dashboard/courses", "/dashboard/learners"];
   const settingsActiveRoutes = [

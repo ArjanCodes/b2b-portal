@@ -2,7 +2,7 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
-import { validateLuciaSession } from "./auth/session";
+import { validateBrowserSession } from "./auth/session";
 import { impersonationCookie } from "./impersonation-cookie";
 import { logger } from "./logger";
 
@@ -19,7 +19,7 @@ export const actionClient = createSafeActionClient({
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (!user) {
     logger.error("User not found in session");

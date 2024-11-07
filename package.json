@@ -15,7 +15,6 @@
   },
   "dependencies": {
     "@hookform/resolvers": "^3.9.0",
-    "@lucia-auth/adapter-prisma": "^4.0.1",
     "@next/env": "^14.2.5",
     "@node-rs/argon2": "^1.8.3",
     "@oslojs/crypto": "^1.0.1",
@@ -51,7 +50,6 @@
     "lodash.clonedeep": "^4.5.0",
     "lodash.isempty": "^4.4.0",
     "lru-cache": "^11.0.0",
-    "lucia": "^3.2.0",
     "lucide-react": "^0.424.0",
     "next": "14.2.5",
     "next-safe-action": "^7.4.3",

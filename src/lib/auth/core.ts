@@ -1,23 +1,22 @@
+import type {
+  Adapter,
+  RegisteredAuthenticator,
+  RegisteredDatabaseSessionAttributes,
+  RegisteredDatabaseUserAttributes,
+  UserId,
+} from "./adapter";
+import type { Cookie, CookieAttributes } from "./cookie";
 import { CookieController } from "./cookie";
 import { generateIdFromEntropySize } from "./crypto";
 import { TimeSpan, createDate, isWithinExpirationDate } from "./date";
 
-import type {
-  Adapter,
-  RegisteredDatabaseSessionAttributes,
-  RegisteredDatabaseUserAttributes,
-  RegisteredLucia,
-  UserId,
-} from "./adapter";
-import type { Cookie, CookieAttributes } from "./cookie";
-
 type SessionAttributes =
-  RegisteredLucia extends Lucia<infer _SessionAttributes, any>
+  RegisteredAuthenticator extends Authenticator<infer _SessionAttributes, any>
     ? _SessionAttributes
     : {};
 
 type UserAttributes =
-  RegisteredLucia extends Lucia<any, infer _UserAttributes>
+  RegisteredAuthenticator extends Authenticator<any, infer _UserAttributes>
     ? _UserAttributes
     : {};
 
@@ -32,7 +31,7 @@ export interface User extends UserAttributes {
   id: UserId;
 }
 
-export class Lucia<
+export class Authenticator<
   _SessionAttributes extends {} = Record<never, never>,
   _UserAttributes extends {} = Record<never, never>,
 > {

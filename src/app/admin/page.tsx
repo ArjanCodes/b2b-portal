@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
@@ -6,7 +6,7 @@ import { Analytics } from "./analytics";
 import { ImpersonationForm } from "./impersonation/form";
 
 export default async function Page() {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (!user || !session || !user.isSysAdmin) {
     notFound();

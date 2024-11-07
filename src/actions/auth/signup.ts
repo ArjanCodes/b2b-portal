@@ -4,7 +4,7 @@ import { config } from "@/config";
 import { auth } from "@/lib/auth";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
@@ -21,7 +21,7 @@ export const signupAction = actionClient
     async ({
       parsedInput: { email, password, confirmPassword, organizationName, name },
     }) => {
-      const existingSession = await validateLuciaSession();
+      const existingSession = await validateBrowserSession();
 
       if (existingSession.user || existingSession.session) {
         logger.error("User is already logged in");

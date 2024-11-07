@@ -1,12 +1,13 @@
 import { environment } from "@/config";
-import { Lucia } from "lucia";
 import { decodeHex } from "oslo/encoding";
 import { createTOTPKeyURI } from "oslo/otp";
 import db from "../db";
-import { PrismaAdapter } from "./adapter";
-const adapter = new PrismaAdapter(db.session, db.user);
+import { DatabaseAdapter } from "./adapter";
+import { Authenticator } from "./core";
 
-export const auth = new Lucia(adapter as any, {
+const adapter = new DatabaseAdapter(db.session, db.user);
+
+export const auth = new Authenticator(adapter, {
   sessionCookie: {
     attributes: {
       secure: environment === "production",
@@ -44,7 +45,7 @@ export const auth = new Lucia(adapter as any, {
 
 declare module "lucia" {
   interface Register {
-    Lucia: typeof auth;
+    Authenticator: typeof auth;
     DatabaseUserAttributes: DatabaseUserAttributes;
     DatabaseSessionAttributes: DatabaseSessionAttributes;
   }

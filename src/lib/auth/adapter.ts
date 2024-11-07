@@ -1,15 +1,15 @@
 import { PrismaClient } from "@prisma/client";
-import { Lucia } from "./core";
+import { Authenticator } from "./core";
 
 interface Register {}
 
-export type RegisteredLucia = Register extends {
-  Lucia: infer _Lucia;
+export type RegisteredAuthenticator = Register extends {
+  Authenticator: infer _Authenticator;
 }
-  ? _Lucia extends Lucia<any, any>
-    ? _Lucia
-    : Lucia
-  : Lucia;
+  ? _Authenticator extends Authenticator<any, any>
+    ? _Authenticator
+    : Authenticator
+  : Authenticator;
 
 export type UserId = Register extends {
   UserId: infer _UserId;
@@ -50,7 +50,7 @@ interface DatabaseSession {
   attributes: RegisteredDatabaseSessionAttributes;
 }
 
-export class PrismaAdapter implements Adapter {
+export class DatabaseAdapter implements Adapter {
   sessionModel: PrismaClient["session"];
   userModel: PrismaClient["user"];
   constructor(

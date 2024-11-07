@@ -13,14 +13,14 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { redirect } from "next/navigation";
 import { ApiKeySettings } from "./api-key/settings";
 import { UpdateOrganizationForm } from "./update";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

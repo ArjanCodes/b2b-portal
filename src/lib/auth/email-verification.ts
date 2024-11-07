@@ -1,4 +1,4 @@
-import { type User as LuciaUser } from "lucia";
+import { type User as LuciaUser } from "@/lib/auth/core";
 import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
 import { alphabet, generateRandomString } from "oslo/crypto";
 import {

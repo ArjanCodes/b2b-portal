@@ -1,4 +1,4 @@
-import { generateIdFromEntropySize } from "lucia";
+import { generateIdFromEntropySize } from "@/lib/auth/crypto";
 import { TimeSpan, createDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";

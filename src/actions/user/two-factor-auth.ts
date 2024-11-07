@@ -1,7 +1,7 @@
 "use server";
 
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
-import { validateLuciaSession } from "@/lib/auth/session";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { twoFactorVerifySchema } from "@/validations/user/two-factor-auth";
@@ -9,7 +9,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
 export const twoFactorEnableAction = authActionClient.action(async () => {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
   if (!session || !user || user?.twoFactorEnabled) {
     throw new ActionError("You already have two factor authentication enabled");
   }
@@ -20,7 +20,7 @@ export const twoFactorEnableAction = authActionClient.action(async () => {
 });
 
 export const twoFactorDisableAction = authActionClient.action(async () => {
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
   if (!session || !user || !user.twoFactorEnabled) {
     throw new ActionError("You do not have two factor authentication enabled");
   }
@@ -36,7 +36,7 @@ export const twoFactorDisableAction = authActionClient.action(async () => {
 export const twoFactorVerifyAction = authActionClient
   .schema(twoFactorVerifySchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateLuciaSession();
+    const { user, session } = await validateBrowserSession();
 
     if (!session || !user || user.twoFactorEnabled) {
       throw new ActionError("Two factor authentication already enabled");
