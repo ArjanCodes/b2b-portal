@@ -4,6 +4,7 @@ import {
   DISCOUNT_TO_COUPON,
   getDiscount,
 } from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
+import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
@@ -87,11 +88,12 @@ export const createOrderAction = authActionClient
       ],
     });
 
-    // Finalize the invoice
-    await stripe.invoices.finalizeInvoice(invoice.id);
-
-    // Send the invoice
-    await stripe.invoices.sendInvoice(invoice.id);
+    if (config.featureFlags.automaticallyFinalizeInvoice) {
+      // Finalize the invoice
+      await stripe.invoices.finalizeInvoice(invoice.id);
+      // Send the invoice
+      await stripe.invoices.sendInvoice(invoice.id);
+    }
 
     revalidatePath("/dashboard");
 
