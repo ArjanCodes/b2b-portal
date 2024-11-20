@@ -60,7 +60,13 @@ export const createOrganizationAction = sysAdminActionClient
 export const updateOrganizationAction = sysAdminActionClient
   .schema(updateOrganizationSchema)
   .action(async ({ parsedInput }) => {
-    const { organizationId, name, stripeCustomerId } = parsedInput;
+    const {
+      organizationId,
+      name,
+      stripeCustomerId,
+      seatAccessPolicy,
+      paymentTermDays,
+    } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
 
@@ -72,6 +78,8 @@ export const updateOrganizationAction = sysAdminActionClient
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
       stripeCustomerId,
+      seatAccessPolicy,
+      paymentTermDays,
     });
 
     logger.info(`Organization updated ${organizationId}`);
