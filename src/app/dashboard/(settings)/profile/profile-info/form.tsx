@@ -37,9 +37,7 @@ export const UpdateProfileForm = (props: Props) => {
 
   const { executeAsync, isExecuting } = useAction(updateUserAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to update account",
-      );
+      toast.error(error.serverError || "Failed to update account");
     },
     onSuccess: () => {
       toast.success("Account information updated");

@@ -10,9 +10,7 @@ import { toast } from "sonner";
 export const DisableTFA = () => {
   const { executeAsync, isExecuting } = useAction(twoFactorDisableAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to disable 2FA.",
-      );
+      toast.error(error.serverError || "Failed to disable 2FA.");
     },
     onSuccess: () => {
       toast.success("Two factor authentication disabled");

@@ -27,9 +27,7 @@ export const VerifyTotpForm = () => {
 
   const { executeAsync, isExecuting } = useAction(verifyTotpAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to verify code",
-      );
+      toast.error(error.serverError || "Failed to verify code");
     },
     onSuccess: () => {
       toast.success("Two-factor code verified successfully");

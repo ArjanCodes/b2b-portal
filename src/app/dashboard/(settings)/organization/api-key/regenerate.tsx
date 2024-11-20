@@ -40,11 +40,7 @@ export const RegenerateApiKey = () => {
       setDialogOpen(true);
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "Failed to regenerate API credentials",
-      );
+      toast.error(error.serverError || "Failed to regenerate API credentials");
     },
   });
 

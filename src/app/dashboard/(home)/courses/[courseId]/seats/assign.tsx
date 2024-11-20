@@ -43,9 +43,7 @@ export const AssignSeats = (props: Props) => {
       form.reset();
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to assign seat(s).",
-      );
+      toast.error(error.serverError || "Failed to assign seat(s).");
     },
   });
 

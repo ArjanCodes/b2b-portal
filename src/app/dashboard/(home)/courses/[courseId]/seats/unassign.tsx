@@ -34,9 +34,7 @@ export const UnassignSeat = (props: Props) => {
 
   const { executeAsync, isExecuting } = useAction(unassignSeatAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to unassign seat",
-      );
+      toast.error(error.serverError || "Failed to unassign seat");
     },
     onSuccess: () => {
       toast.success("Seat unassigned successfully");

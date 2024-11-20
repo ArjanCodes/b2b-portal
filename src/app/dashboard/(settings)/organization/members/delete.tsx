@@ -17,9 +17,7 @@ export const DeleteInvite = (props: Props) => {
         toast.success("Invitation deleted successfully");
       },
       onError: ({ error }) => {
-        toast.error(
-          error.fetchError || error.serverError || "Failed to uninvite member",
-        );
+        toast.error(error.serverError || "Failed to uninvite member");
       },
     },
   );

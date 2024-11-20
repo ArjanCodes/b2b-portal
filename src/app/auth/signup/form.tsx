@@ -25,7 +25,7 @@ const SignupForm = () => {
 
   const { executeAsync, isExecuting } = useAction(signupAction, {
     onError: ({ error }) => {
-      toast.error(error.fetchError || error.serverError || "Failed to signup");
+      toast.error(error.serverError || "Failed to signup");
     },
     onSuccess: () => {
       toast.success(

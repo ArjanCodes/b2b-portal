@@ -59,8 +59,7 @@ export const UpdateOrganization = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
+        error.serverError ||
           "An error occurred while creating the organization",
       );
     },

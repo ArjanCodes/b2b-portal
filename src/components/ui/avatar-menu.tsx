@@ -46,7 +46,7 @@ export const AvatarMenu = (props: {
       toast.success("Logged out successfully");
     },
     onError: ({ error }) => {
-      toast.error(error.fetchError || error.serverError || "Failed to logout");
+      toast.error(error.serverError || "Failed to logout");
     },
     onSettled: () => {
       setIsDialogOpen(false);

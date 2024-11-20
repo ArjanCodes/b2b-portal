@@ -33,9 +33,7 @@ export const DeleteUser = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while deleting the user",
+        error.serverError || "An error occurred while deleting the user",
       );
     },
   });

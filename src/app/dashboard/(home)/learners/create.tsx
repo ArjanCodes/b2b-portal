@@ -50,9 +50,7 @@ export const AddLearnersManual = (props: Props) => {
       form.reset();
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to create learner(s).",
-      );
+      toast.error(error.serverError || "Failed to create learner(s).");
     },
   });
 

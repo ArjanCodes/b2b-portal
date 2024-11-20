@@ -9,9 +9,7 @@ import { toast } from "sonner";
 export const EnableTFA = () => {
   const { executeAsync, isExecuting } = useAction(twoFactorEnableAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to enable 2FA.",
-      );
+      toast.error(error.serverError || "Failed to enable 2FA.");
     },
   });
   return (

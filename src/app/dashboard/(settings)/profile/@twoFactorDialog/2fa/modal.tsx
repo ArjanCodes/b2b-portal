@@ -50,7 +50,7 @@ export const TwoFactorAuthModal = (props: Props) => {
     onError: ({ error }) => {
       form.setError("code", {
         type: "manual",
-        message: error.fetchError || error.serverError || "Failed to verify",
+        message: error.serverError || "Failed to verify",
       });
     },
   });

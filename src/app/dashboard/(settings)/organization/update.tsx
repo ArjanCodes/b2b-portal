@@ -27,11 +27,7 @@ export const UpdateOrganizationForm = (props: Props) => {
 
   const { executeAsync, isExecuting } = useAction(updateOrganizationAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "Failed to update organization",
-      );
+      toast.error(error.serverError || "Failed to update organization");
     },
     onSuccess: () => {
       toast.success("Organization details updated");
