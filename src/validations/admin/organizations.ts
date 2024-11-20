@@ -23,4 +23,14 @@ export const updateOrganizationSchema = z.object({
   stripeCustomerId: z.string().regex(/^cus_[a-zA-Z0-9]{14,}$/, {
     message: "Invalid Stripe customer ID",
   }),
+  seatAccessPolicy: z
+    .enum(["INVOICE_CREATED", "PAYMENT_RECEIVED"])
+    .default("INVOICE_CREATED"),
+  paymentTermDays: z.coerce
+    .number()
+    .int()
+    .min(1, {
+      message: "Payment term days must be at least 1 day.",
+    })
+    .default(30),
 });

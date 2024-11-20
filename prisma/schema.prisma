@@ -83,12 +83,19 @@ model Invitation {
   @@map("invitations")
 }
 
+enum SeatAccessPolicy {
+  INVOICE_CREATED
+  PAYMENT_RECEIVED
+}
+
 model Organization {
-  id               String  @id @default(auto()) @map("_id") @db.ObjectId
+  id               String           @id @default(auto()) @map("_id") @db.ObjectId
   name             String
   stripeCustomerId String?
-  appId            String  @unique
-  apiKey           String? @unique
+  appId            String           @unique
+  apiKey           String?          @unique
+  seatAccessPolicy SeatAccessPolicy @default(INVOICE_CREATED)
+  paymentTermDays  Int              @default(30)
 
   users   User[]
   seats   Seat[]
