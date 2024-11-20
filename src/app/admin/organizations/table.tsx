@@ -44,7 +44,7 @@ export const OrganizationsTable = async () => {
               <TableCell>
                 <Link
                   href={`/admin/organizations/${org.id}`}
-                  className="block h-full w-full"
+                  className="block size-full"
                   aria-label={`View ${org.name} details`}
                 >
                   <div className="font-medium">{org.name}</div>
@@ -53,7 +53,7 @@ export const OrganizationsTable = async () => {
               <TableCell className="hidden md:table-cell">
                 <Link
                   href={`/admin/organizations/${org.id}`}
-                  className="block h-full w-full"
+                  className="block size-full"
                   aria-hidden="true"
                   tabIndex={-1}
                 >
@@ -63,7 +63,7 @@ export const OrganizationsTable = async () => {
               <TableCell>
                 <Link
                   href={`/admin/organizations/${org.id}`}
-                  className="block h-full w-full"
+                  className="block size-full"
                   aria-hidden="true"
                   tabIndex={-1}
                 >
@@ -73,7 +73,7 @@ export const OrganizationsTable = async () => {
               <TableCell>
                 <Link
                   href={`/admin/organizations/${org.id}`}
-                  className="block h-full w-full"
+                  className="block size-full"
                   aria-hidden="true"
                   tabIndex={-1}
                 >

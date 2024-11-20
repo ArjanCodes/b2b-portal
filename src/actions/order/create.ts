@@ -3,7 +3,8 @@
 import {
   DISCOUNT_TO_COUPON,
   getDiscount,
-} from "@/app/dashboard/(home)/products/[productId]/order/discount";
+} from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
+import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
@@ -28,15 +29,15 @@ export const createOrderAction = authActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { productId, quantity, reference } = parsedInput;
+    const { courseId, quantity, reference } = parsedInput;
 
-    // Retrieve the product
-    const product = await stripe.products.retrieve(productId, {
+    // Retrieve the course
+    const course = await stripe.products.retrieve(courseId, {
       expand: ["default_price"],
     });
 
-    if (!product) {
-      throw new ActionError("Product not found");
+    if (!course) {
+      throw new ActionError("Course not found");
     }
 
     // Create the invoice
@@ -44,7 +45,7 @@ export const createOrderAction = authActionClient
       customer: stripeCustomerId,
       collection_method: "send_invoice",
       due_date: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 14, // 14 days
-      description: `${quantity} x ${product.name}`,
+      description: `${quantity} x ${course.name}`,
       auto_advance: false,
     };
 
@@ -81,17 +82,18 @@ export const createOrderAction = authActionClient
     await stripe.invoices.addLines(invoice.id, {
       lines: [
         {
-          price: (product.default_price as Stripe.Price).id,
+          price: (course.default_price as Stripe.Price).id,
           quantity,
         },
       ],
     });
 
-    // Finalize the invoice
-    await stripe.invoices.finalizeInvoice(invoice.id);
-
-    // Send the invoice
-    await stripe.invoices.sendInvoice(invoice.id);
+    if (config.featureFlags.automaticallyFinalizeInvoice) {
+      // Finalize the invoice
+      await stripe.invoices.finalizeInvoice(invoice.id);
+      // Send the invoice
+      await stripe.invoices.sendInvoice(invoice.id);
+    }
 
     revalidatePath("/dashboard");
 

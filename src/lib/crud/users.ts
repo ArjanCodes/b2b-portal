@@ -60,10 +60,7 @@ export const searchUsers = async (
 ) => {
   const users = await db.user.findMany({
     where,
-    select: options?.select,
-    take: options?.take,
-    skip: options?.skip,
-    orderBy: options?.orderBy,
+    ...options,
   });
 
   return users;

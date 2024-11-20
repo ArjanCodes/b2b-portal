@@ -17,11 +17,7 @@ export const ResendInvite = (props: Props) => {
         toast.success("Invitation resent successfully");
       },
       onError: ({ error }) => {
-        toast.error(
-          error.fetchError ||
-            error.serverError ||
-            "Failed to resend invitation",
-        );
+        toast.error(error.serverError || "Failed to resend invitation");
       },
     },
   );

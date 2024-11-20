@@ -4,45 +4,45 @@ import { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 
 export async function syncProducts() {
-  console.log("Syncing products...");
+  console.log("Syncing courses...");
 
   const stripeProducts = await stripe.products.list({
     expand: ["data.default_price.currency_options"],
   });
 
   await Promise.all(
-    stripeProducts.data.map(async (product) => {
-      console.log(`Syncing product: ${product.name}`);
+    stripeProducts.data.map(async (course) => {
+      console.log(`Syncing course: ${course.name}`);
 
-      const currencyOptions = (product.default_price as Stripe.Price)
+      const currencyOptions = (course.default_price as Stripe.Price)
         .currency_options as unknown as {
         eur: Stripe.Price.CurrencyOptions;
         usd: Stripe.Price.CurrencyOptions;
       };
 
-      const input: Prisma.ProductCreateInput = {
-        name: product.name,
-        description: product.description,
-        imageUrl: product.images[0],
-        metadata: product.metadata,
-        stripeProductId: product.id,
+      const input: Prisma.CourseCreateInput = {
+        name: course.name,
+        description: course.description,
+        imageUrl: course.images[0],
+        metadata: course.metadata,
+        stripeProductId: course.id,
         prices: [
           {
             amount: currencyOptions.eur?.unit_amount || 0,
             currency: "eur",
-            stripePriceId: (product.default_price as Stripe.Price).id,
+            stripePriceId: (course.default_price as Stripe.Price).id,
           },
           {
             amount: currencyOptions.usd?.unit_amount || 0,
             currency: "usd",
-            stripePriceId: (product.default_price as Stripe.Price).id,
+            stripePriceId: (course.default_price as Stripe.Price).id,
           },
         ],
       };
 
-      await db.product.upsert({
+      await db.course.upsert({
         where: {
-          stripeProductId: product.id,
+          stripeProductId: course.id,
         },
         create: {
           ...input,
@@ -52,7 +52,7 @@ export async function syncProducts() {
         },
       });
 
-      console.log(`Synced product: ${product.name}`);
+      console.log(`Synced course: ${course.name}`);
     }),
   );
 }

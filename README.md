@@ -42,7 +42,7 @@ A public API is created for users to interact with the application without the f
 - [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
 - [SendGrid](https://sendgrid.com/): A cloud-based email service that provides reliable transactional email delivery, scalability, and real-time analytics along with flexible APIs that make custom integration easy.
 - [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.
-- [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user products, such as Google Search, Gmail, file storage, and YouTube.
+- [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user courses, such as Google Search, Gmail, file storage, and YouTube.
 - [GitHub Actions](https://github.com/features/actions): Automate, customize, and execute your software development workflows right in your repository.
 - [Knip](https://knip.dev/): A dev tool to find unused files, dependencies and exports in JavaScript and TypeScript projects.
 
@@ -70,7 +70,7 @@ This is a list of features that are implemented and planned to be implemented in
     - [ ] Roles
   - [ ] Orders
   - [ ] Billing History
-- [ ] Products
+- [ ] Courses
   - [x] List
   - [x] Seats
     - [x] View
@@ -84,7 +84,7 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Revoke API Key
   - [x] Documentation
   - [ ] Routes
-    - [ ] Products
+    - [ ] Courses
       - [x] List
       - [x] Get by ID
     - [x] Seats
@@ -131,7 +131,7 @@ If you choose to generate API credentials, you will be given an APP ID and an AP
 
 ### Seats
 
-On the organization level, you can display all seats that the organization has bought. You can see information about the seat, such as the product, the assigned person, and the expiration date.
+On the organization level, you can display all seats that the organization has bought. You can see information about the seat, such as the course, the assigned person, and the expiration date.
 
 ### Billing
 
@@ -145,6 +145,6 @@ You can view all members of the organization, and you can add new members to the
 
 - The application is not yet complete. The application is still in development, and some features are not yet implemented. The application is not yet ready for production use.
 
-- Registration is disabled for the moment. Once we implement the product ordering feature, we will enable registration.
+- Registration is disabled for the moment. Once we implement the course ordering feature, we will enable registration.
 
 - The xlsx package on npm is deprecated. We use the xlsx package from the [official website](https://cdn.sheetjs.com/) instead.

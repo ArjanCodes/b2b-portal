@@ -23,7 +23,7 @@ import { z } from "zod";
 export const LoginForm = () => {
   const { executeAsync, isExecuting } = useAction(loginAction, {
     onError: ({ error }) => {
-      toast.error(error.fetchError || error.serverError || "Failed to login");
+      toast.error(error.serverError || "Failed to login");
     },
     onSuccess: () => {
       toast.success("Login successful");

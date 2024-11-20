@@ -12,10 +12,7 @@ export const searchSeats = async (
 ) => {
   const seats = await db.seat.findMany({
     where,
-    select: options?.select,
-    take: options?.take,
-    skip: options?.skip,
-    orderBy: options?.orderBy,
+    ...options,
   });
 
   return seats;

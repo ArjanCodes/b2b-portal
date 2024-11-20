@@ -28,18 +28,18 @@ import { useParams } from "next/navigation";
 import { columns } from "./columns";
 import { DeleteSeats } from "./delete";
 
-export type TableSeat = {
+export type Seat = {
   id: string;
   name: string;
   email: string;
-  product?: {
+  course?: {
     name: string;
     id: string;
   };
   assignedAt: Date | null;
 };
 
-export function SeatsTable({ data }: { data: TableSeat[] }) {
+export function SeatsTable({ data }: { data: Seat[] }) {
   const { organizationId } = useParams<{
     organizationId: string;
   }>();
@@ -90,10 +90,10 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
       .map((item) => {
         return {
           id: item.id,
-          productId: item.original.product?.id ?? "",
+          courseId: item.original.course?.id ?? "",
         };
       });
-  }, [table.getState().rowSelection]);
+  }, [table]);
 
   return (
     <div className="w-full">
@@ -116,13 +116,13 @@ export function SeatsTable({ data }: { data: TableSeat[] }) {
       ) : (
         <div className="flex items-center py-6">
           <Input
-            placeholder="Filter by name, email, or product name..."
+            placeholder="Filter by name, email, or course name..."
             value={table.getState().globalFilter ?? ""}
             onChange={(event) => {
               table.setGlobalFilter(event.target.value || undefined);
               table.setColumnFilters([
                 {
-                  id: "product",
+                  id: "course",
                   value: event.target.value,
                 },
               ]);

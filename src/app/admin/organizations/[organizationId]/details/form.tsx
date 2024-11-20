@@ -48,7 +48,7 @@ export const UpdateOrganization = (props: Props) => {
       organizationId: organization.id,
       name: organization.name,
       stripeCustomerId: organization?.stripeCustomerId || "",
-      seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_CREATED",
+      seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
       paymentTermDays: organization.paymentTermDays || 30,
     },
   });
@@ -59,8 +59,7 @@ export const UpdateOrganization = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
+        error.serverError ||
           "An error occurred while creating the organization",
       );
     },

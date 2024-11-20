@@ -9,14 +9,13 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
-  Armchair,
+  BookOpenText,
   Building,
+  GraduationCap,
   Home,
   Key,
   Menu,
-  Package2Icon,
   Settings,
-  Store,
 } from "lucide-react";
 
 export const HamburgerMenu = () => {
@@ -41,27 +40,29 @@ export const HamburgerMenu = () => {
               Home
             </HamburgerMenuLink>
           </SheetClose>
+
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/seats"} basePath={basePath}>
-              <Armchair className="size-5" />
-              Assigned Seats
+            <HamburgerMenuLink href={basePath + "/courses"} basePath={basePath}>
+              <BookOpenText className="size-5" />
+              Courses
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/store"} basePath={basePath}>
-              <Store className="size-5" />
-              Store
-            </HamburgerMenuLink>
-          </SheetClose>
-          <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/orders"} basePath={basePath}>
-              <Package2Icon className="size-5" />
-              Orders
+            <HamburgerMenuLink
+              href={basePath + "/learners"}
+              basePath={basePath}
+            >
+              <GraduationCap className="size-5" />
+              Learners
             </HamburgerMenuLink>
           </SheetClose>
           <Separator />
           <SheetClose asChild>
-            <HamburgerMenuLink href={"/api/v0/reference"} basePath={basePath}>
+            <HamburgerMenuLink
+              href={"/api/v0/reference"}
+              basePath={basePath}
+              target="_blank"
+            >
               <Key className="size-5" />
               API Reference
             </HamburgerMenuLink>

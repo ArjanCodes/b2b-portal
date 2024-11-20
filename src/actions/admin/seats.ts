@@ -1,8 +1,13 @@
 "use server";
 
 import { environment } from "@/config";
+import { getCourseById } from "@/lib/crud/courses";
+import {
+  createLearner,
+  getLearnerByEmail,
+  getLearnerById,
+} from "@/lib/crud/learners";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { getProductById } from "@/lib/crud/products";
 import {
   createSeats,
   deleteSeats,
@@ -23,7 +28,7 @@ import { revalidatePath } from "next/cache";
 export const createEmptySeatsAction = sysAdminActionClient
   .schema(createEmptySeatsSchema)
   .action(async ({ parsedInput }) => {
-    const { organizationId, productId, seats } = parsedInput;
+    const { organizationId, courseId, seats } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
 
@@ -32,20 +37,19 @@ export const createEmptySeatsAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const product = await getProductById(productId);
+    const course = await getCourseById(courseId);
 
-    if (!product) {
-      logger.error(`Product not found for ${productId}`);
-      throw new ActionError("Product not found");
+    if (!course) {
+      logger.error(`Course not found for ${courseId}`);
+      throw new ActionError("Course not found");
     }
 
     // Create empty seats
     const emptySeats = await createSeats(
       Array.from({ length: seats }).map(() => ({
         organizationId,
-        productId,
-        name: "",
-        email: "",
+        courseId,
+        learnerId: null,
         assignedAt: null,
       })),
     );
@@ -95,26 +99,33 @@ export const deleteSeatsAction = sysAdminActionClient
 
       await Promise.all(
         assignedSeats.map(async (seat) => {
-          const product = await getProductById(seat.productId);
+          const course = await getCourseById(seat.courseId);
 
-          if (!product) {
-            logger.error(`Product not found for ${seat.productId}`);
-            throw new ActionError("Product not found");
+          if (!course) {
+            logger.error(`Course not found for ${seat.courseId}`);
+            throw new ActionError("Course not found");
           }
 
-          if (!seat.email || !seat.name) {
+          if (!seat.learnerId) {
             logger.error(`Seat not assigned for ${seat.id}`);
             throw new ActionError("Seat not assigned");
           }
 
+          const learner = await getLearnerById(seat.learnerId);
+
+          if (!learner) {
+            logger.error(`Learner not found for ${seat.learnerId}`);
+            throw new ActionError(`Learner not found for ${seat.learnerId}`);
+          }
+
           await revokeProduct(
-            product?.name as KajabiProduct,
-            seat.name?.split(" ")[0],
-            seat.name?.split(" ")[1],
-            seat.email,
+            course?.name as KajabiProduct,
+            learner.name?.split(" ")[0],
+            learner.name?.split(" ")[1],
+            learner.email,
           );
 
-          logger.info(`Seat for ${seat.email} revoked in Kajabi`);
+          logger.info(`Seat for ${learner.email} revoked in Kajabi`);
         }),
       );
     }
@@ -140,13 +151,13 @@ export const deleteSeatsAction = sysAdminActionClient
 export const assignSeatAction = sysAdminActionClient
   .schema(assignSeatSchema)
   .action(async ({ parsedInput }) => {
-    const { seatId, name, email, productId } = parsedInput;
+    const { seatId, name, email, courseId } = parsedInput;
 
-    const product = await getProductById(productId);
+    const course = await getCourseById(courseId);
 
-    if (!product) {
-      logger.error(`Product not found for ${productId}`);
-      throw new ActionError("Product not found");
+    if (!course) {
+      logger.error(`Course not found for ${courseId}`);
+      throw new ActionError("Course not found");
     }
 
     const seat = await getSeatById(seatId);
@@ -156,35 +167,40 @@ export const assignSeatAction = sysAdminActionClient
       throw new ActionError("Seat not found");
     }
 
-    if (seat.assignedAt) {
+    if (seat.assignedAt && seat.learnerId) {
       logger.error(`Seat already assigned for ${seatId}`);
       throw new ActionError("Seat already assigned");
     }
 
+    let learner = await getLearnerByEmail(email);
+
+    if (!learner) {
+      learner = await createLearner({
+        organizationId: seat.organizationId,
+        email,
+        name,
+      });
+      logger.info(`Created learner ${learner.id} for ${email}`);
+    }
+
     // First assign the seat in Kajabi
     if (environment === "production") {
-      if (!seat.email || !seat.name) {
-        logger.error(`Seat not assigned for ${seatId}`);
-        throw new ActionError("Seat not assigned");
-      }
-
-      const firstName = seat.name?.split(" ")[0];
-      const lastName = seat.name?.split(" ")[1];
+      const firstName = name?.split(" ")[0];
+      const lastName = name?.split(" ")[1];
 
       await grantProduct(
-        product.name as KajabiProduct,
+        course.name as KajabiProduct,
         firstName,
         lastName,
-        seat.email,
+        email,
       );
 
-      logger.info(`Seat for ${seat.email} assigned in Kajabi`);
+      logger.info(`Seat for ${learner.email} assigned in Kajabi`);
     }
 
     // Assign seat
     const assignedSeat = await updateSeatById(seatId, {
-      name,
-      email,
+      learnerId: learner.id,
       assignedAt: new Date(),
     });
 

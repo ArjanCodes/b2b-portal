@@ -12,9 +12,7 @@ export const EndImpersonation = () => {
       toast.success("Ended impersonation successfully");
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to end impersonation",
-      );
+      toast.error(error.serverError || "Failed to end impersonation");
     },
   });
 

@@ -1,0 +1,68 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import { validateLuciaSession } from "@/lib/auth";
+import { getCourseById } from "@/lib/crud/courses";
+import { getOrganizationById } from "@/lib/crud/organizations";
+import { notFound, redirect } from "next/navigation";
+import { CreateOrder } from "./create";
+import { StripeProvider } from "./stripe-provider";
+
+type Props = {
+  params: { courseId: string };
+};
+
+export default async function Page(props: Props) {
+  const { user } = await validateLuciaSession();
+
+  if (!user) {
+    redirect("/auth/login");
+  }
+
+  if (!user.emailVerified) redirect("/auth/email-verification");
+
+  const organization = await getOrganizationById(user.organizationId);
+
+  if (!organization) {
+    notFound();
+  }
+
+  const {
+    params: { courseId },
+  } = props;
+
+  const course = await getCourseById(courseId);
+
+  if (!course) {
+    notFound();
+  }
+
+  return (
+    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
+      <div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbItem>Courses</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+
+      <StripeProvider courseId={course.stripeProductId}>
+        {({ customer, stripeProduct }) => (
+          <CreateOrder stripeProduct={stripeProduct} customer={customer} />
+        )}
+      </StripeProvider>
+    </main>
+  );
+}

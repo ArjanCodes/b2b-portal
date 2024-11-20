@@ -19,7 +19,7 @@ import { toast } from "sonner";
 
 type Props = {
   organizationId: string;
-  seats: { id: string; productId: string }[];
+  seats: { id: string; courseId: string }[];
   onSettled?: () => void;
 };
 
@@ -34,9 +34,7 @@ export const DeleteSeats = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while deleting seats",
+        error.serverError || "An error occurred while deleting seats",
       );
     },
     onSettled: props.onSettled,

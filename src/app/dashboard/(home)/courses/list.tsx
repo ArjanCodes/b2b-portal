@@ -1,0 +1,66 @@
+import { validateLuciaSession } from "@/lib/auth";
+import { searchCourses } from "@/lib/crud/courses";
+import { searchSeats } from "@/lib/crud/seats";
+import { redirect } from "next/navigation";
+import { CourseCard } from "./card";
+type Props = {
+  filterOwned?: boolean;
+};
+
+export const CoursesList = async (props: Props) => {
+  const { user } = await validateLuciaSession();
+
+  if (!user) {
+    redirect("/auth/login");
+  }
+
+  await new Promise((resolve) => setTimeout(resolve, 300));
+
+  const filterOwned = props.filterOwned;
+
+  const seats = await searchSeats({
+    organizationId: user.organizationId,
+  });
+
+  const courseIds = new Set(seats.map((seat) => seat.courseId));
+
+  const courses = await searchCourses({
+    where: {
+      id: {
+        in: filterOwned ? [...courseIds] : undefined,
+      },
+      seats: {},
+    },
+    select: {
+      id: true,
+      name: true,
+      description: true,
+      imageUrl: true,
+      seats: {
+        where: {
+          organizationId: user.organizationId,
+        },
+      },
+    },
+    orderBy: {
+      // Order by seat count in descending order
+      seats: {
+        _count: "desc",
+      },
+    },
+  });
+
+  return (
+    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      {(courses || []).map((course, index) => (
+        <CourseCard
+          key={index}
+          id={course.id}
+          imageUrl={course.imageUrl!}
+          name={course.name}
+          description={course.description!}
+        />
+      ))}
+    </div>
+  );
+};

@@ -84,7 +84,7 @@ model Invitation {
 }
 
 enum SeatAccessPolicy {
-  INVOICE_CREATED
+  INVOICE_FINALIZED
   PAYMENT_RECEIVED
 }
 
@@ -94,11 +94,12 @@ model Organization {
   stripeCustomerId String?
   appId            String           @unique
   apiKey           String?          @unique
-  seatAccessPolicy SeatAccessPolicy @default(INVOICE_CREATED)
+  seatAccessPolicy SeatAccessPolicy @default(INVOICE_FINALIZED)
   paymentTermDays  Int              @default(30)
 
-  users User[]
-  seats Seat[]
+  users   User[]
+  seats   Seat[]
+  Learner Learner[]
 
   @@map("organizations")
 }
@@ -114,7 +115,7 @@ type Price {
   currency      Currency
 }
 
-model Product {
+model Course {
   id              String  @id @default(auto()) @map("_id") @db.ObjectId
   stripeProductId String  @unique
   name            String
@@ -122,19 +123,32 @@ model Product {
   imageUrl        String?
   metadata        Json?
   prices          Price[]
+  seats           Seat[]
 
-  @@map("products")
+  @@map("courses")
+}
+
+model Learner {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  name           String
+  email          String   @unique
+  organizationId String   @db.ObjectId
+  createdAt      DateTime @default(now())
+
+  Organization Organization @relation(fields: [organizationId], references: [id])
+
+  @@map("learners")
 }
 
 model Seat {
   id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  name           String?
-  email          String?   @unique
+  learnerId      String?
   organizationId String    @db.ObjectId
-  productId      String    @db.ObjectId
+  courseId       String    @db.ObjectId
   assignedAt     DateTime?
 
-  Organization Organization @relation(fields: [organizationId], references: [id])
+  organization Organization @relation(fields: [organizationId], references: [id])
+  course       Course       @relation(fields: [courseId], references: [id])
 
   @@map("seats")
 }

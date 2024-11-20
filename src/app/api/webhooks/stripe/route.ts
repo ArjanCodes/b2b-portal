@@ -1,9 +1,9 @@
 import {
-  createProduct,
-  deleteProductById,
-  getProductByStripeId,
-  updateProductById,
-} from "@/lib/crud/products";
+  createCourse,
+  deleteCourseById,
+  getCourseByStripeId,
+  updateCourseById,
+} from "@/lib/crud/courses";
 import { logger } from "@/lib/logger";
 import stripe from "@/lib/stripe";
 import { Currency, Price } from "@prisma/client";
@@ -79,7 +79,7 @@ async function handleEventProductCreated(event: Stripe.Event) {
     product: stripeProduct.id,
   });
 
-  const dbProduct = await createProduct({
+  const dbCourse = await createCourse({
     stripeProductId: stripeProduct?.id,
     name: stripeProduct?.name,
     description: stripeProduct?.description,
@@ -93,7 +93,7 @@ async function handleEventProductCreated(event: Stripe.Event) {
   });
 
   logger.info("Product created in database", {
-    product: dbProduct,
+    product: dbCourse,
   });
 }
 
@@ -102,9 +102,9 @@ async function handleEventProductUpdated(event: Stripe.Event) {
 
   const stripeProduct = event.data.object as Stripe.Product;
 
-  const dbProduct = await getProductByStripeId(stripeProduct.id);
+  const dbCourse = await getCourseByStripeId(stripeProduct.id);
 
-  if (!dbProduct) {
+  if (!dbCourse) {
     logger.error("Product not found in database", {
       stripeProductId: stripeProduct.id,
     });
@@ -116,7 +116,7 @@ async function handleEventProductUpdated(event: Stripe.Event) {
     );
   }
 
-  const updatedProduct = await updateProductById(dbProduct.id, {
+  const updatedProduct = await updateCourseById(dbCourse.id, {
     name: stripeProduct.name,
     description: stripeProduct.description,
     imageUrl: stripeProduct.images[0],
@@ -132,9 +132,9 @@ async function handleEventProductDeleted(event: Stripe.Event) {
   logger.info("Stripe product deleted event received");
   const stripeProduct = event.data.object as Stripe.Product;
 
-  const dbProduct = await getProductByStripeId(stripeProduct.id);
+  const dbCourse = await getCourseByStripeId(stripeProduct.id);
 
-  if (!dbProduct) {
+  if (!dbCourse) {
     logger.error("Product not found in database", {
       stripeProductId: stripeProduct.id,
     });
@@ -146,7 +146,7 @@ async function handleEventProductDeleted(event: Stripe.Event) {
     );
   }
 
-  const deletedProduct = await deleteProductById(dbProduct.id);
+  const deletedProduct = await deleteCourseById(dbCourse.id);
 
   logger.info("Product deleted from database", {
     product: deletedProduct,
@@ -158,9 +158,9 @@ async function handleEventPriceCreatedOrUpdated(event: Stripe.Event) {
   const stripePrice = event.data.object as Stripe.Price;
   const stripeProductId = stripePrice.product as string;
 
-  const dbProduct = await getProductByStripeId(stripeProductId);
+  const dbCourse = await getCourseByStripeId(stripeProductId);
 
-  if (!dbProduct) {
+  if (!dbCourse) {
     logger.error("Product not found in database", {
       stripeProductId,
     });
@@ -173,7 +173,7 @@ async function handleEventPriceCreatedOrUpdated(event: Stripe.Event) {
   }
 
   const prices: Price[] = [
-    ...dbProduct.prices.filter(
+    ...dbCourse.prices.filter(
       (price) => price.stripePriceId !== stripePrice.id,
     ),
     {
@@ -183,7 +183,7 @@ async function handleEventPriceCreatedOrUpdated(event: Stripe.Event) {
     },
   ];
 
-  const price = await updateProductById(dbProduct.id, {
+  const price = await updateCourseById(dbCourse.id, {
     prices,
   });
 
@@ -198,9 +198,9 @@ async function handleEventPriceDeleted(event: Stripe.Event) {
 
   const stripeProductId = stripePrice.product as string;
 
-  const dbProduct = await getProductByStripeId(stripeProductId);
+  const dbCourse = await getCourseByStripeId(stripeProductId);
 
-  if (!dbProduct) {
+  if (!dbCourse) {
     logger.error("Product not found in database", {
       stripeProductId,
     });
@@ -212,11 +212,11 @@ async function handleEventPriceDeleted(event: Stripe.Event) {
     );
   }
 
-  const prices = dbProduct.prices.filter(
+  const prices = dbCourse.prices.filter(
     (price) => price.stripePriceId !== stripePrice.id,
   );
 
-  const price = await updateProductById(dbProduct.id, {
+  const price = await updateCourseById(dbCourse.id, {
     prices,
   });
 

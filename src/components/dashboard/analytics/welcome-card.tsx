@@ -21,14 +21,14 @@ export const WelcomeCard = (props: Props) => {
         <CardTitle>Welcome back, {name}!</CardTitle>
         <CardDescription>
           In this page, you can see an overview of your organization&apos;s
-          usage and products. Click the buttons below to manage your seats or
+          usage and courses. Click the buttons below to manage your seats or
           purchase more.
         </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col gap-4 sm:flex-row">
           <Button size="lg" className="w-full sm:w-auto" asChild>
-            <Link href="/dashboard/seats">
+            <Link href="/dashboard/learners">
               <UserRoundPlusIcon className="mr-2 size-4" />
               Assign seats
             </Link>
@@ -39,7 +39,7 @@ export const WelcomeCard = (props: Props) => {
             className="w-full sm:w-auto"
             asChild
           >
-            <Link href="/dashboard/store">
+            <Link href="/dashboard/courses">
               <ShoppingCart className="mr-2 size-4" />
               Purchase seats
             </Link>

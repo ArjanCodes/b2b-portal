@@ -29,7 +29,7 @@ import {
 } from "@/components/ui/select";
 import { createEmptySeatsSchema } from "@/validations/admin/seats";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Product } from "@prisma/client";
+import { Course } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -39,11 +39,11 @@ import { z } from "zod";
 
 type Props = {
   organizationId: string;
-  products: Product[];
+  courses: Course[];
 };
 
 export const CreateEmptySeats = (props: Props) => {
-  const { organizationId, products } = props;
+  const { organizationId, courses } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -52,7 +52,7 @@ export const CreateEmptySeats = (props: Props) => {
     mode: "onChange",
     defaultValues: {
       organizationId,
-      productId: products[0].id,
+      courseId: courses[0].id,
       seats: 1,
     },
   });
@@ -64,9 +64,7 @@ export const CreateEmptySeats = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while creating the user",
+        error.serverError || "An error occurred while creating the user",
       );
     },
   });
@@ -87,7 +85,7 @@ export const CreateEmptySeats = (props: Props) => {
         <DialogHeader>
           <DialogTitle>Create empty seats for a course</DialogTitle>
           <DialogDescription>
-            Select a product and the number of empty seats you want to create.
+            Select a course and the number of empty seats you want to create.
             You can assign these seats to users later.
           </DialogDescription>
         </DialogHeader>
@@ -99,23 +97,23 @@ export const CreateEmptySeats = (props: Props) => {
           >
             <FormField
               control={form.control}
-              name="productId"
+              name="courseId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Product</FormLabel>
+                  <FormLabel>Course</FormLabel>
                   <Select
                     onValueChange={field.onChange}
                     defaultValue={field.value}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a product" />
+                        <SelectValue placeholder="Select a course" />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {products.map((product) => (
-                        <SelectItem key={product.id} value={product.id}>
-                          {product.name}
+                      {courses.map((course) => (
+                        <SelectItem key={course.id} value={course.id}>
+                          {course.name}
                         </SelectItem>
                       ))}
                     </SelectContent>

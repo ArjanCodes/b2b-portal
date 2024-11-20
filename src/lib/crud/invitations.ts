@@ -53,10 +53,7 @@ export const searchInvitations = async (
 ) => {
   return db.invitation.findMany({
     where,
-    select: options?.select,
-    take: options?.take,
-    skip: options?.skip,
-    orderBy: options?.orderBy,
+    ...options,
   });
 };
 

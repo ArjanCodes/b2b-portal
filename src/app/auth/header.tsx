@@ -8,6 +8,7 @@ export const AuthHeader = async () => {
       <div className="flex items-center px-4 lg:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Image
+            loading="eager"
             src="/logo-dark.png"
             width={190}
             height={95}
@@ -15,6 +16,7 @@ export const AuthHeader = async () => {
             className="hidden hover:brightness-110 dark:block"
           />
           <Image
+            loading="eager"
             src="/logo-light.png"
             width={190}
             height={95}

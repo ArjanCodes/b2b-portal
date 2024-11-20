@@ -28,17 +28,12 @@ type Props = {
 export const UpdateBillingForm = (props: Props) => {
   const { customer } = props;
 
-  const boundUpdateBillingInformationAction =
-    updateBillingInformationAction.bind(null, customer?.id || "");
-
   const { executeAsync, isExecuting } = useAction(
-    boundUpdateBillingInformationAction,
+    updateBillingInformationAction,
     {
       onError: ({ error }) => {
         toast.error(
-          error.fetchError ||
-            error.serverError ||
-            "Failed to update billing information",
+          error.serverError || "Failed to update billing information",
         );
       },
       onSuccess: () => {
@@ -54,6 +49,7 @@ export const UpdateBillingForm = (props: Props) => {
     resolver: zodResolver(updateBillingInformationSchema),
     mode: "onChange",
     defaultValues: {
+      stripeCustomerId: customer?.id as string,
       name: customer?.name as string,
       email: customer?.email as string,
       tax_id: customer?.tax_ids?.data[0]?.value as string,

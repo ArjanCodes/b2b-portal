@@ -5,7 +5,7 @@ export const spec = {
   info: {
     title: "ArjanCodes Business API",
     description:
-      "The ArjanCodes Business API provides access to a variety of resources for managing your organization's products and seats. This API is designed to be used by authenticated users who have access to an organization's data.",
+      "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses and seats. This API is designed to be used by authenticated users who have access to an organization's data.",
     version: "0.1.0",
     contact: {
       name: "ArjanCodes support",
@@ -25,36 +25,35 @@ export const spec = {
       description: `To access the API, you need to retrieve your credentials at [ArjanCodes Business Dashboard](${config.url}).`,
     },
     {
-      name: "Products",
-      description:
-        "Products are the courses or services offered by us. You can view the products available for your organization.",
+      name: "Courses",
+      description: "You can view the courses available for your organization.",
     },
     {
       name: "Seats",
       description:
-        "Seats are the number of available slots for a product. Here, you can manage seats for your organization.",
+        "Seats are the number of available slots for a course. Here, you can manage seats for your organization.",
     },
   ],
   paths: {
-    "/products": {
+    "/courses": {
       get: {
-        summary: "Get products",
+        summary: "Get courses",
         description:
-          "Retrieves a list of products for the authenticated user's organization. Requires a valid session.",
-        tags: ["Products"],
+          "Retrieves a list of courses for the authenticated user's organization. Requires a valid session.",
+        tags: ["Courses"],
         security: [{}],
         responses: {
           "200": {
-            description: "A list of products",
+            description: "A list of courses",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    products: {
+                    courses: {
                       type: "array",
                       items: {
-                        $ref: "#/components/schemas/Product",
+                        $ref: "#/components/schemas/Course",
                       },
                     },
                   },
@@ -65,11 +64,11 @@ export const spec = {
         },
       },
     },
-    "/products/{productId}/seats": {
+    "/courses/{courseId}/seats": {
       get: {
-        summary: "Get seats for a product",
+        summary: "Get seats for a course",
         description:
-          "Retrieves a list of seats for a given product ID within the user's organization. Requires user authentication and valid organization membership.",
+          "Retrieves a list of seats for a given course ID within the user's organization. Requires user authentication and valid organization membership.",
         security: [
           {
             apiKey: [],
@@ -79,12 +78,12 @@ export const spec = {
         parameters: [
           {
             in: "path",
-            name: "productId",
+            name: "courseId",
             required: true,
             schema: {
               type: "string",
             },
-            description: "The unique identifier of the product.",
+            description: "The unique identifier of the course.",
           },
           {
             name: "X-APP-ID",
@@ -94,7 +93,7 @@ export const spec = {
         ],
         responses: {
           "200": {
-            description: "A list of seats associated with the product.",
+            description: "A list of seats associated with the course.",
             content: {
               "application/json": {
                 schema: {
@@ -129,7 +128,7 @@ export const spec = {
             },
           },
           "404": {
-            description: "Not found - The specified product does not exist.",
+            description: "Not found - The specified course does not exist.",
             content: {
               "application/json": {
                 schema: {
@@ -137,7 +136,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
-                      example: " Products not found",
+                      example: " Courses not found",
                     },
                   },
                 },
@@ -147,9 +146,9 @@ export const spec = {
         },
       },
       post: {
-        summary: "Assign seats to a product",
+        summary: "Assign seats to a course",
         description:
-          "Assigns seats to a product for the authenticated user's organization. Requires a valid session and organization membership.",
+          "Assigns seats to a course for the authenticated user's organization. Requires a valid session and organization membership.",
         tags: ["Seats"],
         security: [
           {
@@ -158,14 +157,14 @@ export const spec = {
         ],
         parameters: [
           {
-            name: "productId",
+            name: "courseId",
             in: "path",
             required: true,
             schema: {
               type: "string",
             },
             description:
-              "The unique identifier of the product to assign seats to.",
+              "The unique identifier of the course to assign seats to.",
           },
           {
             name: "X-APP-ID",
@@ -241,7 +240,7 @@ export const spec = {
             },
           },
           "404": {
-            description: "Not Found - The specified product does not exist",
+            description: "Not Found - The specified course does not exist",
             content: {
               "application/json": {
                 schema: {
@@ -249,7 +248,7 @@ export const spec = {
                   properties: {
                     error: {
                       type: "string",
-                      example: "Product not found",
+                      example: "Course not found",
                     },
                   },
                 },
@@ -259,11 +258,11 @@ export const spec = {
         },
       },
     },
-    "/products/{productId}/seats/{seatId}": {
+    "/courses/{courseId}/seats/{seatId}": {
       get: {
         summary: "Get a specific seat by ID",
         description:
-          "Retrieves details of a specific seat by its ID for a given product within the user's organization. Requires user authentication.",
+          "Retrieves details of a specific seat by its ID for a given course within the user's organization. Requires user authentication.",
         tags: ["Seats"],
         security: [
           {
@@ -272,13 +271,13 @@ export const spec = {
         ],
         parameters: [
           {
-            name: "productId",
+            name: "courseId",
             in: "path",
             required: true,
             schema: {
               type: "string",
             },
-            description: "The unique identifier of the product.",
+            description: "The unique identifier of the course.",
           },
           {
             name: "seatId",
@@ -324,7 +323,7 @@ export const spec = {
           },
           "404": {
             description:
-              "Not Found - The specified product or seat does not exist",
+              "Not Found - The specified course or seat does not exist",
             content: {
               "application/json": {
                 schema: {
@@ -332,7 +331,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Product not found", // or "Seat not found"
+                      example: "Course not found", // or "Seat not found"
                     },
                   },
                 },
@@ -344,7 +343,7 @@ export const spec = {
       delete: {
         summary: "Unassign a seat",
         description:
-          "Unassigns a seat from a user for a given product within the user's organization. Requires user authentication and checks for seat assignment duration.",
+          "Unassigns a seat from a user for a given course within the user's organization. Requires user authentication and checks for seat assignment duration.",
         tags: ["Seats"],
         security: [
           {
@@ -353,13 +352,13 @@ export const spec = {
         ],
         parameters: [
           {
-            name: "productId",
+            name: "courseId",
             in: "path",
             required: true,
             schema: {
               type: "string",
             },
-            description: "The unique identifier of the product.",
+            description: "The unique identifier of the course.",
           },
           {
             name: "seatId",
@@ -428,7 +427,7 @@ export const spec = {
           },
           "404": {
             description:
-              "Not Found - The specified product or seat does not exist",
+              "Not Found - The specified course or seat does not exist",
             content: {
               "application/json": {
                 schema: {
@@ -436,7 +435,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Product not found", // or "Seat not found"
+                      example: "Course not found", // or "Seat not found"
                     },
                   },
                 },
@@ -449,21 +448,21 @@ export const spec = {
   },
   components: {
     schemas: {
-      Product: {
+      Course: {
         type: "object",
-        description: "A product offered by the organization.",
+        description: "A course offered by the organization.",
         properties: {
           id: {
             type: "string",
-            description: "The unique identifier of the product.",
+            description: "The unique identifier of the course.",
           },
           name: {
             type: "string",
-            description: "The name of the product.",
+            description: "The name of the course.",
           },
           description: {
             type: "string",
-            description: "A brief description of the product.",
+            description: "A brief description of the course.",
           },
           price: {
             type: "object",
@@ -471,11 +470,11 @@ export const spec = {
               amount: {
                 type: "number",
                 format: "int32",
-                description: "The price of the product in cents.",
+                description: "The price of the course in cents.",
               },
               currency: {
                 type: "string",
-                description: "The currency code of the product price.",
+                description: "The currency code of the course price.",
                 enum: ["USD", "EUR"],
               },
             },
@@ -484,7 +483,7 @@ export const spec = {
       },
       Seat: {
         type: "object",
-        description: "A seat assigned to a user for a product.",
+        description: "A seat assigned to a user for a course.",
         properties: {
           id: {
             type: "string",

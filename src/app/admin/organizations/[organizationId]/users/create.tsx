@@ -55,9 +55,7 @@ export const CreateUser = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while creating the user",
+        error.serverError || "An error occurred while creating the user",
       );
     },
   });

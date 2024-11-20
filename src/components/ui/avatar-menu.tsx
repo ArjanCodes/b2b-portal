@@ -46,7 +46,7 @@ export const AvatarMenu = (props: {
       toast.success("Logged out successfully");
     },
     onError: ({ error }) => {
-      toast.error(error.fetchError || error.serverError || "Failed to logout");
+      toast.error(error.serverError || "Failed to logout");
     },
     onSettled: () => {
       setIsDialogOpen(false);
@@ -85,14 +85,20 @@ export const AvatarMenu = (props: {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link href="/dashboard/profile">Settings</Link>
+              <Link prefetch={true} href="/dashboard/profile">
+                Settings
+              </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link href="mailto:business@arjancodes.com">Support</Link>
+              <Link prefetch={true} href="mailto:business@arjancodes.com">
+                Support
+              </Link>
             </DropdownMenuItem>
             {isSysAdmin ? (
               <DropdownMenuItem asChild>
-                <Link href="/admin">System admin</Link>
+                <Link prefetch={true} href="/admin">
+                  System admin
+                </Link>
               </DropdownMenuItem>
             ) : null}
 

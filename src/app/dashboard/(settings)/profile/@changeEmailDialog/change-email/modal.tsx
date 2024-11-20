@@ -48,7 +48,7 @@ export const ChangeEmailModal = (props: Props) => {
     onError: ({ error }) => {
       form.setError("code", {
         type: "manual",
-        message: error.fetchError || error.serverError || "Failed to change",
+        message: error.serverError || "Failed to change",
       });
     },
   });

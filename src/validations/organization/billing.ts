@@ -1,6 +1,7 @@
 import { z } from "zod";
 
 export const updateBillingInformationSchema = z.object({
+  stripeCustomerId: z.string(),
   name: z.string().min(2),
   email: z.string().email(),
   tax_id: z.string().min(1),
@@ -21,8 +22,3 @@ export const updateBillingInformationSchema = z.object({
     }),
   }),
 });
-
-// Might be moved later in the schema above
-export const updateBillingAddressActionBindArgsSchema: [
-  stripeCustomerId: z.ZodString,
-] = [z.string()];

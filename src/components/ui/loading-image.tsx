@@ -27,6 +27,7 @@ export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
       )}
       <Image
         {...props}
+        loading="eager"
         alt={props.alt}
         className={`${props.className} ${isLoading && "invisible absolute"}`}
         placeholder={undefined}

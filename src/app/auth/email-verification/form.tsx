@@ -37,7 +37,7 @@ export function VerifyEmailForm() {
       router.push("/dashboard");
     },
     onError: ({ error }) => {
-      toast.error(error.fetchError || error.serverError || "Failed to verify");
+      toast.error(error.serverError || "Failed to verify");
     },
   });
 

@@ -1,7 +1,7 @@
-import { ProductCard } from "@/components/dashboard/analytics/product-card";
+import { CourseCard } from "@/components/dashboard/analytics/course-card";
 import { WelcomeCard } from "@/components/dashboard/analytics/welcome-card";
 import { validateLuciaSession } from "@/lib/auth";
-import { searchProducts } from "@/lib/crud/products";
+import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 
@@ -16,11 +16,18 @@ export default async function Page() {
 
   const seats = await searchSeats({ organizationId: user.organizationId });
 
-  const productsIds = new Set(seats.map((seat) => seat.productId));
+  const courseIds = new Set(seats.map((seat) => seat.courseId));
 
-  const products = await searchProducts({
-    id: {
-      in: Array.from(productsIds),
+  const courses = await searchCourses({
+    where: {
+      id: {
+        in: Array.from(courseIds),
+      },
+    },
+    orderBy: {
+      seats: {
+        _count: "desc",
+      },
     },
   });
 
@@ -30,14 +37,14 @@ export default async function Page() {
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
           <div className="grid gap-6 xl:grid-cols-3">
-            {products.map((product) => {
+            {courses.map((course) => {
               return (
-                <ProductCard
-                  key={product.id}
-                  id={product.id}
-                  name={product.name}
-                  imageUrl={product.imageUrl!}
-                  description={product.description!}
+                <CourseCard
+                  key={course.id}
+                  id={course.id}
+                  name={course.name}
+                  imageUrl={course.imageUrl!}
+                  description={course.description!}
                 />
               );
             })}

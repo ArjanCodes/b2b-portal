@@ -1,0 +1,74 @@
+"use client";
+import { ToggleWithCheck } from "@/components/ui/toggle-with-check";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import { useCallback, useState } from "react";
+
+export const CoursesFilter = () => {
+  const searchParams = useSearchParams();
+  const [filterOwned, setFilterOwned] = useState(
+    searchParams.has("filterOwned")
+      ? searchParams.get("filterOwned") === "true"
+      : false,
+  );
+
+  const [showAll, setShowAll] = useState(!searchParams.has("filterOwned"));
+
+  const pathname = usePathname();
+  const router = useRouter();
+
+  const handlePressChange = useCallback(
+    (pressed: boolean) => {
+      const search = new URLSearchParams(searchParams);
+      if (pressed) {
+        search.delete("filterOwned");
+      } else {
+        search.set("filterOwned", "true");
+      }
+
+      setShowAll(pressed);
+      setFilterOwned(!pressed);
+
+      const searchStr = search.toString();
+      const url = searchStr ? `${pathname}?${searchStr}` : pathname;
+      router.replace(url);
+    },
+    [searchParams, pathname, router],
+  );
+
+  return (
+    <div className="flex gap-2">
+      <ToggleWithCheck
+        className="w-fit rounded-2xl"
+        variant="outline"
+        aria-label="Show all courses"
+        pressed={showAll}
+        onPressedChange={handlePressChange}
+      >
+        Show all
+      </ToggleWithCheck>
+      <ToggleWithCheck
+        className="w-fit rounded-2xl"
+        variant="outline"
+        aria-label="Only owned courses"
+        pressed={filterOwned}
+        onPressedChange={(pressed) => {
+          const search = new URLSearchParams(searchParams);
+          if (pressed) {
+            search.set("filterOwned", "true");
+          } else {
+            search.delete("filterOwned");
+          }
+
+          setFilterOwned(pressed);
+          setShowAll(!pressed);
+
+          const searchStr = search.toString();
+          const url = searchStr ? `${pathname}?${searchStr}` : pathname;
+          router.replace(url);
+        }}
+      >
+        Only owned courses
+      </ToggleWithCheck>
+    </div>
+  );
+};

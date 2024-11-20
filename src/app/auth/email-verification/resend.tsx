@@ -16,9 +16,7 @@ export const ResendVerificationCode = () => {
         );
       },
       onError: ({ error }) => {
-        toast.error(
-          error.fetchError || error.serverError || "Failed to resend",
-        );
+        toast.error(error.serverError || "Failed to resend");
       },
     },
   );

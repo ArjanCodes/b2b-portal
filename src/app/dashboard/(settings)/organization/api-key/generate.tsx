@@ -23,10 +23,7 @@ export const GenerateApiKey = () => {
       setDialogOpen(true);
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to generate API Key",
-      );
-      return Promise.reject();
+      toast.error(error.serverError || "Failed to generate API Key");
     },
   });
 

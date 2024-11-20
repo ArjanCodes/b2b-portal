@@ -31,11 +31,11 @@ import { z } from "zod";
 
 type Props = {
   seatId: string;
-  productId: string;
+  courseId: string;
 };
 
 export const AssignSeat = (props: Props) => {
-  const { seatId, productId } = props;
+  const { seatId, courseId } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -45,7 +45,7 @@ export const AssignSeat = (props: Props) => {
       name: "",
       email: "",
       seatId,
-      productId,
+      courseId,
     },
   });
 
@@ -56,9 +56,7 @@ export const AssignSeat = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while assigning the seat",
+        error.serverError || "An error occurred while assigning the seat",
       );
     },
   });

@@ -3,9 +3,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { AssignSeat } from "./assign";
-import { TableSeat } from "./table";
+import { Seat } from "./table";
 
-export const columns: ColumnDef<TableSeat>[] = [
+export const columns: ColumnDef<Seat>[] = [
   {
     id: "select",
     header: ({ table }) => (
@@ -61,14 +61,14 @@ export const columns: ColumnDef<TableSeat>[] = [
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {
-    accessorKey: "product.name",
+    accessorKey: "course.name",
     header: ({ column }) => {
       return (
         <Button
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Product name
+          Course name
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
@@ -108,7 +108,7 @@ export const columns: ColumnDef<TableSeat>[] = [
     accessorKey: "actions",
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => {
-      const original = row.original as TableSeat;
+      const original = row.original;
 
       if (original.assignedAt || original.name) {
         return <div></div>;
@@ -116,7 +116,7 @@ export const columns: ColumnDef<TableSeat>[] = [
 
       return (
         <div className="text-right">
-          <AssignSeat seatId={original.id} productId={original.product?.id!} />
+          <AssignSeat seatId={original.id} courseId={original.course?.id!} />
         </div>
       );
     },
