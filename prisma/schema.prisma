@@ -84,7 +84,7 @@ model Invitation {
 }
 
 enum SeatAccessPolicy {
-  INVOICE_CREATED
+  INVOICE_FINALIZED
   PAYMENT_RECEIVED
 }
 
@@ -94,7 +94,7 @@ model Organization {
   stripeCustomerId String?
   appId            String           @unique
   apiKey           String?          @unique
-  seatAccessPolicy SeatAccessPolicy @default(INVOICE_CREATED)
+  seatAccessPolicy SeatAccessPolicy @default(INVOICE_FINALIZED)
   paymentTermDays  Int              @default(30)
 
   users   User[]
