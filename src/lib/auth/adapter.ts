@@ -117,8 +117,12 @@ export class DatabaseAdapter implements Adapter {
     });
   }
 }
-function transformIntoDatabaseSession(raw: any) {
-  const { id, userId, expiresAt, ...attributes } = raw;
+function transformIntoDatabaseSession({
+  id,
+  userId,
+  expiresAt,
+  ...attributes
+}: any) {
   return {
     id,
     userId,
@@ -126,8 +130,7 @@ function transformIntoDatabaseSession(raw: any) {
     attributes,
   };
 }
-function transformIntoDatabaseUser(raw: any) {
-  const { id, ...attributes } = raw;
+function transformIntoDatabaseUser({ id, ...attributes }: any) {
   return {
     id,
     attributes,

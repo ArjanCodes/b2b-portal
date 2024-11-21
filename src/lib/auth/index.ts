@@ -11,7 +11,6 @@ export type {
 } from "./core";
 export { generateId, generateIdFromEntropySize } from "./crypto";
 export type { PasswordHashingAlgorithm } from "./crypto";
-export { verifyRequestOrigin } from "./request";
 import type { Authenticator } from "./core";
 
 export interface Register {}

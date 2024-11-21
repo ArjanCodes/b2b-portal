@@ -1,12 +1,12 @@
-import { Invitation } from "@prisma/client";
-import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
-import { alphabet, generateRandomString } from "oslo/crypto";
 import {
   createInvitation,
   deleteInvitationById,
   getInvitationByEmail,
   getInvitationById,
-} from "../crud/invitations";
+} from "@/lib/crud/invitations";
+import { Invitation } from "@prisma/client";
+import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
+import { alphabet, generateRandomString } from "oslo/crypto";
 
 export const generateInvitation = async ({
   name,

@@ -1,7 +1,7 @@
+import { updateOrganizationById } from "@/lib/crud/organizations";
+import { logger } from "@/lib/logger";
 import { hash, verify } from "@node-rs/argon2";
 import { alphabet, generateRandomString } from "oslo/crypto";
-import { updateOrganizationById } from "../crud/organizations";
-import { logger } from "../logger";
 
 export async function generateApiKey(organizationId: string): Promise<string> {
   logger.info(`Generating API key for organization ${organizationId}`);

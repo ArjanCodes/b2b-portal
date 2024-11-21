@@ -1,4 +1,4 @@
-import { TimeSpan, createDate, isWithinExpirationDate } from "../date";
+import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
 import type { Adapter } from "./adapter";
 import type { Cookie, CookieAttributes } from "./cookie";
 import { CookieController } from "./cookie";

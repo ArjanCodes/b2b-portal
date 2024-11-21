@@ -1,12 +1,12 @@
-import { type User as AuthenticatorUser } from "@/lib/auth/core";
-import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
-import { alphabet, generateRandomString } from "oslo/crypto";
 import {
   createEmailVerificationCode,
   deleteEmailVerificationCodeById,
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
-} from "../crud/email-verification-codes";
+} from "@/lib/crud/email-verification-codes";
+import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
+import { alphabet, generateRandomString } from "oslo/crypto";
+import { type User } from "./core";
 
 export const generateEmailVerificationCode = async (
   userId: string,
@@ -26,7 +26,7 @@ export const generateEmailVerificationCode = async (
 };
 
 export const verifyEmailVerificationCode = async (
-  user: AuthenticatorUser,
+  user: User,
   code: string,
 ): Promise<boolean> => {
   const databaseCode = await findEmailVerificationCodeByUserId(user.id);

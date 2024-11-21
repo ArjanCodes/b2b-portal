@@ -1,22 +1,18 @@
-import {
-  type Session as AuthenticatorSession,
-  type User as AuthenticatorUser,
-} from "@/lib/auth/core";
+import { type Session, type User } from "@/lib/auth/core";
 import { auth } from "@/lib/authenticator";
+import {
+  getOrganizationByAppId,
+  getOrganizationById,
+} from "@/lib/crud/organizations";
 import { Organization } from "@prisma/client";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
-import {
-  getOrganizationByAppId,
-  getOrganizationById,
-} from "../crud/organizations";
 import { verifyApiKey } from "./api-key";
 
 export const validateBrowserSession = cache(
   async (): Promise<
-    | { user: AuthenticatorUser; session: AuthenticatorSession }
-    | { user: null; session: null }
+    { user: User; session: Session } | { user: null; session: null }
   > => {
     const sessionId = cookies().get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {

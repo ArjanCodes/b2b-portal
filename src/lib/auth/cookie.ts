@@ -1,4 +1,4 @@
-import type { TimeSpan } from "../date";
+import type { TimeSpan } from "@/lib/date";
 
 export interface CookieAttributes {
   secure?: boolean;
