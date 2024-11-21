@@ -67,15 +67,14 @@ This is a list of features that are implemented and planned to be implemented in
     - [x] Invite
     - [ ] Remove
     - [ ] Roles
-  - [ ] Orders
-  - [ ] Billing History
-- [ ] Courses
+  - [x] Billing History
+- [x] Courses
   - [x] List
   - [x] Seats
     - [x] View
     - [x] Assign
     - [x] Unassign
-  - [ ] Order
+  - [x] Order
 - [x] Public API
   - [x] Rate Limiting
   - [x] Authentication
