@@ -30,7 +30,7 @@ export const VerifyTotpForm = () => {
       toast.error(error.serverError || "Failed to verify code");
     },
     onSuccess: () => {
-      toast.success("Two-factor code verified successfully");
+      toast.success("Logged in successfully");
       router.push("/dashboard");
     },
   });
