@@ -69,7 +69,7 @@ export const AddLearnersManual = (props: Props) => {
       <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid gap-4">
           {fields.map((field, index) => (
-            <div className="flex items-end gap-4" key={field.id}>
+            <div className="flex items-center gap-4" key={field.id}>
               <FormField
                 control={form.control}
                 name={`learners.${index}.name`}

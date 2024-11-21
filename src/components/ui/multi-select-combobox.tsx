@@ -152,9 +152,7 @@ export function MultiSelectCombobox({
           (e.key === "Delete" || e.key === "Backspace") &&
           selected.length > 0
         ) {
-          if (selected.length > 0) {
-            handleUnselect(selected[selected.length - 1]);
-          }
+          handleUnselect(selected[selected.length - 1]);
         }
         // This is not a default behaviour of the <input /> field
         if (e.key === "Escape") {
@@ -178,7 +176,7 @@ export function MultiSelectCombobox({
       onKeyDown={handleKeyDown}
       className="overflow-visible bg-transparent"
     >
-      <div className="group rounded-md border border-input px-3 py-2 text-sm ring-offset-background focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-1">
+      <div className="group h-10 rounded-md border border-input px-3 py-2 text-sm ring-offset-background focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-1">
         <div className="flex gap-1 overflow-x-auto">
           {selected.map((item) => {
             return (
