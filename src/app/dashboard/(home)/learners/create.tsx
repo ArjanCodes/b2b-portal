@@ -1,9 +1,9 @@
 "use client";
 import { createLearnerAction } from "@/actions/learner";
-import { ComboboxInput } from "@/components/ui/autocomplete";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
 import { cn } from "@/lib/utils";
 import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -85,12 +85,7 @@ export const AddLearnersManual = (props: Props) => {
                 control={form.control}
                 name={`learners.${index}.email`}
                 render={({ field }) => (
-                  <FormItem
-                    className={cn(
-                      "w-full",
-                      index === fields.length - 1 ? "" : "mr-24",
-                    )}
-                  >
+                  <FormItem className="w-full">
                     <FormControl>
                       <Input
                         type="email"
@@ -114,25 +109,29 @@ export const AddLearnersManual = (props: Props) => {
                     )}
                   >
                     <FormControl>
-                      <ComboboxInput
+                      <MultiSelectCombobox
                         placeholder="Select courses"
                         options={(courses || []).map((course) => ({
-                          label:
-                            course.name +
-                            " (" +
-                            course.seats.length +
-                            " seats available)",
-                          value: course.name,
+                          label: course.name,
+                          value: course.id,
                         }))}
-                        multiple
-                        className="w-full"
-                        disabled={courses.length === 0}
-                        {...field}
+                        selected={field.value}
+                        onChange={field.onChange}
                       />
+                      {/* <MultiSelectCombobox
+                        placeholder="Select courses"
+                        options={(courses || []).map((course) => ({
+                          label: course.name,
+                          value: course.id,
+                        }))}
+                        selected={field.value}
+                        onChange={field.onChange}
+                      /> */}
                     </FormControl>
                   </FormItem>
                 )}
               />
+
               {index === fields.length - 1 ? (
                 <div className="flex gap-2">
                   <Button
