@@ -27,9 +27,7 @@ export function AcceptInvitationForm() {
     onSuccess: () => {},
     onError: ({ error }) => {
       toast.error(
-        error.serverError ||
-          error.fetchError ||
-          "Something went wrong, please try again.",
+        error.serverError || "Something went wrong, please try again.",
       );
     },
   });

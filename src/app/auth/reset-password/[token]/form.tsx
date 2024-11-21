@@ -31,11 +31,9 @@ export const ChangePasswordForm = () => {
       toast.success("Successfully changed password. Please login.");
       router.push("/auth/login");
     },
-    onError: (error) => {
+    onError: ({ error }) => {
       toast.error(
-        error.error.serverError ||
-          error.error.fetchError ||
-          "Something went wrong requesting the reset link",
+        error.serverError || "Something went wrong requesting the reset link",
       );
     },
   });

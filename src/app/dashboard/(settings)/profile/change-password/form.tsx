@@ -21,9 +21,7 @@ import { z } from "zod";
 export const ChangePasswordForm = () => {
   const { executeAsync, isExecuting } = useAction(changePasswordAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to change password",
-      );
+      toast.error(error.serverError || "Failed to change password");
       form.clearErrors();
     },
     onSuccess: () => {

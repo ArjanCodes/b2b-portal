@@ -28,6 +28,7 @@ export const HamburgerMenuLink = (props: Props) => {
         active && "bg-muted text-foreground",
       )}
       target={target}
+      prefetch={target !== "_blank"}
       {...rest}
     >
       {children}

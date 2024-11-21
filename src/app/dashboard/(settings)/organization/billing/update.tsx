@@ -33,9 +33,7 @@ export const UpdateBillingForm = (props: Props) => {
     {
       onError: ({ error }) => {
         toast.error(
-          error.fetchError ||
-            error.serverError ||
-            "Failed to update billing information",
+          error.serverError || "Failed to update billing information",
         );
       },
       onSuccess: () => {

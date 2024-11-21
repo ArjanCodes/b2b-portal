@@ -47,9 +47,7 @@ export function ImpersonationForm(props: Props) {
       toast.success("Impersonating user:" + selectedUser);
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to impersonate user",
-      );
+      toast.error(error.serverError || "Failed to impersonate user");
     },
   });
 

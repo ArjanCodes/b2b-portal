@@ -93,7 +93,7 @@ const SidebarLink = React.forwardRef<
         active && "bg-muted text-primary",
         className,
       )}
-      prefetch
+      prefetch={true}
       {...props}
     />
   );

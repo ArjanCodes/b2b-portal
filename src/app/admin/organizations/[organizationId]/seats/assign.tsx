@@ -56,9 +56,7 @@ export const AssignSeat = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while assigning the seat",
+        error.serverError || "An error occurred while assigning the seat",
       );
     },
   });

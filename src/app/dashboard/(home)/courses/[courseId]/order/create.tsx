@@ -52,9 +52,7 @@ export const CreateOrder = (props: Props) => {
       toast.success("Order created successfully");
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to create order",
-      );
+      toast.error(error.serverError || "Failed to create order");
     },
   });
 

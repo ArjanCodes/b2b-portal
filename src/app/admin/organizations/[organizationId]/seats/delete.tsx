@@ -34,9 +34,7 @@ export const DeleteSeats = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
-          "An error occurred while deleting seats",
+        error.serverError || "An error occurred while deleting seats",
       );
     },
     onSettled: props.onSettled,

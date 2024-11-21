@@ -11,9 +11,7 @@ export const DeleteApiKey = () => {
       toast.success("API Key deleted");
     },
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to delete API Key",
-      );
+      toast.error(error.serverError || "Failed to delete API Key");
     },
   });
 

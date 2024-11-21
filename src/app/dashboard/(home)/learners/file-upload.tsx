@@ -28,9 +28,7 @@ export const AddLearnersFileUpload = () => {
 
   const { executeAsync, isExecuting } = useAction(bulkCreateLearnersAction, {
     onError: ({ error }) => {
-      toast.error(
-        error.fetchError || error.serverError || "Failed to create learners",
-      );
+      toast.error(error.serverError || "Failed to create learners");
     },
     onSuccess: () => {
       toast.success("Learners created successfully");

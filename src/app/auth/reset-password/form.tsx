@@ -23,11 +23,9 @@ export const ResetPasswordForm = () => {
     onSuccess: () => {
       toast.success("Check your email for the reset link");
     },
-    onError: (error) => {
+    onError: ({ error }) => {
       toast.error(
-        error.error.serverError ||
-          error.error.fetchError ||
-          "Something went wrong requesting the reset link",
+        error.serverError || "Something went wrong requesting the reset link",
       );
     },
   });

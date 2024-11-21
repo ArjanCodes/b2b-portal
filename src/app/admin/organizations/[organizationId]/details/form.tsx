@@ -5,12 +5,20 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import {
   Tooltip,
   TooltipContent,
@@ -19,7 +27,7 @@ import {
 } from "@/components/ui/tooltip";
 import { updateOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Organization } from "@prisma/client";
+import { Organization, SeatAccessPolicy } from "@prisma/client";
 import { InfoIcon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
@@ -40,6 +48,8 @@ export const UpdateOrganization = (props: Props) => {
       organizationId: organization.id,
       name: organization.name,
       stripeCustomerId: organization?.stripeCustomerId || "",
+      seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
+      paymentTermDays: organization.paymentTermDays || 30,
     },
   });
 
@@ -49,8 +59,7 @@ export const UpdateOrganization = (props: Props) => {
     },
     onError: ({ error }) => {
       toast.error(
-        error.fetchError ||
-          error.serverError ||
+        error.serverError ||
           "An error occurred while creating the organization",
       );
     },
@@ -113,6 +122,54 @@ export const UpdateOrganization = (props: Props) => {
               <FormControl>
                 <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
               </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="seatAccessPolicy"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Seat access policy</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a policy" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {Object.values(SeatAccessPolicy).map((policy) => (
+                    <SelectItem key={policy} value={policy}>
+                      {policy
+                        .replace(/_/g, " ")
+                        .toLowerCase()
+                        .replace(/\b\w/g, (char) => char.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                The policy that determines when the seat fulfillment will be
+                done. Default is when the invoice is created.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="paymentTermDays"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Payment term days</FormLabel>
+              <FormControl>
+                <Input type="number" min={1} max={100} {...field} />
+              </FormControl>
+              <FormDescription>
+                The number of days before the invoice is due. Default is 30
+                days.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
