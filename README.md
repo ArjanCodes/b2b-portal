@@ -38,7 +38,6 @@ A public API is created for users to interact with the application without the f
 - [React Hook Form](https://react-hook-form.com/): A performant, flexible and extensible forms library for React.
 - [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
 - [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
-- [Lucia](https://lucia-auth.com/): An auth library that abstracts away the complexity of authentication and handling sessions.
 - [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
 - [SendGrid](https://sendgrid.com/): A cloud-based email service that provides reliable transactional email delivery, scalability, and real-time analytics along with flexible APIs that make custom integration easy.
 - [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.
@@ -68,15 +67,14 @@ This is a list of features that are implemented and planned to be implemented in
     - [x] Invite
     - [ ] Remove
     - [ ] Roles
-  - [ ] Orders
-  - [ ] Billing History
-- [ ] Courses
+  - [x] Billing History
+- [x] Courses
   - [x] List
   - [x] Seats
     - [x] View
     - [x] Assign
     - [x] Unassign
-  - [ ] Order
+  - [x] Order
 - [x] Public API
   - [x] Rate Limiting
   - [x] Authentication
@@ -96,7 +94,7 @@ This is a list of features that are implemented and planned to be implemented in
 
 ## Authentication
 
-The application uses Lucia for authentication. It uses a email and password to authenticate users with an optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
+The application uses a email and password to authenticate users with an optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
 
 ### Registration
 

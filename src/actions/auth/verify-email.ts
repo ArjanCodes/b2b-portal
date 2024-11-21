@@ -3,15 +3,15 @@
 import { config } from "@/config";
 import {
   generateEmailVerificationCode,
-  validateLuciaSession,
   verifyEmailVerificationCode,
-} from "@/lib/auth";
+} from "@/lib/auth/email-verification";
+import { validateBrowserSession } from "@/lib/auth/session";
+import { auth } from "@/lib/authenticator";
 import {
   deleteEmailVerificationCodesByUserId,
   searchEmailVerificationCodes,
 } from "@/lib/crud/email-verification-codes";
 import { updateUserById } from "@/lib/crud/users";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { verifyEmailSchema } from "@/validations/auth/verify-email";
@@ -21,7 +21,7 @@ import { cookies } from "next/headers";
 export const verifyEmailAction = actionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user } = await validateLuciaSession();
+    const { user } = await validateBrowserSession();
 
     if (!user) {
       throw new ActionError(
@@ -34,20 +34,20 @@ export const verifyEmailAction = actionClient
       throw new ActionError("Invalid verification code. Please try again.");
     }
 
-    await lucia.invalidateUserSessions(user.id);
+    await auth.invalidateUserSessions(user.id);
 
     await updateUserById(user.id, {
       emailVerified: true,
     });
 
-    const session = await lucia.createSession(
+    const session = await auth.createSession(
       user.id,
       {},
       {
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = lucia.createSessionCookie(session.id);
+    const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,
@@ -60,7 +60,7 @@ export const verifyEmailAction = actionClient
   });
 
 export const resendEmailVerificationAction = actionClient.action(async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     throw new ActionError(

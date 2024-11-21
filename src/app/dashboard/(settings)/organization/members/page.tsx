@@ -15,7 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchInvitations } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
@@ -25,7 +25,7 @@ import { redirect } from "next/navigation";
 import { MemberTable, TableMember } from "./table";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

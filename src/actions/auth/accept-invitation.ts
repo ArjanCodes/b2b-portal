@@ -1,12 +1,12 @@
 "use server";
 
-import { hashPassword } from "@/lib/auth";
+import { hashPassword } from "@/lib/auth/password";
+import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
   getInvitationByCode,
 } from "@/lib/crud/invitations";
 import { createUser } from "@/lib/crud/users";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { acceptInvitationSchema } from "@/validations/auth/accept-invitation";
 import { ObjectId } from "bson";
@@ -43,14 +43,14 @@ export const acceptInvitationAction = actionClient
       role: invitation.role || "ADMIN",
     });
 
-    const session = await lucia.createSession(
+    const session = await auth.createSession(
       user.id,
       {},
       {
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = lucia.createSessionCookie(session.id);
+    const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,

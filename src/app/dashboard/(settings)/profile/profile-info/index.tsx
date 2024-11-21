@@ -5,11 +5,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { UpdateProfileForm } from "./form";
 
 export const ProfileInfo = async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     return null;

@@ -1,12 +1,12 @@
 import { CourseCard } from "@/components/dashboard/analytics/course-card";
 import { WelcomeCard } from "@/components/dashboard/analytics/welcome-card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
 import { redirect } from "next/navigation";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

@@ -1,11 +1,9 @@
 "use server";
 
 import { config } from "@/config";
-import {
-  generateEmailVerificationCode,
-  verifyPassword,
-  verifyTwoFactorCode,
-} from "@/lib/auth";
+import { verifyTwoFactorCode } from "@/lib/auth/2fa";
+import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import { verifyPassword } from "@/lib/auth/password";
 import { getUserByEmail, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";

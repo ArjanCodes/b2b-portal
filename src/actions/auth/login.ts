@@ -1,8 +1,8 @@
 "use server";
 
-import { verifyPassword } from "@/lib/auth";
+import { verifyPassword } from "@/lib/auth/password";
+import { auth } from "@/lib/authenticator";
 import { getUserByEmail } from "@/lib/crud/users";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { loginSchema } from "@/validations/auth/login";
 import { ObjectId } from "bson";
@@ -26,7 +26,7 @@ export const loginAction = actionClient
       throw new ActionError("Incorrect email or password");
     }
 
-    const session = await lucia.createSession(
+    const session = await auth.createSession(
       existingUser.id,
       {
         twoFactorVerified: existingUser.twoFactorEnabled ? false : undefined,
@@ -35,7 +35,7 @@ export const loginAction = actionClient
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = lucia.createSessionCookie(session.id);
+    const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,

@@ -1,5 +1,5 @@
 import { environment } from "@/config";
-import { validateSession } from "@/lib/auth";
+import { validateSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { createLearner, searchLearners } from "@/lib/crud/learners";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";

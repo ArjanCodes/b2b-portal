@@ -1,9 +1,9 @@
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { TwoFactorAuthModal } from "./modal";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

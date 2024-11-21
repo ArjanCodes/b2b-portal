@@ -13,7 +13,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
@@ -21,7 +21,7 @@ import Stripe from "stripe";
 import { UpdateBillingForm } from "./update";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

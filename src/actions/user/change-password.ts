@@ -1,8 +1,8 @@
 "use server";
 
-import { hashPassword, verifyPassword } from "@/lib/auth";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { auth } from "@/lib/authenticator";
 import { getUserById, updateUserById } from "@/lib/crud/users";
-import { lucia } from "@/lib/lucia";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/user/change-password";
 import { revalidatePath } from "next/cache";
@@ -50,7 +50,7 @@ export const changePasswordAction = authActionClient
       });
 
       // Log out user from all devices
-      await lucia.invalidateUserSessions(userId);
+      await auth.invalidateUserSessions(userId);
 
       revalidatePath("/");
       return {

@@ -1,4 +1,4 @@
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import React from "react";
@@ -17,7 +17,7 @@ export const StripeProvider = async (props: Props) => {
 
   if (!children) return null;
 
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   const organization = await getOrganizationById(user?.organizationId || "");
 

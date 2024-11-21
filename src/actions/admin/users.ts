@@ -1,7 +1,8 @@
 "use server";
 
 import { config } from "@/config";
-import { generateInvitation } from "@/lib/auth";
+import { generateInvitation } from "@/lib/auth/invitation";
+import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
   searchInvitations,
@@ -9,7 +10,6 @@ import {
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
-import { lucia } from "@/lib/lucia";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { createUserSchema, deleteUserSchema } from "@/validations/admin/users";
@@ -119,7 +119,7 @@ export const deleteUserAction = sysAdminActionClient
       const userId = existingUsers[0].id;
 
       // Invalidate all user sessions
-      await lucia.invalidateUserSessions(userId);
+      await auth.invalidateUserSessions(userId);
       // Delete user
       const deletedUser = await deleteUserById(userId);
 

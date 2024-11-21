@@ -1,8 +1,8 @@
 "use server";
 
+import { auth } from "@/lib/authenticator";
 import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { logger } from "@/lib/logger";
-import { lucia } from "@/lib/lucia";
 import {
   ActionError,
   authActionClient,
@@ -36,14 +36,14 @@ export const impersonateUser = sysAdminActionClient
     logger.info(`Impersonation cookie created for user ${userId}`);
 
     // Update auth session cookie
-    const session = await lucia.createSession(
+    const session = await auth.createSession(
       userId,
       {},
       {
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = lucia.createSessionCookie(session.id);
+    const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
       sessionCookie.value,
@@ -73,8 +73,8 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   );
 
   impersonationCookie.clear();
-  await lucia.invalidateSession(session.id);
-  const sessionCookie = lucia.createBlankSessionCookie();
+  await auth.invalidateSession(session.id);
+  const sessionCookie = auth.createBlankSessionCookie();
 
   logger.info(`Session cookie cleared for user ${user.id}`);
 

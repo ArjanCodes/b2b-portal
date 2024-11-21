@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";
@@ -24,7 +24,7 @@ export default async function Page({
   if (!config.featureFlags.orderingEnabled) {
     notFound();
   }
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

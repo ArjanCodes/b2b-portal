@@ -5,12 +5,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { DisableTFA } from "./disable";
 import { EnableTFA } from "./enable";
 
 export const TwoFactorAuth = async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   return (
     <div>

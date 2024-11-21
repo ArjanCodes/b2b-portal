@@ -1,15 +1,13 @@
 "use server";
 
 import { config } from "@/config";
-import {
-  generateEmailVerificationCode,
-  hashPassword,
-  validateLuciaSession,
-} from "@/lib/auth";
+import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import { hashPassword } from "@/lib/auth/password";
+import { validateBrowserSession } from "@/lib/auth/session";
+import { auth } from "@/lib/authenticator";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
-import { lucia } from "@/lib/lucia";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import { signupSchema } from "@/validations/auth/signup";
@@ -23,7 +21,7 @@ export const signupAction = actionClient
     async ({
       parsedInput: { email, password, confirmPassword, organizationName, name },
     }) => {
-      const existingSession = await validateLuciaSession();
+      const existingSession = await validateBrowserSession();
 
       if (existingSession.user || existingSession.session) {
         logger.error("User is already logged in");
@@ -89,14 +87,14 @@ export const signupAction = actionClient
         },
       });
 
-      const session = await lucia.createSession(
+      const session = await auth.createSession(
         user.id,
         {},
         {
           sessionId: new ObjectId().toString(),
         },
       );
-      const sessionCookie = lucia.createSessionCookie(session.id);
+      const sessionCookie = auth.createSessionCookie(session.id);
       cookies().set(
         sessionCookie.name,
         sessionCookie.value,

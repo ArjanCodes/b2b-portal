@@ -1,5 +1,5 @@
 import { config } from "@/config";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import SignupForm from "./form";
@@ -9,7 +9,7 @@ export default async function Page() {
     notFound();
   }
 
-  const { user, session } = await validateLuciaSession();
+  const { user, session } = await validateBrowserSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {

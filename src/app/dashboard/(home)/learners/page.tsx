@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { searchLearners } from "@/lib/crud/learners";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";
@@ -15,7 +15,7 @@ import { AddLearnersFileUpload } from "./file-upload";
 import { LearnersTable } from "./table";
 
 export default async function Page() {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

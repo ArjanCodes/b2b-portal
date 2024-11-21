@@ -10,7 +10,7 @@ import {
 import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { validateLuciaSession } from "@/lib/auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { MoveRightIcon } from "lucide-react";
 import Link from "next/link";
@@ -19,7 +19,7 @@ import { GenerateApiKey } from "./generate";
 import { RegenerateApiKey } from "./regenerate";
 
 export const ApiKeySettings = async () => {
-  const { user } = await validateLuciaSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     return null;
