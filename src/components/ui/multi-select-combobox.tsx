@@ -148,7 +148,10 @@ export function MultiSelectCombobox({
     (e: React.KeyboardEvent<HTMLDivElement>) => {
       const input = inputRef.current;
       if (input) {
-        if (e.key === "Delete" || e.key === "Backspace") {
+        if (
+          (e.key === "Delete" || e.key === "Backspace") &&
+          selected.length > 0
+        ) {
           if (selected.length > 0) {
             handleUnselect(selected[selected.length - 1]);
           }
@@ -176,10 +179,10 @@ export function MultiSelectCombobox({
       className="overflow-visible bg-transparent"
     >
       <div className="group rounded-md border border-input px-3 py-2 text-sm ring-offset-background focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-1">
-        <div className="flex gap-1">
+        <div className="flex gap-1 overflow-x-auto">
           {selected.map((item) => {
             return (
-              <Badge key={item} variant="secondary">
+              <Badge key={item} variant="secondary" className="flex-shrink-0">
                 {options.find((option) => option.value === item)?.label}
                 <button
                   className="ml-1 rounded-full outline-none ring-offset-background focus:ring-1 focus:ring-ring focus:ring-offset-1"

@@ -76,7 +76,11 @@ export const AddLearnersManual = (props: Props) => {
                 render={({ field }) => (
                   <FormItem className="w-full">
                     <FormControl>
-                      <Input placeholder="Full name" {...field} />
+                      <Input
+                        placeholder="Full name"
+                        className="h-10"
+                        {...field}
+                      />
                     </FormControl>
                   </FormItem>
                 )}
@@ -91,6 +95,7 @@ export const AddLearnersManual = (props: Props) => {
                         type="email"
                         placeholder="Email address"
                         required
+                        className="h-10"
                         {...field}
                       />
                     </FormControl>
@@ -118,15 +123,6 @@ export const AddLearnersManual = (props: Props) => {
                         selected={field.value}
                         onChange={field.onChange}
                       />
-                      {/* <MultiSelectCombobox
-                        placeholder="Select courses"
-                        options={(courses || []).map((course) => ({
-                          label: course.name,
-                          value: course.id,
-                        }))}
-                        selected={field.value}
-                        onChange={field.onChange}
-                      /> */}
                     </FormControl>
                   </FormItem>
                 )}
