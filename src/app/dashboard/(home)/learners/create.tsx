@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { MultiSelectCombobox } from "@/components/ui/multi-select-combobox";
-import { cn } from "@/lib/utils";
 import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -70,87 +69,81 @@ export const AddLearnersManual = (props: Props) => {
         <div className="grid gap-4">
           {fields.map((field, index) => (
             <div className="flex items-center gap-4" key={field.id}>
-              <FormField
-                control={form.control}
-                name={`learners.${index}.name`}
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormControl>
-                      <Input
-                        placeholder="Full name"
-                        className="h-10"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`learners.${index}.email`}
-                render={({ field }) => (
-                  <FormItem className="w-full">
-                    <FormControl>
-                      <Input
-                        type="email"
-                        placeholder="Email address"
-                        required
-                        className="h-10"
-                        {...field}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`learners.${index}.courseIds`}
-                disabled={courses.length === 0}
-                render={({ field }) => (
-                  <FormItem
-                    className={cn(
-                      "w-full",
-                      index === fields.length - 1 ? "" : "mr-24",
-                    )}
-                  >
-                    <FormControl>
-                      <MultiSelectCombobox
-                        placeholder="Select courses"
-                        options={(courses || []).map((course) => ({
-                          label: course.name,
-                          value: course.id,
-                        }))}
-                        selected={field.value}
-                        onChange={field.onChange}
-                      />
-                    </FormControl>
-                  </FormItem>
-                )}
-              />
+              <div className="grid flex-grow grid-cols-3 gap-4">
+                <FormField
+                  control={form.control}
+                  name={`learners.${index}.name`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input
+                          placeholder="Full name"
+                          className="h-10"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`learners.${index}.email`}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="Email address"
+                          required
+                          className="h-10"
+                          {...field}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name={`learners.${index}.courseIds`}
+                  disabled={courses.length === 0}
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormControl>
+                        <MultiSelectCombobox
+                          placeholder="Select courses"
+                          options={(courses || []).map((course) => ({
+                            label: course.name,
+                            value: course.id,
+                          }))}
+                          selected={field.value}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </div>
 
-              {index === fields.length - 1 ? (
-                <div className="flex gap-2">
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() =>
-                      append({ name: "", email: "", courseIds: [] })
-                    }
-                  >
-                    <PlusIcon className="size-4" />
-                  </Button>
+              <div className="ml-2 flex gap-2">
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  className={index === fields.length - 1 ? "" : "invisible"}
+                  onClick={() => append({ name: "", email: "", courseIds: [] })}
+                >
+                  <PlusIcon className="size-4" />
+                </Button>
 
-                  <Button
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => remove(index)}
-                    className={fields.length === 1 ? "invisible" : ""}
-                    disabled={fields.length === 1}
-                  >
-                    <Trash2Icon className="size-4" />
-                  </Button>
-                </div>
-              ) : null}
+                <Button
+                  size="icon"
+                  variant="ghost"
+                  onClick={() => remove(index)}
+                  className={fields.length === 1 ? "invisible" : ""}
+                  disabled={fields.length === 1}
+                >
+                  <Trash2Icon className="size-4" />
+                </Button>
+              </div>
             </div>
           ))}
 
