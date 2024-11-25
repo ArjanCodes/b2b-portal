@@ -66,30 +66,21 @@ export const AddLearnersManual = (props: Props) => {
       {} as Record<string, number>,
     );
 
-    fields.forEach((field, index) => {
-      const courseIds = field.courseIds as string[];
-      if (courseIds.length === 0) {
-        return;
-      }
-
-      courseIds.forEach((courseId) => {
+    fields.forEach((field) => {
+      field.courseIds.forEach((courseId) => {
         seatCounts[courseId] -= 1;
       });
     });
 
-    const selectables = courses
+    return courses
       .filter((course) => seatCounts[course.id] > 0)
       .map((course) => ({
-        label:
-          course.name +
-          ` (${seatCounts[course.id]} seat${
-            seatCounts[course.id] > 1 ? "s" : ""
-          } available)`,
+        label: `${course.name} (${seatCounts[course.id]} seat${
+          seatCounts[course.id] > 1 ? "s" : ""
+        } available)`,
         value: course.id,
         badgeText: course.name,
       }));
-
-    return selectables;
   }, [courses, fields]);
 
   useEffect(() => {
