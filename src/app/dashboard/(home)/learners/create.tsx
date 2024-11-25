@@ -129,6 +129,10 @@ export const AddLearnersManual = (props: Props) => {
                   size="icon"
                   variant="ghost"
                   className={index === fields.length - 1 ? "" : "invisible"}
+                  disabled={
+                    !form.formState.isValid &&
+                    !form.formState.dirtyFields[`learners.${index - 1}`]
+                  }
                   onClick={() => append({ name: "", email: "", courseIds: [] })}
                 >
                   <PlusIcon className="size-4" />
