@@ -16,6 +16,7 @@ import { Command as CommandPrimitive } from "cmdk";
 export type Option = {
   label: string;
   value: string;
+  badgeText?: string;
 };
 
 interface MultiSelectComboboxProps {
@@ -80,7 +81,8 @@ export function MultiSelectCombobox({
           {selected.map((item) => {
             return (
               <Badge key={item} variant="secondary" className="flex-shrink-0">
-                {options.find((option) => option.value === item)?.label}
+                {options.find((option) => option.value === item)?.badgeText ??
+                  options.find((option) => option.value === item)?.label}
                 <button
                   className="ml-1 rounded-full outline-none ring-offset-background focus:ring-1 focus:ring-ring focus:ring-offset-1"
                   onKeyDown={(e) => {

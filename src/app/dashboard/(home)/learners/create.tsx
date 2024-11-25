@@ -8,7 +8,7 @@ import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect } from "react";
+import { useEffect, useMemo } from "react";
 import { useFieldArray, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
@@ -56,6 +56,41 @@ export const AddLearnersManual = (props: Props) => {
   async function onSubmit(values: z.infer<typeof createLearnerActionSchema>) {
     await executeAsync(values);
   }
+
+  const selectableCourses = useMemo(() => {
+    const seatCounts = courses.reduce(
+      (acc, course) => {
+        acc[course.id] = course.seats.length;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
+
+    fields.forEach((field, index) => {
+      const courseIds = field.courseIds as string[];
+      if (courseIds.length === 0) {
+        return;
+      }
+
+      courseIds.forEach((courseId) => {
+        seatCounts[courseId] -= 1;
+      });
+    });
+
+    const selectables = courses
+      .filter((course) => seatCounts[course.id] > 0)
+      .map((course) => ({
+        label:
+          course.name +
+          ` (${seatCounts[course.id]} seat${
+            seatCounts[course.id] > 1 ? "s" : ""
+          } available)`,
+        value: course.id,
+        badgeText: course.name,
+      }));
+
+    return selectables;
+  }, [courses, fields]);
 
   useEffect(() => {
     if (form.formState.errors.learners?.root) {
@@ -111,10 +146,7 @@ export const AddLearnersManual = (props: Props) => {
                       <FormControl>
                         <MultiSelectCombobox
                           placeholder="Select courses"
-                          options={(courses || []).map((course) => ({
-                            label: course.name,
-                            value: course.id,
-                          }))}
+                          options={selectableCourses}
                           selected={field.value}
                           onChange={field.onChange}
                         />
@@ -128,6 +160,17 @@ export const AddLearnersManual = (props: Props) => {
                 <Button
                   size="icon"
                   variant="ghost"
+                  onClick={() => remove(index)}
+                  className={
+                    index === 0 || fields.length === 1 ? "invisible" : ""
+                  }
+                  disabled={fields.length === 1}
+                >
+                  <Trash2Icon className="size-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="ghost"
                   className={index === fields.length - 1 ? "" : "invisible"}
                   disabled={
                     !form.formState.isValid &&
@@ -136,16 +179,6 @@ export const AddLearnersManual = (props: Props) => {
                   onClick={() => append({ name: "", email: "", courseIds: [] })}
                 >
                   <PlusIcon className="size-4" />
-                </Button>
-
-                <Button
-                  size="icon"
-                  variant="ghost"
-                  onClick={() => remove(index)}
-                  className={fields.length === 1 ? "invisible" : ""}
-                  disabled={fields.length === 1}
-                >
-                  <Trash2Icon className="size-4" />
                 </Button>
               </div>
             </div>
