@@ -24,13 +24,15 @@ interface MultiSelectComboboxProps {
   selected: string[];
   onChange: (selected: string[]) => void;
   placeholder?: string;
+  filterFn?: (option: Option) => boolean;
 }
 
-export function MultiSelectCombobox({
+export const MultiSelectCombobox = React.memo(function MultiSelectCombobox({
   options,
   selected,
   onChange,
   placeholder = "Select items...",
+  filterFn = () => true,
 }: MultiSelectComboboxProps) {
   const inputRef = React.useRef<HTMLInputElement>(null);
   const [open, setOpen] = React.useState(false);
@@ -40,7 +42,7 @@ export function MultiSelectCombobox({
     (item: string) => {
       onChange(selected.filter((i) => i !== item));
     },
-    [selected, onChange],
+    [onChange],
   );
 
   const handleKeyDown = React.useCallback(
@@ -54,7 +56,6 @@ export function MultiSelectCombobox({
         ) {
           handleUnselect(selected[selected.length - 1]);
         }
-        // This is not a default behaviour of the <input /> field
         if (e.key === "Escape") {
           input.blur();
         }
@@ -63,13 +64,40 @@ export function MultiSelectCombobox({
     [inputValue, selected, handleUnselect],
   );
 
-  const selectables = React.useMemo(() => {
+  const filteredOptions = React.useMemo(() => {
     return options.filter(
       (option) =>
         option.label.toLowerCase().includes(inputValue.toLowerCase()) &&
-        !selected.includes(option.value),
+        !selected.includes(option.value) &&
+        filterFn(option),
     );
-  }, [options, selected, inputValue]);
+  }, [options, selected, inputValue, filterFn]);
+
+  const renderSelectedItems = React.useCallback(() => {
+    return selected.map((item) => {
+      const option = options.find((option) => option.value === item);
+      return (
+        <Badge key={item} variant="secondary" className="flex-shrink-0">
+          {option?.badgeText ?? option?.label ?? item}
+          <button
+            className="ml-1 rounded-full outline-none ring-offset-background focus:ring-1 focus:ring-ring focus:ring-offset-1"
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                handleUnselect(item);
+              }
+            }}
+            onMouseDown={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+            }}
+            onClick={() => handleUnselect(item)}
+          >
+            <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
+          </button>
+        </Badge>
+      );
+    });
+  }, [selected, options, handleUnselect]);
 
   return (
     <Command
@@ -78,29 +106,7 @@ export function MultiSelectCombobox({
     >
       <div className="group h-10 rounded-md border border-input px-3 py-2 text-sm ring-offset-background focus-within:ring-1 focus-within:ring-ring focus-within:ring-offset-1">
         <div className="flex gap-1 overflow-x-auto">
-          {selected.map((item) => {
-            return (
-              <Badge key={item} variant="secondary" className="flex-shrink-0">
-                {options.find((option) => option.value === item)?.badgeText ??
-                  options.find((option) => option.value === item)?.label}
-                <button
-                  className="ml-1 rounded-full outline-none ring-offset-background focus:ring-1 focus:ring-ring focus:ring-offset-1"
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      handleUnselect(item);
-                    }
-                  }}
-                  onMouseDown={(e) => {
-                    e.preventDefault();
-                    e.stopPropagation();
-                  }}
-                  onClick={() => handleUnselect(item)}
-                >
-                  <X className="h-3 w-3 text-muted-foreground hover:text-foreground" />
-                </button>
-              </Badge>
-            );
-          })}
+          {renderSelectedItems()}
           <CommandPrimitive.Input
             ref={inputRef}
             value={inputValue}
@@ -114,27 +120,25 @@ export function MultiSelectCombobox({
       </div>
       <div className={cn("relative", open ? "top-2" : "top-0")}>
         <CommandList>
-          {open && selectables.length > 0 ? (
+          {open && filteredOptions.length > 0 ? (
             <div className="absolute top-0 z-10 w-full rounded-md border bg-popover text-popover-foreground shadow-md outline-none animate-in">
               <CommandGroup className="h-full overflow-auto">
-                {selectables.map((option) => {
-                  return (
-                    <CommandItem
-                      key={option.value}
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      onSelect={() => {
-                        onChange([...selected, option.value]);
-                        setInputValue("");
-                      }}
-                      className={"cursor-pointer px-2"}
-                    >
-                      {option.label}
-                    </CommandItem>
-                  );
-                })}
+                {filteredOptions.map((option) => (
+                  <CommandItem
+                    key={option.value}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      e.stopPropagation();
+                    }}
+                    onSelect={() => {
+                      onChange([...selected, option.value]);
+                      setInputValue("");
+                    }}
+                    className={"cursor-pointer px-2"}
+                  >
+                    {option.label}
+                  </CommandItem>
+                ))}
               </CommandGroup>
             </div>
           ) : null}
@@ -142,4 +146,4 @@ export function MultiSelectCombobox({
       </div>
     </Command>
   );
-}
+});
