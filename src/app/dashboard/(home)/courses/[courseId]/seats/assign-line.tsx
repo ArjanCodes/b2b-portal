@@ -73,7 +73,10 @@ export const AssignLine = (props: Props) => {
                 )}
                 className="w-full"
                 placeholder="Name"
-                onCreateNew={() => ref.current?.focus()}
+                onCreateNew={() => {
+                  form.setValue(`seats.${index}.email`, "");
+                  ref.current?.focus();
+                }}
               />
             </FormControl>
           </FormItem>
