@@ -141,7 +141,13 @@ export default async function Page(props: Props) {
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
-            <AssignSeats courseId={course.id} learners={learners} />
+            <AssignSeats
+              courseId={course.id}
+              learners={learners.filter(
+                (learner) =>
+                  !assignedSeats.some((seat) => seat.learnerId === learner.id),
+              )}
+            />
             <Separator className="my-2" />
 
             <div className="text-muted-foreground">

@@ -65,7 +65,8 @@ export default async function Page() {
           </CardTitle>
           <CardDescription className="md:text-base">
             You can add new learners to your organization by either filling in
-            their details manually or by importing a csv/xlsx file.
+            their details manually or by importing a csv/xlsx file. You can
+            optionally assign them to a course.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
