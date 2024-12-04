@@ -44,9 +44,14 @@ export const createOrderAction = authActionClient
     const invoiceData: Stripe.InvoiceCreateParams = {
       customer: stripeCustomerId,
       collection_method: "send_invoice",
-      due_date: Math.floor(Date.now() / 1000) + 60 * 60 * 24 * 14, // 14 days
+      due_date:
+        Math.floor(Date.now() / 1000) +
+        60 * 60 * 24 * (organization.paymentTermDays || 14), // 14 days
       description: `${quantity} x ${course.name}`,
       auto_advance: false,
+      automatic_tax: {
+        enabled: true,
+      },
     };
 
     if (quantity >= 5) {
