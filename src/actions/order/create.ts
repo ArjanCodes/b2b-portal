@@ -29,14 +29,14 @@ export const createOrderAction = authActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { courseId, quantity, reference } = parsedInput;
+    const { stripeProductId, quantity, reference } = parsedInput;
 
-    // Retrieve the course
-    const course = await stripe.products.retrieve(courseId, {
+    // Retrieve the stripe product
+    const stripeProduct = await stripe.products.retrieve(stripeProductId, {
       expand: ["default_price"],
     });
 
-    if (!course) {
+    if (!stripeProduct) {
       throw new ActionError("Course not found");
     }
 
@@ -47,7 +47,7 @@ export const createOrderAction = authActionClient
       due_date:
         Math.floor(Date.now() / 1000) +
         60 * 60 * 24 * (organization.paymentTermDays || 14), // 14 days
-      description: `${quantity} x ${course.name}`,
+      description: `${quantity} x ${stripeProduct.name}`,
       auto_advance: false,
       automatic_tax: {
         enabled: true,
@@ -87,7 +87,7 @@ export const createOrderAction = authActionClient
     await stripe.invoices.addLines(invoice.id, {
       lines: [
         {
-          price: (course.default_price as Stripe.Price).id,
+          price: (stripeProduct.default_price as Stripe.Price).id,
           quantity,
         },
       ],
