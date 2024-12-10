@@ -5,7 +5,7 @@ import React from "react";
 import Stripe from "stripe";
 
 type Props = {
-  courseId: string;
+  productId: string;
   children: (props: {
     customer: Stripe.Customer;
     stripeProduct: Stripe.Product;
@@ -33,7 +33,7 @@ export const StripeProvider = async (props: Props) => {
     return null;
   }
 
-  const stripeProduct = await stripe.products.retrieve(props.courseId, {
+  const stripeProduct = await stripe.products.retrieve(props.productId, {
     expand: ["default_price"],
   });
 

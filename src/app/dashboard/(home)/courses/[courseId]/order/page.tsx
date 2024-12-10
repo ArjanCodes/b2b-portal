@@ -58,7 +58,7 @@ export default async function Page(props: Props) {
         </Breadcrumb>
       </div>
 
-      <StripeProvider courseId={course.stripeProductId}>
+      <StripeProvider productId={course.stripeProductId}>
         {({ customer, stripeProduct }) => (
           <CreateOrder stripeProduct={stripeProduct} customer={customer} />
         )}
