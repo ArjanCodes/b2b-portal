@@ -1,11 +1,9 @@
-import { environment } from "@/config";
 import { getCourseById, searchCourses } from "@/lib/crud/courses";
-import { createLearner, searchLearners } from "@/lib/crud/learners";
-import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
-import { grantStripeOffer } from "@/lib/kajabi";
+import { searchSeats } from "@/lib/crud/seats";
 import { logger } from "@/lib/logger";
 import { authMiddleware } from "@/server/middleware/auth";
-import { assignSeatSchema } from "@/validations/admin/seats";
+import { assignSeatsSchema } from "@/server/schemas/seats";
+import { assignSeats, getOrCreateLearners } from "@/server/utils/seats";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Organization } from "@prisma/client";
 import { Hono } from "hono";
@@ -95,7 +93,7 @@ courseRouter.use(authMiddleware).get("/:id/seats", async (c) => {
 
 courseRouter
   .use(authMiddleware)
-  .post("/:id/seats", validator("json", assignSeatSchema), async (c) => {
+  .post("/:id/seats", validator("json", assignSeatsSchema), async (c) => {
     const courseId = c.req.param("id");
 
     const course = await getCourseById(courseId);
@@ -124,52 +122,14 @@ courseRouter
       return c.json({ error: "No available seats" }, { status: 400 });
     }
 
-    // Check learners
-    const learners = await searchLearners({
-      organizationId: organization.id,
-      email: {
-        in: input.map((seat) => seat.email),
-      },
-    });
-
-    if (learners.length < input.length) {
-      // Create learners that do not exist
-      logger.info(
-        `Not all learners exist for ${organization.id}, creating them`,
-      );
-      const newLearners = input.filter(
-        (seat) => !learners.some((learner) => learner.email === seat.email),
-      );
-
-      for (const learner of newLearners) {
-        const newLearner = await createLearner({
-          organizationId: organization.id,
-          email: learner.email,
-          name: learner.name,
-        });
-
-        logger.info(`Created learner ${newLearner.id} for ${organization.id}`);
-
-        learners.push(newLearner);
-      }
-    }
-
-    const learnerIds = learners.map((learner) => learner.id);
-
+    const learners = await getOrCreateLearners(input, organization.id);
     // Learner ids that are already assigned should be removed
     // Check in dbSeats if the learnerId is already assigned
-
-    const seatsToBeAssigned: string[] = [];
-
-    for (const learnerId of learnerIds) {
-      const learnerSeats = dbSeats.filter(
-        (seat) => seat.learnerId === learnerId,
-      );
-
-      if (learnerSeats.length <= 0) {
-        seatsToBeAssigned.push(learnerId);
-      }
-    }
+    const seatsToBeAssigned = learners
+      .filter(
+        (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
+      )
+      .map((learner) => learner.id);
 
     // Remove emails from input that are already assigned
     if (seatsToBeAssigned.length <= 0) {
@@ -186,37 +146,12 @@ courseRouter
     }
 
     // Assign seats
-    const updatedSeats = await Promise.all(
-      seatsToBeAssigned.map(async (id) => {
-        const availableSeat = availableSeats.pop();
-
-        if (!availableSeat) {
-          return null;
-        }
-
-        const learner = learners.find((learner) => learner.id === id);
-
-        if (!learner) {
-          return null;
-        }
-
-        if (environment === "production") {
-          const res = await grantStripeOffer(course, learner);
-
-          if (!res) {
-            return c.json(
-              { error: "Failed to grant Kajabi offer" },
-              { status: 500 },
-            );
-          }
-        }
-
-        return updateSeatsById([availableSeat.id], {
-          learnerId: id,
-          assignedAt: new Date(),
-        });
-      }),
-    );
+    const updatedSeats = await assignSeats({
+      seatsToBeAssigned,
+      availableSeats,
+      learners,
+      course,
+    });
 
     return c.json({ updateSeats: updatedSeats });
   });
@@ -257,7 +192,7 @@ courseRouter.use(authMiddleware).get("/:id/seats/:seatId", async (c) => {
   });
 });
 
-courseRouter.use(authMiddleware).post("/:id/seats/:seatId", async (c) => {
+courseRouter.use(authMiddleware).delete("/:id/seats/:seatId", async (c) => {
   const courseId = c.req.param("courseId");
   const seatId = c.req.param("seatId");
 
