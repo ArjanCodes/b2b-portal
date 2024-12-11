@@ -1,4 +1,6 @@
+import { Course, Learner } from "@prisma/client";
 import { logger } from "./logger";
+import stripe from "./stripe";
 
 const KAJABI_URL_BASE = "https://checkout.kajabi.com/webhooks/offers";
 
@@ -32,6 +34,38 @@ export async function grantOffer(
   });
 }
 
+export async function grantStripeOffer(
+  course: Course,
+  learner: Learner,
+): Promise<{
+  success: boolean;
+} | null> {
+  const stripeProduct = await stripe.products.retrieve(course.stripeProductId);
+  if (!stripeProduct) {
+    throw new Error(`Stripe product not found for ${course.stripeProductId}`);
+  }
+
+  const { activation_id, offer_id } = stripeProduct.metadata;
+  if (!activation_id || !offer_id) {
+    throw new Error(
+      `Activation or offer not found for ${course.stripeProductId}`,
+    );
+  }
+
+  try {
+    await grantOffer(offer_id, activation_id, {
+      name: learner.name,
+      email: learner.email,
+    });
+    return {
+      success: true,
+    };
+  } catch (error) {
+    logger.error(`Error granting offer: ${error}`);
+    return null;
+  }
+}
+
 // Revoke access to an offer
 export async function revokeOffer(
   offerId: string,
@@ -54,4 +88,36 @@ export async function revokeOffer(
     },
     body: JSON.stringify(payload),
   });
+}
+
+export async function revokeStripeOffer(
+  course: Course,
+  learner: Learner,
+): Promise<{
+  success: boolean;
+} | null> {
+  const stripeProduct = await stripe.products.retrieve(course.stripeProductId);
+  if (!stripeProduct) {
+    throw new Error(`Stripe product not found for ${course.stripeProductId}`);
+  }
+
+  const { activation_id, offer_id } = stripeProduct.metadata;
+  if (!activation_id || !offer_id) {
+    throw new Error(
+      `Activation or offer not found for ${course.stripeProductId}`,
+    );
+  }
+
+  try {
+    await revokeOffer(offer_id, activation_id, {
+      name: learner.name,
+      email: learner.email,
+    });
+    return {
+      success: true,
+    };
+  } catch (error) {
+    logger.error(`Error revoking offer: ${error}`);
+    return null;
+  }
 }
