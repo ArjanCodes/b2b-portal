@@ -98,7 +98,9 @@ courseRouter.use(authMiddleware).get(
     const course = await getCourseById(courseId);
 
     if (!course) {
-      return c.json({ message: "Course not found" }, { status: 404 });
+      throw new HTTPException(404, {
+        message: "Course not found",
+      });
     }
 
     const organization = c.get("organization");
@@ -128,7 +130,9 @@ courseRouter.use(authMiddleware).post(
 
     const course = await getCourseById(courseId);
     if (!course) {
-      return c.json({ message: "Course not found" }, { status: 404 });
+      throw new HTTPException(404, {
+        message: "Course not found",
+      });
     }
 
     const validated = c.req.valid("json");
@@ -149,7 +153,9 @@ courseRouter.use(authMiddleware).post(
 
     if (availableSeats.length <= 0) {
       logger.error(`No available seats for ${courseId}`);
-      return c.json({ error: "No available seats" }, { status: 400 });
+      throw new HTTPException(400, {
+        message: `No available seats for ${courseId}`,
+      });
     }
 
     const learners = await getOrCreateLearners(input, organization.id);
@@ -172,7 +178,9 @@ courseRouter.use(authMiddleware).post(
 
     if (seatsToBeAssigned.length > availableSeats.length) {
       logger.error(`Not enough available seats for ${courseId}`);
-      return c.json({ error: "Not enough available seats" }, { status: 400 });
+      throw new HTTPException(400, {
+        message: "Not enough available seats",
+      });
     }
 
     // Assign seats
@@ -199,17 +207,12 @@ courseRouter.use(authMiddleware).get(
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
-    if (!courseId || !seatId) {
-      return c.json(
-        { message: "Course ID and Seat ID are required" },
-        { status: 400 },
-      );
-    }
-
     const course = await getCourseById(courseId);
 
     if (!course) {
-      return c.json({ message: "Course not found" }, { status: 404 });
+      throw new HTTPException(404, {
+        message: "Course not found",
+      });
     }
 
     const organization = c.get("organization");
@@ -223,7 +226,9 @@ courseRouter.use(authMiddleware).get(
     });
 
     if (!seat) {
-      return c.json({ message: "Seat not found" }, { status: 404 });
+      throw new HTTPException(404, {
+        message: "Seat not found",
+      });
     }
 
     return c.json({
@@ -247,7 +252,9 @@ courseRouter.use(authMiddleware).delete(
     const course = await getCourseById(courseId);
 
     if (!course) {
-      return c.json({ message: "Course not found" }, { status: 404 });
+      throw new HTTPException(404, {
+        message: "Course not found",
+      });
     }
 
     const organization = c.get("organization");

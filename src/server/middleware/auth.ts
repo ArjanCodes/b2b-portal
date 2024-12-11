@@ -4,6 +4,7 @@ import {
 } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { createMiddleware } from "hono/factory";
+import { HTTPException } from "hono/http-exception";
 
 export const authMiddleware = createMiddleware(async (c, next) => {
   const { user } = await validateBrowserSession();
@@ -17,7 +18,9 @@ export const authMiddleware = createMiddleware(async (c, next) => {
   const apiKey = c.req.header("X-API-KEY") || "";
   const organization = await validateApiCredentialsSession(appId, apiKey);
   if (!organization) {
-    return c.json({ message: "Unauthorized" }, { status: 401 });
+    throw new HTTPException(401, {
+      message: "Invalid API credentials",
+    });
   }
   c.set("organization", organization);
   return next();
