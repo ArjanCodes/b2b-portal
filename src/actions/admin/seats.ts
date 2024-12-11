@@ -15,9 +15,10 @@ import {
   searchSeats,
   updateSeatById,
 } from "@/lib/crud/seats";
-import { grantProduct, KajabiProduct, revokeProduct } from "@/lib/kajabi";
+import { grantOffer, revokeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
+import stripe from "@/lib/stripe";
 import {
   assignSeatSchema,
   createEmptySeatsSchema,
@@ -118,12 +119,34 @@ export const deleteSeatsAction = sysAdminActionClient
             throw new ActionError(`Learner not found for ${seat.learnerId}`);
           }
 
-          await revokeProduct(
-            course?.name as KajabiProduct,
-            learner.name?.split(" ")[0],
-            learner.name?.split(" ")[1],
-            learner.email,
+          const stripeProduct = await stripe.products.retrieve(
+            course.stripeProductId,
           );
+
+          if (!stripeProduct) {
+            logger.error(
+              `Stripe product not found for ${course.stripeProductId}`,
+            );
+            throw new ActionError(
+              `Stripe product not found for ${course.stripeProductId}`,
+            );
+          }
+
+          const { activation_id, offer_id } = stripeProduct.metadata;
+
+          if (!activation_id || !offer_id) {
+            logger.error(
+              `Activation or offer not found for ${course.stripeProductId}`,
+            );
+            throw new ActionError(
+              `Activation or offer not found for ${course.stripeProductId}`,
+            );
+          }
+
+          await revokeOffer(offer_id, activation_id, {
+            name: learner.name,
+            email: learner.email,
+          });
 
           logger.info(`Seat for ${learner.email} revoked in Kajabi`);
         }),
@@ -185,15 +208,32 @@ export const assignSeatAction = sysAdminActionClient
 
     // First assign the seat in Kajabi
     if (environment === "production") {
-      const firstName = name?.split(" ")[0];
-      const lastName = name?.split(" ")[1];
-
-      await grantProduct(
-        course.name as KajabiProduct,
-        firstName,
-        lastName,
-        email,
+      const stripeProduct = await stripe.products.retrieve(
+        course.stripeProductId,
       );
+
+      if (!stripeProduct) {
+        logger.error(`Stripe product not found for ${course.stripeProductId}`);
+        throw new ActionError(
+          `Stripe product not found for ${course.stripeProductId}`,
+        );
+      }
+
+      const { activation_id, offer_id } = stripeProduct.metadata;
+
+      if (!activation_id || !offer_id) {
+        logger.error(
+          `Activation or offer not found for ${course.stripeProductId}`,
+        );
+        throw new ActionError(
+          `Activation or offer not found for ${course.stripeProductId}`,
+        );
+      }
+
+      await grantOffer(offer_id, activation_id, {
+        name: learner.name,
+        email: learner.email,
+      });
 
       logger.info(`Seat for ${learner.email} assigned in Kajabi`);
     }

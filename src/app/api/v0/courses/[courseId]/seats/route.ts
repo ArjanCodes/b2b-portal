@@ -3,8 +3,9 @@ import { validateSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { createLearner, searchLearners } from "@/lib/crud/learners";
 import { searchSeats, updateSeatsById } from "@/lib/crud/seats";
-import { grantProduct, type KajabiProduct } from "@/lib/kajabi";
+import { grantOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
+import stripe from "@/lib/stripe";
 import { NextResponse, type NextRequest } from "next/server";
 import { z } from "zod";
 
@@ -216,16 +217,44 @@ export async function POST(
       }
 
       if (environment === "production") {
-        // Get learner
-        const firstName = learner.name?.split(" ")[0] || "";
-        const lastName = learner.name?.split(" ")[1] || "";
-
-        await grantProduct(
-          course.name as KajabiProduct,
-          firstName,
-          lastName,
-          learner.email,
+        const stripeProduct = await stripe.products.retrieve(
+          course.stripeProductId,
         );
+
+        if (!stripeProduct) {
+          logger.error(
+            `Stripe product not found for ${course.stripeProductId}`,
+          );
+          return NextResponse.json(
+            {
+              message: "Stripe product not found",
+            },
+            {
+              status: 404,
+            },
+          );
+        }
+
+        const { activation_id, offer_id } = stripeProduct.metadata;
+
+        if (!activation_id || !offer_id) {
+          logger.error(
+            `Activation or offer not found for ${course.stripeProductId}`,
+          );
+          return NextResponse.json(
+            {
+              message: "Activation or offer not found",
+            },
+            {
+              status: 404,
+            },
+          );
+        }
+
+        await grantOffer(offer_id, activation_id, {
+          name: learner.name,
+          email: learner.email,
+        });
       }
 
       return updateSeatsById([availableSeat.id], {

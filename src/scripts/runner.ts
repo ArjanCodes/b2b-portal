@@ -1,6 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 // import { addCreatedAtToUsers } from "./users";
-// import { syncProducts } from "./courses";
+// import { syncProducts } from "./products";
 
 loadEnvConfig(process.cwd());
 
