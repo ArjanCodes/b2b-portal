@@ -5,6 +5,9 @@ settings:
   excludeLinksFromLockfile: false
 
 dependencies:
+  '@hono/zod-validator':
+    specifier: ^0.4.1
+    version: 0.4.1(hono@4.6.13)(zod@3.23.8)
   '@hookform/resolvers':
     specifier: ^3.9.1
     version: 3.9.1(react-hook-form@7.53.2)
@@ -605,6 +608,16 @@ packages:
 
   /@floating-ui/utils@0.2.6:
     resolution: {integrity: sha512-0KI3zGxIUs1KDR/pjQPdJH4Z8nGBm0yJ5WRoRfdw1Kzeh45jkIfA0rmD0kBF6fKHH+xaH7g8y4jIXyAV5MGK3g==}
+    dev: false
+
+  /@hono/zod-validator@0.4.1(hono@4.6.13)(zod@3.23.8):
+    resolution: {integrity: sha512-I8LyfeJfvVmC5hPjZ2Iij7RjexlgSBT7QJudZ4JvNPLxn0JQ3sqclz2zydlwISAnw21D2n4LQ0nfZdoiv9fQQA==}
+    peerDependencies:
+      hono: '>=3.9.0'
+      zod: ^3.19.1
+    dependencies:
+      hono: 4.6.13
+      zod: 3.23.8
     dev: false
 
   /@hookform/resolvers@3.9.1(react-hook-form@7.53.2):
