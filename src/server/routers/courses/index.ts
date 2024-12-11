@@ -2,6 +2,7 @@ import { environment } from "@/config";
 import { getCourseById, searchCourses } from "@/lib/crud/courses";
 import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats, updateSeatById } from "@/lib/crud/seats";
+import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { authMiddleware } from "@/server/middleware/auth";
@@ -11,6 +12,7 @@ import { zValidator as validator } from "@hono/zod-validator";
 import { Organization } from "@prisma/client";
 import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
+import { z } from "zod";
 
 type Variables = {
   organization: Organization;
@@ -44,61 +46,85 @@ courseRouter.get("/", async (c) => {
   });
 });
 
-courseRouter.get("/:id", async (c) => {
-  const courses = await searchCourses({
-    where: {
-      id: c.req.param("id"),
-    },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      prices: {
-        select: {
-          stripePriceId: false,
-          amount: true,
-          currency: true,
-        },
+courseRouter.get(
+  "/:id",
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId } = c.req.valid("param");
+
+    const courses = await searchCourses({
+      where: {
+        id: courseId,
       },
-      imageUrl: false,
-      stripeProductId: false,
-      metadata: false,
-    },
-  });
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        prices: {
+          select: {
+            stripePriceId: false,
+            amount: true,
+            currency: true,
+          },
+        },
+        imageUrl: false,
+        stripeProductId: false,
+        metadata: false,
+      },
+    });
 
-  return c.json({
-    courses: courses || [],
-  });
-});
+    return c.json({
+      courses: courses || [],
+    });
+  },
+);
 
-courseRouter.use(authMiddleware).get("/:id/seats", async (c) => {
-  const courseId = c.req.param("id");
-  if (!courseId) {
-    return c.json({ message: "Course ID is required" }, { status: 400 });
-  }
+courseRouter.use(authMiddleware).get(
+  "/:id/seats",
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId } = c.req.valid("param");
 
-  const course = await getCourseById(courseId);
+    const course = await getCourseById(courseId);
 
-  if (!course) {
-    return c.json({ message: "Course not found" }, { status: 404 });
-  }
+    if (!course) {
+      return c.json({ message: "Course not found" }, { status: 404 });
+    }
 
-  const organization = c.get("organization");
+    const organization = c.get("organization");
 
-  const seats = await searchSeats({
-    organizationId: organization.id,
-    courseId: courseId,
-  });
+    const seats = await searchSeats({
+      organizationId: organization.id,
+      courseId: courseId,
+    });
 
-  return c.json({
-    seats,
-  });
-});
+    return c.json({
+      seats,
+    });
+  },
+);
 
-courseRouter
-  .use(authMiddleware)
-  .post("/:id/seats", validator("json", assignSeatsSchema), async (c) => {
-    const courseId = c.req.param("id");
+courseRouter.use(authMiddleware).post(
+  "/:id/seats",
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  validator("json", assignSeatsSchema),
+  async (c) => {
+    const { id: courseId } = c.req.valid("param");
 
     const course = await getCourseById(courseId);
     if (!course) {
@@ -158,134 +184,146 @@ courseRouter
     });
 
     return c.json({ updateSeats: updatedSeats });
-  });
+  },
+);
 
-courseRouter.use(authMiddleware).get("/:id/seats/:seatId", async (c) => {
-  const courseId = c.req.param("courseId");
-  const seatId = c.req.param("seatId");
+courseRouter.use(authMiddleware).get(
+  "/:id/seats/:seatId",
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId, seatId } = c.req.valid("param");
 
-  if (!courseId || !seatId) {
-    return c.json(
-      { message: "Course ID and Seat ID are required" },
-      { status: 400 },
-    );
-  }
+    if (!courseId || !seatId) {
+      return c.json(
+        { message: "Course ID and Seat ID are required" },
+        { status: 400 },
+      );
+    }
 
-  const course = await getCourseById(courseId);
+    const course = await getCourseById(courseId);
 
-  if (!course) {
-    return c.json({ message: "Course not found" }, { status: 404 });
-  }
+    if (!course) {
+      return c.json({ message: "Course not found" }, { status: 404 });
+    }
 
-  const organization = c.get("organization");
+    const organization = c.get("organization");
 
-  const seats = await searchSeats({
-    courseId,
-    id: seatId,
-    organizationId: organization.id,
-  });
-
-  if (seats.length === 0) {
-    return c.json({ message: "Seat not found" }, { status: 404 });
-  }
-
-  const seat = seats[0];
-
-  return c.json({
-    seat,
-  });
-});
-
-courseRouter.use(authMiddleware).delete("/:id/seats/:seatId", async (c) => {
-  const courseId = c.req.param("id");
-  const seatId = c.req.param("seatId");
-
-  if (!courseId || !seatId) {
-    return c.json(
-      { message: "Course ID and Seat ID are required" },
-      { status: 400 },
-    );
-  }
-
-  const course = await getCourseById(courseId);
-
-  if (!course) {
-    return c.json({ message: "Course not found" }, { status: 404 });
-  }
-
-  const organization = c.get("organization");
-
-  const seats = await searchSeats({
-    courseId,
-    id: seatId,
-    organizationId: organization.id,
-  });
-
-  if (seats.length === 0) {
-    logger.error(`Seat not found for ${seatId}`);
-    throw new HTTPException(404, {
-      message: "Seat not found",
+    const seat = await db.seat.findFirst({
+      where: {
+        id: seatId,
+        courseId,
+        organizationId: organization.id,
+      },
     });
-  }
 
-  const seat = seats[0];
+    if (!seat) {
+      return c.json({ message: "Seat not found" }, { status: 404 });
+    }
 
-  if (!seat.assignedAt || !seat.learnerId) {
-    logger.error(`Seat is not assigned`);
-    throw new HTTPException(400, {
-      message: "Seat is not assigned",
+    return c.json({
+      seat,
     });
-  }
+  },
+);
 
-  if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
-    logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
-    throw new HTTPException(400, {
-      message: "Cannot unassign seat after 24 hours",
+courseRouter.use(authMiddleware).delete(
+  "/:id/seats/:seatId",
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId, seatId } = c.req.valid("param");
+
+    const course = await getCourseById(courseId);
+
+    if (!course) {
+      return c.json({ message: "Course not found" }, { status: 404 });
+    }
+
+    const organization = c.get("organization");
+
+    const seats = await searchSeats({
+      courseId,
+      id: seatId,
+      organizationId: organization.id,
     });
-  }
 
-  if (environment === "production") {
-    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
-
-    const learner = await getLearnerById(seat.learnerId);
-
-    if (!learner) {
-      logger.error(`Learner not found for ${seat.learnerId}`);
+    if (seats.length === 0) {
+      logger.error(`Seat not found for ${seatId}`);
       throw new HTTPException(404, {
-        message: "Learner not found",
+        message: "Seat not found",
       });
     }
 
-    if (!learner.name || !learner.email) {
-      logger.error(`Seat is not assigned for ${seat.id}`);
+    const seat = seats[0];
+
+    if (!seat.assignedAt || !seat.learnerId) {
+      logger.error(`Seat is not assigned`);
       throw new HTTPException(400, {
         message: "Seat is not assigned",
       });
     }
 
-    await revokeStripeOffer(course, learner);
+    if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+      logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
+      throw new HTTPException(400, {
+        message: "Cannot unassign seat after 24 hours",
+      });
+    }
 
-    logger.info(`Seat for ${learner.email} revoked in Kajabi`);
-  }
+    if (environment === "production") {
+      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
-  const unassignedSeat = await updateSeatById(seat.id, {
-    learnerId: null,
-    assignedAt: null,
-  });
+      const learner = await getLearnerById(seat.learnerId);
 
-  if (!unassignedSeat) {
-    logger.error("Failed to unassign seat", {
-      seatId: seat.id,
-      organizationId: organization.id,
+      if (!learner) {
+        logger.error(`Learner not found for ${seat.learnerId}`);
+        throw new HTTPException(404, {
+          message: "Learner not found",
+        });
+      }
+
+      if (!learner.name || !learner.email) {
+        logger.error(`Seat is not assigned for ${seat.id}`);
+        throw new HTTPException(400, {
+          message: "Seat is not assigned",
+        });
+      }
+
+      await revokeStripeOffer(course, learner);
+
+      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+    }
+
+    const unassignedSeat = await updateSeatById(seat.id, {
+      learnerId: null,
+      assignedAt: null,
     });
-    throw new HTTPException(500, {
-      message: "Failed to unassign seat",
-    });
-  }
 
-  return c.json({
-    unassignedSeat,
-  });
-});
+    if (!unassignedSeat) {
+      logger.error("Failed to unassign seat", {
+        seatId: seat.id,
+        organizationId: organization.id,
+      });
+      throw new HTTPException(500, {
+        message: "Failed to unassign seat",
+      });
+    }
+
+    return c.json({
+      unassignedSeat,
+    });
+  },
+);
 
 export { courseRouter };
