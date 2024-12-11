@@ -1,5 +1,8 @@
+import { environment } from "@/config";
 import { getCourseById, searchCourses } from "@/lib/crud/courses";
-import { searchSeats } from "@/lib/crud/seats";
+import { getLearnerById } from "@/lib/crud/learners";
+import { searchSeats, updateSeatById } from "@/lib/crud/seats";
+import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { authMiddleware } from "@/server/middleware/auth";
 import { assignSeatsSchema } from "@/server/schemas/seats";
@@ -7,6 +10,7 @@ import { assignSeats, getOrCreateLearners } from "@/server/utils/seats";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Organization } from "@prisma/client";
 import { Hono } from "hono";
+import { HTTPException } from "hono/http-exception";
 
 type Variables = {
   organization: Organization;
@@ -193,7 +197,7 @@ courseRouter.use(authMiddleware).get("/:id/seats/:seatId", async (c) => {
 });
 
 courseRouter.use(authMiddleware).delete("/:id/seats/:seatId", async (c) => {
-  const courseId = c.req.param("courseId");
+  const courseId = c.req.param("id");
   const seatId = c.req.param("seatId");
 
   if (!courseId || !seatId) {
@@ -218,13 +222,69 @@ courseRouter.use(authMiddleware).delete("/:id/seats/:seatId", async (c) => {
   });
 
   if (seats.length === 0) {
-    return c.json({ message: "Seat not found" }, { status: 404 });
+    logger.error(`Seat not found for ${seatId}`);
+    throw new HTTPException(404, {
+      message: "Seat not found",
+    });
   }
 
   const seat = seats[0];
 
+  if (!seat.assignedAt || !seat.learnerId) {
+    logger.error(`Seat is not assigned`);
+    throw new HTTPException(400, {
+      message: "Seat is not assigned",
+    });
+  }
+
+  if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+    logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
+    throw new HTTPException(400, {
+      message: "Cannot unassign seat after 24 hours",
+    });
+  }
+
+  if (environment === "production") {
+    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+
+    const learner = await getLearnerById(seat.learnerId);
+
+    if (!learner) {
+      logger.error(`Learner not found for ${seat.learnerId}`);
+      throw new HTTPException(404, {
+        message: "Learner not found",
+      });
+    }
+
+    if (!learner.name || !learner.email) {
+      logger.error(`Seat is not assigned for ${seat.id}`);
+      throw new HTTPException(400, {
+        message: "Seat is not assigned",
+      });
+    }
+
+    await revokeStripeOffer(course, learner);
+
+    logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+  }
+
+  const unassignedSeat = await updateSeatById(seat.id, {
+    learnerId: null,
+    assignedAt: null,
+  });
+
+  if (!unassignedSeat) {
+    logger.error("Failed to unassign seat", {
+      seatId: seat.id,
+      organizationId: organization.id,
+    });
+    throw new HTTPException(500, {
+      message: "Failed to unassign seat",
+    });
+  }
+
   return c.json({
-    seat,
+    unassignedSeat,
   });
 });
 

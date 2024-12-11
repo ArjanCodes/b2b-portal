@@ -113,7 +113,7 @@ export const unassignSeatAction = authActionClient
     }
 
     const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats/${seatId}`,
+      `/api/v1/courses/${courseId}/seats/${seatId}`,
       {
         method: "DELETE",
       },
