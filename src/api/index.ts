@@ -13,7 +13,7 @@ export type ContextVariables = {
 const app = new Hono<{
   Variables: ContextVariables;
 }>()
-  .basePath("/api/v1")
+  .basePath("/api/v0")
   .use(
     cors({
       origin: "*",

@@ -1,10 +1,10 @@
-import { apiReference } from "@scalar/hono-api-reference";
+import { apiReference, ApiReferenceOptions } from "@scalar/hono-api-reference";
 import { Hono } from "hono";
 import { spec } from "./spec";
 
 const referenceRouter = new Hono();
 
-const config = {
+const config: ApiReferenceOptions = {
   theme: "deepSpace" as const,
   hideDownloadButton: true,
   defaultOpenAllTags: true,
