@@ -1,4 +1,4 @@
-import { app } from "@/server";
+import { app } from "@/api";
 import { handle } from "hono/vercel";
 
 export const runtime = "nodejs";

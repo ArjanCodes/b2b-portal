@@ -1,3 +1,6 @@
+import { authMiddleware } from "@/api/middleware/auth";
+import { assignSeatsSchema } from "@/api/schemas/seats";
+import { assignSeats, getOrCreateLearners } from "@/api/utils/seats";
 import { environment } from "@/config";
 import { getCourseById, searchCourses } from "@/lib/crud/courses";
 import { getLearnerById } from "@/lib/crud/learners";
@@ -5,9 +8,6 @@ import { searchSeats, updateSeatById } from "@/lib/crud/seats";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
-import { authMiddleware } from "@/server/middleware/auth";
-import { assignSeatsSchema } from "@/server/schemas/seats";
-import { assignSeats, getOrCreateLearners } from "@/server/utils/seats";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Organization } from "@prisma/client";
 import { Hono } from "hono";

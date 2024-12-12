@@ -1,6 +1,6 @@
+import { courseRouter } from "@/api/routers/courses";
+import { referenceRouter } from "@/api/routers/reference";
 import { config } from "@/config";
-import { courseRouter } from "@/server/routers/courses";
-import { referenceRouter } from "@/server/routers/reference";
 import { Organization } from "@prisma/client";
 import { Hono } from "hono";
 import { hc } from "hono/client";
