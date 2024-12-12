@@ -60,7 +60,7 @@ export const CreateOrder = (props: Props) => {
     resolver: zodResolver(createOrderActionSchema),
     mode: "onChange",
     defaultValues: {
-      courseId: stripeProduct.id,
+      stripeProductId: stripeProduct.id,
       quantity: Math.max(Number(searchParams.get("qty")) || 1, 1),
       reference: "",
     },

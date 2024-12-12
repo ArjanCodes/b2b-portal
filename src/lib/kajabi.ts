@@ -1,56 +1,29 @@
+import { Course, Learner } from "@prisma/client";
 import { logger } from "./logger";
+import stripe from "./stripe";
 
 const KAJABI_URL_BASE = "https://checkout.kajabi.com/webhooks/offers";
 
-export enum KajabiProduct {
-  TSDM = "The Software Designer Mindset",
-  TSAM = "The Software Architect Mindset",
-  THIRTY_DDC = "30-Day Design Challenge",
-  NLP = "Next-Level Python",
-  MINDSET = "The Mindset Program",
-}
-
-const PRODUCT_TO_OFFER_ID: { [key: string]: number } = {
-  [KajabiProduct.TSDM]: 2148816640,
-  [KajabiProduct.TSAM]: 2148816644,
-  [KajabiProduct.MINDSET]: 2149592273,
-  [KajabiProduct.NLP]: 2149592288,
-  [KajabiProduct.THIRTY_DDC]: 2149592313,
+type KajabiUser = {
+  name: string;
+  email: string;
+  externalUserId?: string;
 };
 
-const OFFER_ID_TO_ACTIVATION_ID: { [key: number]: string } = {
-  2148816640: "2kPSwKJ8gSyMtMqj", // The Software Designer Mindset
-  2148816644: "idJEgruEVZkSbKqY", // The Software Architect Mindset
-  2149592273: "XnD9tyX92LwRvjdJ", // The Mindset Program
-  2149592288: "WJ26vGtRoxSfNS9G", // Next-Level Python
-  2149592313: "of8U3npkxJavbi2w", // 30-Day Design Challenge
-};
-
-export async function grantProduct(
-  product: KajabiProduct,
-  firstName: string,
-  lastName: string,
-  email: string,
+export async function grantOffer(
+  offerId: string,
+  activationId: string,
+  user: KajabiUser,
 ): Promise<Response> {
-  const offerId = PRODUCT_TO_OFFER_ID[product];
-  logger.info(`Granting ${product} to ${email}`);
-  return grantOffer(offerId, firstName, lastName, email);
-}
+  const { name, email, externalUserId } = user;
 
-async function grantOffer(
-  offerId: number,
-  firstName: string,
-  lastName: string,
-  email: string,
-  externalUserId?: string,
-): Promise<Response> {
   const payload: { name: string; email: string; external_user_id: string } = {
-    name: `${firstName} ${lastName}`,
+    name: name,
     email: email,
     external_user_id: externalUserId || email,
   };
 
-  const url = getActivationLink(offerId);
+  const url = `${KAJABI_URL_BASE}/${activationId}/${offerId}/activate`;
   logger.info(`Granting offer ${offerId} to ${email}`);
   return fetch(url, {
     method: "POST",
@@ -61,32 +34,52 @@ async function grantOffer(
   });
 }
 
-// Revoke access to a product
-export async function revokeProduct(
-  product: KajabiProduct,
-  firstName: string,
-  lastName: string,
-  email: string,
-): Promise<Response> {
-  const offerId = PRODUCT_TO_OFFER_ID[product];
-  logger.info(`Revoking ${product} from ${email}`);
-  return revokeOffer(offerId, firstName, lastName, email);
+export async function grantStripeOffer(
+  course: Course,
+  learner: Learner,
+): Promise<{
+  success: boolean;
+} | null> {
+  const stripeProduct = await stripe.products.retrieve(course.stripeProductId);
+  if (!stripeProduct) {
+    throw new Error(`Stripe product not found for ${course.stripeProductId}`);
+  }
+
+  const { activation_id, offer_id } = stripeProduct.metadata;
+  if (!activation_id || !offer_id) {
+    throw new Error(
+      `Activation or offer not found for ${course.stripeProductId}`,
+    );
+  }
+
+  try {
+    await grantOffer(offer_id, activation_id, {
+      name: learner.name,
+      email: learner.email,
+    });
+    return {
+      success: true,
+    };
+  } catch (error) {
+    logger.error(`Error granting offer: ${error}`);
+    return null;
+  }
 }
 
 // Revoke access to an offer
-async function revokeOffer(
-  offerId: number,
-  firstName: string,
-  lastName: string,
-  email: string,
-  externalUserId?: string,
+export async function revokeOffer(
+  offerId: string,
+  activationId: string,
+  user: KajabiUser,
 ): Promise<Response> {
+  const { name, email, externalUserId } = user;
+
   const payload: { name: string; email: string; external_user_id: string } = {
-    name: `${firstName} ${lastName}`,
+    name: name,
     email: email,
     external_user_id: externalUserId || email,
   };
-  const url = getDeactivationLink(offerId);
+  const url = `${KAJABI_URL_BASE}/${activationId}/${offerId}/deactivate`;
   logger.info(`Revoking offer ${offerId} from ${email}`);
   return fetch(url, {
     method: "POST",
@@ -97,20 +90,34 @@ async function revokeOffer(
   });
 }
 
-function getActivationLink(offerId: number): string {
-  const activationId = OFFER_ID_TO_ACTIVATION_ID[offerId];
-  if (!activationId) {
-    throw new Error(`Offer ID ${offerId} has no activation ID.`);
+export async function revokeStripeOffer(
+  course: Course,
+  learner: Learner,
+): Promise<{
+  success: boolean;
+} | null> {
+  const stripeProduct = await stripe.products.retrieve(course.stripeProductId);
+  if (!stripeProduct) {
+    throw new Error(`Stripe product not found for ${course.stripeProductId}`);
   }
 
-  return `${KAJABI_URL_BASE}/${activationId}/${offerId}/activate`;
-}
-
-function getDeactivationLink(offerId: number): string {
-  const activationId = OFFER_ID_TO_ACTIVATION_ID[offerId];
-  if (!activationId) {
-    throw new Error(`Offer ID ${offerId} has no activation ID.`);
+  const { activation_id, offer_id } = stripeProduct.metadata;
+  if (!activation_id || !offer_id) {
+    throw new Error(
+      `Activation or offer not found for ${course.stripeProductId}`,
+    );
   }
 
-  return `${KAJABI_URL_BASE}/${activationId}/${offerId}/deactivate`;
+  try {
+    await revokeOffer(offer_id, activation_id, {
+      name: learner.name,
+      email: learner.email,
+    });
+    return {
+      success: true,
+    };
+  } catch (error) {
+    logger.error(`Error revoking offer: ${error}`);
+    return null;
+  }
 }

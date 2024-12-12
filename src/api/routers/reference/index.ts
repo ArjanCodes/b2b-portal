@@ -1,7 +1,10 @@
-import { ApiReference } from "@scalar/nextjs-api-reference";
+import { apiReference, ApiReferenceOptions } from "@scalar/hono-api-reference";
+import { Hono } from "hono";
 import { spec } from "./spec";
 
-const config = {
+const referenceRouter = new Hono();
+
+const config: ApiReferenceOptions = {
   theme: "deepSpace" as const,
   hideDownloadButton: true,
   defaultOpenAllTags: true,
@@ -16,4 +19,6 @@ const config = {
   },
 };
 
-export const GET = ApiReference(config);
+referenceRouter.get("/", apiReference(config));
+
+export { referenceRouter };
