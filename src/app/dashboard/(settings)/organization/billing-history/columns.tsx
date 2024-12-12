@@ -120,7 +120,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
           </span>
         )
       ) : (
-        <div className="capitalize">invoice.status</div>
+        <div className="capitalize">{invoice.status}</div>
       );
     },
   },
