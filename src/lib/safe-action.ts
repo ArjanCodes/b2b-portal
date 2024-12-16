@@ -10,7 +10,7 @@ export class ActionError extends Error {}
 
 export const actionClient = createSafeActionClient({
   handleServerError(e) {
-    logger.error("Action error:", e);
+    logger.error("Action error:", e.message);
 
     if (e instanceof ActionError) {
       return e.message;
