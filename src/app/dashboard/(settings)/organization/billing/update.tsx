@@ -108,7 +108,7 @@ export const UpdateBillingForm = (props: Props) => {
             name="tax_id"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tax id</FormLabel>
+                <FormLabel>Tax ID or VAT ID</FormLabel>
                 <FormControl>
                   <Input placeholder="Tax id" {...field} />
                 </FormControl>

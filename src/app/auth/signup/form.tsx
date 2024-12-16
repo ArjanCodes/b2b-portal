@@ -46,7 +46,6 @@ const SignupForm = () => {
       email: "",
       organizationName: "",
       password: "",
-      confirmPassword: "",
     },
   });
 
@@ -104,19 +103,6 @@ const SignupForm = () => {
               </FormItem>
             )}
           />
-          <FormField
-            control={form.control}
-            name="confirmPassword"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Confirm password</FormLabel>
-                <FormControl>
-                  <Input type="password" required {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
 
           <FormField
             control={form.control}
@@ -146,7 +132,7 @@ const SignupForm = () => {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Login
+          Sign up
         </Button>
       </form>
     </Form>
