@@ -79,14 +79,17 @@ export function LearnersTable({ data }: { data: Learner[] }) {
   return (
     <div className="w-full">
       <div className="flex items-center py-6">
-        <Input
-          placeholder="Filter by name or email..."
-          value={table.getState().globalFilter ?? ""}
-          onChange={(event) =>
-            table.setGlobalFilter(event.target.value || undefined)
-          }
-          className="max-w-sm"
-        />
+        {data.length ? (
+          <Input
+            placeholder="Filter by name or email..."
+            value={table.getState().globalFilter ?? ""}
+            onChange={(event) =>
+              table.setGlobalFilter(event.target.value || undefined)
+            }
+            className="max-w-sm"
+            disabled={data.length === 0}
+          />
+        ) : null}
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <Button variant="outline" className="ml-auto">

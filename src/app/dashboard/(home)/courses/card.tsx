@@ -8,9 +8,12 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
+import stripe from "@/lib/stripe";
 import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
+import Stripe from "stripe";
 
 type Props = {
   id: string;
@@ -25,6 +28,20 @@ export const CourseCard = async (props: Props) => {
   const { user } = await validateBrowserSession();
 
   if (!user) {
+    return null;
+  }
+
+  const organization = await getOrganizationById(user.organizationId);
+
+  if (!organization) {
+    return null;
+  }
+
+  const customer = (await stripe.customers.retrieve(
+    organization.stripeCustomerId!,
+  )) as Stripe.Customer;
+
+  if (!customer) {
     return null;
   }
 
@@ -80,7 +97,13 @@ export const CourseCard = async (props: Props) => {
             </Link>
           </Button>
         ) : null}
-        <Button size="lg" className="w-full" variant="outline" asChild>
+        <Button
+          size="lg"
+          className="w-full"
+          variant="outline"
+          asChild
+          disabled={!customer.address}
+        >
           <Link href={`/dashboard/courses/${id}/order`}>
             <ShoppingCart className="mr-2 size-4" />
             {seats.length ? "Purchase more seats" : "Purchase seats"}

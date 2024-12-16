@@ -283,25 +283,33 @@ export const CreateOrder = (props: Props) => {
           </ul>
         </div>
         <Separator className="my-4" />
-        <div className="grid gap-4 text-sm">
-          <div className="grid gap-3">
-            <div className="font-semibold">Billing Information</div>
-            <address className="grid gap-0.5 not-italic text-muted-foreground">
-              <span>{customer.name || customer.email}</span>
-              <span>{customer.address?.line1}</span>
-              <span>{customer.address?.line2}</span>
-              <span>
-                {customer.address?.city}, {customer.address?.state}{" "}
-                {customer.address?.postal_code}
-              </span>
-              <span>{customer.address?.country}</span>
-            </address>
-          </div>
-        </div>
-        <Separator className={cn("mt-4")} />
+        {customer.address ? (
+          <>
+            <div className="grid gap-4 text-sm">
+              <div className="grid gap-3">
+                <div className="font-semibold">Billing Information</div>
+                <address className="grid gap-0.5 not-italic text-muted-foreground">
+                  <span>{customer.name || customer.email}</span>
+                  <span>{customer.address?.line1}</span>
+                  <span>{customer.address?.line2}</span>
+                  <span>
+                    {customer.address?.city}, {customer.address?.state}{" "}
+                    {customer.address?.postal_code}
+                  </span>
+                  <span>{customer.address?.country}</span>
+                </address>
+              </div>
+            </div>
+            <Separator className={cn("mt-4")} />
+          </>
+        ) : null}
       </CardContent>
       <CardFooter>
-        <Button type="submit" disabled={isExecuting} form="create-order-form">
+        <Button
+          type="submit"
+          disabled={isExecuting || !customer.address}
+          form="create-order-form"
+        >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
