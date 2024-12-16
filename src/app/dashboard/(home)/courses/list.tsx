@@ -52,6 +52,13 @@ export const CoursesList = async (props: Props) => {
 
   return (
     <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+      {courses.length === 0 && (
+        <div>
+          <p className="ml-2 text-muted-foreground">
+            You don't own any courses yet.
+          </p>
+        </div>
+      )}
       {(courses || []).map((course, index) => (
         <CourseCard
           key={index}

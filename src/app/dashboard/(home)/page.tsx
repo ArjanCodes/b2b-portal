@@ -1,5 +1,3 @@
-import { CourseCard } from "@/components/dashboard/analytics/course-card";
-import { WelcomeCard } from "@/components/dashboard/analytics/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
 import { searchSeats } from "@/lib/crud/seats";
@@ -34,22 +32,7 @@ export default async function Page() {
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
       <div className="grid gap-6">
-        <div className="space-y-6">
-          <WelcomeCard name={user.name} />
-          <div className="grid gap-6 xl:grid-cols-3">
-            {courses.map((course) => {
-              return (
-                <CourseCard
-                  key={course.id}
-                  id={course.id}
-                  name={course.name}
-                  imageUrl={course.imageUrl!}
-                  description={course.description!}
-                />
-              );
-            })}
-          </div>
-        </div>
+        <div className="space-y-6"></div>
       </div>
     </main>
   );
