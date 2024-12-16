@@ -23,7 +23,6 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
-import { useRouter } from "next/navigation";
 import Stripe from "stripe";
 import { columns } from "./columns";
 
@@ -37,8 +36,6 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
   const [columnVisibility, setColumnVisibility] =
     React.useState<VisibilityState>({});
   const [rowSelection, setRowSelection] = React.useState({});
-
-  const router = useRouter();
 
   const table = useReactTable({
     data,
@@ -61,34 +58,6 @@ export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
 
   return (
     <div className="w-full">
-      {/* <div className="flex items-center py-6">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <Button variant="outline" className="ml-auto">
-              Columns <ChevronDownIcon className="ml-2 size-4" />
-            </Button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="end">
-            {table
-              .getAllColumns()
-              .filter((column) => column.getCanHide())
-              .map((column) => {
-                return (
-                  <DropdownMenuCheckboxItem
-                    key={column.id}
-                    className="capitalize"
-                    checked={column.getIsVisible()}
-                    onCheckedChange={(value) =>
-                      column.toggleVisibility(!!value)
-                    }
-                  >
-                    {column.id.replace(/([A-Z])/g, " $1").replace(/_/g, " ")}
-                  </DropdownMenuCheckboxItem>
-                );
-              })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-      </div> */}
       <div className="rounded-md border">
         <Table>
           <TableHeader>

@@ -27,7 +27,12 @@ import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, Minus, Plus } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
+import {
+  useParams,
+  usePathname,
+  useRouter,
+  useSearchParams,
+} from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -46,10 +51,17 @@ export const CreateOrder = (props: Props) => {
   const searchParams = useSearchParams();
   const router = useRouter();
   const pathname = usePathname();
+  const params = useParams();
 
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
-    onSuccess: () => {
+    onSuccess: ({ data }) => {
       toast.success("Order created successfully");
+      router.push(
+        `/dashboard/courses/${params.courseId}/order/confirmation/${data?.invoice?.id.replace(
+          "in_",
+          "",
+        )}`,
+      );
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to create order");

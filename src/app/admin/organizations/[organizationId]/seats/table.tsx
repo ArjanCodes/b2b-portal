@@ -84,16 +84,14 @@ export function SeatsTable({ data }: { data: Seat[] }) {
 
   const selectedRows = table.getState().rowSelection;
 
-  const selectedSeats = React.useMemo(() => {
-    return Object.values(table.getSelectedRowModel().rowsById)
-      .filter((item) => item.getIsSelected())
-      .map((item) => {
-        return {
-          id: item.id,
-          courseId: item.original.course?.id ?? "",
-        };
-      });
-  }, [table]);
+  const selectedSeats = Object.values(table.getSelectedRowModel().rowsById)
+    .filter((item) => item.getIsSelected())
+    .map((item) => {
+      return {
+        id: item.id,
+        courseId: item.original.course?.id ?? "",
+      };
+    });
 
   return (
     <div className="w-full">
