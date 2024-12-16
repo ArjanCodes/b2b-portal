@@ -25,25 +25,6 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
     ),
   },
   {
-    accessorKey: "quantity",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Quantity
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => (
-      <div className="ml-4 capitalize">
-        {row.original.lines.data[0].quantity}
-      </div>
-    ),
-  },
-  {
     accessorKey: "amount_due",
     header: ({ column }) => {
       return (
