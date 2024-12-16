@@ -42,12 +42,9 @@ export const parseXlsx = async (file: File, options: Options) => {
   const data = XLSX.utils.sheet_to_json(sheet);
 
   return data.map((row: any) => {
-    return options.selectedColumns.reduce<Record<string, string>>(
-      (acc, column) => {
-        acc[column] = row[column];
-        return acc;
-      },
-      {},
-    );
+    return options.selectedColumns.reduce((acc, column) => {
+      acc[column] = row[column];
+      return acc;
+    }, {});
   });
 };
