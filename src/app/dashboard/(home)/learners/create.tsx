@@ -3,10 +3,6 @@ import { createLearnerAction } from "@/actions/learner";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import {
-  MultiSelectCombobox,
-  Option,
-} from "@/components/ui/multi-select-combobox";
 import { createLearnerActionSchema } from "@/validations/learner";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
@@ -15,6 +11,7 @@ import React, { useCallback, useEffect, useMemo } from "react";
 import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
+import { MultiSelect } from "./multi-select";
 
 type Props = {
   courses: {
@@ -69,8 +66,6 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
     return courses.map((course) => ({
       label: course.name,
       value: course.id,
-      badgeText: course.name,
-      availableSeats: course.seats.length,
     }));
   }, [courses]);
 
@@ -95,7 +90,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
   }, [allCourseIds]);
 
   const filterCourseOptions = useCallback(
-    (option: Option) => {
+    (option: { label: string; value: string }) => {
       const takenSeats = seatsTaken[option.value] || 0;
       return (option as any).availableSeats > takenSeats;
     },
@@ -146,12 +141,11 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <MultiSelectCombobox
-                    placeholder="Select courses"
+                  <MultiSelect
                     options={courseOptions}
                     selected={field.value}
                     onChange={field.onChange}
-                    filterFn={filterCourseOptions}
+                    className="h-10"
                   />
                 </FormControl>
               </FormItem>
