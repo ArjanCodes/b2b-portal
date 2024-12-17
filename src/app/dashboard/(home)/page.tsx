@@ -61,7 +61,8 @@ export default async function Page() {
     },
   });
 
-  const onboardingComplete = true;
+  const onboardingComplete =
+    courses.length > 0 && learners.length > 0 && seats.length > 0;
 
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
