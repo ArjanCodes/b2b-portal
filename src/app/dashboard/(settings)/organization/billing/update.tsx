@@ -76,7 +76,9 @@ export const UpdateBillingForm = (props: Props) => {
   }
 
   useEffect(() => {
-    startOnborda("tour1");
+    if (!customer?.address || !customer?.tax_ids?.data[0]?.value) {
+      startOnborda("tour1");
+    }
   }, []);
 
   return (
@@ -210,15 +212,12 @@ export const UpdateBillingForm = (props: Props) => {
               return (
                 <FormItem>
                   <FormLabel>Country</FormLabel>
-                  <FormControl>
-                    <CountryDropdown
-                      placeholder="Country"
-                      defaultValue={field.value}
-                      onChange={(country) => {
-                        field.onChange(country.alpha2);
-                      }}
-                    />
-                  </FormControl>
+                  <CountryDropdown
+                    defaultValue={field.value}
+                    onChange={(country) => {
+                      field.onChange(country.alpha2);
+                    }}
+                  />
                   <FormMessage />
                 </FormItem>
               );
