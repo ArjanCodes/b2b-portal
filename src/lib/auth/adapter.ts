@@ -58,23 +58,29 @@ export class DatabaseAdapter implements Adapter {
   async getSessionAndUser(
     sessionId: string,
   ): Promise<[session: DatabaseSession | null, user: DatabaseUser | null]> {
-    const result = await this.sessionModel.findUnique({
-      where: {
-        id: sessionId,
-      },
-      include: {
-        user: true,
-      },
-    });
-    if (!result) return [null, null];
-    const userResult = result.user;
+    try {
+      const result = await this.sessionModel.findUnique({
+        where: {
+          id: sessionId,
+        },
+        include: {
+          user: true,
+        },
+      });
+      if (!result) {
+        return [null, null];
+      }
+      const userResult = result.user;
 
-    const { user, ...session } = result;
+      const { user, ...session } = result;
 
-    return [
-      transformIntoDatabaseSession(session),
-      transformIntoDatabaseUser(userResult),
-    ];
+      return [
+        transformIntoDatabaseSession(session),
+        transformIntoDatabaseUser(userResult),
+      ];
+    } catch (error) {
+      return [null, null];
+    }
   }
   async getUserSessions(userId: UserId): Promise<DatabaseSession[]> {
     const result = await this.sessionModel.findMany({

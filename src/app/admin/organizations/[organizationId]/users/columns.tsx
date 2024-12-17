@@ -51,7 +51,7 @@ export const columns: ColumnDef<TableUser>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div>{row.getValue("role")}</div>;
+      return <div className="capitalize">{row.getValue("role")}</div>;
     },
   },
   {

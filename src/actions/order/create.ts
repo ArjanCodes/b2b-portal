@@ -102,5 +102,5 @@ export const createOrderAction = authActionClient
 
     revalidatePath("/dashboard");
 
-    return { invoice: JSON.parse(JSON.stringify(invoice)) };
+    return { invoice: invoice };
   });

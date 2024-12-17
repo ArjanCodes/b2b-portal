@@ -10,6 +10,7 @@ import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
+import stripe from "@/lib/stripe";
 import { signupSchema } from "@/validations/auth/signup";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
@@ -18,19 +19,12 @@ import { alphabet, generateRandomString } from "oslo/crypto";
 export const signupAction = actionClient
   .schema(signupSchema)
   .action(
-    async ({
-      parsedInput: { email, password, confirmPassword, organizationName, name },
-    }) => {
+    async ({ parsedInput: { email, password, organizationName, name } }) => {
       const existingSession = await validateBrowserSession();
 
       if (existingSession.user || existingSession.session) {
         logger.error("User is already logged in");
         throw new ActionError("User is already logged in");
-      }
-
-      if (password !== confirmPassword) {
-        logger.error("Passwords do not match");
-        throw new ActionError("Passwords do not match");
       }
 
       const existingUser = await getUserByEmail(email);
@@ -40,6 +34,22 @@ export const signupAction = actionClient
         throw new ActionError("User already exists");
       }
 
+      logger.info("Creating stripe customer", {
+        email: email,
+      });
+
+      const stripeCustomer = await stripe.customers.create({
+        email: email,
+        name: organizationName,
+      });
+
+      if (!stripeCustomer) {
+        logger.error("Failed to create stripe customer", {
+          email: email,
+        });
+        throw new ActionError("Failed to sign up. Please try again later.");
+      }
+
       logger.info("Creating organization", {
         name: organizationName,
       });
@@ -47,6 +57,7 @@ export const signupAction = actionClient
       const organization = await createOrganization({
         name: organizationName,
         appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+        stripeCustomerId: stripeCustomer.id,
       });
 
       logger.info("Creating user", {

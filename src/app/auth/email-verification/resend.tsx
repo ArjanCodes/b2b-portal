@@ -31,7 +31,7 @@ export const ResendVerificationCode = () => {
       type="button"
     >
       {isExecuting ? <Loader2Icon className="mr-2 animate-spin" /> : null}
-      Resend verification code
+      Resend email
     </Button>
   );
 };

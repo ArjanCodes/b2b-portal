@@ -3,6 +3,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound } from "next/navigation";
 import { OrganizationDetails } from "./details";
+import { OrganizationInvoices } from "./invoices";
 import { OrganizationSeats } from "./seats";
 import { OrganizationUsers } from "./users";
 
@@ -35,11 +36,15 @@ export default async function Page({
         <Tabs defaultValue="details" className="w-full">
           <TabsList>
             <TabsTrigger value="details">Details</TabsTrigger>
+            <TabsTrigger value="invoices">Invoices</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="seats">Seats</TabsTrigger>
           </TabsList>
           <TabsContent value="details">
             <OrganizationDetails organizationId={organization.id} />
+          </TabsContent>
+          <TabsContent value="invoices">
+            <OrganizationInvoices organizationId={organization.id} />
           </TabsContent>
           <TabsContent value="users">
             <OrganizationUsers organizationId={organization.id} />
