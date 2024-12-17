@@ -1,4 +1,4 @@
-import { Step } from "onborda";
+import { Step } from ".";
 
 export const steps: {
   tour: string;

@@ -1,6 +1,6 @@
-import OnboardingCard from "@/components/onboarding/card";
-import { steps } from "@/components/onboarding/steps";
 import { Onborda, OnbordaProvider } from "@/components/onborda";
+import OnboardingCard from "@/components/onborda/card";
+import { steps } from "@/components/onborda/steps";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";

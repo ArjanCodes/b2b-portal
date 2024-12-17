@@ -3,6 +3,7 @@
 import { updateBillingInformationAction } from "@/actions/organization/billing";
 import { useOnborda } from "@/components/onborda/OnbordaContext";
 import { Button } from "@/components/ui/button";
+import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
   Form,
   FormControl,
@@ -118,9 +119,9 @@ export const UpdateBillingForm = (props: Props) => {
             name="tax_id"
             render={({ field }) => (
               <FormItem id="tour1-step3">
-                <FormLabel>Tax id</FormLabel>
+                <FormLabel>Tax ID or VAT ID</FormLabel>
                 <FormControl>
-                  <Input placeholder="Tax id" {...field} />
+                  <Input placeholder="Tax ID" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -205,22 +206,28 @@ export const UpdateBillingForm = (props: Props) => {
           <FormField
             control={form.control}
             name="address.country"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Country</FormLabel>
-                <FormControl>
-                  <Input placeholder="Two letter country code" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              return (
+                <FormItem>
+                  <FormLabel>Country</FormLabel>
+                  <FormControl>
+                    <CountryDropdown
+                      placeholder="Country"
+                      defaultValue={field.value}
+                      onChange={(country) => {
+                        field.onChange(country.alpha2);
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
         </div>
         <Button
           type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
+          disabled={isExecuting || !form.formState.isDirty}
           className="w-fit"
           id="tour1-step5"
         >
