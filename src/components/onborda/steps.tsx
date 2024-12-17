@@ -5,7 +5,7 @@ export const steps: {
   steps: Step[];
 }[] = [
   {
-    tour: "tour1",
+    tour: "billing",
     steps: [
       {
         icon: <>👋</>,
@@ -16,7 +16,7 @@ export const steps: {
             details.
           </>
         ),
-        selector: "#tour1-step1",
+        selector: "#billing-step1",
         side: "bottom",
         showControls: true,
         pointerPadding: 0,
@@ -31,7 +31,7 @@ export const steps: {
             the registration are correct.
           </>
         ),
-        selector: "#tour1-step2",
+        selector: "#billing-step2",
         side: "bottom",
         showControls: true,
         pointerPadding: 30,
@@ -41,7 +41,7 @@ export const steps: {
         icon: <></>,
         title: "Update your tax ID",
         content: <>You can enter your organization&apos;s tax ID here.</>,
-        selector: "#tour1-step3",
+        selector: "#billing-step3",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -53,7 +53,7 @@ export const steps: {
         content: (
           <>You can update your organization&apos;s billing address here.</>
         ),
-        selector: "#tour1-step4",
+        selector: "#billing-step4",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -68,7 +68,7 @@ export const steps: {
             button.
           </>
         ),
-        selector: "#tour1-step5",
+        selector: "#billing-step5",
         side: "top",
         showControls: true,
         pointerPadding: 10,

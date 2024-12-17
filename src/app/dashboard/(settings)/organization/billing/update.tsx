@@ -77,7 +77,7 @@ export const UpdateBillingForm = (props: Props) => {
 
   useEffect(() => {
     if (!customer?.address || !customer?.tax_ids?.data[0]?.value) {
-      startOnborda("tour1");
+      startOnborda("billing");
     }
   }, []);
 
@@ -85,7 +85,7 @@ export const UpdateBillingForm = (props: Props) => {
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
         <div className="grid grid-cols-1 gap-4">
-          <div id="tour1-step2" className="space-y-4">
+          <div id="billing-step2" className="space-y-4">
             <FormField
               control={form.control}
               name="name"
@@ -120,7 +120,7 @@ export const UpdateBillingForm = (props: Props) => {
             control={form.control}
             name="tax_id"
             render={({ field }) => (
-              <FormItem id="tour1-step3">
+              <FormItem id="billing-step3">
                 <FormLabel>Tax ID or VAT ID</FormLabel>
                 <FormControl>
                   <Input placeholder="Tax ID" {...field} />
@@ -130,7 +130,10 @@ export const UpdateBillingForm = (props: Props) => {
             )}
           />
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" id="tour1-step4">
+        <div
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+          id="billing-step4"
+        >
           <div className="grid gap-2 lg:col-span-2">
             <h3 className="text-base font-medium">Billing Address</h3>
             <p className="text-sm text-muted-foreground">
@@ -228,7 +231,7 @@ export const UpdateBillingForm = (props: Props) => {
           type="submit"
           disabled={isExecuting || !form.formState.isDirty}
           className="w-fit"
-          id="tour1-step5"
+          id="billing-step5"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

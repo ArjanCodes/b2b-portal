@@ -65,7 +65,7 @@ export default async function Page() {
       {organization.stripeCustomerId && customer ? (
         <div>
           <Card>
-            <CardHeader id="tour1-step1">
+            <CardHeader id="billing-step1">
               <CardTitle>Billing information</CardTitle>
               <CardDescription>
                 Manage your organization&apos;s billing information. This will
