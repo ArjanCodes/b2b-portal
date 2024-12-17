@@ -17,7 +17,6 @@ import {
 import { cn } from "@/lib/utils";
 import { Check, ChevronRight, icons } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useOnborda } from "onborda";
 
 type Props = {
   icon: string;
@@ -44,8 +43,6 @@ const TaskCard = (props: Props) => {
 
   const Icon = icons[icon];
 
-  const { startOnborda } = useOnborda();
-
   return (
     <Card
       className={cn(
@@ -62,13 +59,13 @@ const TaskCard = (props: Props) => {
       }}
     >
       <CardHeader className="flex w-full flex-row items-center gap-4">
-        <Icon className="h-6 w-6 text-primary" />
-        <div>
+        <Icon className="h-6 w-6 flex-shrink-0 text-primary" />
+        <div className="space-y-1">
           <CardTitle>{title}</CardTitle>
           <CardDescription>{description}</CardDescription>
         </div>
       </CardHeader>
-      <CardFooter className="pl-auto pt-6">
+      <CardFooter className="pt-6">
         <Button
           variant="secondary"
           size="icon"
@@ -77,7 +74,6 @@ const TaskCard = (props: Props) => {
             e.stopPropagation();
 
             router.push(href);
-            startOnborda("tour1");
           }}
           disabled={completed}
         >

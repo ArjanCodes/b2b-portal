@@ -16,19 +16,11 @@ export const GetStarted = (props: Props) => {
   return (
     <div className="space-y-5">
       <TaskCardWithTooltip
-        title="Add billing address"
-        description="To get started, add your billing address."
-        icon="MapPinned"
-        href="/dashboard/organization/billing"
-        completed={!!billingAddress}
-      />
-
-      <TaskCardWithTooltip
-        title="Add tax or VAT ID"
-        description="To get started, add your tax or VAT ID."
+        title="Update billing details"
+        description="We need your billing details to process your orders. Please verify your billing details and update your billing address and tax id."
         icon="CreditCard"
         href="/dashboard/organization/billing"
-        completed={!!taxId}
+        completed={!!billingAddress && !!taxId}
       />
 
       <TaskCardWithTooltip

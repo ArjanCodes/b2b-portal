@@ -1,7 +1,6 @@
 import OnboardingCard from "@/components/onboarding/card";
 import { steps } from "@/components/onboarding/steps";
-import { Onborda, OnbordaProvider } from "onborda";
-
+import { Onborda, OnbordaProvider } from "@/components/onborda";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
 import { cn } from "@/lib/utils";
@@ -43,7 +42,8 @@ export default function RootLayout({
               cardComponent={OnboardingCard}
               shadowOpacity="0.8"
               shadowRgb="53,53,53"
-              cardTransition={{ type: "spring", stiffness: 100, damping: 10 }}
+              cardTransition={{ type: "spring", stiffness: 100, damping: 18 }}
+              showOnborda={true}
             >
               {children}
               <Toaster

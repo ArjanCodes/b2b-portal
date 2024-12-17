@@ -1,5 +1,6 @@
 "use client";
 
+import { type CardComponentProps, useOnborda } from "@/components/onborda";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,7 +11,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { XIcon } from "lucide-react";
-import { CardComponentProps, useOnborda } from "onborda";
 import React from "react";
 
 const OnboardingCard: React.FC<CardComponentProps> = ({

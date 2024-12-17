@@ -1,6 +1,7 @@
 "use client";
 
 import { updateBillingInformationAction } from "@/actions/organization/billing";
+import { useOnborda } from "@/components/onborda/OnbordaContext";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -16,7 +17,6 @@ import { updateBillingInformationSchema } from "@/validations/organization/billi
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useOnborda } from "onborda";
 import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
