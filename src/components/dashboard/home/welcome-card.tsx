@@ -21,8 +21,8 @@ export const WelcomeCard = (props: Props) => {
         <CardTitle>Welcome back, {name}!</CardTitle>
         <CardDescription>
           In this page, you can see an overview of your organization&apos;s
-          usage and courses. Click the buttons below to manage your seats or
-          purchase more.
+          courses. Click the buttons below to manage your seats or purchase
+          more.
         </CardDescription>
       </CardHeader>
       <CardContent>
