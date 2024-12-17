@@ -1,4 +1,4 @@
-import { GetStarted } from "@/components/dashboard/onboarding/get-started";
+import { GetStarted } from "@/components/dashboard/home/get-started";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchLearners } from "@/lib/crud/learners";
 import { getOrganizationById } from "@/lib/crud/organizations";

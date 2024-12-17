@@ -1,4 +1,5 @@
 "use client";
+
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -16,6 +17,7 @@ import {
 import { cn } from "@/lib/utils";
 import { Check, ChevronRight, icons } from "lucide-react";
 import { useRouter } from "next/navigation";
+import { useOnborda } from "onborda";
 
 type Props = {
   icon: string;
@@ -41,6 +43,8 @@ const TaskCard = (props: Props) => {
   const router = useRouter();
 
   const Icon = icons[icon];
+
+  const { startOnborda } = useOnborda();
 
   return (
     <Card
@@ -73,6 +77,7 @@ const TaskCard = (props: Props) => {
             e.stopPropagation();
 
             router.push(href);
+            startOnborda("tour1");
           }}
           disabled={completed}
         >

@@ -16,6 +16,8 @@ import { updateBillingInformationSchema } from "@/validations/organization/billi
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useOnborda } from "onborda";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -27,6 +29,8 @@ type Props = {
 
 export const UpdateBillingForm = (props: Props) => {
   const { customer } = props;
+
+  const { startOnborda } = useOnborda();
 
   const { executeAsync, isExecuting } = useAction(
     updateBillingInformationAction,
@@ -70,44 +74,50 @@ export const UpdateBillingForm = (props: Props) => {
     await executeAsync(values);
   }
 
+  useEffect(() => {
+    startOnborda("tour1");
+  }, []);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
         <div className="grid grid-cols-1 gap-4">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Business name</FormLabel>
-                <FormControl>
-                  <Input placeholder="Business name" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Billing email</FormLabel>
-                <FormControl>
-                  <Input placeholder="info@example.com" {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  This email will be used for invoicing.
-                </FormDescription>
-              </FormItem>
-            )}
-          />
+          <div id="tour1-step2" className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Business name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Business name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Billing email</FormLabel>
+                  <FormControl>
+                    <Input placeholder="info@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    This email will be used for invoicing.
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+          </div>
           <FormField
             control={form.control}
             name="tax_id"
             render={({ field }) => (
-              <FormItem>
+              <FormItem id="tour1-step3">
                 <FormLabel>Tax id</FormLabel>
                 <FormControl>
                   <Input placeholder="Tax id" {...field} />
@@ -117,7 +127,7 @@ export const UpdateBillingForm = (props: Props) => {
             )}
           />
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2" id="tour1-step4">
           <div className="grid gap-2 lg:col-span-2">
             <h3 className="text-base font-medium">Billing Address</h3>
             <p className="text-sm text-muted-foreground">
@@ -212,6 +222,7 @@ export const UpdateBillingForm = (props: Props) => {
             isExecuting || !form.formState.isDirty || !form.formState.isValid
           }
           className="w-fit"
+          id="tour1-step5"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
