@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -8,9 +8,13 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
+import stripe from "@/lib/stripe";
+import { cn } from "@/lib/utils";
 import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
+import Stripe from "stripe";
 
 type Props = {
   id: string;
@@ -28,12 +32,31 @@ export const CourseCard = async (props: Props) => {
     return null;
   }
 
+  const organization = await getOrganizationById(user.organizationId);
+
+  if (!organization) {
+    return null;
+  }
+
+  const customer = (await stripe.customers.retrieve(
+    organization.stripeCustomerId!,
+    {
+      expand: ["tax_ids"],
+    },
+  )) as Stripe.Customer;
+
+  if (!customer) {
+    return null;
+  }
+
   const seats = await searchSeats({
     organizationId: user.organizationId,
     courseId: id,
   });
 
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
+
+  const disabled = !customer.address || !customer.tax_ids?.data.length;
 
   return (
     <Card className="flex h-full flex-col">
@@ -80,12 +103,19 @@ export const CourseCard = async (props: Props) => {
             </Link>
           </Button>
         ) : null}
-        <Button size="lg" className="w-full" variant="outline" asChild>
-          <Link href={`/dashboard/courses/${id}/order`}>
-            <ShoppingCart className="mr-2 size-4" />
-            {seats.length ? "Purchase more seats" : "Purchase seats"}
-          </Link>
-        </Button>
+
+        <Link
+          href={`/dashboard/courses/${id}/order`}
+          as="button"
+          className={cn(
+            buttonVariants({ variant: "outline", size: "lg" }),
+            disabled && "pointer-events-none opacity-50",
+            "w-full",
+          )}
+        >
+          <ShoppingCart className="mr-2 size-4" />
+          {seats.length ? "Purchase more seats" : "Purchase seats"}
+        </Link>
       </CardFooter>
     </Card>
   );

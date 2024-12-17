@@ -9,6 +9,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { getOrganizationById } from "@/lib/crud/organizations";
+import { searchSeats } from "@/lib/crud/seats";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";
@@ -34,6 +36,14 @@ export default async function Page({
 
   const filterOwned = searchParams?.filterOwned;
 
+  const organization = await getOrganizationById(user.organizationId);
+
+  if (!organization) {
+    redirect("/auth/login");
+  }
+
+  const seats = await searchSeats({ organizationId: user.organizationId });
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -54,7 +64,7 @@ export default async function Page({
           list to show only the courses you own.
         </p>
       </div>
-      <CoursesFilter />
+      {seats.length ? <CoursesFilter /> : null}
       <Suspense
         key={filterOwned ? "filterOwned" : "showAll"}
         fallback={

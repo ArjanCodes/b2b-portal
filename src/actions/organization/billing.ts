@@ -1,5 +1,6 @@
 "use server";
 
+import { countryTaxIdMap } from "@/app/dashboard/(settings)/organization/billing/lookup";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
@@ -10,7 +11,7 @@ export const updateBillingInformationAction = authActionClient
   .schema(updateBillingInformationSchema)
   .action(
     async ({
-      parsedInput: { address, name, email, stripeCustomerId },
+      parsedInput: { address, name, email, stripeCustomerId, tax_id },
       ctx: {
         user: { organizationId },
       },
@@ -25,7 +26,31 @@ export const updateBillingInformationAction = authActionClient
         name,
         email,
         address,
+        tax: {
+          validate_location: "immediately",
+        },
       });
+
+      if (tax_id) {
+        const taxIdTypes = countryTaxIdMap.get(address.country);
+
+        if (!taxIdTypes || !taxIdTypes.length) {
+          throw new ActionError(
+            "Your country is not supported, please contact support.",
+          );
+        }
+
+        try {
+          await stripe.customers.createTaxId(stripeCustomerId, {
+            type: taxIdTypes[0],
+            value: tax_id,
+          });
+        } catch (error) {
+          throw new ActionError(
+            "Failed to update tax id. Please check the tax id and try again.",
+          );
+        }
+      }
 
       revalidatePath("/dashboard/organization");
 

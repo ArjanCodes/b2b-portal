@@ -19,6 +19,8 @@ const featureFlags = {
   orderingEnabled: true,
   // This feature will only be enabled after the initial phase
   automaticallyFinalizeInvoice: false,
+
+  onboardingEnabled: false,
 };
 
 const sendgridTemplateIds = {

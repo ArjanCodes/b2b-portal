@@ -1,7 +1,9 @@
 "use client";
 
 import { updateBillingInformationAction } from "@/actions/organization/billing";
+import { useOnborda } from "@/components/onborda/OnbordaContext";
 import { Button } from "@/components/ui/button";
+import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
   Form,
   FormControl,
@@ -16,6 +18,7 @@ import { updateBillingInformationSchema } from "@/validations/organization/billi
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -27,6 +30,8 @@ type Props = {
 
 export const UpdateBillingForm = (props: Props) => {
   const { customer } = props;
+
+  const { startOnborda } = useOnborda();
 
   const { executeAsync, isExecuting } = useAction(
     updateBillingInformationAction,
@@ -70,54 +75,65 @@ export const UpdateBillingForm = (props: Props) => {
     await executeAsync(values);
   }
 
+  useEffect(() => {
+    if (!customer?.address || !customer?.tax_ids?.data[0]?.value) {
+      startOnborda("billing");
+    }
+  }, []);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
         <div className="grid grid-cols-1 gap-4">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Business name</FormLabel>
-                <FormControl>
-                  <Input placeholder="Business name" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Billing email</FormLabel>
-                <FormControl>
-                  <Input placeholder="info@example.com" {...field} />
-                </FormControl>
-                <FormMessage />
-                <FormDescription>
-                  This email will be used for invoicing.
-                </FormDescription>
-              </FormItem>
-            )}
-          />
+          <div id="billing-step2" className="space-y-4">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Business name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Business name" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Billing email</FormLabel>
+                  <FormControl>
+                    <Input placeholder="info@example.com" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                  <FormDescription>
+                    This email will be used for invoicing.
+                  </FormDescription>
+                </FormItem>
+              )}
+            />
+          </div>
           <FormField
             control={form.control}
             name="tax_id"
             render={({ field }) => (
-              <FormItem>
+              <FormItem id="billing-step3">
                 <FormLabel>Tax ID or VAT ID</FormLabel>
                 <FormControl>
-                  <Input placeholder="Tax id" {...field} />
+                  <Input placeholder="Tax ID" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div
+          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
+          id="billing-step4"
+        >
           <div className="grid gap-2 lg:col-span-2">
             <h3 className="text-base font-medium">Billing Address</h3>
             <p className="text-sm text-muted-foreground">
@@ -195,23 +211,27 @@ export const UpdateBillingForm = (props: Props) => {
           <FormField
             control={form.control}
             name="address.country"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Country</FormLabel>
-                <FormControl>
-                  <Input placeholder="Two letter country code" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
+            render={({ field }) => {
+              return (
+                <FormItem>
+                  <FormLabel>Country</FormLabel>
+                  <CountryDropdown
+                    defaultValue={field.value}
+                    onChange={(country) => {
+                      field.onChange(country.alpha2);
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
           />
         </div>
         <Button
           type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
+          disabled={isExecuting || !form.formState.isDirty}
           className="w-fit"
+          id="billing-step5"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
