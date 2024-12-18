@@ -17,7 +17,6 @@ import {
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchInvitations } from "@/lib/crud/invitations";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
@@ -25,19 +24,17 @@ import { redirect } from "next/navigation";
 import { MemberTable, TableMember } from "./table";
 
 export default async function Page() {
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
-
-  const organization = await getOrganizationById(user.organizationId);
-
-  if (!organization) {
-    redirect("/auth/login");
+  if (!organization?.active) {
+    redirect("/auth/in-review");
   }
+
+  if (!user.emailVerified) redirect("/auth/email-verification");
 
   const members = await searchUsers({
     organizationId: organization.id,

@@ -9,12 +9,12 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) {
-    redirect("/auth/email-verification");
+  if (organization?.active) {
+    redirect("/dashboard");
   }
 
-  if (organization.active) {
-    redirect("/dashboard");
+  if (!user.emailVerified) {
+    redirect("/auth/email-verification");
   }
 
   return (

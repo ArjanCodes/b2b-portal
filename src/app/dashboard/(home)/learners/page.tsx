@@ -15,11 +15,17 @@ import { AddLearnersFileUpload } from "./file-upload";
 import { LearnersTable } from "./table";
 
 export default async function Page() {
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
+
+  if (!organization.active) {
+    redirect("/auth/in-review");
+  }
+
+  if (!user.emailVerified) redirect("/auth/email-verification");
 
   const learners = await searchLearners({
     organizationId: user.organizationId,
