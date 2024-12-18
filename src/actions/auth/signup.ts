@@ -52,7 +52,14 @@ export const signupAction = actionClient
       const stripeCustomer = await stripe.customers.create({
         email: email,
         name: organizationName,
-        address: billingAddress,
+        address: {
+          line1: billingAddress.line1,
+          line2: billingAddress.line2,
+          city: billingAddress.city,
+          state: billingAddress.state,
+          postal_code: billingAddress.postalCode,
+          country: billingAddress.country,
+        },
       });
 
       if (!stripeCustomer) {
