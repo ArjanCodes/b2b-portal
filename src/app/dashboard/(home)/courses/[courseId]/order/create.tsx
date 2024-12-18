@@ -159,7 +159,13 @@ export const CreateOrder = (props: Props) => {
                     control={form.control}
                     name="quantity"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem
+                        id={
+                          params.courseId === "66951fb942a33dd06c85e346"
+                            ? "order-step4"
+                            : `purchase_${params.courseId}`
+                        }
+                      >
                         <FormLabel>Quantity</FormLabel>
                         <div className="flex items-center space-x-2">
                           {[1, 5, 10, 25, 50].map((value) => (
@@ -232,7 +238,13 @@ export const CreateOrder = (props: Props) => {
                     control={form.control}
                     name="reference"
                     render={({ field }) => (
-                      <FormItem>
+                      <FormItem
+                        id={
+                          params.courseId === "66951fb942a33dd06c85e346"
+                            ? "order-step5"
+                            : `purchase_${params.courseId}`
+                        }
+                      >
                         <FormLabel>Reference</FormLabel>
                         <FormControl>
                           <Input
@@ -255,7 +267,14 @@ export const CreateOrder = (props: Props) => {
         </div>
         <div className="grid gap-6">
           <Separator className="my-2" />
-          <ul className="grid gap-3 text-sm">
+          <ul
+            className="grid gap-3 text-sm"
+            id={
+              params.courseId === "66951fb942a33dd06c85e346"
+                ? "order-step6"
+                : `purchase_${params.courseId}`
+            }
+          >
             <li className="font-semibold">Price Breakdown</li>
             <li className="flex items-center justify-between">
               <span className="text-muted-foreground">Subtotal</span>
@@ -321,6 +340,11 @@ export const CreateOrder = (props: Props) => {
           type="submit"
           disabled={isExecuting || !customer.address}
           form="create-order-form"
+          id={
+            params.courseId === "66951fb942a33dd06c85e346"
+              ? "order-step7"
+              : `purchase_${params.courseId}`
+          }
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

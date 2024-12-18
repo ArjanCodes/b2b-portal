@@ -43,7 +43,6 @@ const Onborda: React.FC<OnbordaProps> = ({
   // Initialisze
   useEffect(() => {
     if (isOnbordaVisible && currentTourSteps) {
-      console.log("Onborda: Current Step Changed");
       const step = currentTourSteps[currentStep];
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
@@ -82,7 +81,6 @@ const Onborda: React.FC<OnbordaProps> = ({
   // Update pointerPosition when currentStep changes
   useEffect(() => {
     if (isOnbordaVisible && currentTourSteps) {
-      console.log("Onborda: Current Step Changed");
       const step = currentTourSteps[currentStep];
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
@@ -105,7 +103,6 @@ const Onborda: React.FC<OnbordaProps> = ({
 
   useEffect(() => {
     if (elementToScroll && !isInView && isOnbordaVisible) {
-      console.log("Onborda: Element to Scroll Changed");
       const rect = elementToScroll.getBoundingClientRect();
       const isAbove = rect.top < 0;
       elementToScroll.scrollIntoView({

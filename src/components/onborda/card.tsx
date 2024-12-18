@@ -1,5 +1,6 @@
 "use client";
 
+import { completeOnboardingAction } from "@/actions/onboarding";
 import { type CardComponentProps, useOnborda } from "@/components/onborda";
 import { Button } from "@/components/ui/button";
 import {
@@ -11,6 +12,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { XIcon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import React from "react";
 
 const OnboardingCard: React.FC<CardComponentProps> = ({
@@ -21,7 +23,14 @@ const OnboardingCard: React.FC<CardComponentProps> = ({
   prevStep,
   arrow,
 }) => {
-  const { closeOnborda } = useOnborda();
+  const { closeOnborda, currentTour } = useOnborda();
+
+  const { executeAsync } = useAction(completeOnboardingAction);
+
+  const handleFinish = async () => {
+    closeOnborda();
+    await executeAsync({ tourName: currentTour! });
+  };
 
   return (
     <Card className="max-w-vw w-96 rounded-3xl border-0">
@@ -52,7 +61,7 @@ const OnboardingCard: React.FC<CardComponentProps> = ({
             </Button>
           )}
           {currentStep + 1 === totalSteps && (
-            <Button onClick={closeOnborda} className="ml-auto">
+            <Button onClick={handleFinish} className="ml-auto">
               🎉 Finish!
             </Button>
           )}

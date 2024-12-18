@@ -38,6 +38,7 @@ export const auth = new Authenticator(adapter, {
       apiKey: attributes?.apiKey,
       isSysAdmin: attributes?.isSysAdmin,
       twoFactorUri,
+      completedOnboardingTours: attributes.completedOnboardingTours,
     };
   },
 });
@@ -65,6 +66,8 @@ interface DatabaseUserAttributes {
   apiKey?: string;
   // Sys admin
   isSysAdmin?: boolean;
+  // Onboarding
+  completedOnboardingTours: string[];
 }
 
 interface DatabaseSessionAttributes {

@@ -17,6 +17,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
+import { Onboarding } from "./onboarding";
 import { UpdateBillingForm } from "./update";
 
 export default async function Page() {
@@ -75,6 +76,9 @@ export default async function Page() {
           </Card>
         </div>
       ) : null}
+      {(user?.completedOnboardingTours || []).includes("billing") ? null : (
+        <Onboarding />
+      )}
     </main>
   );
 }

@@ -59,7 +59,10 @@ export const CourseCard = async (props: Props) => {
   const disabled = !customer.address || !customer.tax_ids?.data.length;
 
   return (
-    <Card className="flex h-full flex-col">
+    <Card
+      className="flex h-full flex-col"
+      id={id === "66951fb942a33dd06c85e346" ? "order-step2" : `card_${id}`}
+    >
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
           <div className="relative">
@@ -106,12 +109,14 @@ export const CourseCard = async (props: Props) => {
 
         <Link
           href={`/dashboard/courses/${id}/order`}
-          as="button"
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
             disabled && "pointer-events-none opacity-50",
             "w-full",
           )}
+          id={
+            id === "66951fb942a33dd06c85e346" ? "order-step3" : `purchase_${id}`
+          }
         >
           <ShoppingCart className="mr-2 size-4" />
           {seats.length ? "Purchase more seats" : "Purchase seats"}

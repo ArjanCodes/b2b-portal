@@ -29,6 +29,8 @@ model User {
 
   createdAt DateTime @default(now())
 
+  completedOnboardingTours String[] @default([])
+
   Session      Session[]
   Organization Organization @relation(fields: [organizationId], references: [id])
 
