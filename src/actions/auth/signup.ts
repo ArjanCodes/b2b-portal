@@ -114,24 +114,33 @@ export const signupAction = actionClient
 
       logger.info(`Created user: ${user.id}`);
 
-      const verificationCode = await generateEmailVerificationCode(
-        user.id,
-        user.email,
-      );
+      if (config.featureFlags.automaticAccountApproval) {
+        const verificationCode = await generateEmailVerificationCode(
+          user.id,
+          user.email,
+        );
 
-      logger.info(`Sending email verification email to user: ${user.id}`);
+        logger.info(`Sending email verification email to user: ${user.id}`);
 
-      await sendMail({
-        to: user.email,
-        subject:
-          "Complete Your Registration: Verify Your Email Address for Dashboard Access",
-        templateId: String(config.sendgridTemplateIds["email-verification"]),
-        dynamicTemplateData: {
-          name: user.name,
-          verificationCode: verificationCode,
-          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
-        },
-      });
+        await sendMail({
+          to: user.email,
+          subject:
+            "Complete Your Registration: Verify Your Email Address for Dashboard Access",
+          templateId: String(config.sendgridTemplateIds["email-verification"]),
+          dynamicTemplateData: {
+            name: user.name,
+            verificationCode: verificationCode,
+            verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+          },
+        });
+      } else {
+        await sendMail({
+          to: user.email,
+          subject: "Account Verification in Progress",
+          templateId: String(config.sendgridTemplateIds["account-in-review"]),
+          dynamicTemplateData: {},
+        });
+      }
 
       const session = await auth.createSession(
         user.id,

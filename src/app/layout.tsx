@@ -3,6 +3,7 @@ import OnboardingCard from "@/components/onborda/card";
 import { steps } from "@/components/onborda/steps";
 import { ThemeProvider } from "@/components/providers/theme-provider";
 import { Toaster } from "@/components/ui/sonner";
+import { config } from "@/config";
 import { cn } from "@/lib/utils";
 import type { Metadata } from "next";
 import { Inter as FontSans } from "next/font/google";
@@ -43,7 +44,7 @@ export default function RootLayout({
               shadowOpacity="0.8"
               shadowRgb="53,53,53"
               cardTransition={{ type: "spring", stiffness: 100, damping: 18 }}
-              showOnborda={true}
+              showOnborda={config.featureFlags.onboardingEnabled}
             >
               {children}
               <Toaster
