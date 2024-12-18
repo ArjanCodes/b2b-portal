@@ -9,14 +9,14 @@ type Props = {
   };
 };
 
-export default async function Page(props: Props) {
-  const { token } = props.params;
-
-  const { user, session } = await validateBrowserSession();
+export default async function Page(_props: Props) {
+  const { user, session, organization } = await validateBrowserSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {
       redirect("/auth/login/2fa");
+    } else if (!organization.active) {
+      redirect("/auth/in-review");
     } else {
       redirect("/dashboard");
     }

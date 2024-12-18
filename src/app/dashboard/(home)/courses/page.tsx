@@ -9,7 +9,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
 import { notFound, redirect } from "next/navigation";
 import { Suspense } from "react";
@@ -26,17 +25,19 @@ export default async function Page({
   if (!config.featureFlags.orderingEnabled) {
     notFound();
   }
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
+  if (!organization.active) {
+    redirect("/auth/in-review");
+  }
+
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   const filterOwned = searchParams?.filterOwned;
-
-  const organization = await getOrganizationById(user.organizationId);
 
   if (!organization) {
     redirect("/auth/login");

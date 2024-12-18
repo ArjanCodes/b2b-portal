@@ -39,4 +39,5 @@ export const config = {
   ...envConfigs[environment],
   featureFlags,
   sendgridTemplateIds,
+  supportEmail: "business@arjancodes.com",
 };

@@ -9,16 +9,17 @@ export default async function Page() {
     notFound();
   }
 
-  const { user, session } = await validateBrowserSession();
+  const { user, session, organization } = await validateBrowserSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {
       redirect("/auth/login/2fa");
+    } else if (!organization.active) {
+      redirect("/auth/in-review");
     } else {
       redirect("/dashboard");
     }
   }
-
   return (
     <div className="mx-auto grid w-[350px] gap-6 xl:w-[480px]">
       <div className="grid gap-2 text-center">

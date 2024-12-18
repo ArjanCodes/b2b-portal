@@ -21,6 +21,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import { config } from "@/config";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
@@ -90,7 +91,7 @@ export const AvatarMenu = (props: {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link prefetch={true} href="mailto:business@arjancodes.com">
+              <Link prefetch={true} href={`mailto:${config.supportEmail}`}>
                 Support
               </Link>
             </DropdownMenuItem>

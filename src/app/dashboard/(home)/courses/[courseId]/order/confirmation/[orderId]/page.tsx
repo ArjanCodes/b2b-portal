@@ -15,9 +15,9 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
+import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
@@ -42,19 +42,17 @@ type Props = {
 };
 
 export default async function Page(props: Props) {
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
-
-  const organization = await getOrganizationById(user.organizationId);
-
-  if (!organization) {
-    notFound();
+  if (!organization.active) {
+    redirect("/auth/in-review");
   }
+
+  if (!user.emailVerified) redirect("/auth/email-verification");
 
   const {
     params: { courseId, orderId },
@@ -173,10 +171,10 @@ export default async function Page(props: Props) {
               the payment instructions. If you have any questions, please
               contact{" "}
               <a
-                href={`mailto:business@arjancodes.com`}
+                href={`mailto:${config.supportEmail}`}
                 className="text-primary"
               >
-                business@arjancodes.com
+                {config.supportEmail}
               </a>
             </p>
           </CardFooter>
