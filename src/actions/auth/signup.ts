@@ -11,15 +11,26 @@ import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
+import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import { signupSchema } from "@/validations/auth/signup";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { alphabet, generateRandomString } from "oslo/crypto";
+import Stripe from "stripe";
 
 export const signupAction = actionClient
   .schema(signupSchema)
   .action(
-    async ({ parsedInput: { email, password, organizationName, name } }) => {
+    async ({
+      parsedInput: {
+        email,
+        password,
+        organizationName,
+        name,
+        billingAddress,
+        taxId,
+      },
+    }) => {
       const existingSession = await validateBrowserSession();
 
       if (existingSession.user || existingSession.session) {
@@ -41,6 +52,7 @@ export const signupAction = actionClient
       const stripeCustomer = await stripe.customers.create({
         email: email,
         name: organizationName,
+        address: billingAddress,
       });
 
       if (!stripeCustomer) {
@@ -48,6 +60,26 @@ export const signupAction = actionClient
           email: email,
         });
         throw new ActionError("Failed to sign up. Please try again later.");
+      }
+
+      try {
+        const taxIdType = countryTaxIdMap.get(billingAddress.country);
+
+        if (taxIdType?.length) {
+          logger.info("Adding tax id to stripe customer", {
+            taxId: taxId[0],
+            taxIdType: taxIdType,
+          });
+
+          await stripe.customers.createTaxId(stripeCustomer.id, {
+            type: taxId[0] as Stripe.CustomerCreateTaxIdParams.Type,
+            value: taxId,
+          });
+        }
+      } catch (error) {
+        logger.error("Failed to add tax id to stripe customer", {
+          error: error,
+        });
       }
 
       logger.info("Creating organization", {
@@ -58,6 +90,9 @@ export const signupAction = actionClient
         name: organizationName,
         appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
         stripeCustomerId: stripeCustomer.id,
+        taxId: taxId,
+        billingAddress: billingAddress,
+        active: false,
       });
 
       logger.info("Creating user", {

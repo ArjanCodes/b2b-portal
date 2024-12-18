@@ -1,9 +1,9 @@
 "use server";
 
-import { countryTaxIdMap } from "@/app/dashboard/(settings)/organization/billing/lookup";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
+import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { revalidatePath } from "next/cache";
 
