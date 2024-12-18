@@ -29,9 +29,9 @@ const SignupForm = () => {
     },
     onSuccess: () => {
       toast.success(
-        "Successfully signed up! Please check your email to verify your account.",
+        "Successfully signed up! Your account is under review. You will receive an email once your account is approved.",
       );
-      router.push("/auth/email-verification");
+      router.push("/auth/in-review");
     },
     onSettled: ({ input }) => {
       form.reset(input);

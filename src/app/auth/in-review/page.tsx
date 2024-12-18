@@ -10,11 +10,10 @@ export default async function Page() {
   }
 
   if (organization?.active) {
-    redirect("/dashboard");
-  }
-
-  if (!user.emailVerified) {
-    redirect("/auth/email-verification");
+    if (!user.emailVerified) {
+      return redirect("/auth/email-verification");
+    }
+    return redirect("/dashboard");
   }
 
   return (

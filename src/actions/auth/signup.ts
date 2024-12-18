@@ -74,12 +74,12 @@ export const signupAction = actionClient
 
         if (taxIdType?.length) {
           logger.info("Adding tax id to stripe customer", {
-            taxId: taxId[0],
-            taxIdType: taxIdType,
+            taxIdType: taxIdType[0],
+            taxId: taxId,
           });
 
           await stripe.customers.createTaxId(stripeCustomer.id, {
-            type: taxId[0] as Stripe.CustomerCreateTaxIdParams.Type,
+            type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
             value: taxId,
           });
         }
