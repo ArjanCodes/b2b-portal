@@ -1,3 +1,4 @@
+import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { SquareArrowOutUpRight } from "lucide-react";
 import { AvatarMenu } from "../../ui/avatar-menu";
@@ -56,6 +57,7 @@ export const Header = async () => {
           name={user.name}
           email={user.email}
           isSysAdmin={user.isSysAdmin}
+          supportEmail={config.supportEmail}
         />
       ) : null}
     </header>
