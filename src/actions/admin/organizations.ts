@@ -1,5 +1,7 @@
 "use server";
 
+import { config } from "@/config";
+import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import {
   createOrganization,
   deleteOrganization,
@@ -10,6 +12,9 @@ import {
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
+import { sendMail } from "@/lib/sendgrid";
+import stripe from "@/lib/stripe";
+import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import {
   addOrganizationSchema,
   deleteOrganizationSchema,
@@ -17,6 +22,7 @@ import {
 } from "@/validations/admin/organizations";
 import { revalidatePath } from "next/cache";
 import { alphabet, generateRandomString } from "oslo/crypto";
+import Stripe from "stripe";
 
 /**
  * This action allows a sys admin to create a new organization.
@@ -43,6 +49,15 @@ export const createOrganizationAction = sysAdminActionClient
       name,
       appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
       stripeCustomerId,
+      billingAddress: {
+        line1: "",
+        line2: "",
+        city: "",
+        state: "",
+        postalCode: "",
+        country: "",
+      },
+      taxId: "",
     });
 
     logger.info("Organization created", {
@@ -66,6 +81,9 @@ export const updateOrganizationAction = sysAdminActionClient
       stripeCustomerId,
       seatAccessPolicy,
       paymentTermDays,
+      billingAddress,
+      taxId,
+      active,
     } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
@@ -75,12 +93,101 @@ export const updateOrganizationAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
+    const users = await searchUsers({
+      organizationId,
+    });
+
+    const adminUser = users.find((user) => user.role === "ADMIN");
+
+    if (!adminUser) {
+      throw new ActionError("Organization must have an admin user");
+    }
+
+    if (!organization.active && active) {
+      const verificationCode = await generateEmailVerificationCode(
+        adminUser.id,
+        adminUser.email,
+      );
+
+      logger.info(`Sending email verification email to user: ${adminUser.id}`);
+      await sendMail({
+        to: adminUser.email,
+        subject: "Your account has been approved",
+        templateId: String(config.sendgridTemplateIds["email-verification"]),
+        dynamicTemplateData: {
+          name: adminUser.name,
+          verificationCode: verificationCode,
+          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+        },
+      });
+    }
+
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
       stripeCustomerId,
       seatAccessPolicy,
       paymentTermDays,
+      taxId,
+      billingAddress,
+      active,
     });
+
+    try {
+      const stripeCustomer = await stripe.customers.update(
+        organization.stripeCustomerId || "",
+        {
+          name,
+          address: {
+            line1: billingAddress.line1,
+            line2: billingAddress.line2,
+            city: billingAddress.city,
+            state: billingAddress.state,
+            postal_code: billingAddress.postalCode,
+            country: billingAddress.country,
+          },
+        },
+      );
+
+      if (taxId) {
+        const taxIds = await stripe.customers.listTaxIds(
+          organization.stripeCustomerId || "",
+        );
+
+        // Check if tax ID already exists
+        const existingTaxId = taxIds.data.find((tax) => tax.value === taxId);
+
+        if (!existingTaxId) {
+          // Delete existing tax IDs
+          for (const taxId of taxIds.data) {
+            await stripe.customers.deleteTaxId(
+              organization.stripeCustomerId || "",
+              taxId.id,
+            );
+          }
+
+          const taxIdType = countryTaxIdMap.get(
+            stripeCustomer.address!.country!,
+          );
+
+          if (!taxIdType) {
+            throw new ActionError("Invalid tax ID type");
+          }
+
+          await stripe.customers.createTaxId(
+            organization.stripeCustomerId || "",
+            {
+              type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
+              value: taxId,
+            },
+          );
+        }
+      }
+    } catch (error) {
+      logger.error("Failed to update Stripe customer", {
+        organizationId,
+        error,
+      });
+    }
 
     logger.info(`Organization updated ${organizationId}`);
 
