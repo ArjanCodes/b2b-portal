@@ -12,13 +12,15 @@ import { verifyApiKey } from "./api-key";
 
 export const validateBrowserSession = cache(
   async (): Promise<
-    { user: User; session: Session } | { user: null; session: null }
+    | { user: User; session: Session; organization: Organization }
+    | { user: null; session: null; organization: null }
   > => {
     const sessionId = cookies().get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {
       return {
         user: null,
         session: null,
+        organization: null,
       };
     }
 
@@ -42,7 +44,22 @@ export const validateBrowserSession = cache(
         );
       }
     } catch {}
-    return result;
+
+    if (!result.user || !result.session) {
+      return {
+        user: null,
+        session: null,
+        organization: null,
+      };
+    }
+
+    const organization = await getOrganizationById(result.user.organizationId);
+
+    return {
+      user: result.user!,
+      session: result.session!,
+      organization: organization!,
+    };
   },
 );
 

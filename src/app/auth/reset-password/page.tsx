@@ -4,11 +4,13 @@ import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "./form";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
+  const { user, session, organization } = await validateBrowserSession();
 
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {
       redirect("/auth/login/2fa");
+    } else if (!organization.active) {
+      redirect("/auth/in-review");
     } else {
       redirect("/dashboard");
     }

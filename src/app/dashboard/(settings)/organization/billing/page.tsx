@@ -14,26 +14,23 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
 import { UpdateBillingForm } from "./update";
 
 export default async function Page() {
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
-
-  const organization = await getOrganizationById(user.organizationId);
-
-  if (!organization) {
-    redirect("/auth/login");
+  if (!organization?.active) {
+    redirect("/auth/in-review");
   }
+
+  if (!user.emailVerified) redirect("/auth/email-verification");
 
   const customer = JSON.parse(
     JSON.stringify(

@@ -21,6 +21,8 @@ const featureFlags = {
   automaticallyFinalizeInvoice: false,
 
   onboardingEnabled: false,
+
+  automaticAccountApproval: false,
 };
 
 const sendgridTemplateIds = {
@@ -30,10 +32,12 @@ const sendgridTemplateIds = {
   "email-verification": "d-3e9096315500450a8d978afa7d6c3e18",
   signup: "d-ab29462f0f4d41ddbed4d10cd218fcc4",
   "reset-password": "d-baee59ba34254b75b4525c0f1eb8e809",
-};
+  "account-in-review": "d-c1402058ef67420b8bbd0ed68fb736df",
+} as const;
 
 export const config = {
   ...envConfigs[environment],
   featureFlags,
   sendgridTemplateIds,
+  supportEmail: "business@arjancodes.com",
 };

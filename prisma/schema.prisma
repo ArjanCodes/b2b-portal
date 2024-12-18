@@ -88,6 +88,15 @@ enum SeatAccessPolicy {
   PAYMENT_RECEIVED
 }
 
+type BillingAddress {
+  line1      String
+  line2      String?
+  city       String
+  state      String?
+  postalCode String
+  country    String
+}
+
 model Organization {
   id               String           @id @default(auto()) @map("_id") @db.ObjectId
   name             String
@@ -96,6 +105,9 @@ model Organization {
   apiKey           String?          @unique
   seatAccessPolicy SeatAccessPolicy @default(INVOICE_FINALIZED)
   paymentTermDays  Int              @default(30)
+  billingAddress   BillingAddress
+  taxId            String?
+  active           Boolean          @default(false)
 
   users   User[]
   seats   Seat[]

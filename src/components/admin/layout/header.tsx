@@ -2,6 +2,7 @@ import { HamburgerMenu } from "@/components/admin/layout/hamburger-menu";
 import { AvatarMenu } from "@/components/ui/avatar-menu";
 
 import { ModeToggle } from "@/components/ui/mode-toggle";
+import { config } from "@/config";
 
 import { validateBrowserSession } from "@/lib/auth/session";
 
@@ -18,6 +19,7 @@ export const Header = async () => {
           name={user.name}
           email={user.email}
           isSysAdmin={user.isSysAdmin}
+          supportEmail={config.supportEmail}
         />
       ) : null}
     </header>

@@ -2,6 +2,7 @@
 
 import { updateOrganizationAction } from "@/actions/admin/organizations";
 import { Button } from "@/components/ui/button";
+import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
   Form,
   FormControl,
@@ -19,6 +20,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Separator } from "@/components/ui/separator";
+import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -46,10 +49,20 @@ export const UpdateOrganization = (props: Props) => {
     resolver: zodResolver(updateOrganizationSchema),
     defaultValues: {
       organizationId: organization.id,
+      active: organization.active,
       name: organization.name,
       stripeCustomerId: organization?.stripeCustomerId || "",
       seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
       paymentTermDays: organization.paymentTermDays || 30,
+      billingAddress: (organization.billingAddress as any) || {
+        line1: "",
+        line2: "",
+        city: "",
+        state: "",
+        postalCode: "",
+        country: "",
+      },
+      taxId: organization.taxId || "",
     },
   });
 
@@ -89,43 +102,7 @@ export const UpdateOrganization = (props: Props) => {
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="stripeCustomerId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="inline-flex items-center">
-                <Link
-                  href={`https://dashboard.stripe.com/customers/${field.value}`}
-                  className="hover:underline"
-                  target="_blank"
-                >
-                  Stripe customer ID
-                </Link>
 
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={`https://stripe.com/docs/api/customers`}
-                        target="_blank"
-                      >
-                        <InfoIcon className="ml-1 size-3" />
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Click here to view the customer in the Stripe.</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </FormLabel>
-              <FormControl>
-                <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <FormField
           control={form.control}
           name="seatAccessPolicy"
@@ -174,6 +151,179 @@ export const UpdateOrganization = (props: Props) => {
             </FormItem>
           )}
         />
+        <FormField
+          control={form.control}
+          name="stripeCustomerId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel className="inline-flex items-center">
+                <Link
+                  href={`https://dashboard.stripe.com/customers/${field.value}`}
+                  className="hover:underline"
+                  target="_blank"
+                >
+                  Stripe customer ID
+                </Link>
+
+                <TooltipProvider>
+                  <Tooltip>
+                    <TooltipTrigger asChild>
+                      <Link
+                        href={`https://stripe.com/docs/api/customers`}
+                        target="_blank"
+                      >
+                        <InfoIcon className="ml-1 size-3" />
+                      </Link>
+                    </TooltipTrigger>
+                    <TooltipContent>
+                      <p>Click here to view the customer in the Stripe.</p>
+                    </TooltipContent>
+                  </Tooltip>
+                </TooltipProvider>
+              </FormLabel>
+              <FormControl>
+                <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="taxId"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Tax or VAT ID</FormLabel>
+              <FormControl>
+                <Input placeholder="Tax or VAT ID" required {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <div className="py-4">
+          <Separator />
+        </div>
+        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="lg:col-span-2">
+            <h3 className="text-base font-medium">Billing Address</h3>
+          </div>
+          <FormField
+            control={form.control}
+            name="billingAddress.country"
+            render={({ field }) => {
+              return (
+                <FormItem>
+                  <FormLabel>Country</FormLabel>
+                  <CountryDropdown
+                    defaultValue={field.value}
+                    onChange={(country) => {
+                      field.onChange(country.alpha2);
+                    }}
+                  />
+                  <FormMessage />
+                </FormItem>
+              );
+            }}
+          />
+          <FormField
+            control={form.control}
+            name="billingAddress.state"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>State</FormLabel>
+                <FormControl>
+                  <Input placeholder="State" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <FormField
+            control={form.control}
+            name="billingAddress.city"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>City</FormLabel>
+                <FormControl>
+                  <Input placeholder="City" {...field} />
+                </FormControl>
+
+                <FormMessage />
+              </FormItem>
+            )}
+          />{" "}
+          <FormField
+            control={form.control}
+            name="billingAddress.postalCode"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Postal Code</FormLabel>
+                <FormControl>
+                  <Input placeholder="Postal code" {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+          <div className="lg:col-span-2">
+            <FormField
+              control={form.control}
+              name="billingAddress.line1"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address Line 1</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Address line 1" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="lg:col-span-2">
+            <FormField
+              control={form.control}
+              name="billingAddress.line2"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address Line 2</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Address line 2" {...field} />
+                  </FormControl>
+
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+        </div>
+
+        <div className="py-4">
+          <Separator />
+        </div>
+
+        <FormField
+          control={form.control}
+          name="active"
+          render={({ field }) => (
+            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-sm">
+              <div className="space-y-0.5">
+                <FormLabel>Active</FormLabel>
+                <FormDescription>
+                  Whether the organization is active or not.
+                </FormDescription>
+              </div>
+              <FormControl>
+                <Switch
+                  checked={field.value}
+                  onCheckedChange={field.onChange}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+
         <Button type="submit" disabled={isExecuting}>
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

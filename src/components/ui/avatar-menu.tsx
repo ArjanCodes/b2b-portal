@@ -31,8 +31,9 @@ export const AvatarMenu = (props: {
   name: string;
   email: string;
   isSysAdmin?: boolean;
+  supportEmail?: string;
 }) => {
-  const { name, email, isSysAdmin } = props;
+  const { name, email, isSysAdmin, supportEmail } = props;
 
   const initials = name
     .split(" ")
@@ -90,7 +91,7 @@ export const AvatarMenu = (props: {
               </Link>
             </DropdownMenuItem>
             <DropdownMenuItem asChild>
-              <Link prefetch={true} href="mailto:business@arjancodes.com">
+              <Link prefetch={true} href={`mailto:${supportEmail}`}>
                 Support
               </Link>
             </DropdownMenuItem>
