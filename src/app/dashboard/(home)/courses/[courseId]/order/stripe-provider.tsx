@@ -27,6 +27,9 @@ export const StripeProvider = async (props: Props) => {
 
   const customer = (await stripe.customers.retrieve(
     organization.stripeCustomerId!,
+    {
+      expand: ["tax_ids"],
+    },
   )) as Stripe.Customer;
 
   if (!customer) {

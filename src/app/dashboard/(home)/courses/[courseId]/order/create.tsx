@@ -318,9 +318,17 @@ export const CreateOrder = (props: Props) => {
           <>
             <div className="grid gap-4 text-sm">
               <div className="grid gap-3">
-                <div className="font-semibold">Billing Information</div>
                 <address className="grid gap-0.5 not-italic text-muted-foreground">
+                  <div className="font-semibold text-foreground">
+                    Organization details
+                  </div>
                   <span>{customer.name || customer.email}</span>
+                  <span>{customer.tax_ids?.data[0].value}</span>
+                </address>
+                <address className="grid gap-0.5 not-italic text-muted-foreground">
+                  <div className="font-semibold text-foreground">
+                    Billing address
+                  </div>
                   <span>{customer.address?.line1}</span>
                   <span>{customer.address?.line2}</span>
                   <span>
