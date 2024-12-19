@@ -12,6 +12,7 @@ interface PriceBreakdown {
   total: number;
   discount: number;
   discountPercentage: number;
+  discountedUnitPrice?: number;
 }
 
 export const usePriceBreakdown = ({
@@ -32,6 +33,10 @@ export const usePriceBreakdown = ({
   const discountPercentage = useMemo(() => {
     return getDiscount(quantity) || 0;
   }, [quantity]);
+
+  const discountedUnitPrice = useMemo(() => {
+    return unitPrice * (1 - discountPercentage / 100);
+  }, [unitPrice, discountPercentage]);
 
   const calculatePriceBreakdown = useCallback(async () => {
     const discountedAmount = Math.round(
@@ -63,6 +68,7 @@ export const usePriceBreakdown = ({
     tax: 0,
     total: 0,
     discount: (unitPrice * quantity * discountPercentage) / 10000,
+    discountedUnitPrice,
     discountPercentage,
   };
 

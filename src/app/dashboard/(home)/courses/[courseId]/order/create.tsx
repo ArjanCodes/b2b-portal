@@ -38,6 +38,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
+import { DiscountHoverCard } from "./discount-card";
 import { usePriceBreakdown } from "./price";
 
 type Props = {
@@ -113,12 +114,19 @@ export const CreateOrder = (props: Props) => {
   const unitPrice =
     (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
 
-  const { isPending, subtotal, tax, total, discount, discountPercentage } =
-    usePriceBreakdown({
-      quantity: form.watch("quantity") || 1,
-      customer,
-      stripeProduct,
-    });
+  const {
+    isPending,
+    subtotal,
+    tax,
+    total,
+    discount,
+    discountedUnitPrice,
+    discountPercentage,
+  } = usePriceBreakdown({
+    quantity: form.watch("quantity") || 1,
+    customer,
+    stripeProduct,
+  });
 
   return (
     <Card className="overflow-hidden">
@@ -143,9 +151,31 @@ export const CreateOrder = (props: Props) => {
           <div className="w-full space-y-4 md:w-2/3">
             <div>
               <h3 className="text-lg font-semibold">{stripeProduct.name}</h3>
-              <p className="text-base text-muted-foreground">
-                Unit Price: €{(unitPrice / 100).toFixed(2)}
-              </p>
+              <div className="text-base text-muted-foreground">
+                <span>Unit Price:</span>{" "}
+                <span
+                  className={cn(
+                    "text-base",
+                    discountedUnitPrice && discountedUnitPrice !== unitPrice
+                      ? "line-through"
+                      : "",
+                  )}
+                >
+                  €{(unitPrice / 100).toFixed(2)}
+                </span>
+                {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+                  <span className="ml-2 text-primary">
+                    €{(discountedUnitPrice / 100).toFixed(2)}
+                  </span>
+                ) : null}
+                {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+                  <div className="mt-2 text-sm text-primary">
+                    You save €{" "}
+                    {((unitPrice - discountedUnitPrice) / 100).toFixed(2)} per
+                    unit!
+                  </div>
+                ) : null}
+              </div>
             </div>
             <Form {...form}>
               <form
@@ -226,9 +256,7 @@ export const CreateOrder = (props: Props) => {
                           </div>
                         ) : null}
                         <FormDescription>
-                          Select a predefined quantity or enter a custom amount.
-                          The quantity chosen will determine the discount
-                          applied to your order.
+                          <DiscountHoverCard />
                         </FormDescription>
                         <FormMessage />
                       </FormItem>
