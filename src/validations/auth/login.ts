@@ -2,7 +2,7 @@ import { z } from "zod";
 
 export const loginSchema = z.object({
   email: z.string().email({
-    message: "Invalid email address",
+    message: "Please provide a valid email address",
   }),
   password: z
     .string()
