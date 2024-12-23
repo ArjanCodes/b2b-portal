@@ -6,9 +6,9 @@ export const assignSeatActionSchema = z
     seats: z.array(
       z.object({
         name: z.string(),
-        email: z.string().email({
-          message: "Invalid email address",
-        }),
+        email: z
+          .string()
+          .email({ message: "Please provide a valid email address" }),
         courseId: z.string(),
       }),
     ),

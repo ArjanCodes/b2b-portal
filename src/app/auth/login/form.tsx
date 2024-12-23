@@ -21,18 +21,6 @@ import { toast } from "sonner";
 import { z } from "zod";
 
 export const LoginForm = () => {
-  const { executeAsync, isExecuting } = useAction(loginAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to login");
-    },
-    onSuccess: () => {
-      toast.success("Login successful");
-    },
-    onSettled: ({ input }) => {
-      form.reset(input);
-    },
-  });
-
   const form = useForm<z.infer<typeof loginSchema>>({
     resolver: zodResolver(loginSchema),
     mode: "onSubmit",
@@ -42,9 +30,19 @@ export const LoginForm = () => {
     },
   });
 
+  const { executeAsync, isExecuting } = useAction(loginAction, {
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to login");
+    },
+    onSuccess: () => {
+      toast.success("Login successful");
+    },
+  });
+
   async function onSubmit(values: z.infer<typeof loginSchema>) {
     await executeAsync(values);
   }
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">

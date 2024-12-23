@@ -40,12 +40,21 @@ const SignupForm = () => {
 
   const form = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
-    mode: "onSubmit",
+    mode: "onChange",
     defaultValues: {
       name: "",
       email: "",
       organizationName: "",
       password: "",
+      taxId: "",
+      billingAddress: {
+        line1: "",
+        line2: "",
+        city: "",
+        state: "",
+        postalCode: "",
+        country: "",
+      },
     },
   });
 

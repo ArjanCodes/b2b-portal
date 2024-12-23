@@ -18,7 +18,9 @@ export default async function Page() {
   return (
     <div className="mx-auto grid w-[350px] gap-6 xl:w-[410px]">
       <div className="grid gap-2">
-        <h1 className="text-center text-3xl font-bold">Reset your password</h1>
+        <h1 className="text-center text-2xl font-bold">
+          Request a password reset
+        </h1>
         <p className="text-muted-foreground">
           Enter the email address associated with your account and we&apos;ll
           send you a link to reset your password.

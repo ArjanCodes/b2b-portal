@@ -3,12 +3,8 @@
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { authActionClient } from "@/lib/safe-action";
+import { completeOnboardingSchema } from "@/validations/onboarding";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
-
-const completeOnboardingSchema = z.object({
-  tourName: z.string(),
-});
 
 export const completeOnboardingAction = authActionClient
   .schema(completeOnboardingSchema)
