@@ -15,5 +15,5 @@ export const uninviteOrganizationMemberSchema = z.object({
 });
 
 export const removeOrganizationMemberSchema = z.object({
-  memberUserId: z.string(),
+  memberUserId: z.string().min(1, { message: "Member user ID is required" }),
 });

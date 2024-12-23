@@ -11,11 +11,15 @@ export const addOrganizationSchema = z.object({
 });
 
 export const deleteOrganizationSchema = z.object({
-  organizationId: z.string().min(1),
+  organizationId: z.string().min(1, {
+    message: "Organization ID is required",
+  }),
 });
 
 export const updateOrganizationSchema = z.object({
-  organizationId: z.string().min(1),
+  organizationId: z.string().min(1, {
+    message: "Organization ID is required",
+  }),
   active: z.boolean().default(false),
   name: z.string().min(2, {
     message: "Organization name must be at least 2 characters.",
@@ -35,12 +39,20 @@ export const updateOrganizationSchema = z.object({
     })
     .default(30),
   billingAddress: z.object({
-    line1: z.string().min(1),
+    line1: z.string().min(1, {
+      message: "Address line 1 is required",
+    }),
     line2: z.string().optional(),
-    city: z.string().min(1),
-    postalCode: z.string().min(1),
+    city: z.string().min(1, {
+      message: "City is required",
+    }),
+    postalCode: z.string().min(1, {
+      message: "Postal code is required",
+    }),
     state: z.string().optional(),
-    country: z.string().min(1),
+    country: z.string().min(1, {
+      message: "Country is required",
+    }),
   }),
   taxId: z.string(),
 });

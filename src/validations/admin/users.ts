@@ -12,6 +12,8 @@ export const createUserSchema = z.object({
 });
 
 export const deleteUserSchema = z.object({
-  organizationId: z.string().min(1),
+  organizationId: z.string().min(1, {
+    message: "Organization ID is required",
+  }),
   email: z.string().email({ message: "Please provide a valid email address" }),
 });
