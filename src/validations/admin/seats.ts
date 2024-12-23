@@ -10,7 +10,7 @@ export const assignSeatSchema = z.object({
   seatId: z.string().min(1),
   courseId: z.string().min(1),
   name: z.string().min(2),
-  email: z.string().email(),
+  email: z.string().email({ message: "Please provide a valid email address" }),
 });
 
 export const deleteSeatsSchema = z.object({

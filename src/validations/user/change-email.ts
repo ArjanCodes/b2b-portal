@@ -1,7 +1,7 @@
 import { z } from "zod";
 
 const baseEmailSchema = z.object({
-  email: z.string().email(),
+  email: z.string().email({ message: "Please provide a valid email address" }),
 });
 
 const passwordSchema = baseEmailSchema.extend({
