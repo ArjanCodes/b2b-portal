@@ -6,6 +6,7 @@ import {
 } from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
 import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { handleOrderPlacedEvent } from "@/lib/ms-teams";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import { createOrderActionSchema } from "@/validations/order";
@@ -92,6 +93,9 @@ export const createOrderAction = authActionClient
         },
       ],
     });
+
+    // Send Teams message
+    await handleOrderPlacedEvent(organization, invoice);
 
     if (config.featureFlags.automaticallyFinalizeInvoice) {
       // Finalize the invoice

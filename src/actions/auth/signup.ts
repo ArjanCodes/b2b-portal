@@ -8,6 +8,7 @@ import { auth } from "@/lib/authenticator";
 import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
+import { handleAccountCreatedEvent } from "@/lib/ms-teams";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
@@ -147,6 +148,8 @@ export const signupAction = actionClient
           templateId: String(config.sendgridTemplateIds["account-in-review"]),
           dynamicTemplateData: {},
         });
+
+        await handleAccountCreatedEvent(organization);
       }
 
       const session = await auth.createSession(
