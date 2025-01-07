@@ -12,15 +12,14 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import "../src/app/globals.css";
+import "../app/globals.css";
 
-interface VerifyMailProps {
-  name: string;
+interface RequestEmailChangeMailProps {
   verificationCode: string;
   verificationUrl: string;
 }
 
-const VerifyMail = (props: VerifyMailProps) => {
+const RequestEmailChangeMail = (props: RequestEmailChangeMailProps) => {
   return (
     <Tailwind
       config={{
@@ -46,8 +45,8 @@ const VerifyMail = (props: VerifyMailProps) => {
       <Html>
         <Head />
         <Preview>
-          Take the final step to access your dashboard by verifying your email
-          address
+          Please verify your request to change your email by following the
+          instructions below.
         </Preview>
         <Body className="bg-background text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
@@ -59,13 +58,11 @@ const VerifyMail = (props: VerifyMailProps) => {
               className="mx-auto"
             />
             <Heading className="text-center">
-              Thanks for signing up,{" "}
-              <span className="text-primary">{props.name}!</span>
+              You have requested to change your email!
             </Heading>
             <Text className="text-center text-base">
-              Your account has been approved. To complete your registration,
-              please verify your email address by entering the code below on the
-              verification page.
+              To proceed with this change, press the join now button and use the
+              following code.
             </Text>
             <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
               <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">
@@ -77,12 +74,12 @@ const VerifyMail = (props: VerifyMailProps) => {
                 href={props.verificationUrl}
                 className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
               >
-                Verify Email
+                Verify Email Change
               </Button>
             </Section>
             <Section className="pt-4">
-              <Text className="m-0 px-8 text-center text-gray-700">
-                If you encounter any issues, please contact support at{" "}
+              <Text className="m-0 px-10 text-center text-gray-700">
+                If you did not request this change, please contact support at{" "}
                 <Link
                   href="mailto:support@arjancodes.com"
                   className="text-primary underline"
@@ -98,10 +95,9 @@ const VerifyMail = (props: VerifyMailProps) => {
   );
 };
 
-VerifyMail.PreviewProps = {
-  name: "John Doe",
+RequestEmailChangeMail.PreviewProps = {
   verificationCode: "564871",
   verificationUrl: "",
 };
 
-export default VerifyMail;
+export default RequestEmailChangeMail;

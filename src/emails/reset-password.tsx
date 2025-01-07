@@ -1,5 +1,6 @@
 import {
   Body,
+  Button,
   Container,
   Head,
   Heading,
@@ -11,9 +12,13 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import "../src/app/globals.css";
+import "../app/globals.css";
 
-const AccountInReviewMail = () => {
+interface ResetPasswordMailProps {
+  resetPasswordUrl: string;
+}
+
+const ResetPasswordMail = (props: ResetPasswordMailProps) => {
   return (
     <Tailwind
       config={{
@@ -38,11 +43,9 @@ const AccountInReviewMail = () => {
     >
       <Html>
         <Head />
-        <Preview>
-          We are currently reviewing your information to verify your account.
-        </Preview>
+        <Preview>You have requested to change your password</Preview>
         <Body className="bg-background text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-10">
             <Img
               src="/static/logo-light.png"
               alt="ArjanCodes Business"
@@ -50,17 +53,24 @@ const AccountInReviewMail = () => {
               height={35}
               className="mx-auto"
             />
-            <Heading className="text-center">Account in review</Heading>
-            <Text className="text-center">
-              We are currently reviewing your information to verify your
-              account. You'll receive a confirmation email as soon as the
-              process is complete.
+            <Heading className="text-center">
+              You have requested to reset your password!
+            </Heading>
+            <Text className="text-center text-base">
+              To proceed with this change, click the button below. You will be
+              redirected to a page to change your password.
             </Text>
-
-            <Section className="pt-4">
+            <Section className="mx-auto my-7 w-auto">
+              <Button
+                href={props.resetPasswordUrl}
+                className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
+              >
+                Reset Password
+              </Button>
+            </Section>
+            <Section>
               <Text className="m-0 px-10 text-center text-gray-700">
-                If you have any questions in the meantime, feel free to reach
-                out to us at{" "}
+                If you did not request this change, please contact support at{" "}
                 <Link
                   href="mailto:support@arjancodes.com"
                   className="text-primary underline"
@@ -76,4 +86,8 @@ const AccountInReviewMail = () => {
   );
 };
 
-export default AccountInReviewMail;
+ResetPasswordMail.PreviewProps = {
+  resetPasswordUrl: "",
+};
+
+export default ResetPasswordMail;

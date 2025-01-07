@@ -12,15 +12,15 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import "../src/app/globals.css";
+import "../app/globals.css";
 
-interface SignupVerifyMailProps {
+interface VerifyMailProps {
   name: string;
   verificationCode: string;
   verificationUrl: string;
 }
 
-const SignupVerifyMail = (props: SignupVerifyMailProps) => {
+const VerifyMail = (props: VerifyMailProps) => {
   return (
     <Tailwind
       config={{
@@ -63,8 +63,9 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
               <span className="text-primary">{props.name}!</span>
             </Heading>
             <Text className="text-center text-base">
-              To complete your registration, please verify your email address by
-              entering the code below on the verification page.
+              Your account has been approved. To complete your registration,
+              please verify your email address by entering the code below on the
+              verification page.
             </Text>
             <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
               <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">
@@ -97,10 +98,10 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
   );
 };
 
-SignupVerifyMail.PreviewProps = {
+VerifyMail.PreviewProps = {
   name: "John Doe",
   verificationCode: "564871",
   verificationUrl: "",
 };
 
-export default SignupVerifyMail;
+export default VerifyMail;

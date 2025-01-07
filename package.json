@@ -12,7 +12,7 @@
     "db:studio": "prisma studio",
     "dev:knip": "knip",
     "dev:scripts": "tsx ./src/scripts/runner.ts",
-    "dev:email": "email dev -p 3001"
+    "dev:email": "email dev -p 3001 --dir ./src/emails"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.4.1",

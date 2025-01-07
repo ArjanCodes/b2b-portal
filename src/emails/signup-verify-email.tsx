@@ -12,13 +12,15 @@ import {
   Tailwind,
   Text,
 } from "@react-email/components";
-import "../src/app/globals.css";
+import "../app/globals.css";
 
-interface ResetPasswordMailProps {
-  resetPasswordUrl: string;
+interface SignupVerifyMailProps {
+  name: string;
+  verificationCode: string;
+  verificationUrl: string;
 }
 
-const ResetPasswordMail = (props: ResetPasswordMailProps) => {
+const SignupVerifyMail = (props: SignupVerifyMailProps) => {
   return (
     <Tailwind
       config={{
@@ -43,9 +45,12 @@ const ResetPasswordMail = (props: ResetPasswordMailProps) => {
     >
       <Html>
         <Head />
-        <Preview>You have requested to change your password</Preview>
+        <Preview>
+          Take the final step to access your dashboard by verifying your email
+          address
+        </Preview>
         <Body className="bg-background text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-10">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
             <Img
               src="/static/logo-light.png"
               alt="ArjanCodes Business"
@@ -54,23 +59,29 @@ const ResetPasswordMail = (props: ResetPasswordMailProps) => {
               className="mx-auto"
             />
             <Heading className="text-center">
-              You have requested to reset your password!
+              Thanks for signing up,{" "}
+              <span className="text-primary">{props.name}!</span>
             </Heading>
             <Text className="text-center text-base">
-              To proceed with this change, click the button below. You will be
-              redirected to a page to change your password.
+              To complete your registration, please verify your email address by
+              entering the code below on the verification page.
             </Text>
+            <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
+              <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">
+                {props.verificationCode}
+              </Heading>
+            </Section>
             <Section className="mx-auto my-7 w-auto">
               <Button
-                href={props.resetPasswordUrl}
+                href={props.verificationUrl}
                 className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
               >
-                Reset Password
+                Verify Email
               </Button>
             </Section>
-            <Section>
-              <Text className="m-0 px-10 text-center text-gray-700">
-                If you did not request this change, please contact support at{" "}
+            <Section className="pt-4">
+              <Text className="m-0 px-8 text-center text-gray-700">
+                If you encounter any issues, please contact support at{" "}
                 <Link
                   href="mailto:support@arjancodes.com"
                   className="text-primary underline"
@@ -86,8 +97,10 @@ const ResetPasswordMail = (props: ResetPasswordMailProps) => {
   );
 };
 
-ResetPasswordMail.PreviewProps = {
-  resetPasswordUrl: "",
+SignupVerifyMail.PreviewProps = {
+  name: "John Doe",
+  verificationCode: "564871",
+  verificationUrl: "",
 };
 
-export default ResetPasswordMail;
+export default SignupVerifyMail;
