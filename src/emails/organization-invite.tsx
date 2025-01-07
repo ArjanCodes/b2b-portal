@@ -1,3 +1,4 @@
+import { config } from "@/config";
 import {
   Body,
   Button,
@@ -5,6 +6,7 @@ import {
   Head,
   Heading,
   Html,
+  Img,
   Preview,
   Section,
   Tailwind,
@@ -48,8 +50,16 @@ const OrganizationInviteMail = (props: OrganizationInviteMailProps) => {
           {props.inviteeName}, you have been invited to join $
           {props.organizationName} on ArjanCodes Business.
         </Preview>
-        <Body className="bg-background text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
+        <Body className="text-center font-sans">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
+            <Section>
+              <Img
+                src={`${config.url}/logo-light.png`}
+                alt="Arjan Codes"
+                width={160}
+                className="mx-auto"
+              />
+            </Section>
             <Heading className="text-center">
               Invitation to join organization
             </Heading>

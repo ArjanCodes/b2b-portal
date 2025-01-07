@@ -1,9 +1,11 @@
+import { config } from "@/config";
 import {
   Body,
   Container,
   Head,
   Heading,
   Html,
+  Img,
   Link,
   Preview,
   Section,
@@ -40,8 +42,16 @@ const AccountInReviewMail = () => {
         <Preview>
           We are currently reviewing your information to verify your account.
         </Preview>
-        <Body className="bg-background text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
+        <Body className="text-center font-sans">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
+            <Section>
+              <Img
+                src={`${config.url}/logo-light.png`}
+                alt="Arjan Codes"
+                width={160}
+                className="mx-auto"
+              />
+            </Section>
             <Heading className="text-center">Account in review</Heading>
             <Text className="text-center">
               We are currently reviewing your information to verify your

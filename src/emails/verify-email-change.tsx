@@ -1,9 +1,11 @@
+import { config } from "@/config";
 import {
   Body,
   Container,
   Head,
   Heading,
   Html,
+  Img,
   Link,
   Preview,
   Section,
@@ -46,8 +48,16 @@ const VerifyChangeEmail = (props: VerifyChangeEmailProps) => {
           Please review the following information regarding your recent email
           change.
         </Preview>
-        <Body className="bg-background text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-10">
+        <Body className="text-center font-sans">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
+            <Section>
+              <Img
+                src={`${config.url}/logo-light.png`}
+                alt="Arjan Codes"
+                width={160}
+                className="mx-auto"
+              />
+            </Section>
             <Heading className="text-center" as="h1">
               You have successfully changed your email!
             </Heading>
@@ -56,7 +66,6 @@ const VerifyChangeEmail = (props: VerifyChangeEmailProps) => {
               <span className="font-bold">{props.newEmail}</span> instead of{" "}
               <span className="italic">{props.oldEmail}</span> to log in.
             </Text>
-
             <Section className="pt-4">
               <Text className="m-0 px-8 text-center text-gray-700">
                 If you did not request this change, please contact us at{" "}
