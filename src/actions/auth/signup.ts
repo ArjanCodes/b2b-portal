@@ -43,7 +43,7 @@ export const signupAction = actionClient
 
       if (existingUser) {
         logger.error(`User already exists for email: ${email}`);
-        throw new ActionError("User already exists");
+        throw new ActionError("A user with this email already exists.");
       }
 
       logger.info("Creating stripe customer", {

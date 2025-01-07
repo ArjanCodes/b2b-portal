@@ -45,7 +45,7 @@ export const inviteMemberAction = authActionClient
 
     if (existingUsers.length > 0) {
       logger.error(`User already exists for ${email}`);
-      throw new ActionError("User already exists");
+      throw new ActionError("A user with this email already exists.");
     }
 
     const existingInvitations = await searchInvitations({
