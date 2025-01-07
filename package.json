@@ -11,7 +11,8 @@
     "db:generate": "prisma generate",
     "db:studio": "prisma studio",
     "dev:knip": "knip",
-    "dev:scripts": "tsx ./src/scripts/runner.ts"
+    "dev:scripts": "tsx ./src/scripts/runner.ts",
+    "dev:email": "email dev -p 3001 --dir ./src/emails"
   },
   "dependencies": {
     "@hono/zod-validator": "^0.4.1",
@@ -38,6 +39,7 @@
     "@radix-ui/react-tabs": "^1.1.1",
     "@radix-ui/react-toggle": "^1.1.0",
     "@radix-ui/react-tooltip": "^1.1.4",
+    "@react-email/components": "^0.0.31",
     "@scalar/hono-api-reference": "^0.5.163",
     "@scalar/nextjs-api-reference": "^0.4.101",
     "@sendgrid/mail": "^8.1.4",
@@ -92,6 +94,7 @@
     "prettier": "^3.3.3",
     "prettier-plugin-tailwindcss": "^0.6.9",
     "prisma": "^5.22.0",
+    "react-email": "3.0.4",
     "tailwindcss": "^3.4.15",
     "tsx": "^4.19.2",
     "typescript": "^5.6.3"

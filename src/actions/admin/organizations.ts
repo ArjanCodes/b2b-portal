@@ -1,6 +1,7 @@
 "use server";
 
 import { config } from "@/config";
+import VerifyMail from "@/emails/verify-email";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import {
   createOrganization,
@@ -12,7 +13,7 @@ import {
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
 import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import {
@@ -20,6 +21,7 @@ import {
   deleteOrganizationSchema,
   updateOrganizationSchema,
 } from "@/validations/admin/organizations";
+import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 import { alphabet, generateRandomString } from "oslo/crypto";
 import Stripe from "stripe";
@@ -110,15 +112,18 @@ export const updateOrganizationAction = sysAdminActionClient
       );
 
       logger.info(`Sending email verification email to user: ${adminUser.id}`);
-      await sendMail({
+      const emailHtml = await render(
+        VerifyMail({
+          verificationCode,
+          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+          name: adminUser.name,
+        }),
+      );
+
+      await sendReactEmail({
         to: adminUser.email,
         subject: "Your account has been approved",
-        templateId: String(config.sendgridTemplateIds["email-verification"]),
-        dynamicTemplateData: {
-          name: adminUser.name,
-          verificationCode: verificationCode,
-          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
-        },
+        html: emailHtml,
       });
     }
 

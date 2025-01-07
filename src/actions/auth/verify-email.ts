@@ -1,6 +1,7 @@
 "use server";
 
 import { config } from "@/config";
+import VerifyMail from "@/emails/verify-email";
 import {
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
@@ -13,8 +14,9 @@ import {
 } from "@/lib/crud/email-verification-codes";
 import { updateUserById } from "@/lib/crud/users";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import { verifyEmailSchema } from "@/validations/auth/verify-email";
+import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 
@@ -85,15 +87,22 @@ export const resendEmailVerificationAction = actionClient.action(async () => {
     user.email,
   );
 
-  await sendMail({
-    to: user.email,
-    subject: "Verify your email",
-    templateId: String(config.sendgridTemplateIds["email-verification"]),
-    dynamicTemplateData: {
-      verificationCode: verificationCode,
+  const emailHtml = await render(
+    VerifyMail({
+      verificationCode,
       verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
-    },
-  });
+      name: user.name,
+    }),
+  );
+
+  const options = {
+    to: user.email,
+    from: process.env.SENDGRID_FROM_EMAIL,
+    subject: "Verify your email",
+    html: emailHtml,
+  };
+
+  await sendReactEmail(options);
 
   return {
     success: true,

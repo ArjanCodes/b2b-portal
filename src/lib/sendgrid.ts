@@ -28,3 +28,21 @@ export const sendMail = async (data: Data) => {
     logger.error("Error sending email", { error });
   }
 };
+
+type MailDataRequiredWithoutFrom = Omit<sgMail.MailDataRequired, "from">;
+
+export const sendReactEmail = async (
+  options: MailDataRequiredWithoutFrom | MailDataRequiredWithoutFrom[],
+) => {
+  try {
+    const data = {
+      ...options,
+      from: process.env.SENDGRID_FROM_EMAIL,
+    };
+
+    // @ts-expect-error
+    await sgMail.send(data);
+  } catch (error: unknown) {
+    logger.error("Error sending email", { error });
+  }
+};

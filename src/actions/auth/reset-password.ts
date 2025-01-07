@@ -1,12 +1,14 @@
 "use server";
 
 import { config } from "@/config";
+import ResetPasswordMail from "@/emails/reset-password";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import { requestResetPasswordSchema } from "@/validations/auth/reset-password";
+import { render } from "@react-email/components";
 
 export const requestResetPasswordAction = actionClient
   .schema(requestResetPasswordSchema)
@@ -22,14 +24,18 @@ export const requestResetPasswordAction = actionClient
     const verificationCode = await generatePasswordResetToken(user.id);
 
     logger.info(`Sending password reset email to user: ${user.id}`);
-    await sendMail({
+
+    const emailHtml = await render(
+      ResetPasswordMail({
+        resetPasswordUrl:
+          config.url + "/auth/reset-password/" + verificationCode,
+      }),
+    );
+
+    await sendReactEmail({
       to: email,
       subject: "Reset your password",
-      templateId: String(config.sendgridTemplateIds["reset-password"]),
-      dynamicTemplateData: {
-        verificationUrl:
-          config.url + "/auth/reset-password/" + verificationCode,
-      },
+      html: emailHtml,
     });
 
     return {
