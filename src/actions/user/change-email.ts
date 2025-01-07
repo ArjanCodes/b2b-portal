@@ -1,13 +1,16 @@
 "use server";
 
 import { config } from "@/config";
+import RequestEmailChangeMail from "@/emails/request-email-change";
+import VerifyChangeEmail from "@/emails/verify-email-change";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { verifyPassword } from "@/lib/auth/password";
 import { getUserByEmail, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import { changeEmailSchema } from "@/validations/user/change-email";
+import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 
 export const changeEmailAction = authActionClient
@@ -74,24 +77,30 @@ export const changeEmailAction = authActionClient
       newEmail,
     );
 
-    await sendMail({
-      to: user.email,
-      subject: "Your email has been changed",
-      templateId: String(config.sendgridTemplateIds["verify-email-change"]),
-      dynamicTemplateData: {
+    const oldEmailHtml = await render(
+      VerifyChangeEmail({
         oldEmail: user.email,
-        newEmail: newEmail,
-      },
-    });
+        newEmail,
+      }),
+    );
 
-    await sendMail({
-      to: newEmail,
-      subject: "Verify your email",
-      templateId: String(config.sendgridTemplateIds["change-email"]),
-      dynamicTemplateData: {
+    const newEmailHtml = await render(
+      RequestEmailChangeMail({
         verificationCode,
         verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
-      },
+      }),
+    );
+
+    await sendReactEmail({
+      to: user.email,
+      subject: "Your email has been changed",
+      html: oldEmailHtml,
+    });
+
+    await sendReactEmail({
+      to: newEmail,
+      subject: "Verify your email change",
+      html: newEmailHtml,
     });
 
     revalidatePath("/dashboard/profile");

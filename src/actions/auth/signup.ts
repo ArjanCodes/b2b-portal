@@ -1,6 +1,8 @@
 "use server";
 
 import { config } from "@/config";
+import AccountInReviewMail from "@/emails/account-in-review";
+import VerifyMail from "@/emails/verify-email";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -10,10 +12,11 @@ import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { handleAccountCreatedEvent } from "@/lib/ms-teams";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
 import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import { signupSchema } from "@/validations/auth/signup";
+import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { alphabet, generateRandomString } from "oslo/crypto";
@@ -130,23 +133,27 @@ export const signupAction = actionClient
 
         logger.info(`Sending email verification email to user: ${user.id}`);
 
-        await sendMail({
+        const emailHtml = await render(
+          VerifyMail({
+            name: user.name,
+            verificationCode,
+            verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+          }),
+        );
+
+        await sendReactEmail({
           to: user.email,
           subject:
-            "Complete Your Registration: Verify Your Email Address for Dashboard Access",
-          templateId: String(config.sendgridTemplateIds["email-verification"]),
-          dynamicTemplateData: {
-            name: user.name,
-            verificationCode: verificationCode,
-            verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
-          },
+            "Complete Your Registration: Verify Your Email Address to Access Portal",
+          html: emailHtml,
         });
       } else {
-        await sendMail({
+        const emailHtml = await render(AccountInReviewMail());
+
+        await sendReactEmail({
           to: user.email,
           subject: "Account Verification in Progress",
-          templateId: String(config.sendgridTemplateIds["account-in-review"]),
-          dynamicTemplateData: {},
+          html: emailHtml,
         });
 
         await handleAccountCreatedEvent(organization);

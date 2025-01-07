@@ -1,6 +1,7 @@
 "use server";
 
 import { config } from "@/config";
+import OrganizationInviteMail from "@/emails/organization-invite";
 import { generateInvitation } from "@/lib/auth/invitation";
 import {
   deleteInvitationById,
@@ -11,13 +12,14 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/sendgrid";
+import { sendReactEmail } from "@/lib/sendgrid";
 import {
   inviteMemberSchema,
   reinviteOrganizationMemberSchema,
   removeOrganizationMemberSchema,
   uninviteOrganizationMemberSchema,
 } from "@/validations/organization/members";
+import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 
 export const inviteMemberAction = authActionClient
@@ -71,16 +73,19 @@ export const inviteMemberAction = authActionClient
       `Invitation generated for ${email} in organization ${organization.id}`,
     );
 
-    await sendMail({
-      to: invitation.email,
-      subject: "Invitation to join organization",
-      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
-      dynamicTemplateData: {
+    const emailHtml = await render(
+      OrganizationInviteMail({
         organizationName: organization.name,
         invitationCode: invitation.code,
         inviteeName: invitation.name || "",
         invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(invitation.email)}&code=${invitation.code}`,
-      },
+      }),
+    );
+
+    await sendReactEmail({
+      to: invitation.email,
+      subject: "Invitation to join organization",
+      html: emailHtml,
     });
 
     logger.info(`Invitation sent to ${invitation.email}`);
@@ -224,16 +229,19 @@ export const reinviteOrganizationMemberAction = authActionClient
       `Sending invitation ${newInvitation.id} to ${newInvitation.email}`,
     );
 
-    await sendMail({
+    const emailHtml = await render(
+      OrganizationInviteMail({
+        organizationName: organization.name,
+        invitationCode: newInvitation.code,
+        inviteeName: newInvitation.name || "",
+        invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(newInvitation.email)}&code=${newInvitation.code}`,
+      }),
+    );
+
+    await sendReactEmail({
       to: newInvitation.email,
       subject: "Invitation to join organization",
-      templateId: String(config.sendgridTemplateIds["organization-invitation"]),
-      dynamicTemplateData: {
-        organizationName: organization.name,
-        invitationCode: invitation.code,
-        inviteeName: invitation.name || "",
-        invitationUrl: `${config.url}/auth/accept-invitation?email=${invitation.email}&code=${invitation.code}`,
-      },
+      html: emailHtml,
     });
 
     logger.info(

@@ -4,7 +4,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
@@ -13,12 +12,12 @@ import {
 } from "@react-email/components";
 import "../app/globals.css";
 
-interface AccountInReviewMailProps {
+interface VerifyChangeEmailProps {
   newEmail: string;
   oldEmail: string;
 }
 
-const AccountInReviewMail = (props: AccountInReviewMailProps) => {
+const VerifyChangeEmail = (props: VerifyChangeEmailProps) => {
   return (
     <Tailwind
       config={{
@@ -49,13 +48,6 @@ const AccountInReviewMail = (props: AccountInReviewMailProps) => {
         </Preview>
         <Body className="bg-background text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-10">
-            <Img
-              src="/static/logo-light.png"
-              alt="ArjanCodes Business"
-              width={160}
-              height={35}
-              className="mx-auto"
-            />
             <Heading className="text-center" as="h1">
               You have successfully changed your email!
             </Heading>
@@ -83,9 +75,9 @@ const AccountInReviewMail = (props: AccountInReviewMailProps) => {
   );
 };
 
-AccountInReviewMail.PreviewProps = {
+VerifyChangeEmail.PreviewProps = {
   newEmail: "asd@asd.com",
   oldEmail: "dsa@dsa.com",
 };
 
-export default AccountInReviewMail;
+export default VerifyChangeEmail;

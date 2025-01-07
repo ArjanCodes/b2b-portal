@@ -5,7 +5,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
@@ -51,13 +50,6 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
         </Preview>
         <Body className="bg-background text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
-            <Img
-              src="/static/logo-light.png"
-              alt="ArjanCodes Business"
-              width={160}
-              height={35}
-              className="mx-auto"
-            />
             <Heading className="text-center">
               Thanks for signing up,{" "}
               <span className="text-primary">{props.name}!</span>

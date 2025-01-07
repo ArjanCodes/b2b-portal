@@ -5,7 +5,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Preview,
   Section,
   Tailwind,
@@ -51,13 +50,6 @@ const OrganizationInviteMail = (props: OrganizationInviteMailProps) => {
         </Preview>
         <Body className="bg-background text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
-            <Img
-              src="/static/logo-light.png"
-              alt="ArjanCodes Business"
-              width={160}
-              height={35}
-              className="mx-auto"
-            />
             <Heading className="text-center">
               Invitation to join organization
             </Heading>

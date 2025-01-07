@@ -4,7 +4,6 @@ import {
   Head,
   Heading,
   Html,
-  Img,
   Link,
   Preview,
   Section,
@@ -43,13 +42,6 @@ const AccountInReviewMail = () => {
         </Preview>
         <Body className="bg-background text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-gray-300 bg-white p-12">
-            <Img
-              src="/static/logo-light.png"
-              alt="ArjanCodes Business"
-              width={160}
-              height={35}
-              className="mx-auto"
-            />
             <Heading className="text-center">Account in review</Heading>
             <Text className="text-center">
               We are currently reviewing your information to verify your
