@@ -1,7 +1,8 @@
+import { OnboardingTour } from "@prisma/client";
 import { Step } from ".";
 
 export const steps: {
-  tour: string;
+  tour: OnboardingTour;
   steps: Step[];
 }[] = [
   {
@@ -183,6 +184,145 @@ export const steps: {
           </>
         ),
         selector: "#order-step7",
+        side: "top",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+    ],
+  },
+  {
+    tour: "LEARNER",
+    steps: [
+      {
+        icon: <>👋</>,
+        title: "Welcome to the learners page!",
+        content: (
+          <>
+            In this page you can view and manage all the learners that are part
+            of your organization. You can also add new learners to your
+            organization.
+          </>
+        ),
+        selector: "#learner-step1",
+        side: "bottom",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "View learners",
+        content: (
+          <>
+            Here you can view all the learners that are part of your
+            organization.
+          </>
+        ),
+        selector: "#learner-step2",
+        side: "bottom",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Add new learners",
+        content: (
+          <>
+            You can add new learners to your organization in two ways, either by
+            filling in their details manually or by importing a csv/xlsx file.
+          </>
+        ),
+        selector: "#learner-step3",
+        side: "top",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Add a new learner",
+        content: (
+          <>
+            You can add a new learner by entering their name and email address
+            and optionally assign them to a course.
+          </>
+        ),
+        selector: "#learner-step4",
+        side: "top",
+        showControls: true,
+        pointerPadding: 20,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "You can add multiple learners",
+        content: (
+          <>You can add multiple learners at once by clicking the plus icon.</>
+        ),
+        selector: "#learner-step5",
+        side: "left",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Submit the new learner(s)",
+        content: (
+          <>
+            Click the "Submit" button to add the new learner(s) to your
+            organization. If you tried to add a learner that already exists,
+            they will be skipped.
+          </>
+        ),
+        selector: "#learner-step6",
+        side: "top",
+        showControls: true,
+        pointerPadding: 20,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Bulk upload learners",
+        content: (
+          <>
+            You can also bulk upload learners by uploading a csv/xlsx file. Make
+            sure you add the required columns.
+          </>
+        ),
+        selector: "#learner-step7",
+        side: "top",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Upload the file",
+        content: (
+          <>
+            Click the "Choose file" input to select the file you want to upload.
+          </>
+        ),
+        selector: "#learner-step8",
+        side: "top",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Submit the file to add learners",
+        content: (
+          <>
+            Finally, click the "Submit" button to add the learners from the
+            file. If you tried to add a learner that already exists, they will
+            be skipped.
+          </>
+        ),
+        selector: "#learner-step9",
         side: "top",
         showControls: true,
         pointerPadding: 10,

@@ -105,7 +105,11 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
 
   const renderFormFields = useCallback(() => {
     return fields.map((field, index) => (
-      <div className="flex items-center gap-4" key={field.id}>
+      <div
+        className="flex items-center gap-4"
+        key={field.id}
+        id={index === 0 ? "learner-step4" : undefined}
+      >
         <div className="grid flex-grow grid-cols-3 gap-4">
           <FormField
             control={form.control}
@@ -172,6 +176,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
               !form.formState.dirtyFields[`learners.${index - 1}`]
             }
             onClick={() => append({ name: "", email: "", courseIds: [] })}
+            id={index === 0 ? "learner-step5" : undefined}
           >
             <PlusIcon className="size-4" />
           </Button>
@@ -200,6 +205,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                 form.formState.isSubmitting ||
                 !form.formState.isValid
               }
+              id="learner-step6"
             >
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />

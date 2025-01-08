@@ -1,4 +1,12 @@
 import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
+import {
   Card,
   CardContent,
   CardDescription,
@@ -12,6 +20,7 @@ import db from "@/lib/db";
 import { redirect } from "next/navigation";
 import { AddLearnersManual } from "./create";
 import { AddLearnersFileUpload } from "./file-upload";
+import { Onboarding } from "./onboarding";
 import { LearnersTable } from "./table";
 
 export default async function Page() {
@@ -53,18 +62,35 @@ export default async function Page() {
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <Card>
+      <div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>Learners</BreadcrumbPage>
+          </BreadcrumbList>
+        </Breadcrumb>
+      </div>
+      <div className="flex flex-col gap-2" id="learner-step1">
+        <h1 className="text-lg font-semibold md:text-2xl">Learners</h1>
+        <p className="text-sm text-muted-foreground md:text-base">
+          You can view and manage all the learners that are part of your
+          organization. You can also add new learners to your organization.
+        </p>
+      </div>
+      <Card id="learner-step2">
         <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">Learners</CardTitle>
-          <CardDescription className="md:text-base">
-            You can view all the learners that are part of your organization.
-          </CardDescription>
+          <CardTitle className="font-semibold md:text-xl">
+            View learners
+          </CardTitle>
         </CardHeader>
         <CardContent>
           <LearnersTable data={data} />
         </CardContent>
       </Card>
-      <Card>
+      <Card id="learner-step3">
         <CardHeader>
           <CardTitle className="font-semibold md:text-xl">
             Add new learners
@@ -80,13 +106,19 @@ export default async function Page() {
             courses={courses.filter((course) => course.seats.length > 0)}
           />
           <Separator className="my-2" />
-          <div className="text-muted-foreground">
-            Alternatively, you can bulk upload the list of learners to add. The
-            file should be in .xlsx or .csv format.
+          <div className="space-y-4" id="learner-step7">
+            <div className="text-muted-foreground">
+              Alternatively, you can bulk upload the list of learners to add.
+              The file should be in .xlsx or .csv format.
+            </div>
+            <AddLearnersFileUpload />
           </div>
-          <AddLearnersFileUpload />
         </CardContent>
       </Card>
+      {user.isOnboardingEnabled &&
+      (user?.completedOnboardingTours || []).includes("LEARNER") ? null : (
+        <Onboarding />
+      )}
     </main>
   );
 }

@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormMessage,
@@ -56,19 +57,28 @@ export const AddLearnersFileUpload = () => {
                   {...fieldProps}
                   type="file"
                   accept=".xlsx,.csv"
-                  className="w-fit"
+                  className="w-full"
                   required
                   onChange={(event) =>
                     onChange(event.target.files && event.target.files[0])
                   }
+                  id="learner-step8"
                 />
               </FormControl>
+              <FormDescription>
+                Make sure the file contains the columns: name, email, courseIds
+                (optional).
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
         />
 
-        <Button type="submit" disabled={isExecuting || !form.formState.isValid}>
+        <Button
+          type="submit"
+          disabled={isExecuting || !form.formState.isValid}
+          id="learner-step9"
+        >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
