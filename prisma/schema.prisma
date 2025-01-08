@@ -30,6 +30,7 @@ model User {
   createdAt DateTime @default(now())
 
   completedOnboardingTours String[] @default([])
+  isOnboardingDisabled     Boolean  @default(false)
 
   Session      Session[]
   Organization Organization @relation(fields: [organizationId], references: [id])
