@@ -51,6 +51,7 @@ export interface Tour {
 export interface OnbordaProps {
   children: React.ReactNode;
   steps: Tour[];
+  interact?: boolean;
   showOnborda?: boolean;
   shadowRgb?: string;
   shadowOpacity?: string;

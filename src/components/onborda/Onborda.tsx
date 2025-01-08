@@ -3,20 +3,20 @@ import { Portal } from "@radix-ui/react-portal";
 import { motion, useInView } from "framer-motion";
 import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
-import { useOnborda } from ".";
+import { useOnborda } from "./OnbordaContext";
+
+// Types
 import { OnbordaProps } from "./types";
 
 const Onborda: React.FC<OnbordaProps> = ({
   children,
+  interact = false,
   steps,
   shadowRgb = "0, 0, 0",
   shadowOpacity = "0.2",
   cardTransition = { ease: "anticipate", duration: 0.6 },
   cardComponent: CardComponent,
-  showOnborda,
 }) => {
-  if (!showOnborda) return <>{children}</>;
-
   const { currentTour, currentStep, setCurrentStep, isOnbordaVisible } =
     useOnborda();
   const currentTourSteps = steps.find(
@@ -41,12 +41,35 @@ const Onborda: React.FC<OnbordaProps> = ({
 
   // - -
   // Initialisze
+  const previousElementRef = useRef<Element | null>(null);
+
   useEffect(() => {
     if (isOnbordaVisible && currentTourSteps) {
+      // Clean up all elements that might have our styles
+      currentTourSteps.forEach((tourStep) => {
+        const element = document.querySelector(
+          tourStep.selector,
+        ) as HTMLElement | null;
+        if (element && tourStep !== currentTourSteps[currentStep]) {
+          // Reset styles for non-active elements if interaction is enabled
+          if (interact) {
+            const style = element.style;
+            style.position = "";
+            style.zIndex = "";
+          }
+        }
+      });
+
       const step = currentTourSteps[currentStep];
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
         if (element) {
+          // Set styles for current element
+          (element as HTMLElement).style.position = "relative";
+          if (interact) {
+            (element as HTMLElement).style.zIndex = "990";
+          }
+
           setPointerPosition(getElementPosition(element));
           currentElementRef.current = element;
           setElementToScroll(element);
@@ -61,7 +84,29 @@ const Onborda: React.FC<OnbordaProps> = ({
         }
       }
     }
-  }, [currentStep, currentTourSteps, isInView, offset, isOnbordaVisible]);
+
+    // Cleanup function for component unmount
+    return () => {
+      if (currentTourSteps) {
+        currentTourSteps.forEach((step) => {
+          const element = document.querySelector(
+            step.selector,
+          ) as HTMLElement | null;
+          if (element && interact) {
+            element.style.position = "";
+            element.style.zIndex = "";
+          }
+        });
+      }
+    };
+  }, [
+    currentStep,
+    currentTourSteps,
+    isInView,
+    offset,
+    isOnbordaVisible,
+    interact,
+  ]);
 
   // - -
   // Helper function to get element position
@@ -81,6 +126,7 @@ const Onborda: React.FC<OnbordaProps> = ({
   // Update pointerPosition when currentStep changes
   useEffect(() => {
     if (isOnbordaVisible && currentTourSteps) {
+      console.log("Onborda: Current Step Changed");
       const step = currentTourSteps[currentStep];
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
@@ -103,6 +149,7 @@ const Onborda: React.FC<OnbordaProps> = ({
 
   useEffect(() => {
     if (elementToScroll && !isInView && isOnbordaVisible) {
+      console.log("Onborda: Element to Scroll Changed");
       const rect = elementToScroll.getBoundingClientRect();
       const isAbove = rect.top < 0;
       elementToScroll.scrollIntoView({
@@ -442,6 +489,7 @@ const Onborda: React.FC<OnbordaProps> = ({
       {/* Onborda Overlay Step Content */}
       {pointerPosition && isOnbordaVisible && CardComponent && (
         <Portal>
+          {!interact && <div className="fixed inset-0 z-[900]" />}
           <motion.div
             data-name="onborda-overlay"
             className="absolute inset-0"
@@ -452,7 +500,7 @@ const Onborda: React.FC<OnbordaProps> = ({
           >
             <motion.div
               data-name="onborda-pointer"
-              className="relative z-[999]"
+              className="relative z-[900]"
               style={{
                 boxShadow: `0 0 200vw 200vh rgba(${shadowRgb}, ${shadowOpacity})`,
                 borderRadius: `${pointerRadius}px ${pointerRadius}px ${pointerRadius}px ${pointerRadius}px`,
@@ -481,7 +529,7 @@ const Onborda: React.FC<OnbordaProps> = ({
             >
               {/* Card */}
               <div
-                className="pointer-events-auto absolute z-[999] flex min-w-min max-w-[100%] flex-col transition-all"
+                className="pointer-events-auto absolute z-[950] flex min-w-min max-w-[100%] flex-col transition-all"
                 data-name="onborda-card"
                 style={getCardStyle(
                   currentTourSteps?.[currentStep]?.side as any,

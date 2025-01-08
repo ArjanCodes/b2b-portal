@@ -45,6 +45,7 @@ export default function RootLayout({
               shadowRgb="53,53,53"
               cardTransition={{ type: "spring", stiffness: 100, damping: 18 }}
               showOnborda={config.featureFlags.onboardingEnabled}
+              interact
             >
               {children}
               <Toaster
