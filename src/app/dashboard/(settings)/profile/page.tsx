@@ -1,6 +1,7 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { ChangePassword } from "./change-password";
+import { Onboarding } from "./onboarding";
 import { ProfileInfo } from "./profile-info";
 import { TwoFactorAuth } from "./two-factor-auth";
 
@@ -27,6 +28,7 @@ export default async function Page() {
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
+        <Onboarding />
       </div>
     </main>
   );

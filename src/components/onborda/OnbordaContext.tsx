@@ -1,4 +1,5 @@
 "use client";
+import { OnboardingTour } from "@prisma/client";
 import React, { createContext, useCallback, useContext, useState } from "react";
 import { OnbordaContextType } from ".";
 
@@ -15,7 +16,7 @@ const useOnborda = () => {
 const OnbordaProvider: React.FC<{ children: React.ReactNode }> = ({
   children,
 }) => {
-  const [currentTour, setCurrentTour] = useState<string | null>(null);
+  const [currentTour, setCurrentTour] = useState<OnboardingTour | null>(null);
   const [currentStep, setCurrentStepState] = useState(0);
   const [isOnbordaVisible, setOnbordaVisible] = useState(false);
 
@@ -36,7 +37,7 @@ const OnbordaProvider: React.FC<{ children: React.ReactNode }> = ({
     setCurrentTour(null);
   }, []);
 
-  const startOnborda = useCallback((tourName: string) => {
+  const startOnborda = useCallback((tourName: OnboardingTour) => {
     setCurrentTour(tourName);
     setCurrentStepState(0);
     setOnbordaVisible(true);

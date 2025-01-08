@@ -11,6 +11,10 @@ export const completeOnboardingAction = authActionClient
   .action(async ({ parsedInput, ctx }) => {
     const { user } = ctx;
 
+    if (!user.isOnboardingEnabled) {
+      return { success: false };
+    }
+
     const { tourName } = parsedInput;
 
     await updateUserById(user.id, {

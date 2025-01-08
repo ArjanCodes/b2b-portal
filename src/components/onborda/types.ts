@@ -1,12 +1,13 @@
+import { OnboardingTour } from "@prisma/client";
 import { Transition } from "framer-motion";
 
 // Context
 export interface OnbordaContextType {
   currentStep: number;
-  currentTour: string | null;
+  currentTour: OnboardingTour | null;
   setCurrentStep: (step: number, delay?: number) => void;
   closeOnborda: () => void;
-  startOnborda: (tourName: string) => void;
+  startOnborda: (tourName: OnboardingTour) => void;
   isOnbordaVisible: boolean;
 }
 
@@ -18,7 +19,19 @@ export interface Step {
   content: React.ReactNode;
   selector: string;
   // Options
-  side?: "top" | "bottom" | "left" | "right" | "top-left" | "top-right" | "bottom-left" | "bottom-right" | "left-top" | "left-bottom" | "right-top" | "right-bottom";
+  side?:
+    | "top"
+    | "bottom"
+    | "left"
+    | "right"
+    | "top-left"
+    | "top-right"
+    | "bottom-left"
+    | "bottom-right"
+    | "left-top"
+    | "left-bottom"
+    | "right-top"
+    | "right-bottom";
   showControls?: boolean;
   pointerPadding?: number;
   pointerRadius?: number;
@@ -28,7 +41,7 @@ export interface Step {
 }
 
 // Tour
-// 
+//
 export interface Tour {
   tour: string;
   steps: Step[];
