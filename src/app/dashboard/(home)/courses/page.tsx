@@ -79,7 +79,8 @@ export default async function Page({
       >
         <CoursesList filterOwned={filterOwned} />
       </Suspense>
-      {(user?.completedOnboardingTours || []).includes("order") ? null : (
+      {!user.isOnboardingDisabled &&
+      (user?.completedOnboardingTours || []).includes("order") ? null : (
         <Onboarding />
       )}
     </main>
