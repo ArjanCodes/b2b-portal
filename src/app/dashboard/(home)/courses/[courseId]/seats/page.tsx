@@ -23,6 +23,7 @@ import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
+import { Onboarding } from "./onboarding";
 import { SeatsTable } from "./table";
 
 type Props = {
@@ -94,7 +95,10 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="grid items-center gap-8 p-2 pb-10 xl:grid-cols-2">
+      <div
+        className="grid items-center gap-8 p-2 pb-10 xl:grid-cols-2"
+        id="seat-step1"
+      >
         <div className="order-2 space-y-4 xl:order-1">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             {course.name}
@@ -102,7 +106,7 @@ export default async function Page(props: Props) {
           <p className="text-base text-muted-foreground md:text-lg">
             {course.description}
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-4" id="seat-step2">
             <div className="flex items-center gap-2 text-primary">
               <UserIcon className="size-5" />
               <span className="font-medium">
@@ -132,7 +136,7 @@ export default async function Page(props: Props) {
         </div>
       </div>
       <div className="flex flex-col gap-8" id="assign">
-        <Card>
+        <Card id="seat-step3">
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
               Assign seats
@@ -154,12 +158,14 @@ export default async function Page(props: Props) {
             />
             <Separator className="my-2" />
 
-            <div className="text-muted-foreground">
-              Alternatively, you can bulk upload the list of learners to assign
-              seats. The file should be in .xlsx or .csv format.
-            </div>
+            <div className="space-y-4" id="seat-step7">
+              <div className="text-muted-foreground">
+                Alternatively, you can bulk upload the list of learners to
+                assign seats. The file should be in .xlsx or .csv format.
+              </div>
 
-            <BulkAssign courseId={course.id} />
+              <BulkAssign courseId={course.id} />
+            </div>
           </CardContent>
         </Card>
 
@@ -178,6 +184,10 @@ export default async function Page(props: Props) {
           </CardContent>
         </Card>
       </div>
+      {user.isOnboardingEnabled &&
+      (user?.completedOnboardingTours || []).includes("SEAT") ? null : (
+        <Onboarding />
+      )}
     </main>
   );
 }

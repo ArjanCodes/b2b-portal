@@ -56,7 +56,10 @@ export const AssignLine = (props: Props) => {
   }, [form.watch(`seats.${index}.name`)]);
 
   return (
-    <div className="flex items-end gap-4">
+    <div
+      className="flex items-end gap-4"
+      id={index === 0 ? "seat-step4" : undefined}
+    >
       <FormField
         control={form.control}
         name={`seats.${index}.name`}
@@ -118,6 +121,7 @@ export const AssignLine = (props: Props) => {
               })
             }
             disabled={disabled}
+            id={index === 0 ? "seat-step5" : undefined}
           >
             <PlusIcon className="size-4" />
           </Button>

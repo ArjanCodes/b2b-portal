@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormMessage,
@@ -69,13 +70,17 @@ export const BulkAssign = (props: Props) => {
                   {...fieldProps}
                   type="file"
                   accept=".xlsx,.csv"
-                  className="w-fit"
+                  className="w-full"
                   required
                   onChange={(event) =>
                     onChange(event.target.files && event.target.files[0])
                   }
+                  id="seat-step8"
                 />
               </FormControl>
+              <FormDescription>
+                Make sure the file contains the columns: name, email.
+              </FormDescription>
               <FormMessage />
             </FormItem>
           )}
@@ -84,6 +89,7 @@ export const BulkAssign = (props: Props) => {
         <Button
           type="submit"
           disabled={disabled || isExecuting || !form.formState.isValid}
+          id="seat-step9"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

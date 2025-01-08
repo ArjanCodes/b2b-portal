@@ -192,6 +192,148 @@ export const steps: {
     ],
   },
   {
+    tour: "SEAT",
+    steps: [
+      {
+        icon: <>👋</>,
+        title: "Welcome to the seats page!",
+        content: (
+          <>
+            In this page you can view and manage all the seats that are part of
+            a course you have purchased.
+          </>
+        ),
+        selector: "#seat-step1",
+        side: "bottom",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Seat overview",
+        content: (
+          <>
+            Here you can see how many seats you have assigned and how many are
+            remaining.
+          </>
+        ),
+        selector: "#seat-step2",
+        side: "bottom",
+        showControls: true,
+        pointerPadding: 20,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Assign seats",
+        content: (
+          <>
+            You can add assign seats to this course in two ways, either by
+            filling in their details manually or by importing a csv/xlsx file.
+          </>
+        ),
+        selector: "#seat-step3",
+        side: "top",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Add a new seat",
+        content: (
+          <>
+            You can add a new seat by entering their name and email address and
+            optionally assign them to a course. If you already created a
+            learner, you can assign them to a course by selecting their name
+            from the dropdown.
+          </>
+        ),
+        selector: "#seat-step4",
+        side: "top",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "You can assign multiple seats",
+        content: (
+          <>
+            You can add multiple seats at once by clicking the plus icon and
+            fill in the details for each seat.
+          </>
+        ),
+        selector: "#seat-step5",
+        side: "left",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Submit to assign the seat(s)",
+        content: (
+          <>
+            Click the "Submit" button to assign seat(s) to your course. If you
+            tried to add a seat that already exists, they will be skipped.
+          </>
+        ),
+        selector: "#seat-step6",
+        side: "top",
+        showControls: true,
+        pointerPadding: 20,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Bulk create seats",
+        content: (
+          <>
+            You can also upload a csv/xlsx file to assign multiple seats. Make
+            sure you add the required columns.
+          </>
+        ),
+        selector: "#seat-step7",
+        side: "top",
+        showControls: true,
+        pointerPadding: 30,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Upload the file",
+        content: (
+          <>
+            Click the "Choose file" input to select the file you want to upload.
+          </>
+        ),
+        selector: "#seat-step8",
+        side: "top",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "Submit the file to add learners",
+        content: (
+          <>
+            Finally, click the "Submit" button to assign the seats from the
+            file. If you tried to add a seat that already exists, they will be
+            skipped.
+          </>
+        ),
+        selector: "#seat-step9",
+        side: "top",
+        showControls: true,
+        pointerPadding: 10,
+        pointerRadius: 11,
+      },
+    ],
+  },
+  {
     tour: "LEARNER",
     steps: [
       {
