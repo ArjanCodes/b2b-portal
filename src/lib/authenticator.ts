@@ -1,4 +1,5 @@
 import { environment } from "@/config";
+import { OnboardingTour } from "@prisma/client";
 import { decodeHex } from "oslo/encoding";
 import { createTOTPKeyURI } from "oslo/otp";
 import { Authenticator, DatabaseAdapter } from "./auth";
@@ -39,7 +40,7 @@ export const auth = new Authenticator(adapter, {
       isSysAdmin: attributes?.isSysAdmin,
       twoFactorUri,
       completedOnboardingTours: attributes.completedOnboardingTours,
-      isOnboardingDisabled: attributes.isOnboardingDisabled,
+      isOnboardingEnabled: attributes.isOnboardingEnabled,
     };
   },
 });
@@ -68,8 +69,8 @@ interface DatabaseUserAttributes {
   // Sys admin
   isSysAdmin?: boolean;
   // Onboarding
-  completedOnboardingTours: string[];
-  isOnboardingDisabled: boolean;
+  completedOnboardingTours: OnboardingTour[];
+  isOnboardingEnabled: boolean;
 }
 
 interface DatabaseSessionAttributes {

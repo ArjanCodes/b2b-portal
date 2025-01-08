@@ -63,8 +63,8 @@ const RequestEmailChangeMail = (props: RequestEmailChangeMailProps) => {
               You have requested to change your email!
             </Heading>
             <Text className="text-center text-base">
-              To proceed with this change, press the join now button and use the
-              following code.
+              To proceed with this change, press the verify email change button
+              and use the following code.
             </Text>
             <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
               <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">

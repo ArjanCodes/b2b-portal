@@ -9,7 +9,7 @@ export const Onboarding = (props: Props) => {
   const { startOnborda } = useOnborda();
 
   useEffect(() => {
-    startOnborda("order");
+    startOnborda("ORDER");
   }, []);
 
   return null;
