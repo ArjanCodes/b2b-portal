@@ -22,7 +22,7 @@ export const updateOnboardingSettingsAction = authActionClient
         completedOnboardingTours,
       });
 
-      revalidatePath("/dashboard/profile");
+      revalidatePath("/dashboard");
       return {
         user: {
           name: updatedUser.name,

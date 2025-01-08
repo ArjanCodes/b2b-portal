@@ -121,13 +121,7 @@ export const OnboardingForm = (props: Props) => {
             />
           ))}
         </div>
-        <Button
-          type="submit"
-          className="mt-8"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
-        >
+        <Button type="submit" className="mt-8" disabled={isExecuting}>
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}

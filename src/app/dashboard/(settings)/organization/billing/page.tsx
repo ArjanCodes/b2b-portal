@@ -77,9 +77,9 @@ export default async function Page() {
         </div>
       ) : null}
       {user.isOnboardingEnabled &&
-      (user?.completedOnboardingTours || []).includes("BILLING") ? null : (
+      !(user?.completedOnboardingTours || []).includes("BILLING") ? (
         <Onboarding />
-      )}
+      ) : null}
     </main>
   );
 }

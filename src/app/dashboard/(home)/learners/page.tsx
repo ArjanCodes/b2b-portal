@@ -116,9 +116,9 @@ export default async function Page() {
         </CardContent>
       </Card>
       {user.isOnboardingEnabled &&
-      (user?.completedOnboardingTours || []).includes("LEARNER") ? null : (
+      !(user?.completedOnboardingTours || []).includes("LEARNER") ? (
         <Onboarding />
-      )}
+      ) : null}
     </main>
   );
 }

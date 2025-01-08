@@ -185,9 +185,9 @@ export default async function Page(props: Props) {
         </Card>
       </div>
       {user.isOnboardingEnabled &&
-      (user?.completedOnboardingTours || []).includes("SEAT") ? null : (
+      !(user?.completedOnboardingTours || []).includes("SEAT") ? (
         <Onboarding />
-      )}
+      ) : null}
     </main>
   );
 }
