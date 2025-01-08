@@ -5,7 +5,7 @@ export const steps: {
   steps: Step[];
 }[] = [
   {
-    tour: "billing",
+    tour: "BILLING",
     steps: [
       {
         icon: <>👋</>,
@@ -77,7 +77,7 @@ export const steps: {
     ],
   },
   {
-    tour: "order",
+    tour: "ORDER",
     steps: [
       {
         icon: <>👋</>,

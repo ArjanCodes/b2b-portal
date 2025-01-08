@@ -77,7 +77,7 @@ export default async function Page() {
         </div>
       ) : null}
       {user.isOnboardingEnabled &&
-      (user?.completedOnboardingTours || []).includes("billing") ? null : (
+      (user?.completedOnboardingTours || []).includes("BILLING") ? null : (
         <Onboarding />
       )}
     </main>
