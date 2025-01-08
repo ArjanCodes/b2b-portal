@@ -94,7 +94,7 @@ export const OnboardingForm = (props: Props) => {
           </p>
           {Object.values(OnboardingTour).map((tour, index) => (
             <FormField
-              key={tour}
+              key={index}
               control={form.control}
               name="completedOnboardingTours"
               render={({ field }) => (
