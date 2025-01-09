@@ -7,10 +7,9 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchSeats } from "@/lib/crud/seats";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";
 import { CoursesList } from "./list";
@@ -23,9 +22,6 @@ export default async function Page({
     filterOwned?: boolean;
   };
 }) {
-  if (!config.featureFlags.orderingEnabled) {
-    notFound();
-  }
   const { user, organization } = await validateBrowserSession();
 
   if (!user) {

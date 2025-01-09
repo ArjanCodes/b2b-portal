@@ -64,10 +64,10 @@ const AccountInReviewMail = () => {
                 If you have any questions in the meantime, feel free to reach
                 out to us at{" "}
                 <Link
-                  href="mailto:support@arjancodes.com"
+                  href={`mailto:${config.supportEmail}`}
                   className="text-primary underline"
                 >
-                  support@arjancodes.com
+                  {config.supportEmail}
                 </Link>
               </Text>
             </Section>

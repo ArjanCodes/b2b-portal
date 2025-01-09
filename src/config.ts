@@ -13,16 +13,12 @@ const envConfigs = {
 };
 
 const featureFlags = {
-  // This feature will only be enabled when the ordering feature is implemented
   signUpEnabled: true,
-  // This feature will only be enabled when the ordering feature is implemented
-  orderingEnabled: true,
   // This feature will only be enabled after the initial phase
+  automaticAccountApproval: false,
   automaticallyFinalizeInvoice: false,
 
   onboardingEnabled: true,
-
-  automaticAccountApproval: false,
 };
 
 export const config = {

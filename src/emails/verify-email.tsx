@@ -86,10 +86,10 @@ const VerifyMail = (props: VerifyMailProps) => {
               <Text className="m-0 px-8 text-center text-gray-700">
                 If you encounter any issues, please contact support at{" "}
                 <Link
-                  href="mailto:support@arjancodes.com"
+                  href={`mailto:${config.supportEmail}`}
                   className="text-primary underline"
                 >
-                  support@arjancodes.com
+                  {config.supportEmail}
                 </Link>
               </Text>
             </Section>

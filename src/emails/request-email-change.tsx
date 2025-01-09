@@ -83,10 +83,10 @@ const RequestEmailChangeMail = (props: RequestEmailChangeMailProps) => {
               <Text className="m-0 px-10 text-center text-gray-700">
                 If you did not request this change, please contact support at{" "}
                 <Link
-                  href="mailto:support@arjancodes.com"
+                  href={`mailto:${config.supportEmail}`}
                   className="text-primary underline"
                 >
-                  support@arjancodes.com
+                  {config.supportEmail}
                 </Link>
               </Text>
             </Section>
