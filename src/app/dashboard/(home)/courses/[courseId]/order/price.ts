@@ -1,6 +1,7 @@
 "use client";
 
 import { calculateTaxAction } from "@/actions/order/tax";
+import { config } from "@/config";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo } from "react";
 import { getDiscount } from "./discount";
@@ -30,6 +31,10 @@ export const usePriceBreakdown = ({
   const { executeAsync, result, status } = useAction(calculateTaxAction);
 
   const discountPercentage = useMemo(() => {
+    if (!config.featureFlags.seatDiscountTiersEnabled) {
+      return 20;
+    }
+
     return getDiscount(quantity) || 0;
   }, [quantity]);
 
