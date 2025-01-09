@@ -3,7 +3,6 @@
 import { calculateTaxAction } from "@/actions/order/tax";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo } from "react";
-import Stripe from "stripe";
 import { getDiscount } from "./discount";
 
 interface PriceBreakdown {
@@ -17,18 +16,18 @@ interface PriceBreakdown {
 
 export const usePriceBreakdown = ({
   quantity,
-  customer,
-  stripeProduct,
+  customerId,
+  productId,
+  unitPrice,
+  currency,
 }: {
   quantity: number;
-  customer: Stripe.Customer;
-  stripeProduct: Stripe.Product;
+  customerId: string;
+  productId: string;
+  unitPrice: number;
+  currency: string;
 }) => {
-  const { execute, result, status } = useAction(calculateTaxAction);
-
-  const unitPrice = useMemo(() => {
-    return (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
-  }, [stripeProduct]);
+  const { executeAsync, result, status } = useAction(calculateTaxAction);
 
   const discountPercentage = useMemo(() => {
     return getDiscount(quantity) || 0;
@@ -43,21 +42,14 @@ export const usePriceBreakdown = ({
       unitPrice * quantity * (1 - discountPercentage / 100),
     );
 
-    execute({
-      customerId: customer.id,
-      productId: stripeProduct.id,
+    await executeAsync({
+      customerId,
+      productId,
       quantity,
       amount: discountedAmount,
-      currency: (stripeProduct.default_price as Stripe.Price).currency || "usd",
+      currency,
     });
-  }, [
-    quantity,
-    customer,
-    stripeProduct,
-    unitPrice,
-    discountPercentage,
-    execute,
-  ]);
+  }, [quantity, customerId, unitPrice, discountPercentage]);
 
   useEffect(() => {
     calculatePriceBreakdown();

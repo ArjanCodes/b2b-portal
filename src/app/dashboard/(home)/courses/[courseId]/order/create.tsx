@@ -124,8 +124,10 @@ export const CreateOrder = (props: Props) => {
     discountPercentage,
   } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
-    customer,
-    stripeProduct,
+    customerId: customer.id,
+    productId: stripeProduct.id,
+    unitPrice,
+    currency: (stripeProduct.default_price as Stripe.Price).currency || "usd",
   });
 
   return (
@@ -255,9 +257,9 @@ export const CreateOrder = (props: Props) => {
                             </Button>
                           </div>
                         ) : null}
-                        <FormDescription>
+                        <div className="text-[0.8rem] text-muted-foreground">
                           <DiscountHoverCard />
-                        </FormDescription>
+                        </div>
                         <FormMessage />
                       </FormItem>
                     )}
