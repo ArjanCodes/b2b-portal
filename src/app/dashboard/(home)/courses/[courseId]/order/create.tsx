@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { config } from "@/config";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, Minus, Plus } from "lucide-react";
@@ -39,7 +40,7 @@ import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
-import { usePriceBreakdown } from "./price";
+import { formatPrice, usePriceBreakdown } from "./price";
 
 type Props = {
   stripeProduct: Stripe.Product;
@@ -114,6 +115,9 @@ export const CreateOrder = (props: Props) => {
   const unitPrice =
     (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
 
+  const currency =
+    (stripeProduct.default_price as Stripe.Price).currency || "usd";
+
   const {
     isPending,
     subtotal,
@@ -124,8 +128,10 @@ export const CreateOrder = (props: Props) => {
     discountPercentage,
   } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
-    customer,
-    stripeProduct,
+    customerId: customer.id,
+    productId: stripeProduct.id,
+    unitPrice,
+    currency,
   });
 
   return (
@@ -161,18 +167,24 @@ export const CreateOrder = (props: Props) => {
                       : "",
                   )}
                 >
-                  €{(unitPrice / 100).toFixed(2)}
+                  {formatPrice(unitPrice / 100, currency)}
                 </span>
                 {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
                   <span className="ml-2 text-primary">
-                    €{(discountedUnitPrice / 100).toFixed(2)}
+                    {formatPrice(discountedUnitPrice / 100, currency)}
                   </span>
                 ) : null}
                 {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
                   <div className="mt-2 text-sm text-primary">
-                    You save €{" "}
-                    {((unitPrice - discountedUnitPrice) / 100).toFixed(2)} per
-                    unit!
+                    You save{" "}
+                    {formatPrice(
+                      (unitPrice - discountedUnitPrice) / 100,
+                      currency,
+                    )}{" "}
+                    per unit!{" "}
+                    {!config.featureFlags.seatDiscountTiersEnabled
+                      ? "Thank you for being an early adopter!"
+                      : ""}
                   </div>
                 ) : null}
               </div>
@@ -255,9 +267,11 @@ export const CreateOrder = (props: Props) => {
                             </Button>
                           </div>
                         ) : null}
-                        <FormDescription>
-                          <DiscountHoverCard />
-                        </FormDescription>
+                        {config.featureFlags.seatDiscountTiersEnabled ? (
+                          <div className="text-[0.8rem] text-muted-foreground">
+                            <DiscountHoverCard />
+                          </div>
+                        ) : null}
                         <FormMessage />
                       </FormItem>
                     )}
@@ -309,7 +323,7 @@ export const CreateOrder = (props: Props) => {
               {isPending ? (
                 <Skeleton className="h-4 w-16" />
               ) : (
-                <span>€{subtotal.toFixed(2)}</span>
+                <span>{formatPrice(subtotal || 0, currency)}</span>
               )}
             </li>
             <li className="flex items-center justify-between">
@@ -317,18 +331,20 @@ export const CreateOrder = (props: Props) => {
               {isPending ? (
                 <Skeleton className="h-4 w-16" />
               ) : (
-                <span>€{tax.toFixed(2)}</span>
+                <span>{formatPrice(tax || 0, currency)}</span>
               )}
             </li>
             <li className="flex items-center justify-between">
               <span className="text-muted-foreground">
                 Discount{" "}
-                {discountPercentage > 0 ? `(${discountPercentage}%)` : ""}
+                {discountPercentage && discountPercentage > 0
+                  ? `(${discountPercentage}%)`
+                  : ""}
               </span>
               {isPending ? (
                 <Skeleton className="h-4 w-16" />
               ) : (
-                <span>-€{discount.toFixed(2)}</span>
+                <span>-{formatPrice(discount || 0, currency)}</span>
               )}
             </li>
             <li className="flex items-center justify-between font-semibold">
@@ -336,7 +352,7 @@ export const CreateOrder = (props: Props) => {
               {isPending ? (
                 <Skeleton className="h-4 w-16" />
               ) : (
-                <span>€{total.toFixed(2)}</span>
+                <span>{formatPrice(total || 0, currency)}</span>
               )}
             </li>
           </ul>

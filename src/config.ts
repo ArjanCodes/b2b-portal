@@ -1,4 +1,4 @@
-export const environment = process.env?.APP_ENV || "development";
+export const environment = process?.env?.APP_ENV || "development";
 
 const envConfigs = {
   development: {
@@ -19,6 +19,8 @@ const featureFlags = {
   automaticallyFinalizeInvoice: false,
 
   onboardingEnabled: true,
+
+  seatDiscountTiersEnabled: false,
 };
 
 export const config = {

@@ -12,12 +12,3 @@ export function getDiscount(quantity: number): number | null {
     return 25;
   }
 }
-
-// TODO: Remove hard-coded coupon codes and make them environment variables
-// Map of discount to coupon code
-export const DISCOUNT_TO_COUPON = {
-  10: "JFa74rQb",
-  15: "YtYHSIIl",
-  20: "bonetpQY",
-  25: "cKLnV6Vh",
-};

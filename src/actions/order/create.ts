@@ -1,9 +1,6 @@
 "use server";
 
-import {
-  DISCOUNT_TO_COUPON,
-  getDiscount,
-} from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
+import { getDiscount } from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
 import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
@@ -55,19 +52,31 @@ export const createOrderAction = authActionClient
       },
     };
 
-    if (quantity >= 5) {
+    const coupons = (await stripe.coupons.list()).data;
+
+    if (!config.featureFlags.seatDiscountTiersEnabled) {
+      invoiceData.discounts = [
+        {
+          coupon: coupons.find((coupon) => coupon.name === "EARLYBIRD")?.id,
+        },
+      ];
+    }
+
+    if (config.featureFlags.seatDiscountTiersEnabled && quantity >= 5) {
       const discountPercentage = getDiscount(quantity);
 
       if (!discountPercentage) {
         return;
       }
 
-      const coupon = DISCOUNT_TO_COUPON[discountPercentage];
+      const coupon = coupons.find(
+        (coupon) => coupon.percent_off === discountPercentage,
+      );
 
       if (coupon) {
         invoiceData.discounts = [
           {
-            coupon: coupon,
+            coupon: coupon.id,
           },
         ];
       }
