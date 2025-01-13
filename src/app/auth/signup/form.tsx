@@ -65,8 +65,8 @@ const SignupForm = () => {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-2 gap-2">
-          <div className="col-span-2">
+        <div className="grid gap-2 lg:grid-cols-2">
+          <div className="lg:col-span-2">
             <FormField
               control={form.control}
               name="name"
@@ -115,7 +115,7 @@ const SignupForm = () => {
             )}
           />
 
-          <div className="col-span-2 mt-4 space-y-2">
+          <div className="mt-4 space-y-2 lg:col-span-2">
             <h3 className="text-lg font-semibold">Organization information</h3>
             <p className="text-sm text-muted-foreground">
               A new organization will be created with the following information.
@@ -150,7 +150,7 @@ const SignupForm = () => {
               </FormItem>
             )}
           />
-          <div className="col-span-2 mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
             <div className="lg:col-span-2">
               <h3 className="text-base font-medium">Billing Address</h3>
             </div>
@@ -198,7 +198,7 @@ const SignupForm = () => {
                   <FormMessage />
                 </FormItem>
               )}
-            />{" "}
+            />
             <FormField
               control={form.control}
               name="billingAddress.postalCode"

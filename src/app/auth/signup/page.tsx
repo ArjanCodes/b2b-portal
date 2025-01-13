@@ -21,7 +21,7 @@ export default async function Page() {
     }
   }
   return (
-    <div className="mx-auto w-full max-w-[600px] px-8 py-8">
+    <div className="mx-auto w-full max-w-[600px]">
       <div className="grid gap-4">
         <div className="grid gap-2 text-center">
           <h1 className="text-3xl font-bold">Sign Up</h1>

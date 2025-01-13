@@ -11,7 +11,7 @@ const Layout = (props: Props) => {
     <div>
       <AuthHeader />
       <div className="w-full lg:grid lg:min-h-svh lg:grid-cols-5">
-        <div className="relative col-span-3 flex items-center justify-center">
+        <div className="relative col-span-3 flex items-center justify-center px-8 py-8">
           {children}
         </div>
         <div className="hidden bg-muted lg:col-span-2 lg:block">
