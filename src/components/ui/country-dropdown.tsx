@@ -1,5 +1,11 @@
 "use client";
-import React, { forwardRef, useCallback, useEffect, useState } from "react";
+import React, {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useState,
+} from "react";
 
 // shadcn
 import {
@@ -51,10 +57,7 @@ interface CountryDropdownProps {
 
 const CountryDropdownComponent = (
   {
-    options = countries.all.filter(
-      (country: Country) =>
-        country.emoji && country.status !== "deleted" && country.ioc !== "PRK",
-    ),
+    options,
     onChange,
     defaultValue,
     disabled = false,
@@ -64,27 +67,37 @@ const CountryDropdownComponent = (
   }: CountryDropdownProps,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) => {
+  const memoizedOptions = useMemo(() => {
+    return (
+      options?.filter(
+        (country: Country) =>
+          country.emoji &&
+          country.status !== "deleted" &&
+          country.ioc !== "PRK",
+      ) ||
+      countries.all.filter(
+        (country: Country) =>
+          country.emoji &&
+          country.status !== "deleted" &&
+          country.ioc !== "PRK",
+      )
+    );
+  }, [options]);
+
+  const initialCountry = useMemo(() => {
+    return defaultValue
+      ? memoizedOptions.find((country) => country.alpha2 === defaultValue)
+      : undefined;
+  }, [defaultValue, memoizedOptions]);
+
   const [open, setOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country | undefined>(
     undefined,
   );
 
   useEffect(() => {
-    if (defaultValue) {
-      const initialCountry = options.find(
-        (country) => country.alpha2 === defaultValue,
-      );
-      if (initialCountry) {
-        setSelectedCountry(initialCountry);
-      } else {
-        // Reset selected country if defaultValue is not found
-        setSelectedCountry(undefined);
-      }
-    } else {
-      // Reset selected country if defaultValue is undefined or null
-      setSelectedCountry(undefined);
-    }
-  }, [defaultValue, options]);
+    setSelectedCountry(initialCountry);
+  }, [initialCountry]);
 
   const handleSelect = useCallback(
     (country: Country) => {
@@ -95,16 +108,14 @@ const CountryDropdownComponent = (
     [onChange],
   );
 
-  const triggerClasses = cn(
-    "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
-    slim === true && "w-20",
-  );
-
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger
         ref={ref}
-        className={triggerClasses}
+        className={cn(
+          "flex h-9 w-full items-center justify-between whitespace-nowrap rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm ring-offset-background placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-ring disabled:cursor-not-allowed disabled:opacity-50 [&>span]:line-clamp-1",
+          slim === true && "w-20",
+        )}
         disabled={disabled}
         {...props}
       >
@@ -145,7 +156,7 @@ const CountryDropdownComponent = (
             </div>
             <CommandEmpty>No country found.</CommandEmpty>
             <CommandGroup>
-              {options
+              {memoizedOptions
                 .filter((x) => x.name)
                 .map((option, key: number) => (
                   <CommandItem

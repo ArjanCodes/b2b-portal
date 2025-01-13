@@ -65,20 +65,22 @@ const SignupForm = () => {
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
-        <div className="grid grid-cols-1 gap-2">
-          <FormField
-            control={form.control}
-            name="name"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Full name</FormLabel>
-                <FormControl>
-                  <Input placeholder="John Doe" required {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        <div className="grid grid-cols-2 gap-2">
+          <div className="col-span-2">
+            <FormField
+              control={form.control}
+              name="name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Full name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" required {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
 
           <FormField
             control={form.control}
@@ -113,7 +115,7 @@ const SignupForm = () => {
             )}
           />
 
-          <div className="mt-4 space-y-2">
+          <div className="col-span-2 mt-4 space-y-2">
             <h3 className="text-lg font-semibold">Organization information</h3>
             <p className="text-sm text-muted-foreground">
               A new organization will be created with the following information.
@@ -148,7 +150,7 @@ const SignupForm = () => {
               </FormItem>
             )}
           />
-          <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+          <div className="col-span-2 mt-4 grid grid-cols-1 gap-3 lg:grid-cols-2">
             <div className="lg:col-span-2">
               <h3 className="text-base font-medium">Billing Address</h3>
             </div>
@@ -210,37 +212,33 @@ const SignupForm = () => {
                 </FormItem>
               )}
             />
-            <div className="lg:col-span-2">
-              <FormField
-                control={form.control}
-                name="billingAddress.line1"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address Line 1</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Address line 1" {...field} />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-            <div className="lg:col-span-2">
-              <FormField
-                control={form.control}
-                name="billingAddress.line2"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>Address Line 2</FormLabel>
-                    <FormControl>
-                      <Input placeholder="Address line 2" {...field} />
-                    </FormControl>
+            <FormField
+              control={form.control}
+              name="billingAddress.line1"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address Line 1</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Address line 1" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="billingAddress.line2"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address Line 2</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Address line 2" {...field} />
+                  </FormControl>
 
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
           </div>
         </div>
         <Button

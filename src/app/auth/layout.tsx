@@ -10,11 +10,11 @@ const Layout = (props: Props) => {
   return (
     <div>
       <AuthHeader />
-      <div className="w-full lg:grid lg:min-h-svh lg:grid-cols-2">
-        <div className="relative flex items-center justify-center py-12">
+      <div className="w-full lg:grid lg:min-h-svh lg:grid-cols-5">
+        <div className="relative col-span-3 flex items-center justify-center">
           {children}
         </div>
-        <div className="hidden bg-muted lg:block">
+        <div className="hidden bg-muted lg:col-span-2 lg:block">
           <Image
             loading="eager"
             src="/bg-auth.jpg"

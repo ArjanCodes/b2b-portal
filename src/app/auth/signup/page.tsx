@@ -21,20 +21,21 @@ export default async function Page() {
     }
   }
   return (
-    <div className="mx-auto grid w-[350px] gap-6 xl:w-[480px]">
-      <div className="grid gap-2 text-center">
-        <h1 className="text-3xl font-bold">Sign Up</h1>
-        <p className="text-balance text-muted-foreground">
-          Enter your information to create an account
-        </p>
-      </div>
-      <SignupForm />
-
-      <div className="text-center text-sm">
-        Already have an account?{" "}
-        <Link href="/auth/login" className="underline">
-          Sign in
-        </Link>
+    <div className="mx-auto w-full max-w-[600px] px-8 py-8">
+      <div className="grid gap-4">
+        <div className="grid gap-2 text-center">
+          <h1 className="text-3xl font-bold">Sign Up</h1>
+          <p className="text-balance text-muted-foreground">
+            Enter your information to create an account
+          </p>
+        </div>
+        <SignupForm />
+        <div className="text-center text-sm">
+          Already have an account?{" "}
+          <Link href="/auth/login" className="underline">
+            Sign in
+          </Link>
+        </div>
       </div>
     </div>
   );
