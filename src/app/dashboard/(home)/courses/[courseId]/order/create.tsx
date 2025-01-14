@@ -75,7 +75,7 @@ export const CreateOrder = (props: Props) => {
     mode: "onChange",
     defaultValues: {
       stripeProductId: stripeProduct.id,
-      quantity: Math.max(Number(searchParams.get("qty")) || 1, 1),
+      quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
       reference: "",
     },
   });
@@ -98,7 +98,7 @@ export const CreateOrder = (props: Props) => {
 
   const decrementQuantity = () => {
     const currentValue = form.getValues("quantity");
-    form.setValue("quantity", Math.max(currentValue - 1, 1));
+    form.setValue("quantity", Math.max(currentValue - 1, 2));
   };
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
@@ -127,7 +127,7 @@ export const CreateOrder = (props: Props) => {
     discountedUnitPrice,
     discountPercentage,
   } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 1,
+    quantity: form.watch("quantity") || 2,
     customerId: customer.id,
     productId: stripeProduct.id,
     unitPrice,
@@ -157,37 +157,50 @@ export const CreateOrder = (props: Props) => {
           <div className="w-full space-y-4 md:w-2/3">
             <div>
               <h3 className="text-lg font-semibold">{stripeProduct.name}</h3>
-              <div className="text-base text-muted-foreground">
-                <span>Unit Price:</span>{" "}
-                <span
-                  className={cn(
-                    "text-base",
-                    discountedUnitPrice && discountedUnitPrice !== unitPrice
-                      ? "line-through"
-                      : "",
-                  )}
-                >
-                  {formatPrice(unitPrice / 100, currency)}
-                </span>
-                {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-                  <span className="ml-2 text-primary">
-                    {formatPrice(discountedUnitPrice / 100, currency)}
-                  </span>
-                ) : null}
-                {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-                  <div className="mt-2 text-sm text-primary">
-                    You save{" "}
-                    {formatPrice(
-                      (unitPrice - discountedUnitPrice) / 100,
-                      currency,
-                    )}{" "}
-                    per unit!{" "}
-                    {!config.featureFlags.seatDiscountTiersEnabled
-                      ? "Thank you for being an early adopter!"
-                      : ""}
+              {isPending ? (
+                <div>
+                  <div className="flex items-center gap-2 text-base text-muted-foreground">
+                    <span>Unit Price:</span> <Skeleton className="h-5 w-16" />{" "}
+                    <Skeleton className="h-5 w-16" />
                   </div>
-                ) : null}
-              </div>
+
+                  <div className="mt-2">
+                    <Skeleton className="h-5 w-96" />
+                  </div>
+                </div>
+              ) : (
+                <div className="text-base text-muted-foreground">
+                  <span>Unit Price:</span>{" "}
+                  <span
+                    className={cn(
+                      "text-base",
+                      discountedUnitPrice && discountedUnitPrice !== unitPrice
+                        ? "line-through"
+                        : "",
+                    )}
+                  >
+                    {formatPrice(unitPrice / 100, currency)}
+                  </span>
+                  {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+                    <span className="ml-2 text-primary">
+                      {formatPrice(discountedUnitPrice / 100, currency)}
+                    </span>
+                  ) : null}
+                  {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+                    <div className="mt-2 text-sm text-primary">
+                      You save{" "}
+                      {formatPrice(
+                        (unitPrice - discountedUnitPrice) / 100,
+                        currency,
+                      )}{" "}
+                      per unit!{" "}
+                      {!config.featureFlags.seatDiscountTiersEnabled
+                        ? "Thank you for being an early adopter!"
+                        : ""}
+                    </div>
+                  ) : null}
+                </div>
+              )}
             </div>
             <Form {...form}>
               <form
@@ -210,7 +223,7 @@ export const CreateOrder = (props: Props) => {
                       >
                         <FormLabel>Quantity</FormLabel>
                         <div className="flex items-center space-x-2">
-                          {[1, 5, 10, 25, 50].map((value) => (
+                          {[2, 5, 10, 25, 50].map((value) => (
                             <Button
                               key={value}
                               type="button"
@@ -249,7 +262,7 @@ export const CreateOrder = (props: Props) => {
                               <Input
                                 placeholder="Quantity"
                                 type="number"
-                                min={1}
+                                min={2}
                                 max={100}
                                 className="w-36 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 {...field}
