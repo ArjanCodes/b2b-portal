@@ -226,6 +226,21 @@ export const steps: {
       },
       {
         icon: <></>,
+        title: "View assigned seats",
+        content: (
+          <>
+            Here you can view all the assigned seats that are part of your
+            course.
+          </>
+        ),
+        selector: "#seat-step3",
+        side: "bottom",
+        showControls: true,
+        pointerPadding: 20,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
         title: "Assign seats",
         content: (
           <>
@@ -233,7 +248,7 @@ export const steps: {
             filling in their details manually or by importing a csv/xlsx file.
           </>
         ),
-        selector: "#seat-step3",
+        selector: "#seat-step4",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -250,7 +265,7 @@ export const steps: {
             from the dropdown.
           </>
         ),
-        selector: "#seat-step4",
+        selector: "#seat-step5",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -265,7 +280,7 @@ export const steps: {
             fill in the details for each seat.
           </>
         ),
-        selector: "#seat-step5",
+        selector: "#seat-step6",
         side: "left",
         showControls: true,
         pointerPadding: 10,
@@ -280,7 +295,7 @@ export const steps: {
             tried to add a seat that already exists, they will be skipped.
           </>
         ),
-        selector: "#seat-step6",
+        selector: "#seat-step7",
         side: "top",
         showControls: true,
         pointerPadding: 20,
@@ -295,7 +310,7 @@ export const steps: {
             sure you add the required columns.
           </>
         ),
-        selector: "#seat-step7",
+        selector: "#seat-step8",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -309,7 +324,7 @@ export const steps: {
             Click the "Choose file" input to select the file you want to upload.
           </>
         ),
-        selector: "#seat-step8",
+        selector: "#seat-step9",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -325,7 +340,7 @@ export const steps: {
             skipped.
           </>
         ),
-        selector: "#seat-step9",
+        selector: "#seat-step10",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -422,7 +437,7 @@ export const steps: {
         selector: "#learner-step6",
         side: "top",
         showControls: true,
-        pointerPadding: 20,
+        pointerPadding: 10,
         pointerRadius: 11,
       },
       {

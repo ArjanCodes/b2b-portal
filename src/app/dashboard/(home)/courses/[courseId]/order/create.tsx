@@ -220,6 +220,7 @@ export const CreateOrder = (props: Props) => {
                             ? "order-step4"
                             : `purchase_${params.courseId}`
                         }
+                        className="w-fit"
                       >
                         <FormLabel>Quantity</FormLabel>
                         <div className="flex items-center space-x-2">

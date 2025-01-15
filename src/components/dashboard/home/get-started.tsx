@@ -1,26 +1,23 @@
-import Stripe from "stripe";
+"use client";
+
+import { OnboardingTour } from "@prisma/client";
 import { TaskCardWithTooltip } from "./task-card";
 
 type Props = {
-  taxId?: string;
-  billingAddress?: Stripe.Address | null | undefined;
-  learnerCount?: number;
-  invoicesCount?: number;
-  seatCount?: number;
+  completedOnboardingTours: OnboardingTour[];
 };
 
 export const GetStarted = (props: Props) => {
-  const { taxId, billingAddress, learnerCount, invoicesCount, seatCount } =
-    props;
+  const { completedOnboardingTours } = props;
 
   return (
     <div className="space-y-5">
       <TaskCardWithTooltip
-        title="Update billing details"
+        title="Verify billing details"
         description="We need your billing details to process your orders. Please verify your billing details and update your billing address and tax id."
         icon="CreditCard"
         href="/dashboard/organization/billing"
-        completed={!!billingAddress && !!taxId}
+        completed={completedOnboardingTours.includes("BILLING")}
       />
 
       <TaskCardWithTooltip
@@ -28,8 +25,8 @@ export const GetStarted = (props: Props) => {
         description="To get started, order your first course."
         icon="BookOpenText"
         href="/dashboard/courses"
-        completed={!!invoicesCount}
-        disabled={!taxId || !billingAddress}
+        completed={completedOnboardingTours.includes("ORDER")}
+        disabled={!completedOnboardingTours.includes("BILLING")}
         disabledTooltip="Please add your tax or VAT ID and billing address first."
       />
 
@@ -38,8 +35,8 @@ export const GetStarted = (props: Props) => {
         description="To get started, create your first learner."
         icon="GraduationCap"
         href="/dashboard/courses"
-        completed={!!learnerCount}
-        disabled={!invoicesCount}
+        completed={completedOnboardingTours.includes("LEARNER")}
+        disabled={!completedOnboardingTours.includes("ORDER")}
         disabledTooltip="Please order your first course first."
       />
 
@@ -48,8 +45,8 @@ export const GetStarted = (props: Props) => {
         description="To get started, assign your first seat."
         icon="Armchair"
         href="/dashboard/courses"
-        completed={!!seatCount}
-        disabled={!invoicesCount}
+        completed={completedOnboardingTours.includes("SEAT")}
+        disabled={!completedOnboardingTours.includes("LEARNER")}
         disabledTooltip="Please order your first course first."
       />
     </div>

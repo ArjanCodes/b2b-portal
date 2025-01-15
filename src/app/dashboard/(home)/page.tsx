@@ -90,11 +90,7 @@ export default async function Page() {
           </p>
           <div className="mx-auto mt-8 w-full max-w-2xl">
             <GetStarted
-              taxId={stripeCustomer.tax_ids?.data[0]?.value || ""}
-              billingAddress={stripeCustomer.address || null}
-              learnerCount={learners.length || 0}
-              invoicesCount={invoices.data.length || 0}
-              seatCount={seats.length || 0}
+              completedOnboardingTours={user.completedOnboardingTours || []}
             />
           </div>
         </div>
