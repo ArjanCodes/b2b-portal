@@ -89,7 +89,8 @@ export default async function Page() {
           <CardHeader>
             <CardTitle>Organization members</CardTitle>
             <CardDescription>
-              Add, remove, and manage organization members
+              View and manage organization members. You can add a new member by
+              clicking the button below.
             </CardDescription>
           </CardHeader>
           <CardContent>
