@@ -6,6 +6,7 @@ import {
   getLearnerByEmail,
   getLearnerById,
 } from "@/lib/crud/learners";
+import { searchSeats } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { logger } from "@/lib/logger";
@@ -242,10 +243,19 @@ export const deleteLearnerAction = authActionClient
       throw new ActionError("Learner not found");
     }
 
+    const seats = await searchSeats({
+      learnerId,
+      organizationId: ctx.user.organizationId,
+    });
+
+    if (seats.length > 0) {
+      throw new ActionError("Cannot delete learner with assigned seats");
+    }
+
     await deleteLearnerById(learnerId);
     logger.info(`Deleted learner: ${learner.email}`);
 
-    revalidatePath(`/dashboard/learners`);
+    revalidatePath("/dashboard");
 
     return {
       data: learner,

@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
+import { DeleteLearner } from "./delete";
 import { Learner } from "./table";
 
 export const columns: ColumnDef<Learner>[] = [
@@ -35,5 +36,17 @@ export const columns: ColumnDef<Learner>[] = [
       );
     },
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
+  },
+  {
+    id: "actions",
+    enableHiding: false,
+    cell: ({ row }) => {
+      const learner = row.original;
+      return (
+        <div className="flex items-center justify-end">
+          <DeleteLearner learner={learner} />
+        </div>
+      );
+    },
   },
 ];
