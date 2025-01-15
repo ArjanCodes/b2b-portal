@@ -3,9 +3,9 @@ import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
-import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import stripe from "@/lib/stripe";
+import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
 import Stripe from "stripe";
 
@@ -31,17 +31,9 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  const [learners, invoices, seats] = await Promise.all([
-    searchLearners({
-      organizationId: organization.id,
-    }),
-    await stripe.invoices.list({
-      customer: stripeCustomer.id,
-    }),
-    await searchSeats({
-      organizationId: organization.id,
-    }),
-  ]);
+  const seats = await searchSeats({
+    organizationId: organization.id,
+  });
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
 
@@ -58,12 +50,12 @@ export default async function Page() {
     },
   });
 
-  const onboardingComplete =
-    courses.length > 0 && learners.length > 0 && seats.length > 0;
-
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
-      {onboardingComplete ? (
+      {!user?.isOnboardingEnabled ||
+      Object.values(OnboardingTour).every(
+        (tour) => user?.completedOnboardingTours?.includes(tour) || false,
+      ) ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
           <div className="grid gap-6 xl:grid-cols-3">
