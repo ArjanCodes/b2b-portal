@@ -3,6 +3,7 @@
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -53,6 +54,10 @@ export const ChangeEmailForm = (props: Props) => {
                   <FormControl>
                     <Input {...field} placeholder="123456" required />
                   </FormControl>
+                  <FormDescription>
+                    Since you have 2FA enabled, you need to provide a valid code
+                    to change your email.
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
