@@ -139,21 +139,6 @@ export default async function Page(props: Props) {
         <Card id="seat-step3">
           <CardHeader>
             <CardTitle className="font-semibold md:text-xl">
-              Assigned seats
-            </CardTitle>
-            <CardDescription className="md:text-base">
-              You can view the list of assigned seats here. You can also
-              unassign seats if the grace period of 24 hours has not passed.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <SeatsTable data={tableData} />
-          </CardContent>
-        </Card>
-
-        <Card id="seat-step4">
-          <CardHeader>
-            <CardTitle className="font-semibold md:text-xl">
               Assign seats
             </CardTitle>
             <CardDescription className="md:text-base">
@@ -173,7 +158,7 @@ export default async function Page(props: Props) {
             />
             <Separator className="my-2" />
 
-            <div className="space-y-4" id="seat-step8">
+            <div className="space-y-4" id="seat-step7">
               <div className="text-muted-foreground">
                 Alternatively, you can bulk upload the list of learners to
                 assign seats. The file should be in .xlsx or .csv format.
@@ -181,6 +166,20 @@ export default async function Page(props: Props) {
 
               <BulkAssign courseId={course.id} />
             </div>
+          </CardContent>
+        </Card>
+        <Card id="seat-step10">
+          <CardHeader>
+            <CardTitle className="font-semibold md:text-xl">
+              Assigned seats
+            </CardTitle>
+            <CardDescription className="md:text-base">
+              You can view the list of assigned seats here. You can also
+              unassign seats if the grace period of 24 hours has not passed.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <SeatsTable data={tableData} />
           </CardContent>
         </Card>
       </div>

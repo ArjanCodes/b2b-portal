@@ -62,7 +62,7 @@ export const AddLearnersFileUpload = () => {
                   onChange={(event) =>
                     onChange(event.target.files && event.target.files[0])
                   }
-                  id="learner-step8"
+                  id="learner-step7"
                 />
               </FormControl>
               <FormDescription>
@@ -77,7 +77,7 @@ export const AddLearnersFileUpload = () => {
         <Button
           type="submit"
           disabled={isExecuting || !form.formState.isValid}
-          id="learner-step9"
+          id="learner-step8"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

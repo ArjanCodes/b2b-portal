@@ -90,7 +90,7 @@ export const AssignSeats = (props: Props) => {
                 form.formState.isSubmitting ||
                 !form.formState.isValid
               }
-              id="seat-step7"
+              id="seat-step6"
             >
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />

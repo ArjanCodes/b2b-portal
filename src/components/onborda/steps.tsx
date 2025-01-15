@@ -224,21 +224,7 @@ export const steps: {
         pointerPadding: 20,
         pointerRadius: 11,
       },
-      {
-        icon: <></>,
-        title: "View assigned seats",
-        content: (
-          <>
-            Here you can view all the assigned seats that are part of your
-            course.
-          </>
-        ),
-        selector: "#seat-step3",
-        side: "bottom",
-        showControls: true,
-        pointerPadding: 20,
-        pointerRadius: 11,
-      },
+
       {
         icon: <></>,
         title: "Assign seats",
@@ -248,7 +234,7 @@ export const steps: {
             filling in their details manually or by importing a csv/xlsx file.
           </>
         ),
-        selector: "#seat-step4",
+        selector: "#seat-step3",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -265,7 +251,7 @@ export const steps: {
             from the dropdown.
           </>
         ),
-        selector: "#seat-step5",
+        selector: "#seat-step4",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -280,7 +266,7 @@ export const steps: {
             fill in the details for each seat.
           </>
         ),
-        selector: "#seat-step6",
+        selector: "#seat-step5",
         side: "left",
         showControls: true,
         pointerPadding: 10,
@@ -295,7 +281,7 @@ export const steps: {
             tried to add a seat that already exists, they will be skipped.
           </>
         ),
-        selector: "#seat-step7",
+        selector: "#seat-step6",
         side: "top",
         showControls: true,
         pointerPadding: 20,
@@ -310,7 +296,7 @@ export const steps: {
             sure you add the required columns.
           </>
         ),
-        selector: "#seat-step8",
+        selector: "#seat-step7",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -324,7 +310,7 @@ export const steps: {
             Click the "Choose file" input to select the file you want to upload.
           </>
         ),
-        selector: "#seat-step9",
+        selector: "#seat-step8",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -340,10 +326,25 @@ export const steps: {
             skipped.
           </>
         ),
-        selector: "#seat-step10",
+        selector: "#seat-step9",
         side: "top",
         showControls: true,
         pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "View assigned seats",
+        content: (
+          <>
+            Once you assign seats, you can view all the assigned seats that are
+            part of your course.
+          </>
+        ),
+        selector: "#seat-step10",
+        side: "top",
+        showControls: true,
+        pointerPadding: 20,
         pointerRadius: 11,
       },
     ],
@@ -367,21 +368,7 @@ export const steps: {
         pointerPadding: 30,
         pointerRadius: 11,
       },
-      {
-        icon: <></>,
-        title: "View learners",
-        content: (
-          <>
-            Here you can view all the learners that are part of your
-            organization.
-          </>
-        ),
-        selector: "#learner-step2",
-        side: "bottom",
-        showControls: true,
-        pointerPadding: 30,
-        pointerRadius: 11,
-      },
+
       {
         icon: <></>,
         title: "Add new learners",
@@ -391,8 +378,8 @@ export const steps: {
             filling in their details manually or by importing a csv/xlsx file.
           </>
         ),
-        selector: "#learner-step3",
-        side: "top",
+        selector: "#learner-step2",
+        side: "bottom",
         showControls: true,
         pointerPadding: 30,
         pointerRadius: 11,
@@ -406,7 +393,7 @@ export const steps: {
             and optionally assign them to a course.
           </>
         ),
-        selector: "#learner-step4",
+        selector: "#learner-step3",
         side: "top",
         showControls: true,
         pointerPadding: 20,
@@ -418,7 +405,7 @@ export const steps: {
         content: (
           <>You can add multiple learners at once by clicking the plus icon.</>
         ),
-        selector: "#learner-step5",
+        selector: "#learner-step4",
         side: "left",
         showControls: true,
         pointerPadding: 10,
@@ -434,8 +421,8 @@ export const steps: {
             they will be skipped.
           </>
         ),
-        selector: "#learner-step6",
-        side: "top",
+        selector: "#learner-step5",
+        side: "bottom",
         showControls: true,
         pointerPadding: 10,
         pointerRadius: 11,
@@ -449,7 +436,7 @@ export const steps: {
             sure you add the required columns.
           </>
         ),
-        selector: "#learner-step7",
+        selector: "#learner-step6",
         side: "top",
         showControls: true,
         pointerPadding: 30,
@@ -463,7 +450,7 @@ export const steps: {
             Click the "Choose file" input to select the file you want to upload.
           </>
         ),
-        selector: "#learner-step8",
+        selector: "#learner-step7",
         side: "top",
         showControls: true,
         pointerPadding: 10,
@@ -479,10 +466,25 @@ export const steps: {
             be skipped.
           </>
         ),
-        selector: "#learner-step9",
+        selector: "#learner-step8",
         side: "top",
         showControls: true,
         pointerPadding: 10,
+        pointerRadius: 11,
+      },
+      {
+        icon: <></>,
+        title: "View learners",
+        content: (
+          <>
+            Once you add learners, you can view all the learners that are part
+            of your organization.
+          </>
+        ),
+        selector: "#learner-step9",
+        side: "top",
+        showControls: true,
+        pointerPadding: 30,
         pointerRadius: 11,
       },
     ],

@@ -34,7 +34,7 @@ export const GetStarted = (props: Props) => {
         title="Create first learner"
         description="To get started, create your first learner."
         icon="GraduationCap"
-        href="/dashboard/courses"
+        href="/dashboard/learners"
         completed={completedOnboardingTours.includes("LEARNER")}
         disabled={!completedOnboardingTours.includes("ORDER")}
         disabledTooltip="Please order your first course first."

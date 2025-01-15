@@ -75,7 +75,7 @@ export const BulkAssign = (props: Props) => {
                   onChange={(event) =>
                     onChange(event.target.files && event.target.files[0])
                   }
-                  id="seat-step9"
+                  id="seat-step8"
                 />
               </FormControl>
               <FormDescription>
@@ -89,7 +89,7 @@ export const BulkAssign = (props: Props) => {
         <Button
           type="submit"
           disabled={disabled || isExecuting || !form.formState.isValid}
-          id="seat-step10"
+          id="seat-step9"
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

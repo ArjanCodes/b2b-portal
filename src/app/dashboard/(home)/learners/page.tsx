@@ -80,17 +80,8 @@ export default async function Page() {
           organization. You can also add new learners to your organization.
         </p>
       </div>
+
       <Card id="learner-step2">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            View learners
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <LearnersTable data={data} />
-        </CardContent>
-      </Card>
-      <Card id="learner-step3">
         <CardHeader>
           <CardTitle className="font-semibold md:text-xl">
             Add new learners
@@ -106,13 +97,23 @@ export default async function Page() {
             courses={courses.filter((course) => course.seats.length > 0)}
           />
           <Separator className="my-2" />
-          <div className="space-y-4" id="learner-step7">
+          <div className="space-y-4" id="learner-step6">
             <div className="text-muted-foreground">
               Alternatively, you can bulk upload the list of learners to add.
               The file should be in .xlsx or .csv format.
             </div>
             <AddLearnersFileUpload />
           </div>
+        </CardContent>
+      </Card>
+      <Card id="learner-step9">
+        <CardHeader>
+          <CardTitle className="font-semibold md:text-xl">
+            View learners
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <LearnersTable data={data} />
         </CardContent>
       </Card>
       {user.isOnboardingEnabled &&
