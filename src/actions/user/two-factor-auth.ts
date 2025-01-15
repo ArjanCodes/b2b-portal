@@ -16,7 +16,7 @@ export const twoFactorEnableAction = authActionClient.action(async () => {
 
   await createTwoFactorCode(user);
 
-  return redirect("/dashboard/profile");
+  return redirect("/dashboard/profile/2fa");
 });
 
 export const twoFactorDisableAction = authActionClient.action(async () => {

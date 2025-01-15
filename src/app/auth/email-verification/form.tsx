@@ -43,12 +43,16 @@ export function VerifyEmailForm() {
 
   const form = useForm<z.infer<typeof verifyEmailSchema>>({
     resolver: zodResolver(verifyEmailSchema),
+    mode: "onChange",
     defaultValues: {
       code: searchParams.get("code") || "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof verifyEmailSchema>) {
+    if (values.code.length < 6 || values.code.length > 6) {
+      return;
+    }
     await executeAsync(values);
   }
 
@@ -57,6 +61,7 @@ export function VerifyEmailForm() {
       <Form {...form}>
         <form
           onSubmit={form.handleSubmit(onSubmit)}
+          onChange={form.handleSubmit(onSubmit)}
           className="grid w-full gap-6"
           id="verify-email-form"
         >

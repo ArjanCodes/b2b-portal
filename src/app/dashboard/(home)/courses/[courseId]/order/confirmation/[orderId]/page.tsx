@@ -72,10 +72,6 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  //   if (invoice.status !== "draft" && invoice.status !== "open") {
-  //     redirect(`/dashboard/organization/billing-history`);
-  //   }
-
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -151,12 +147,12 @@ export default async function Page(props: Props) {
                     </span>
                   </li>
                 ))}
-                {invoice.tax && (
+                {invoice.tax ? (
                   <li className="flex justify-between">
                     <span>Tax</span>
                     <span>{formatCurrency(invoice.tax, invoice.currency)}</span>
                   </li>
-                )}
+                ) : null}
               </ul>
             </div>
             <Separator />

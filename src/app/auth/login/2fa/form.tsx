@@ -37,12 +37,16 @@ export const VerifyTotpForm = () => {
 
   const form = useForm<z.infer<typeof verifyTotpSchema>>({
     resolver: zodResolver(verifyTotpSchema),
+    mode: "onChange",
     defaultValues: {
       code: "",
     },
   });
 
   async function onSubmit(values: z.infer<typeof verifyTotpSchema>) {
+    if (values.code.length < 6 || values.code.length > 6) {
+      return;
+    }
     await executeAsync(values);
   }
 
@@ -50,6 +54,7 @@ export const VerifyTotpForm = () => {
     <Form {...form}>
       <form
         onSubmit={form.handleSubmit(onSubmit)}
+        onChange={form.handleSubmit(onSubmit)}
         className="grid w-full gap-6"
       >
         <FormField
