@@ -40,7 +40,7 @@ const SignupForm = () => {
 
   const form = useForm<z.infer<typeof signupSchema>>({
     resolver: zodResolver(signupSchema),
-    mode: "onChange",
+    mode: "onBlur",
     defaultValues: {
       name: "",
       email: "",
