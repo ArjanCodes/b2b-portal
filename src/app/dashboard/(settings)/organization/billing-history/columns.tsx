@@ -132,6 +132,10 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
     enableHiding: false,
     cell: ({ row }) => {
       const invoice = row.original;
+
+      if (invoice && invoice.status === "draft") {
+        return;
+      }
       return (
         <div className="flex items-center justify-end gap-2">
           {invoice.status === "paid" ? (
