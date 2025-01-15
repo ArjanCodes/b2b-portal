@@ -26,11 +26,9 @@ import {
 import { cn } from "@/lib/utils";
 
 // assets
+import { useCountries } from "@/hooks/countries";
 import { CheckIcon, ChevronDown, Globe } from "lucide-react";
 import { CircleFlag } from "react-circle-flags";
-
-// data
-import { countries } from "country-data-list";
 
 // Country interface
 export interface Country {
@@ -67,6 +65,8 @@ const CountryDropdownComponent = (
   }: CountryDropdownProps,
   ref: React.ForwardedRef<HTMLButtonElement>,
 ) => {
+  const countries = useCountries();
+
   const memoizedOptions = useMemo(() => {
     return (
       options?.filter(
@@ -75,7 +75,7 @@ const CountryDropdownComponent = (
           country.status !== "deleted" &&
           country.ioc !== "PRK",
       ) ||
-      countries.all.filter(
+      countries.filter(
         (country: Country) =>
           country.emoji &&
           country.status !== "deleted" &&
