@@ -288,7 +288,7 @@ courseRouter.use(authMiddleware).delete(
       });
     }
 
-    if (environment === "production") {
+    if (environment !== "development") {
       logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
       const learner = await getLearnerById(seat.learnerId);

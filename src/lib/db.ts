@@ -5,6 +5,6 @@ const globalForPrisma = global as unknown as { prisma: PrismaClient };
 
 const db = globalForPrisma.prisma || new PrismaClient();
 
-if (environment !== "production") globalForPrisma.prisma = db;
+if (environment === "development") globalForPrisma.prisma = db;
 
 export default db;

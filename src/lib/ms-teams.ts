@@ -12,7 +12,7 @@ export async function sendTeamsMessage(
   content: string,
   channel: string = channels.b2b,
 ) {
-  if (environment !== "production") {
+  if (environment === "development") {
     return;
   }
 

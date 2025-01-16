@@ -27,7 +27,7 @@ export const impersonationCookie = {
       {
         httpOnly: true,
         sameSite: "lax",
-        secure: environment === "production",
+        secure: environment !== "development",
         expires: options?.expires ?? createDate(new TimeSpan(1, "h")),
       },
     );
@@ -43,9 +43,9 @@ export const impersonationCookie = {
   },
   clear: () => {
     return cookies().set(IMPERSONATION_COOKIE_NAME, "", {
-      httpOnly: environment === "production",
+      httpOnly: environment !== "development",
       sameSite: "lax",
-      secure: environment === "production",
+      secure: environment !== "development",
       expires: new Date(0),
     });
   },

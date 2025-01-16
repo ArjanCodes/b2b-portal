@@ -10,7 +10,7 @@ const adapter = new DatabaseAdapter(db.session, db.user);
 export const auth = new Authenticator(adapter, {
   sessionCookie: {
     attributes: {
-      secure: environment === "production",
+      secure: environment !== "development",
     },
   },
   getSessionAttributes: (attributes) => {
