@@ -15,8 +15,9 @@ import {
 import { Input } from "@/components/ui/input";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon } from "lucide-react";
+import { CheckCircle2, Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
+import { useEffect } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -71,6 +72,20 @@ export const UpdateBillingForm = (props: Props) => {
     await executeAsync(values);
   }
 
+  useEffect(() => {
+    if (
+      form.formState.isDirty ||
+      customer?.tax_ids?.data[0].verification?.status === "verified"
+    ) {
+      return;
+    }
+
+    form.setError("tax_id", {
+      type: "manual",
+      message: "Tax ID could not be verified. Please double-check the number.",
+    });
+  }, [form.formState.isDirty]);
+
   return (
     <Form {...form}>
       <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
@@ -113,7 +128,20 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem id="billing-step3">
                 <FormLabel>Tax ID or VAT ID</FormLabel>
                 <FormControl>
-                  <Input placeholder="Tax ID" {...field} />
+                  <div className="relative">
+                    <Input placeholder="Tax ID" {...field} />
+                    {!form.formState.isDirty &&
+                      customer?.tax_ids?.data[0].verification?.status !==
+                        "verified" &&
+                      field.value && (
+                        <XCircle className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-destructive" />
+                      )}
+                    {!form.formState.isDirty &&
+                      customer?.tax_ids?.data[0].verification?.status ===
+                        "verified" && (
+                        <CheckCircle2 className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-green-600" />
+                      )}
+                  </div>
                 </FormControl>
                 <FormMessage />
               </FormItem>
