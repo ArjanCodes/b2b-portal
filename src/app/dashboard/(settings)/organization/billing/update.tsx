@@ -13,15 +13,17 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { cn } from "@/lib/utils";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { CheckCircle2, Loader2Icon, XCircle } from "lucide-react";
+import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
+import { StatusIcon } from "./status-icon";
 
 type Props = {
   customer: Stripe.Customer | null;
@@ -29,6 +31,11 @@ type Props = {
 
 export const UpdateBillingForm = (props: Props) => {
   const { customer } = props;
+
+  const [taxIdVerificationStatus, setTaxIdVerificationStatus] =
+    useState<Stripe.TaxId.Verification.Status | null>(
+      customer?.tax_ids?.data[0].verification?.status || null,
+    );
 
   const { executeAsync, isExecuting } = useAction(
     updateBillingInformationAction,
@@ -73,18 +80,11 @@ export const UpdateBillingForm = (props: Props) => {
   }
 
   useEffect(() => {
-    if (
-      form.formState.isDirty ||
-      customer?.tax_ids?.data[0].verification?.status === "verified"
-    ) {
-      return;
+    // When the user starts typing in the tax_id field, we want to reset the verification status to null
+    if (form.formState.dirtyFields.tax_id) {
+      setTaxIdVerificationStatus(null);
     }
-
-    form.setError("tax_id", {
-      type: "manual",
-      message: "Tax ID could not be verified. Please double-check the number.",
-    });
-  }, [form.formState.isDirty]);
+  }, [form.formState.dirtyFields]);
 
   return (
     <Form {...form}>
@@ -126,24 +126,27 @@ export const UpdateBillingForm = (props: Props) => {
             name="tax_id"
             render={({ field }) => (
               <FormItem id="billing-step3">
-                <FormLabel>Tax ID or VAT ID</FormLabel>
+                <FormLabel>Tax ID</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input placeholder="Tax ID" {...field} />
-                    {!form.formState.isDirty &&
-                      customer?.tax_ids?.data[0].verification?.status !==
-                        "verified" &&
-                      field.value && (
-                        <XCircle className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-destructive" />
-                      )}
-                    {!form.formState.isDirty &&
-                      customer?.tax_ids?.data[0].verification?.status ===
-                        "verified" && (
-                        <CheckCircle2 className="absolute right-3 top-1/2 size-5 -translate-y-1/2 text-green-600" />
-                      )}
+
+                    <StatusIcon status={taxIdVerificationStatus} />
                   </div>
                 </FormControl>
-                <FormMessage />
+
+                <FormDescription
+                  className={cn(
+                    taxIdVerificationStatus === "verified" && "text-green-600",
+                    taxIdVerificationStatus === "unverified" &&
+                      "text-destructive",
+                  )}
+                >
+                  {taxIdVerificationStatus === "unverified" &&
+                    "Tax ID could not be verified. Please double-check the number."}
+                  {taxIdVerificationStatus === "pending" &&
+                    "Tax ID verification is pending."}
+                </FormDescription>
               </FormItem>
             )}
           />

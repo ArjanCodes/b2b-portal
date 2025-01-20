@@ -1,6 +1,7 @@
 "use server";
 
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import { countryTaxIdMap } from "@/lib/taxid-lookup";
@@ -41,11 +42,21 @@ export const updateBillingInformationAction = authActionClient
         }
 
         try {
+          const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
+
+          for (const taxId of taxIds.data) {
+            await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
+          }
+
           await stripe.customers.createTaxId(stripeCustomerId, {
             type: taxIdTypes[0],
             value: tax_id,
           });
         } catch (error) {
+          logger.error(
+            "Failed to update tax id",
+            JSON.stringify({ stripeCustomerId, tax_id }),
+          );
           throw new ActionError(
             "Failed to update tax id. Please check the tax id and try again.",
           );
