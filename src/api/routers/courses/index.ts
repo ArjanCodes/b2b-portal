@@ -105,10 +105,30 @@ courseRouter.use(authMiddleware).get(
 
     const organization = c.get("organization");
 
-    const seats = await searchSeats({
-      organizationId: organization.id,
-      courseId: courseId,
-    });
+    const seats = (await searchSeats(
+      {
+        organizationId: organization.id,
+        courseId: courseId,
+      },
+      { select: { id: true, learnerId: true, assignedAt: true } },
+    )) as any;
+
+    for (const seat of seats) {
+      if (!seat.learnerId) {
+        seat.learner = null;
+        delete seat.learnerId;
+        continue;
+      }
+
+      const learner = await getLearnerById(seat.learnerId);
+      seat.learner = {
+        id: learner?.id,
+        name: learner?.name,
+        email: learner?.email,
+      };
+
+      delete seat.learnerId;
+    }
 
     return c.json({
       seats,
@@ -184,14 +204,14 @@ courseRouter.use(authMiddleware).post(
     }
 
     // Assign seats
-    const updatedSeats = await assignSeats({
+    const assignedSeats = await assignSeats({
       seatsToBeAssigned,
       availableSeats,
       learners,
       course,
     });
 
-    return c.json({ updateSeats: updatedSeats });
+    return c.json({ assignedSeats: assignedSeats });
   },
 );
 
