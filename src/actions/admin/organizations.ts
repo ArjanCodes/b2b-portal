@@ -3,6 +3,7 @@
 import { config } from "@/config";
 import VerifyMail from "@/emails/verify-email";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import { searchLearners } from "@/lib/crud/learners";
 import {
   createOrganization,
   deleteOrganization,
@@ -221,6 +222,16 @@ export const deleteOrganizationAction = sysAdminActionClient
     if (users.length > 0) {
       throw new ActionError(
         "Cannot delete organization with users. Please delete users first.",
+      );
+    }
+
+    const learners = await searchLearners({
+      organizationId,
+    });
+
+    if (learners.length > 0) {
+      throw new ActionError(
+        "Cannot delete organization with learners. Please delete learners first.",
       );
     }
 
