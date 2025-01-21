@@ -122,7 +122,7 @@ export function Learners({ data }: { data: TableLearner[] }) {
                   colSpan={columns.length}
                   className="h-24 text-center"
                 >
-                  No users found.
+                  No learners found.
                 </TableCell>
               </TableRow>
             )}

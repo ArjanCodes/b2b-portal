@@ -3,6 +3,7 @@
 import { config } from "@/config";
 import VerifyMail from "@/emails/verify-email";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import { hashPassword } from "@/lib/auth/password";
 import { searchLearners } from "@/lib/crud/learners";
 import {
   createOrganization,
@@ -11,7 +12,7 @@ import {
   searchOrganizations,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
-import { searchUsers } from "@/lib/crud/users";
+import { createUser, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendReactEmail } from "@/lib/sendgrid";
@@ -34,18 +35,42 @@ import Stripe from "stripe";
 export const createOrganizationAction = sysAdminActionClient
   .schema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {
-    const { name, stripeCustomerId } = parsedInput;
+    const { name, contactPerson } = parsedInput;
 
-    const existingOrganizations = await searchOrganizations({
-      where: {
-        stripeCustomerId,
-      },
+    if (parsedInput.stripeCustomerId) {
+      const existingOrganizations = await searchOrganizations({
+        where: {
+          stripeCustomerId: parsedInput.stripeCustomerId,
+        },
+      });
+
+      if (existingOrganizations.length > 0) {
+        throw new ActionError(
+          "There is already an organization for this Stripe customer ID",
+        );
+      }
+    }
+
+    logger.info("Creating stripe customer", {
+      email: contactPerson.email,
     });
 
-    if (existingOrganizations.length > 0) {
-      throw new ActionError(
-        "There is already an organization for this Stripe customer ID",
-      );
+    let stripeCustomerId = parsedInput.stripeCustomerId || "";
+
+    if (!stripeCustomerId) {
+      const stripeCustomer = await stripe.customers.create({
+        email: contactPerson.email,
+        name,
+      });
+
+      if (!stripeCustomer) {
+        logger.error("Failed to create stripe customer", {
+          email: contactPerson.email,
+        });
+        throw new ActionError("Failed to sign up. Please try again later.");
+      }
+
+      stripeCustomerId = stripeCustomer.id;
     }
 
     const organization = await createOrganization({
@@ -68,7 +93,25 @@ export const createOrganizationAction = sysAdminActionClient
       organizationName: organization.name,
     });
 
-    revalidatePath("/admin/");
+    const hashedPassword = await hashPassword(
+      generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+    );
+
+    // Create an admin user for the organization
+    const adminUser = await createUser({
+      organizationId: organization.id,
+      email: contactPerson.email,
+      role: "ADMIN",
+      name: contactPerson.name,
+      passwordHash: hashedPassword,
+    });
+
+    logger.info("Admin user created", {
+      userId: adminUser.id,
+      organizationId: organization.id,
+    });
+
+    revalidatePath("/admin");
 
     return {
       organization,

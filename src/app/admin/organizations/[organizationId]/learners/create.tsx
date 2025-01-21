@@ -1,6 +1,6 @@
 "use client";
 
-import { createUserAction } from "@/actions/admin/users";
+import { createLearnerAction } from "@/actions/admin/learners";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -46,7 +46,7 @@ export const CreateLearner = () => {
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(createUserAction, {
+  const { executeAsync, isExecuting } = useAction(createLearnerAction, {
     onSuccess: () => {
       toast.success("Learner created successfully");
       setIsOpen(false);

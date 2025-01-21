@@ -4,10 +4,21 @@ export const addOrganizationSchema = z.object({
   name: z.string().min(2, {
     message: "Organization name must be at least 2 characters.",
   }),
-  // Stripe customer id always starts with cus_
-  stripeCustomerId: z.string().regex(/^cus_[a-zA-Z0-9]{14,}$/, {
-    message: "Invalid Stripe customer ID",
+  contactPerson: z.object({
+    email: z.string().email({
+      message: "Invalid email address",
+    }),
+    name: z.string().min(2, {
+      message: "Contact person name must be at least 2 characters.",
+    }),
   }),
+  // Stripe customer id always starts with cus_
+  stripeCustomerId: z
+    .string()
+    .regex(/^cus_[a-zA-Z0-9]{14,}$/, {
+      message: "Invalid Stripe customer ID",
+    })
+    .optional(),
 });
 
 export const deleteOrganizationSchema = z.object({
