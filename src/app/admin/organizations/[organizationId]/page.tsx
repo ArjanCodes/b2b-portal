@@ -4,6 +4,7 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import { notFound } from "next/navigation";
 import { OrganizationDetails } from "./details";
 import { OrganizationInvoices } from "./invoices";
+import { OrganizationLearners } from "./learners";
 import { OrganizationSeats } from "./seats";
 import { OrganizationUsers } from "./users";
 
@@ -39,6 +40,7 @@ export default async function Page({
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="seats">Seats</TabsTrigger>
+            <TabsTrigger value="learners">Learners</TabsTrigger>
           </TabsList>
           <TabsContent value="details">
             <OrganizationDetails organizationId={organization.id} />
@@ -51,6 +53,9 @@ export default async function Page({
           </TabsContent>
           <TabsContent value="seats">
             <OrganizationSeats organizationId={organization.id} />
+          </TabsContent>
+          <TabsContent value="learners">
+            <OrganizationLearners organizationId={organization.id} />
           </TabsContent>
         </Tabs>
       </div>

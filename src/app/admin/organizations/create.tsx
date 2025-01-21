@@ -14,6 +14,7 @@ import {
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -36,7 +37,10 @@ export const CreateOrganization = () => {
     resolver: zodResolver(addOrganizationSchema),
     defaultValues: {
       name: "",
-      stripeCustomerId: "",
+      contactPerson: {
+        name: "",
+        email: "",
+      },
     },
   });
 
@@ -68,7 +72,7 @@ export const CreateOrganization = () => {
           Create organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>Add an organization</DialogTitle>
           <DialogDescription>
@@ -96,14 +100,53 @@ export const CreateOrganization = () => {
             />
             <FormField
               control={form.control}
+              name="contactPerson.name"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Contact person name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="John Doe" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="contactPerson.email"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Contact person email</FormLabel>
+                  <FormControl>
+                    <Input
+                      placeholder="info@example.com"
+                      type="email"
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
               name="stripeCustomerId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Stripe customer ID</FormLabel>
+                  <FormLabel>Stripe customer ID (optional)</FormLabel>
                   <FormControl>
-                    <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
+                    <Input
+                      placeholder="cus_xxxxxxxxxxxxxx"
+                      required={false}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
+                  <FormDescription>
+                    If you leave this field empty, a new Stripe customer will be
+                    created for the organization.
+                  </FormDescription>
                 </FormItem>
               )}
             />

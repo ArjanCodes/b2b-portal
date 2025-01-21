@@ -28,13 +28,15 @@ export const DeleteOrganization = (props: Props) => {
   const { executeAsync, isExecuting } = useAction(deleteOrganizationAction, {
     onSuccess: () => {
       toast.success("Organization deleted successfully");
-      setIsOpen(false);
     },
     onError: ({ error }) => {
       toast.error(
         error.serverError ||
           "An error occurred while deleting the organization",
       );
+    },
+    onSettled: () => {
+      setIsOpen(false);
     },
   });
 
