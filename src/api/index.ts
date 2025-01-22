@@ -1,19 +1,11 @@
-import { courseRouter } from "@/api/routers/courses";
-import { referenceRouter } from "@/api/routers/reference";
-import { config } from "@/config";
-import { Organization } from "@prisma/client";
-import { Hono } from "hono";
-import { hc } from "hono/client";
+import { courseRouter } from "@/api/routers/v0/courses";
+import { referenceRouter } from "@/api/routers/v0/reference";
 import { cors } from "hono/cors";
+import { factory } from "./factory";
 
-export type ContextVariables = {
-  organization: Organization;
-};
-
-const app = new Hono<{
-  Variables: ContextVariables;
-}>()
-  .basePath("/api/v0")
+const app = factory
+  .createApp()
+  .basePath("/api")
   .use(
     cors({
       origin: "*",
@@ -24,10 +16,9 @@ const app = new Hono<{
   );
 
 const routes = app
-  .route("/courses", courseRouter)
-  .route("/reference", referenceRouter);
+  .route("/v0/courses", courseRouter)
+  .route("/v0/reference", referenceRouter);
 
 type AppType = typeof routes;
-const client = hc<AppType>(config.url);
 
-export { app, client, type AppType };
+export { app, type AppType };

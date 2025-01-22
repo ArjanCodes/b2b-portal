@@ -25,7 +25,8 @@ export const AssignSeats = (props: Props) => {
   const form = useForm<z.infer<typeof assignSeatActionSchema>>({
     resolver: zodResolver(assignSeatActionSchema),
     defaultValues: {
-      seats: [{ name: "", email: "", courseId }],
+      seats: [{ name: "", email: "" }],
+      courseId,
     },
     mode: "onChange",
   });

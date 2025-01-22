@@ -14,13 +14,12 @@ import { revalidatePath } from "next/cache";
 
 export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput }) => {
-    const courseId = parsedInput.seats[0].courseId;
+  .action(async ({ parsedInput: { seats, courseId } }) => {
     const response = await serverSideFetch(
       `/api/v0/courses/${courseId}/seats`,
       {
         method: "POST",
-        body: JSON.stringify(parsedInput.seats),
+        body: JSON.stringify(seats),
       },
     );
 
@@ -32,14 +31,15 @@ export const assignSeatAction = authActionClient
       throw new ActionError(error || "Failed to assign seat(s)");
     }
 
-    const seats = (await response.json()) as Seat[];
+    const assignedSeats = (await response.json()) as Seat[];
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
-      data: seats,
+      data: assignedSeats,
     };
   });
+
 export const bulkSeatAssignmentAction = authActionClient
   .schema(bulkSeatAssignmentSchema)
   .action(async ({ parsedInput: { bulkUpload, courseId } }) => {

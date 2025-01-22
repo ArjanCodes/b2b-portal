@@ -8,9 +8,9 @@ export const spec = {
       "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses and seats. This API is designed to be used by authenticated users who have access to an organization's data.",
     version: "0.1.0",
     contact: {
-      name: "ArjanCodes support",
-      url: "https://arjancodes.com",
-      email: "info@arjancodes.com",
+      name: "ArjanCodes Business support",
+      url: "https://arjancodes.com/teams",
+      email: "business@arjancodes.com",
     },
   },
   servers: [
@@ -31,15 +31,21 @@ export const spec = {
     {
       name: "Seats",
       description:
-        "Seats are the number of available slots for a course. Here, you can manage seats for your organization.",
+        "Seats are the number of available slots for a course. Here, you can manage seats for your organization. This requires valid API credentials.",
+    },
+  ],
+
+  security: [
+    {
+      appId: [],
+      apiKey: [],
     },
   ],
   paths: {
     "/courses": {
       get: {
         summary: "Get courses",
-        description:
-          "Retrieves a list of courses for the authenticated user's organization. Requires a valid session.",
+        description: "Retrieves a list of available courses.",
         tags: ["Courses"],
         security: [{}],
         responses: {
@@ -48,14 +54,9 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    courses: {
-                      type: "array",
-                      items: {
-                        $ref: "#/components/schemas/Course",
-                      },
-                    },
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Course",
                   },
                 },
               },
@@ -64,197 +65,221 @@ export const spec = {
         },
       },
     },
-    "/courses/{courseId}/seats": {
+    "/courses/{id}": {
       get: {
-        summary: "Get seats for a course",
-        description:
-          "Retrieves a list of seats for a given course ID within the user's organization. Requires user authentication and valid organization membership.",
-        security: [
-          {
-            appId: [],
-            apiKey: [],
-          },
-        ],
-        tags: ["Seats"],
+        summary: "Get a single course",
+        description: "Retrieves a single course by its id.",
+        tags: ["Courses"],
+        security: [{}],
         parameters: [
           {
-            in: "path",
-            name: "courseId",
-            required: true,
             schema: {
               type: "string",
             },
-            description: "The unique identifier of the course.",
+            in: "path",
+            name: "id",
+            required: true,
           },
         ],
         responses: {
           "200": {
-            description: "A list of seats associated with the course.",
+            description: "A single course",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    seats: {
-                      type: "array",
-                      items: {
-                        $ref: "#/components/schemas/Seat",
-                      },
-                    },
-                  },
+                  $ref: "#/components/schemas/Course",
                 },
               },
             },
           },
-          "401": {
-            description:
-              "Unauthorized - The user is not authenticated or does not have access to the requested resource.",
+          "400": {
+            description: "Invalid course id",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    error: {
+                    message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid course id",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
           },
           "404": {
-            description: "Not found - The specified course does not exist.",
+            description: "Course not found",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    error: {
+                    message: {
                       type: "string",
-                      example: " Courses not found",
+                      example:
+                        "Course with id 5f9f1b3b4f3c4b001f3c4b00 not found",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
           },
         },
       },
-      post: {
-        summary: "Assign seats to a course",
+    },
+    "/courses/{id}/seats": {
+      get: {
+        summary: "Get seats for a course",
         description:
-          "Assigns seats to a course for the authenticated user's organization. Requires a valid session and organization membership.",
-        tags: ["Seats"],
+          "Retrieves a list of seats for a given course ID within the user's organization.",
         security: [
           {
             appId: [],
             apiKey: [],
           },
         ],
-        parameters: [
-          {
-            name: "courseId",
-            in: "path",
-            required: true,
-            schema: {
-              type: "string",
-            },
-            description:
-              "The unique identifier of the course to assign seats to.",
-          },
-        ],
-        requestBody: {
-          description: "Seat assignment details",
-          required: true,
-          content: {
-            "application/json": {
-              schema: {
-                type: "array",
-                items: {
-                  $ref: "#/components/schemas/AssignSeat",
-                },
-              },
-            },
-          },
-        },
         responses: {
           "200": {
-            description: "Seats successfully assigned",
+            description: "A list of seats",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    seats: {
-                      type: "array",
-                      items: {
-                        $ref: "#/components/schemas/Seat",
-                      },
-                    },
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Seat",
                   },
                 },
               },
             },
           },
           "400": {
-            description:
-              "Bad Request - Invalid request body or no available seats",
+            description: "Invalid course id",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    error: {
+                    message: {
                       type: "string",
-                      example: "Invalid request body",
+                      example: "Invalid course id",
                     },
                   },
-                },
-              },
-            },
-          },
-          "401": {
-            description:
-              "Unauthorized - User is not authenticated or does not have access to the organization",
-            content: {
-              "application/json": {
-                schema: {
-                  type: "object",
-                  properties: {
-                    error: {
-                      type: "string",
-                      example: "Unauthorized",
-                    },
-                  },
+                  required: ["message"],
                 },
               },
             },
           },
           "404": {
-            description: "Not Found - The specified course does not exist",
+            description: "Course not found",
             content: {
               "application/json": {
                 schema: {
                   type: "object",
                   properties: {
-                    error: {
+                    message: {
                       type: "string",
-                      example: "Course not found",
+                      example:
+                        "Course with id 5f9f1b3b4f3c4b001f3c4b00 not found",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
           },
         },
+        tags: ["Seats"],
+
+        parameters: [
+          {
+            schema: {
+              type: "string",
+            },
+            in: "path",
+            name: "id",
+            required: true,
+          },
+        ],
       },
-    },
-    "/courses/{courseId}/seats/{seatId}": {
-      get: {
-        summary: "Get a specific seat by ID",
-        description:
-          "Retrieves details of a specific seat by its ID for a given course within the user's organization. Requires user authentication.",
+      post: {
+        responses: {
+          "200": {
+            description: "Assigned seats",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Seat",
+                  },
+                  required: ["assignedSeats"],
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid request",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      examples: [
+                        "No available seats for course.",
+                        "All seats are already assigned.",
+                        "Not enough available seats.",
+                      ],
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid API credentials",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Course not found",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example:
+                        "Course with id 5f9f1b3b4f3c4b001f3c4b00 not found",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+        },
+
+        summary: "Assign seats",
+        description: "Assigns seats to learners for a given course ID.",
         tags: ["Seats"],
         security: [
           {
@@ -262,29 +287,37 @@ export const spec = {
             apiKey: [],
           },
         ],
+        requestBody: {
+          description: "Learners to be assigned",
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "array",
+                items: {
+                  $ref: "#/components/schemas/AssignLearner",
+                },
+              },
+            },
+          },
+        },
         parameters: [
           {
-            name: "courseId",
-            in: "path",
-            required: true,
             schema: {
               type: "string",
             },
-            description: "The unique identifier of the course.",
-          },
-          {
-            name: "seatId",
             in: "path",
+            name: "id",
             required: true,
-            schema: {
-              type: "string",
-            },
-            description: "The unique identifier of the seat.",
           },
         ],
+      },
+    },
+    "/courses/{id}/seats/{seatId}": {
+      get: {
         responses: {
           "200": {
-            description: "Seat details retrieved successfully",
+            description: "A single seat",
             content: {
               "application/json": {
                 schema: {
@@ -293,8 +326,8 @@ export const spec = {
               },
             },
           },
-          "401": {
-            description: "Unauthorized - User is not authenticated",
+          "400": {
+            description: "Invalid seat id",
             content: {
               "application/json": {
                 schema: {
@@ -302,16 +335,33 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid seat id",
                     },
                   },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid API credentials",
+                    },
+                  },
+                  required: ["message"],
                 },
               },
             },
           },
           "404": {
-            description:
-              "Not Found - The specified course or seat does not exist",
+            description: "Seat not found",
             content: {
               "application/json": {
                 schema: {
@@ -319,19 +369,19 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Course not found", // or "Seat not found"
+                      example:
+                        "Seat with id 5f9f1b3b4f3c4b001f3c4b00 not found",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
           },
         },
-      },
-      delete: {
-        summary: "Unassign a seat",
-        description:
-          "Unassigns a seat from a user for a given course within the user's organization. Requires user authentication and checks for seat assignment duration.",
+
+        summary: "Get a single seat",
+        description: "Retrieves a single seat by its id.",
         tags: ["Seats"],
         security: [
           {
@@ -341,7 +391,37 @@ export const spec = {
         ],
         parameters: [
           {
-            name: "courseId",
+            schema: {
+              type: "string",
+            },
+            in: "path",
+            name: "id",
+            required: true,
+          },
+          {
+            schema: {
+              type: "string",
+            },
+            in: "path",
+            name: "seatId",
+            required: true,
+          },
+        ],
+      },
+      delete: {
+        summary: "Unassign a seat",
+        description:
+          "Unassigns a seat from a user for a given course within the user's organization. This action is only allowed within 24 hours of the seat being assigned.",
+        tags: ["Seats"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
             in: "path",
             required: true,
             schema: {
@@ -361,23 +441,17 @@ export const spec = {
         ],
         responses: {
           "200": {
-            description: "Seat unassigned successfully",
+            description: "Unassigned seat",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    unassignedSeat: {
-                      $ref: "#/components/schemas/Seat",
-                    },
-                  },
+                  $ref: "#/components/schemas/Seat",
                 },
               },
             },
           },
           "400": {
-            description:
-              "Bad Request - Seat is not assigned or cannot be unassigned after 24 hours",
+            description: "Invalid Request",
             content: {
               "application/json": {
                 schema: {
@@ -385,8 +459,10 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example:
-                        "Seat is not assigned or cannot unassign seat after 24 hours",
+                      examples: [
+                        "Seat is not assigned",
+                        "Cannot unassign seat after 24 hours",
+                      ],
                     },
                   },
                 },
@@ -431,67 +507,77 @@ export const spec = {
     },
   },
   components: {
+    securitySchemes: {
+      appId: {
+        type: "apiKey",
+        in: "header",
+        name: "X-APP-ID",
+      },
+      apiKey: {
+        type: "apiKey",
+        in: "header",
+        name: "X-API-KEY",
+      },
+    },
     schemas: {
       Course: {
         type: "object",
-        description: "A course offered by the organization.",
         properties: {
           id: {
             type: "string",
-            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
           name: {
             type: "string",
-            description: "The name of the course.",
+            example: "Course Name",
           },
           description: {
             type: "string",
-            description: "A brief description of the course.",
+            example: "Course Description",
           },
-          price: {
-            type: "object",
-            properties: {
-              amount: {
-                type: "number",
-                format: "int32",
-                description: "The price of the course in cents.",
+          prices: {
+            type: "array",
+            items: {
+              type: "object",
+              properties: {
+                amount: {
+                  type: "number",
+                  example: 31500,
+                },
+                currency: {
+                  type: "string",
+                  enum: ["USD", "EUR"],
+                  example: "USD",
+                },
               },
-              currency: {
-                type: "string",
-                description: "The currency code of the course price.",
-                enum: ["USD", "EUR"],
-              },
+              required: ["amount", "currency"],
             },
           },
         },
+        required: ["id", "name", "description", "prices"],
       },
       Seat: {
         type: "object",
-        description: "A seat assigned to a user for a course.",
         properties: {
           id: {
             type: "string",
-            description: "The unique identifier of the seat.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
-          name: {
-            type: "string",
-            description: "The name of the user assigned to the seat.",
-          },
-          email: {
-            type: "string",
-            format: "email",
-            description: "The email address of the user assigned to the seat.",
+          learner: {
+            $ref: "#/components/schemas/Learner",
           },
           assignedAt: {
             type: "string",
             format: "date-time",
-            description: "The timestamp when the seat was assigned.",
+            example: "2021-01-01T00:00:00Z",
           },
         },
+        required: ["id", "learner", "assignedAt"],
       },
-      AssignSeat: {
+      AssignLearner: {
         type: "object",
-        description: "Details for assigning a seat to a user.",
+        summary: "Learner to be assigned",
+        description: "Details for assigning a seat to a learner.",
         properties: {
           name: {
             type: "string",
@@ -505,17 +591,23 @@ export const spec = {
         },
         required: ["name", "email"],
       },
-    },
-    securitySchemes: {
-      appId: {
-        type: "apiKey",
-        in: "header",
-        name: "X-APP-ID",
-      },
-      apiKey: {
-        type: "apiKey",
-        in: "header",
-        name: "X-API-KEY",
+      Learner: {
+        type: "object",
+        properties: {
+          id: {
+            type: "string",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
+          },
+          name: {
+            type: "string",
+            example: "John Doe",
+          },
+          email: {
+            type: "string",
+            example: "info@example.com",
+          },
+        },
+        required: ["id", "name", "email"],
       },
     },
   },

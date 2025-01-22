@@ -1,26 +1,43 @@
+import { factory } from "@/api/factory";
 import {
   validateApiCredentialsSession,
   validateBrowserSession,
 } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { createMiddleware } from "hono/factory";
-import { HTTPException } from "hono/http-exception";
 
-export const authMiddleware = createMiddleware(async (c, next) => {
+export const authMiddleware = factory.createMiddleware(async (c, next) => {
   const { user } = await validateBrowserSession();
   if (user) {
-    c.set("organization", await getOrganizationById(user.organizationId));
+    const organization = await getOrganizationById(user.organizationId);
+    if (!organization) {
+      return c.json({ message: "Organization not found" }, 404);
+    }
+
+    c.set("organization", organization);
     return next();
   }
 
   // If browser session is invalid, check API session
   const appId = c.req.header("X-APP-ID") || "";
   const apiKey = c.req.header("X-API-KEY") || "";
+
+  if (!appId || !apiKey) {
+    return c.json(
+      {
+        message: "Invalid API credentials",
+      },
+      401,
+    );
+  }
+
   const organization = await validateApiCredentialsSession(appId, apiKey);
   if (!organization) {
-    throw new HTTPException(401, {
-      message: "Invalid API credentials",
-    });
+    return c.json(
+      {
+        message: "Invalid API credentials",
+      },
+      401,
+    );
   }
   c.set("organization", organization);
   return next();

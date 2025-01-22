@@ -1,6 +1,6 @@
 import { environment } from "@/config";
 import { createLearner, searchLearners } from "@/lib/crud/learners";
-import { updateSeatsById } from "@/lib/crud/seats";
+import { getSeatById, updateSeatsById } from "@/lib/crud/seats";
 import { grantStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { Course, Learner, Seat } from "@prisma/client";
@@ -59,10 +59,23 @@ export async function assignSeats({
         await grantStripeOffer(course, learner);
       }
 
-      return updateSeatsById([availableSeat.id], {
+      await updateSeatsById([availableSeat.id], {
         learnerId: id,
         assignedAt: new Date(),
       });
+
+      const seat = await getSeatById(availableSeat.id);
+      logger.info(`Assigned seat ${seat!.id} to learner ${id}`);
+
+      return {
+        id: seat!.id,
+        learner: {
+          id: id,
+          name: learner.name,
+          email: learner.email,
+        },
+        assignedAt: seat!.assignedAt,
+      };
     }),
   );
 }

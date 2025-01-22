@@ -108,8 +108,12 @@ export const createLearnerAction = authActionClient
         );
 
         if (!response.ok) {
+          const { error } = await response.json();
           logger.error(
             `Failed to assign seat for learners in course: ${courseId}`,
+          );
+          throw new ActionError(
+            error || "Failed to assign seat for learners in course",
           );
         }
 
@@ -207,8 +211,12 @@ export const bulkCreateLearnersAction = authActionClient
         );
 
         if (!response.ok) {
+          const { error } = await response.json();
           logger.error(
             `Failed to assign seat for learners in course: ${courseId}`,
+          );
+          throw new ActionError(
+            error || "Failed to assign seat for learners in course",
           );
         }
 

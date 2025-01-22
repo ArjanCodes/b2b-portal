@@ -1,14 +1,13 @@
+import { factory } from "@/api/factory";
 import { apiReference, ApiReferenceOptions } from "@scalar/hono-api-reference";
-import { Hono } from "hono";
 import { spec } from "./spec";
 
-const referenceRouter = new Hono();
+const referenceRouter = factory.createApp();
 
 const config: ApiReferenceOptions = {
   theme: "deepSpace" as const,
-  hideDownloadButton: true,
+  hideDownloadButton: false,
   defaultOpenAllTags: true,
-  authentication: {},
   spec: {
     content: spec,
   },

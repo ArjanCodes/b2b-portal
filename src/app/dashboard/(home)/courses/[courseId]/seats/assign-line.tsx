@@ -6,7 +6,6 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { Learner } from "@prisma/client";
 import { PlusIcon, Trash2Icon } from "lucide-react";
-import { useParams } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { UseFieldArrayReturn, UseFormReturn } from "react-hook-form";
 import { LearnerComboboxInput } from "./combobox";
@@ -18,8 +17,8 @@ type Props = {
       seats: {
         name: string;
         email: string;
-        courseId: string;
       }[];
+      courseId: string;
     },
     any,
     undefined
@@ -31,8 +30,8 @@ type Props = {
       seats: {
         name: string;
         email: string;
-        courseId: string;
       }[];
+      courseId: string;
     },
     "seats",
     "id"
@@ -45,8 +44,6 @@ export const AssignLine = (props: Props) => {
     props;
 
   const ref = useRef<HTMLInputElement>(null);
-
-  const params = useParams<{ courseId: string }>();
 
   useEffect(() => {
     const learner = learners?.find(
@@ -117,7 +114,6 @@ export const AssignLine = (props: Props) => {
               fieldArray.append({
                 name: "",
                 email: "",
-                courseId: params.courseId,
               })
             }
             disabled={disabled}
