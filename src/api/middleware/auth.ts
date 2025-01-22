@@ -16,6 +16,11 @@ export const authMiddleware = createMiddleware(async (c, next) => {
   // If browser session is invalid, check API session
   const appId = c.req.header("X-APP-ID") || "";
   const apiKey = c.req.header("X-API-KEY") || "";
+  if (!appId || !apiKey) {
+    throw new HTTPException(401, {
+      message: "Invalid API credentials",
+    });
+  }
   const organization = await validateApiCredentialsSession(appId, apiKey);
   if (!organization) {
     throw new HTTPException(401, {

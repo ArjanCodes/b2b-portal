@@ -1,8 +1,8 @@
 import { authMiddleware } from "@/api/middleware/auth";
-import { assignSeatsSchema } from "@/api/schemas/seats";
+import { assignSeatsSchema } from "@/api/schemas/v0/seats";
 import { assignSeats, getOrCreateLearners } from "@/api/utils/seats";
 import { environment } from "@/config";
-import { getCourseById, searchCourses } from "@/lib/crud/courses";
+import { getCourseById } from "@/lib/crud/courses";
 import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats, updateSeatById } from "@/lib/crud/seats";
 import db from "@/lib/db";
@@ -18,74 +18,12 @@ type Variables = {
   organization: Organization;
 };
 
-const courseRouter = new Hono<{
+const seatsRouter = new Hono<{
   Variables: Variables;
 }>();
 
-courseRouter.get("/", async (c) => {
-  const courses = await searchCourses({
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      prices: {
-        select: {
-          stripePriceId: false,
-          amount: true,
-          currency: true,
-        },
-      },
-      imageUrl: false,
-      stripeProductId: false,
-      metadata: false,
-    },
-  });
-
-  return c.json({
-    courses: courses || [],
-  });
-});
-
-courseRouter.get(
-  "/:id",
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-  ),
-  async (c) => {
-    const { id: courseId } = c.req.valid("param");
-
-    const courses = await searchCourses({
-      where: {
-        id: courseId,
-      },
-      select: {
-        id: true,
-        name: true,
-        description: true,
-        prices: {
-          select: {
-            stripePriceId: false,
-            amount: true,
-            currency: true,
-          },
-        },
-        imageUrl: false,
-        stripeProductId: false,
-        metadata: false,
-      },
-    });
-
-    return c.json({
-      courses: courses || [],
-    });
-  },
-);
-
-courseRouter.use(authMiddleware).get(
-  "/:id/seats",
+seatsRouter.use(authMiddleware).get(
+  "/seats",
   validator(
     "param",
     z.object({
@@ -136,8 +74,8 @@ courseRouter.use(authMiddleware).get(
   },
 );
 
-courseRouter.use(authMiddleware).post(
-  "/:id/seats",
+seatsRouter.use(authMiddleware).post(
+  "/seats",
   validator(
     "param",
     z.object({
@@ -215,8 +153,8 @@ courseRouter.use(authMiddleware).post(
   },
 );
 
-courseRouter.use(authMiddleware).get(
-  "/:id/seats/:seatId",
+seatsRouter.use(authMiddleware).get(
+  "/seats/:seatId",
   validator(
     "param",
     z.object({
@@ -257,8 +195,8 @@ courseRouter.use(authMiddleware).get(
   },
 );
 
-courseRouter.use(authMiddleware).delete(
-  "/:id/seats/:seatId",
+seatsRouter.use(authMiddleware).delete(
+  "/seats/:seatId",
   validator(
     "param",
     z.object({
@@ -353,4 +291,4 @@ courseRouter.use(authMiddleware).delete(
   },
 );
 
-export { courseRouter };
+export { seatsRouter };
