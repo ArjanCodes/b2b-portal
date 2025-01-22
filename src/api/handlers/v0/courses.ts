@@ -22,9 +22,7 @@ export const listHandler = factory.createHandlers(async (c) => {
     },
   });
 
-  return c.json({
-    courses: courses || [],
-  });
+  return c.json(courses || [], 200);
 });
 
 export const getOneHandler = factory.createHandlers(
@@ -74,11 +72,6 @@ export const getOneHandler = factory.createHandlers(
       );
     }
 
-    return c.json(
-      {
-        course: course,
-      },
-      200,
-    );
+    return c.json(course, 200);
   },
 );

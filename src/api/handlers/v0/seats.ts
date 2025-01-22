@@ -68,9 +68,7 @@ export const listHandler = factory.createHandlers(
       }),
     );
 
-    return c.json({
-      seats,
-    });
+    return c.json(seats);
   },
 );
 
@@ -209,7 +207,7 @@ export const createHandler = factory.createHandlers(
       course,
     });
 
-    return c.json({ assignedSeats: assignedSeats });
+    return c.json(assignedSeats);
   },
 );
 
@@ -270,8 +268,8 @@ export const getOneHandler = factory.createHandlers(
       },
     });
 
-    return c.json({
-      seat: {
+    return c.json(
+      {
         id: seat.id,
         learner: {
           id: learner?.id,
@@ -280,7 +278,8 @@ export const getOneHandler = factory.createHandlers(
         },
         assignedAt: seat.assignedAt,
       },
-    });
+      200,
+    );
   },
 );
 
@@ -395,8 +394,6 @@ export const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    return c.json({
-      unassignedSeat,
-    });
+    return c.json(unassignedSeat, 200);
   },
 );

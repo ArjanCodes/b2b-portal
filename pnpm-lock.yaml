@@ -81,11 +81,8 @@ dependencies:
     specifier: ^0.0.31
     version: 0.0.31(react-dom@18.3.1)(react@18.3.1)
   '@scalar/hono-api-reference':
-    specifier: ^0.5.163
-    version: 0.5.163(hono@4.6.13)
-  '@scalar/nextjs-api-reference':
-    specifier: ^0.4.101
-    version: 0.4.101(next@14.2.18)(react@18.3.1)
+    specifier: ^0.5.167
+    version: 0.5.167(hono@4.6.13)
   '@sendgrid/mail':
     specifier: ^8.1.4
     version: 8.1.4
@@ -3211,46 +3208,26 @@ packages:
     resolution: {integrity: sha512-WJgX9nzTqknM393q1QJDJmoW28kUfEnybeTfVNcNAPnIx210RXm2DiXiHzfNPJNIUUb1tJnz/l4QGtJ30PgWmA==}
     dev: true
 
-  /@scalar/hono-api-reference@0.5.163(hono@4.6.13):
-    resolution: {integrity: sha512-kIZRMSIBT1Ac0PjWLuoIERZYTk0ZTp+B/zfK13lOjTQ8cgPnau34hsAT8Bydr9hOWENbmEPOumMBFJ1F81+PKw==}
+  /@scalar/hono-api-reference@0.5.167(hono@4.6.13):
+    resolution: {integrity: sha512-e4VSymppR9miMQKeWk6aqu69/htBPQvFOXIqtdJ68pjo//iZ4F9bWDpGfiIVUI6y6XiUlbEO7PyKfgxHSUJ7eA==}
     engines: {node: '>=18'}
     peerDependencies:
       hono: ^4.0.0
     dependencies:
-      '@scalar/types': 0.0.23
+      '@scalar/types': 0.0.27
       hono: 4.6.13
     dev: false
 
-  /@scalar/nextjs-api-reference@0.4.101(next@14.2.18)(react@18.3.1):
-    resolution: {integrity: sha512-iN27nBF1z/JQz1hGDbF60H4ZfcakESusWWQAF8f3YORR43gx20LqpAlsIdMS5IhL++S0Akckajrx+VoWkzkqzw==}
-    engines: {node: '>=18'}
-    peerDependencies:
-      next: ^14.0.0
-      react: ^18.0.0
-    dependencies:
-      '@scalar/types': 0.0.20
-      next: 14.2.18(@babel/core@7.24.5)(react-dom@18.3.1)(react@18.3.1)
-      react: 18.3.1
-    dev: false
-
-  /@scalar/openapi-types@0.1.5:
-    resolution: {integrity: sha512-6geH9ehvQ/sG/xUyy3e0lyOw3BaY5s6nn22wHjEJhcobdmWyFER0O6m7AU0ZN4QTjle/gYvFJOjj552l/rsNSw==}
+  /@scalar/openapi-types@0.1.6:
+    resolution: {integrity: sha512-V+KnESyVJqorJzEN0QFlu3tAImCHjnvPov6QcQvjfY7s0+CjrI3rRO3oVIRlXURTQrQGrnhxvK0SkXGAZ+dxvw==}
     engines: {node: '>=18'}
     dev: false
 
-  /@scalar/types@0.0.20:
-    resolution: {integrity: sha512-Sx7tqiuV9ZNp2XpIXKD/srzTjjb4I6aof0Y7+U5MgEuKPwrRnYS/BaocdNgWLnpCZisBIg5qp4YSqozxibabVg==}
+  /@scalar/types@0.0.27:
+    resolution: {integrity: sha512-5f293PX78gwE3NwcBNXf7+qc9OIB6lYsRpzGZts7eaN3aN9i23ysWewF76DOs74oARRP5LgNBMC7JCo9dIxM1Q==}
     engines: {node: '>=18'}
     dependencies:
-      '@scalar/openapi-types': 0.1.5
-      '@unhead/schema': 1.11.11
-    dev: false
-
-  /@scalar/types@0.0.23:
-    resolution: {integrity: sha512-dOvQig4hyeVw1kXIo9MQAnM9tUt9vCOZs3zOe6oSqOUG8xY7+WXioirlRCsc+wcQegMbuNYOlNBXCDugOP1YJA==}
-    engines: {node: '>=18'}
-    dependencies:
-      '@scalar/openapi-types': 0.1.5
+      '@scalar/openapi-types': 0.1.6
       '@unhead/schema': 1.11.11
     dev: false
 
