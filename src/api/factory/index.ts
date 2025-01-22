@@ -3,7 +3,7 @@ import { createFactory } from "hono/factory";
 
 type Env = {
   Variables: {
-    organization: Organization | null;
+    organization: Organization;
   };
 };
 

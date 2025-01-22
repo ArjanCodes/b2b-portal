@@ -64,7 +64,18 @@ export async function assignSeats({
         assignedAt: new Date(),
       });
 
-      return getSeatById(availableSeat.id);
+      const seat = await getSeatById(availableSeat.id);
+      logger.info(`Assigned seat ${seat!.id} to learner ${id}`);
+
+      return {
+        id: seat!.id,
+        learner: {
+          id: id,
+          name: learner.name,
+          email: learner.email,
+        },
+        assignedAt: seat!.assignedAt,
+      };
     }),
   );
 }

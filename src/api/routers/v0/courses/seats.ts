@@ -1,6 +1,5 @@
+import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/auth";
-import { assignSeatsSchema } from "@/api/schemas/v0/seats";
-import { assignSeats, getOrCreateLearners } from "@/api/utils/seats";
 import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
 import { getLearnerById } from "@/lib/crud/learners";
@@ -9,152 +8,18 @@ import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { zValidator as validator } from "@hono/zod-validator";
-import { Organization } from "@prisma/client";
-import { Hono } from "hono";
 import { HTTPException } from "hono/http-exception";
 import { z } from "zod";
+import { createHandler, listHandler } from "./seats.handlers";
 
-type Variables = {
-  organization: Organization;
-};
+const seatsRouter = factory.createApp();
 
-const seatsRouter = new Hono<{
-  Variables: Variables;
-}>();
+seatsRouter.use(authMiddleware).get("/", ...listHandler);
 
-seatsRouter.use(authMiddleware).get(
-  "/seats",
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-  ),
-  async (c) => {
-    const { id: courseId } = c.req.valid("param");
-
-    const course = await getCourseById(courseId);
-
-    if (!course) {
-      throw new HTTPException(404, {
-        message: "Course not found",
-      });
-    }
-
-    const organization = c.get("organization");
-
-    const seats = (await searchSeats(
-      {
-        organizationId: organization.id,
-        courseId: courseId,
-      },
-      { select: { id: true, learnerId: true, assignedAt: true } },
-    )) as any;
-
-    for (const seat of seats) {
-      if (!seat.learnerId) {
-        seat.learner = null;
-        delete seat.learnerId;
-        continue;
-      }
-
-      const learner = await getLearnerById(seat.learnerId);
-      seat.learner = {
-        id: learner?.id,
-        name: learner?.name,
-        email: learner?.email,
-      };
-
-      delete seat.learnerId;
-    }
-
-    return c.json({
-      seats,
-    });
-  },
-);
-
-seatsRouter.use(authMiddleware).post(
-  "/seats",
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-  ),
-  validator("json", assignSeatsSchema),
-  async (c) => {
-    const { id: courseId } = c.req.valid("param");
-
-    const course = await getCourseById(courseId);
-    if (!course) {
-      throw new HTTPException(404, {
-        message: "Course not found",
-      });
-    }
-
-    const validated = c.req.valid("json");
-
-    const input = Array.isArray(validated) ? validated : [validated];
-
-    const organization = c.get("organization");
-    // Get all organization seats
-    const dbSeats = await searchSeats({
-      organizationId: organization.id,
-      courseId: courseId,
-    });
-
-    // Check if there are any available seats
-    const availableSeats = dbSeats.filter(
-      (seat) => !seat.learnerId && !seat.assignedAt,
-    );
-
-    if (availableSeats.length <= 0) {
-      logger.error(`No available seats for ${courseId}`);
-      throw new HTTPException(400, {
-        message: `No available seats for ${courseId}`,
-      });
-    }
-
-    const learners = await getOrCreateLearners(input, organization.id);
-    // Learner ids that are already assigned should be removed
-    // Check in dbSeats if the learnerId is already assigned
-    const seatsToBeAssigned = learners
-      .filter(
-        (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
-      )
-      .map((learner) => learner.id);
-
-    // Remove emails from input that are already assigned
-    if (seatsToBeAssigned.length <= 0) {
-      logger.error(`All seats are already assigned for ${courseId}`);
-      return c.json(
-        { error: "All seats are already assigned" },
-        { status: 400 },
-      );
-    }
-
-    if (seatsToBeAssigned.length > availableSeats.length) {
-      logger.error(`Not enough available seats for ${courseId}`);
-      throw new HTTPException(400, {
-        message: "Not enough available seats",
-      });
-    }
-
-    // Assign seats
-    const assignedSeats = await assignSeats({
-      seatsToBeAssigned,
-      availableSeats,
-      learners,
-      course,
-    });
-
-    return c.json({ assignedSeats: assignedSeats });
-  },
-);
+seatsRouter.use(authMiddleware).post("/", ...createHandler);
 
 seatsRouter.use(authMiddleware).get(
-  "/seats/:seatId",
+  "/:seatId",
   validator(
     "param",
     z.object({
@@ -196,7 +61,7 @@ seatsRouter.use(authMiddleware).get(
 );
 
 seatsRouter.use(authMiddleware).delete(
-  "/seats/:seatId",
+  "/:seatId",
   validator(
     "param",
     z.object({

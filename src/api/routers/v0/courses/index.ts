@@ -1,18 +1,11 @@
-import { Organization } from "@prisma/client";
-import { Hono } from "hono";
+import { factory } from "@/api/factory";
 import { getOneHandler, listHandler } from "./index.handlers";
 import { seatsRouter } from "./seats";
 
-type Variables = {
-  organization: Organization;
-};
-
-const courseRouter = new Hono<{
-  Variables: Variables;
-}>();
+const courseRouter = factory.createApp();
 
 courseRouter.get("/", ...listHandler);
 courseRouter.get("/:id", ...getOneHandler);
-courseRouter.route("/:id", seatsRouter);
+courseRouter.route("/:id/seats", seatsRouter);
 
 export { courseRouter };
