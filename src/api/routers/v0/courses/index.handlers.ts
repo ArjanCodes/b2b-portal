@@ -1,7 +1,9 @@
+import { factory } from "@/api/factory";
 import { searchCourses } from "@/lib/crud/courses";
-import { Context } from "hono";
+import { zValidator as validator } from "@hono/zod-validator";
+import { z } from "zod";
 
-export const list = async (c: Context) => {
+export const listHandler = factory.createHandlers(async (c) => {
   const courses = await searchCourses({
     select: {
       id: true,
@@ -23,33 +25,60 @@ export const list = async (c: Context) => {
   return c.json({
     courses: courses || [],
   });
-};
+});
 
-export const getOne = async (c: Context<any, any, any>) => {
-  const { id } = c.req.param();
-
-  const courses = await searchCourses({
-    where: {
-      id,
+export const getOneHandler = factory.createHandlers(
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id" }, 400);
+      }
     },
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      prices: {
-        select: {
-          stripePriceId: false,
-          amount: true,
-          currency: true,
-        },
+  ),
+  async (c) => {
+    const { id } = c.req.valid("param");
+
+    const courses = await searchCourses({
+      where: {
+        id,
       },
-      imageUrl: false,
-      stripeProductId: false,
-      metadata: false,
-    },
-  });
+      select: {
+        id: true,
+        name: true,
+        description: true,
+        prices: {
+          select: {
+            stripePriceId: false,
+            amount: true,
+            currency: true,
+          },
+        },
+        imageUrl: false,
+        stripeProductId: false,
+        metadata: false,
+      },
+    });
 
-  return c.json({
-    course: courses[0] || null,
-  });
-};
+    const course = courses[0] || null;
+
+    if (!course) {
+      return c.json(
+        {
+          message: `Course with id ${id} not found`,
+        },
+        404,
+      );
+    }
+
+    return c.json(
+      {
+        course: course,
+      },
+      200,
+    );
+  },
+);
