@@ -22,6 +22,6 @@ const routes = app
   .route("/v0/reference", referenceRouter);
 
 type AppType = typeof routes;
-const client = hc<AppType>(config.url);
+const honoClient = hc<AppType>(config.url);
 
-export { app, client, type AppType };
+export { app, honoClient, type AppType };
