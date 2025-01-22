@@ -9,9 +9,9 @@ export const assignSeatActionSchema = z
         email: z
           .string()
           .email({ message: "Please provide a valid email address" }),
-        courseId: z.string(),
       }),
     ),
+    courseId: z.string(),
   })
   .superRefine((data, ctx) => {
     if (data.seats.length === 0) {
