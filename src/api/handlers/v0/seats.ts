@@ -1,12 +1,11 @@
 import { factory } from "@/api/factory";
-import { getCourseById } from "@/lib/crud/courses";
-import { getLearnerById } from "@/lib/crud/learners";
-import { searchSeats } from "@/lib/crud/seats";
+import { assignSeats, getOrCreateLearners } from "@/api/helpers/v0/seats";
+import { environment } from "@/config";
 import db from "@/lib/db";
+import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
-import { assignSeats, getOrCreateLearners } from "./seats.utils";
 
 export const listHandler = factory.createHandlers(
   validator(
@@ -18,7 +17,11 @@ export const listHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId } = c.req.valid("param");
 
-    const course = await getCourseById(courseId);
+    const course = await db.course.findUnique({
+      where: {
+        id: courseId,
+      },
+    });
 
     if (!course) {
       return c.json(
@@ -43,11 +46,15 @@ export const listHandler = factory.createHandlers(
           return {
             id: seat.id,
             learner: null,
-            assignedAt: seat.assignedAt,
+            assignedAt: null,
           };
         }
 
-        const learner = await getLearnerById(seat.learnerId);
+        const learner = await db.learner.findUnique({
+          where: {
+            id: seat.learnerId,
+          },
+        });
 
         return {
           id: seat.id,
@@ -119,7 +126,11 @@ export const createHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId } = c.req.valid("param");
 
-    const course = await getCourseById(courseId);
+    const course = await db.course.findUnique({
+      where: {
+        id: courseId,
+      },
+    });
     if (!course) {
       return c.json(
         {
@@ -135,9 +146,11 @@ export const createHandler = factory.createHandlers(
 
     const organization = c.get("organization");
     // Get all organization seats
-    const dbSeats = await searchSeats({
-      organizationId: organization.id,
-      courseId: courseId,
+    const dbSeats = await db.seat.findMany({
+      where: {
+        organizationId: organization.id,
+        courseId: courseId,
+      },
     });
 
     // Check if there are any available seats
@@ -197,5 +210,193 @@ export const createHandler = factory.createHandlers(
     });
 
     return c.json({ assignedSeats: assignedSeats });
+  },
+);
+
+export const getOneHandler = factory.createHandlers(
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId, seatId } = c.req.valid("param");
+
+    const course = await db.course.findUnique({
+      where: {
+        id: courseId,
+      },
+    });
+
+    if (!course) {
+      return c.json(
+        {
+          message: `Course with id ${courseId} not found`,
+        },
+        404,
+      );
+    }
+
+    const seat = await db.seat.findFirst({
+      where: {
+        id: seatId,
+        courseId,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (!seat) {
+      return c.json(
+        {
+          message: `Seat with id ${seatId} not found`,
+        },
+        404,
+      );
+    }
+
+    if (!seat.learnerId) {
+      return c.json({
+        id: seat.id,
+        learner: null,
+        assignedAt: null,
+      });
+    }
+
+    const learner = await db.learner.findUnique({
+      where: {
+        id: seat.learnerId,
+      },
+    });
+
+    return c.json({
+      seat: {
+        id: seat.id,
+        learner: {
+          id: learner?.id,
+          name: learner?.name,
+          email: learner?.email,
+        },
+        assignedAt: seat.assignedAt,
+      },
+    });
+  },
+);
+
+export const deleteOneHandler = factory.createHandlers(
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+  ),
+  async (c) => {
+    const { id: courseId, seatId } = c.req.valid("param");
+
+    const course = await db.course.findUnique({
+      where: {
+        id: courseId,
+      },
+    });
+
+    if (!course) {
+      return c.json(
+        {
+          message: `Course with id ${courseId} not found`,
+        },
+        404,
+      );
+    }
+
+    const seat = await db.seat.findFirst({
+      where: {
+        id: seatId,
+        courseId,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (!seat) {
+      logger.error(`Seat not found for ${seatId}`);
+      return c.json(
+        {
+          message: `Seat with id ${seatId} not found`,
+        },
+        404,
+      );
+    }
+
+    if (!seat.assignedAt || !seat.learnerId) {
+      logger.error(`Seat is not assigned`);
+      return c.json(
+        {
+          message: `Seat with id ${seatId} is not assigned`,
+        },
+        400,
+      );
+    }
+
+    if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+      logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
+      return c.json(
+        {
+          message: `Cannot unassign seat with id ${seatId} after 24 hours`,
+        },
+        403,
+      );
+    }
+
+    if (environment !== "development") {
+      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+
+      const learner = await db.learner.findUnique({
+        where: {
+          id: seat.learnerId,
+        },
+      });
+
+      if (!learner) {
+        logger.error(`Learner not found for ${seat.learnerId}`);
+        return c.json(
+          {
+            message: `Learner with id ${seat.learnerId} not found`,
+          },
+          404,
+        );
+      }
+
+      await revokeStripeOffer(course, learner);
+
+      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+    }
+
+    const unassignedSeat = await db.seat.update({
+      where: {
+        id: seat.id,
+      },
+      data: {
+        learnerId: null,
+        assignedAt: null,
+      },
+    });
+
+    if (!unassignedSeat) {
+      logger.error("Failed to unassign seat", {
+        seatId: seat.id,
+        organizationId: c.get("organization").id,
+      });
+      return c.json(
+        {
+          message: "An unexpected error occurred. Failed to unassign seat",
+        },
+        500,
+      );
+    }
+
+    return c.json({
+      unassignedSeat,
+    });
   },
 );

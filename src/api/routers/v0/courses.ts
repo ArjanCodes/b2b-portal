@@ -1,5 +1,5 @@
 import { factory } from "@/api/factory";
-import { getOneHandler, listHandler } from "./index.handlers";
+import { getOneHandler, listHandler } from "@/api/handlers/v0/courses";
 import { seatsRouter } from "./seats";
 
 const courseRouter = factory.createApp();

@@ -1,9 +1,9 @@
+import { factory } from "@/api/factory";
 import {
   validateApiCredentialsSession,
   validateBrowserSession,
 } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { factory } from "../factory";
 
 export const authMiddleware = factory.createMiddleware(async (c, next) => {
   const { user } = await validateBrowserSession();
