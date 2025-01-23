@@ -295,7 +295,7 @@ export const spec = {
               schema: {
                 type: "array",
                 items: {
-                  $ref: "#/components/schemas/AssignLearner",
+                  $ref: "#/components/schemas/SeatInput",
                 },
               },
             },
@@ -574,10 +574,8 @@ export const spec = {
         },
         required: ["id", "learner", "assignedAt"],
       },
-      AssignLearner: {
+      SeatInput: {
         type: "object",
-        summary: "Learner to be assigned",
-        description: "Details for assigning a seat to a learner.",
         properties: {
           name: {
             type: "string",
