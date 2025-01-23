@@ -10,7 +10,7 @@ export const spec = {
     contact: {
       name: "ArjanCodes Business support",
       url: "https://arjancodes.com/teams",
-      email: "business@arjancodes.com",
+      email: "support@arjancodes.com",
     },
   },
   servers: [

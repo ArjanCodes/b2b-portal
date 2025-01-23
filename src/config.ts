@@ -26,5 +26,5 @@ const featureFlags = {
 export const config = {
   ...envConfigs[environment],
   featureFlags,
-  supportEmail: "business@arjancodes.com",
+  supportEmail: "support@arjancodes.com",
 };
