@@ -49,6 +49,9 @@ export const verifyEmailAction = actionClient
         sessionId: new ObjectId().toString(),
       },
     );
+
+    await auth.updateLastActive(user.id);
+
     const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
