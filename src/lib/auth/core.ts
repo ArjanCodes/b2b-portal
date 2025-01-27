@@ -188,6 +188,10 @@ export class Authenticator<
     return session;
   }
 
+  public async updateLastActive(userId: UserId): Promise<void> {
+    await this.adapter.updateLastActive(userId);
+  }
+
   public async invalidateSession(sessionId: string): Promise<void> {
     await this.adapter.deleteSession(sessionId);
   }

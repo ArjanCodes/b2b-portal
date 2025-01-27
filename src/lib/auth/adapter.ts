@@ -10,6 +10,7 @@ export interface Adapter {
     sessionId: string,
   ): Promise<[session: DatabaseSession | null, user: DatabaseUser | null]>;
   getUserSessions(userId: UserId): Promise<DatabaseSession[]>;
+  updateLastActive(userId: string): Promise<void>;
   setSession(session: DatabaseSession): Promise<void>;
   updateSessionExpiration(sessionId: string, expiresAt: Date): Promise<void>;
   deleteSession(sessionId: string): Promise<void>;
@@ -89,6 +90,16 @@ export class DatabaseAdapter implements Adapter {
       },
     });
     return result.map(transformIntoDatabaseSession);
+  }
+  async updateLastActive(userId: string): Promise<void> {
+    await this.userModel.update({
+      where: {
+        id: userId,
+      },
+      data: {
+        lastActive: new Date(),
+      },
+    });
   }
   async setSession(value: DatabaseSession): Promise<void> {
     await this.sessionModel.create({

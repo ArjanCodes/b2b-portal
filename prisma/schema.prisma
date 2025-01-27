@@ -34,7 +34,8 @@ model User {
 
   isSysAdmin Boolean? @default(false)
 
-  createdAt DateTime @default(now())
+  createdAt  DateTime  @default(now())
+  lastActive DateTime?
 
   completedOnboardingTours OnboardingTour[] @default([])
   isOnboardingEnabled      Boolean          @default(true)

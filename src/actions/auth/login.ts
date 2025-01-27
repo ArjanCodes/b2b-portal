@@ -35,6 +35,9 @@ export const loginAction = actionClient
         sessionId: new ObjectId().toString(),
       },
     );
+
+    await auth.updateLastActive(existingUser.id);
+
     const sessionCookie = auth.createSessionCookie(session.id);
     cookies().set(
       sessionCookie.name,
