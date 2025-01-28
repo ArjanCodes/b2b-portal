@@ -1,7 +1,6 @@
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
@@ -36,9 +35,7 @@ export default async function Page() {
       <div>
         <Breadcrumb>
           <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/dashboard">Home</BreadcrumbLink>
-            </BreadcrumbItem>
+            <BreadcrumbItem>Settings</BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbPage>Organization</BreadcrumbPage>
           </BreadcrumbList>

@@ -86,11 +86,6 @@ export const AvatarMenu = (props: {
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
             <DropdownMenuItem asChild>
-              <Link prefetch={true} href="/dashboard/profile">
-                Settings
-              </Link>
-            </DropdownMenuItem>
-            <DropdownMenuItem asChild>
               <Link prefetch={true} href={`mailto:${supportEmail}`}>
                 Support
               </Link>
