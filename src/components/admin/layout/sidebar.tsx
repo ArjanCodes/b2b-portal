@@ -39,6 +39,7 @@ export const AdminSidebar = async () => {
             icon={<Building className="size-4" />}
             label="Organizations"
             href={basePath + "/organizations"}
+            isActive
           >
             {organizations.map((org) => (
               <SidebarItem key={org.id}>

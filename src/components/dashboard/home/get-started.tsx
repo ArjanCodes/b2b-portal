@@ -18,6 +18,7 @@ export const GetStarted = (props: Props) => {
         icon="CreditCard"
         href="/dashboard/organization/billing"
         completed={completedOnboardingTours.includes("BILLING")}
+        tourName={OnboardingTour.BILLING}
       />
 
       <TaskCardWithTooltip
@@ -28,6 +29,7 @@ export const GetStarted = (props: Props) => {
         completed={completedOnboardingTours.includes("ORDER")}
         disabled={!completedOnboardingTours.includes("BILLING")}
         disabledTooltip="Please add your tax or VAT ID and billing address first."
+        tourName={OnboardingTour.ORDER}
       />
 
       <TaskCardWithTooltip
@@ -38,6 +40,7 @@ export const GetStarted = (props: Props) => {
         completed={completedOnboardingTours.includes("LEARNER")}
         disabled={!completedOnboardingTours.includes("ORDER")}
         disabledTooltip="Please order your first course first."
+        tourName={OnboardingTour.LEARNER}
       />
 
       <TaskCardWithTooltip
@@ -48,6 +51,7 @@ export const GetStarted = (props: Props) => {
         completed={completedOnboardingTours.includes("SEAT")}
         disabled={!completedOnboardingTours.includes("LEARNER")}
         disabledTooltip="Please order your first course first."
+        tourName={OnboardingTour.SEAT}
       />
     </div>
   );

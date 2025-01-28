@@ -1,3 +1,11 @@
+import {
+  Breadcrumb,
+  BreadcrumbItem,
+  BreadcrumbLink,
+  BreadcrumbList,
+  BreadcrumbPage,
+  BreadcrumbSeparator,
+} from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
@@ -22,8 +30,16 @@ export default async function Page() {
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Admin home</h1>
+      <div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>
+              <BreadcrumbLink href="/admin">Admin</BreadcrumbLink>
+            </BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>Home</BreadcrumbPage>
+          </BreadcrumbList>
+        </Breadcrumb>
       </div>
       <Analytics />
       {/* This is a client component so all fetches are done here */}

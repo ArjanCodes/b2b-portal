@@ -107,8 +107,9 @@ const SidebarExpandableItem = React.forwardRef<
     icon: React.ReactNode;
     label: string;
     href: string;
+    isActive?: boolean;
   }
->(({ className, icon, label, href, ...props }, ref) => {
+>(({ className, icon, label, href, isActive = false, ...props }, ref) => {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(true);
 
@@ -127,7 +128,7 @@ const SidebarExpandableItem = React.forwardRef<
         href={href}
         className="flex w-full"
         onClick={handleClick}
-        isActive={false}
+        isActive={pathname === href && isActive}
       >
         {icon}
         {label}

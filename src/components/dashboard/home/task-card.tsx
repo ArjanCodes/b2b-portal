@@ -1,5 +1,6 @@
 "use client";
 
+import { restartOnboardingAction } from "@/actions/onboarding";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,7 +16,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
+import { OnboardingTour } from "@prisma/client";
 import { Check, ChevronRight, icons } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 
 type Props = {
@@ -26,36 +29,37 @@ type Props = {
   completed?: boolean;
   disabled?: boolean;
   disabledTooltip?: string;
+  tourName: OnboardingTour;
 };
 
 const TaskCard = (props: Props) => {
-  const {
-    icon,
-    title,
-    description,
-    href,
-    completed,
-    disabled,
-    disabledTooltip,
-  } = props;
+  const { icon, title, description, href, completed, disabled, tourName } =
+    props;
 
   const router = useRouter();
 
   const Icon = icons[icon];
+
+  const { executeAsync } = useAction(restartOnboardingAction);
 
   return (
     <Card
       className={cn(
         "flex w-full items-center justify-between hover:cursor-pointer hover:bg-muted/30",
         {
-          "hover:cursor-default hover:bg-background": completed,
           "pointer-events-none opacity-50": disabled,
         },
       )}
-      onClick={() => {
-        if (!completed) {
-          router.push(href);
+      onClick={async () => {
+        if (disabled) {
+          return;
         }
+
+        if (completed) {
+          await executeAsync({ tourName: tourName });
+        }
+
+        router.push(href);
       }}
     >
       <CardHeader className="flex w-full flex-row items-center gap-4">
@@ -77,7 +81,6 @@ const TaskCard = (props: Props) => {
 
             router.push(href);
           }}
-          disabled={completed}
         >
           {completed ? (
             <Check className="size-5 text-primary max-sm:size-4" />
@@ -99,6 +102,7 @@ export const TaskCardWithTooltip = (props: Props) => {
     completed,
     disabled,
     disabledTooltip,
+    tourName,
   } = props;
 
   if (!disabled) {
@@ -109,6 +113,7 @@ export const TaskCardWithTooltip = (props: Props) => {
         description={description}
         href={href}
         completed={completed}
+        tourName={tourName}
       />
     );
   }
@@ -125,6 +130,7 @@ export const TaskCardWithTooltip = (props: Props) => {
               href={href}
               completed={completed}
               disabled={disabled}
+              tourName={tourName}
             />
           </div>
         </TooltipTrigger>
