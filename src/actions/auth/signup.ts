@@ -73,24 +73,26 @@ export const signupAction = actionClient
         throw new ActionError("Failed to sign up. Please try again later.");
       }
 
-      try {
-        const taxIdType = countryTaxIdMap.get(billingAddress.country);
+      if (taxId) {
+        try {
+          const taxIdType = countryTaxIdMap.get(billingAddress.country);
 
-        if (taxIdType?.length) {
-          logger.info("Adding tax id to stripe customer", {
-            taxIdType: taxIdType[0],
-            taxId: taxId,
-          });
+          if (taxIdType?.length) {
+            logger.info("Adding tax id to stripe customer", {
+              taxIdType: taxIdType[0],
+              taxId: taxId,
+            });
 
-          await stripe.customers.createTaxId(stripeCustomer.id, {
-            type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
-            value: taxId,
+            await stripe.customers.createTaxId(stripeCustomer.id, {
+              type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
+              value: taxId,
+            });
+          }
+        } catch (error) {
+          logger.error("Failed to add tax id to stripe customer", {
+            error: error,
           });
         }
-      } catch (error) {
-        logger.error("Failed to add tax id to stripe customer", {
-          error: error,
-        });
       }
 
       logger.info("Creating organization", {

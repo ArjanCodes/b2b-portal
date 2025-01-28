@@ -33,7 +33,8 @@ export const signupSchema = z.object({
     })
     .max(255, {
       message: "Tax ID must be less than 255 characters",
-    }),
+    })
+    .optional(),
   billingAddress: z.object({
     line1: z
       .string()

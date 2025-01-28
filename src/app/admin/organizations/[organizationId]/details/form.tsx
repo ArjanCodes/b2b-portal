@@ -195,7 +195,7 @@ export const UpdateOrganization = (props: Props) => {
             <FormItem>
               <FormLabel>Tax or VAT ID</FormLabel>
               <FormControl>
-                <Input placeholder="Tax or VAT ID" required {...field} />
+                <Input placeholder="Tax or VAT ID" {...field} />
               </FormControl>
               <FormMessage />
             </FormItem>

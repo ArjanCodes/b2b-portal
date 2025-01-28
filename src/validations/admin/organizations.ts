@@ -40,7 +40,7 @@ export const updateOrganizationSchema = z.object({
     message: "Invalid Stripe customer ID",
   }),
   seatAccessPolicy: z
-    .enum(["INVOICE_FINALIZED", "PAYMENT_RECEIVED"])
+    .enum(["NONE", "INVOICE_FINALIZED", "PAYMENT_RECEIVED"])
     .default("INVOICE_FINALIZED"),
   paymentTermDays: z.coerce
     .number()
@@ -65,5 +65,5 @@ export const updateOrganizationSchema = z.object({
       message: "Country is required",
     }),
   }),
-  taxId: z.string(),
+  taxId: z.string().optional(),
 });
