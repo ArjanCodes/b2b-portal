@@ -10,6 +10,8 @@ import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/auth/change-password";
+import { ObjectId } from "bson";
+import { cookies } from "next/headers";
 import { isWithinExpirationDate } from "oslo";
 import { sha256 } from "oslo/crypto";
 import { encodeHex } from "oslo/encoding";
@@ -58,7 +60,27 @@ export const changePasswordAction = actionClient
 
     await updateUserById(verificationToken.userId, {
       passwordHash: passwordHash,
+      emailVerified: true,
     });
+
+    logger.info(`Password changed for user: ${verificationToken.userId}`);
+
+    const session = await auth.createSession(
+      verificationToken.userId,
+      {},
+      {
+        sessionId: new ObjectId().toString(),
+      },
+    );
+
+    await auth.updateLastActive(verificationToken.userId);
+
+    const sessionCookie = auth.createSessionCookie(session.id);
+    cookies().set(
+      sessionCookie.name,
+      sessionCookie.value,
+      sessionCookie.attributes,
+    );
 
     return {
       success: true,

@@ -11,6 +11,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { searchUsers } from "@/lib/crud/users";
 import Link from "next/link";
 import { DeleteOrganization } from "./delete";
+import { SendInviteToAdmin } from "./send-invite";
 
 export const OrganizationsTable = async () => {
   const organizations = await searchOrganizations({});
@@ -36,7 +37,6 @@ export const OrganizationsTable = async () => {
           );
 
           const sysAdminUsers = users.filter((user) => user.isSysAdmin);
-
           const seats = await searchSeats({ organizationId: org.id });
 
           return (
@@ -80,7 +80,14 @@ export const OrganizationsTable = async () => {
                   {seats.length}
                 </Link>
               </TableCell>
-              <TableCell className="w-fit text-right">
+
+              <TableCell className="flex w-fit items-center gap-2 text-right">
+                {!sysAdminUsers.length && users.length && (
+                  <SendInviteToAdmin
+                    organizationId={org.id}
+                    adminEmail={users[0].email}
+                  />
+                )}
                 {!sysAdminUsers.length && (
                   <DeleteOrganization organizationId={org.id} />
                 )}
