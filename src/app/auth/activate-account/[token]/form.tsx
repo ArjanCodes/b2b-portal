@@ -28,12 +28,12 @@ export const ChangePasswordForm = () => {
 
   const { executeAsync, isExecuting } = useAction(changePasswordAction, {
     onSuccess: () => {
-      toast.success("Successfully changed password. Please login.");
-      router.push("/auth/login");
+      toast.success("Successfully set your new password");
+      router.push("/dashboard");
     },
     onError: ({ error }) => {
       toast.error(
-        error.serverError || "Something went wrong requesting the reset link",
+        error.serverError || "Something went wrong setting your new password",
       );
     },
   });
