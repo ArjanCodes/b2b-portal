@@ -44,7 +44,7 @@ const ExistingCustomerInviteMail = (props: ExistingCustomerInviteMailProps) => {
     >
       <Html>
         <Head />
-        <Preview>You are invited to ArjanCodes Business.</Preview>
+        <Preview>You have been invited to ArjanCodes Business.</Preview>
         <Body className="text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
             <Section>
@@ -55,9 +55,7 @@ const ExistingCustomerInviteMail = (props: ExistingCustomerInviteMailProps) => {
                 className="mx-auto"
               />
             </Section>
-            <Heading className="text-center">
-              You are invited to join ArjanCodes Business
-            </Heading>
+            <Heading className="text-center">Join ArjanCodes Business</Heading>
             <Text className="text-center text-base">
               You have been invited to join ArjanCodes Business. Click the link
               below to set up your password.

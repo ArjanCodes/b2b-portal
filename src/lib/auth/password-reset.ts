@@ -23,3 +23,20 @@ export async function generatePasswordResetToken(
 
   return tokenId;
 }
+
+export async function generateNewAccountResetToken(
+  userId: string,
+): Promise<string> {
+  await deletePasswordResetTokensByUserId(userId);
+
+  const tokenId = generateIdFromEntropySize(25); // 40 character
+  const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
+
+  await createPasswordResetToken({
+    tokenHash,
+    userId,
+    expiresAt: createDate(new TimeSpan(14, "d")),
+  });
+
+  return tokenId;
+}
