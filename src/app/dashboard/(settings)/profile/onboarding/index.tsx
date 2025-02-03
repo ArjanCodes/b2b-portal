@@ -20,9 +20,7 @@ export const Onboarding = async () => {
       <Card className="w-full">
         <CardHeader>
           <CardTitle className="text-2xl">Onboarding Settings</CardTitle>
-          <CardDescription>
-            Manage your onboarding experience and individual tours
-          </CardDescription>
+          <CardDescription>Manage your onboarding experience.</CardDescription>
         </CardHeader>
         <CardContent className="space-y-6">
           <OnboardingForm

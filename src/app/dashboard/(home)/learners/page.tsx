@@ -60,6 +60,11 @@ export default async function Page() {
     },
   });
 
+  const showOnboarding =
+    user.isOnboardingEnabled &&
+    !(user?.completedOnboardingTours || []).includes("LEARNER") &&
+    !learners.length;
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -116,10 +121,7 @@ export default async function Page() {
           <LearnersTable data={data} />
         </CardContent>
       </Card>
-      {user.isOnboardingEnabled &&
-      !(user?.completedOnboardingTours || []).includes("LEARNER") ? (
-        <Onboarding />
-      ) : null}
+      {showOnboarding ? <Onboarding /> : null}
     </main>
   );
 }

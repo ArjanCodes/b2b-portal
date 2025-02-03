@@ -80,6 +80,11 @@ export default async function Page(props: Props) {
     organizationId: user.organizationId,
   });
 
+  const showOnboarding =
+    user.isOnboardingEnabled &&
+    !(user?.completedOnboardingTours || []).includes("SEAT") &&
+    !seats.length;
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -185,10 +190,7 @@ export default async function Page(props: Props) {
           </CardContent>
         </Card>
       </div>
-      {user.isOnboardingEnabled &&
-      !(user?.completedOnboardingTours || []).includes("SEAT") ? (
-        <Onboarding />
-      ) : null}
+      {showOnboarding ? <Onboarding /> : null}
     </main>
   );
 }

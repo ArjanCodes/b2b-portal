@@ -18,7 +18,7 @@ export const TwoFactorAuth = async () => {
         <CardHeader>
           <CardTitle>Two-Factor (2FA) Authentication</CardTitle>
           <CardDescription>
-            Add an extra layer of security to your account
+            Add an extra layer of security to your account.
           </CardDescription>
         </CardHeader>
         <CardContent>

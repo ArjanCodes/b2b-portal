@@ -48,7 +48,7 @@ export default async function Page() {
         <Card>
           <CardHeader>
             <CardTitle>Organization Details</CardTitle>
-            <CardDescription>Update your organization details</CardDescription>
+            <CardDescription>Update your organization details.</CardDescription>
           </CardHeader>
           <CardContent>
             <UpdateOrganizationForm name={organization.name} />

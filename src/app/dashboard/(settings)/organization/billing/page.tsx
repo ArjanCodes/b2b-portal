@@ -41,6 +41,10 @@ export default async function Page() {
     ),
   ) as Stripe.Customer | null;
 
+  const showOnboarding =
+    user.isOnboardingEnabled &&
+    !(user?.completedOnboardingTours || []).includes("BILLING");
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -74,10 +78,7 @@ export default async function Page() {
           </Card>
         </div>
       ) : null}
-      {user.isOnboardingEnabled &&
-      !(user?.completedOnboardingTours || []).includes("BILLING") ? (
-        <Onboarding />
-      ) : null}
+      {showOnboarding ? <Onboarding /> : null}
     </main>
   );
 }

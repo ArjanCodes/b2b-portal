@@ -9,7 +9,6 @@ import {
   FormItem,
   FormLabel,
 } from "@/components/ui/form";
-import { Separator } from "@/components/ui/separator";
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
@@ -51,11 +50,11 @@ export const OnboardingForm = (props: Props) => {
     resolver: zodResolver(onboardingSettingsSchema),
     defaultValues: {
       isOnboardingEnabled: isOnboardingEnabled,
-      completedOnboardingTours: completedOnboardingTours,
+      // completedOnboardingTours: completedOnboardingTours,
     },
   });
 
-  const onboardingEnabled = form.watch("isOnboardingEnabled");
+  // const onboardingEnabled = form.watch("isOnboardingEnabled");
 
   async function onSubmit(values: OnboardingSettingsValues) {
     await executeAsync(values);
@@ -84,7 +83,7 @@ export const OnboardingForm = (props: Props) => {
             </FormItem>
           )}
         />
-        <Separator className="my-4" />
+        {/* <Separator className="my-4" />
         <div className="space-y-4">
           <h3 className="text-lg font-semibold">Onboarding Tours</h3>
           <p className="pb-2 text-sm text-muted-foreground">
@@ -120,7 +119,7 @@ export const OnboardingForm = (props: Props) => {
               )}
             />
           ))}
-        </div>
+        </div> */}
         <Button type="submit" className="mt-8" disabled={isExecuting}>
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
