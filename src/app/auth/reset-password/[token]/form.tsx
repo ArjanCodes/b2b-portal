@@ -28,7 +28,7 @@ export const ChangePasswordForm = () => {
 
   const { executeAsync, isExecuting } = useAction(changePasswordAction, {
     onSuccess: () => {
-      toast.success("Successfully changed password. Please login.");
+      toast.success("Successfully changed your password. Logging you in.");
       router.push("/dashboard");
     },
     onError: ({ error }) => {

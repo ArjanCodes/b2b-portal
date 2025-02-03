@@ -3,11 +3,10 @@ import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
+import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
-import stripe from "@/lib/stripe";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
-import Stripe from "stripe";
 
 export default async function Page() {
   const { user, organization } = await validateBrowserSession();
@@ -22,18 +21,10 @@ export default async function Page() {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
-  const stripeCustomer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId!,
-    { expand: ["tax_ids"] },
-  )) as Stripe.Customer;
-
-  if (!stripeCustomer) {
-    redirect("/auth/login");
-  }
-
-  const seats = await searchSeats({
-    organizationId: organization.id,
-  });
+  const [seats, learners] = await Promise.all([
+    searchSeats({ organizationId: organization.id }),
+    searchLearners({ organizationId: organization.id }),
+  ]);
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
 
@@ -50,12 +41,15 @@ export default async function Page() {
     },
   });
 
+  const hideOnboarding =
+    !user?.isOnboardingEnabled ||
+    Object.values(OnboardingTour).every(
+      (tour) => !!user?.completedOnboardingTours?.includes(tour),
+    );
+
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
-      {!user?.isOnboardingEnabled ||
-      Object.values(OnboardingTour).every(
-        (tour) => user?.completedOnboardingTours?.includes(tour) || false,
-      ) ? (
+      {(courses && seats && learners) || hideOnboarding ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
           <div className="grid gap-6 xl:grid-cols-3">
@@ -82,6 +76,9 @@ export default async function Page() {
           </p>
           <div className="mx-auto mt-8 w-full max-w-2xl">
             <GetStarted
+              courses={courses}
+              learners={learners}
+              seats={seats}
               completedOnboardingTours={user.completedOnboardingTours || []}
             />
           </div>

@@ -1,58 +1,59 @@
-"use client";
-
-import { OnboardingTour } from "@prisma/client";
-import { TaskCardWithTooltip } from "./task-card";
+import { Course, Learner, OnboardingTour, Seat } from "@prisma/client";
+import { TaskCard } from "./task-card";
 
 type Props = {
+  courses: Course[];
+  learners: Learner[];
+  seats: Seat[];
   completedOnboardingTours: OnboardingTour[];
 };
 
 export const GetStarted = (props: Props) => {
-  const { completedOnboardingTours } = props;
+  const { completedOnboardingTours, courses, seats, learners } = props;
 
   return (
     <div className="space-y-5">
-      <TaskCardWithTooltip
-        title="Verify billing details"
-        description="We need your billing details to process your orders. Please verify your billing details and update your billing address and tax id."
-        icon="CreditCard"
-        href="/dashboard/organization/billing"
-        completed={completedOnboardingTours.includes("BILLING")}
-        tourName={OnboardingTour.BILLING}
-      />
+      {completedOnboardingTours.includes("BILLING") ? null : (
+        <TaskCard
+          title="Verify billing details"
+          description={`We need your billing details to process your orders. 
+        Please verify that your billing details are correct.`}
+          icon="credit-card"
+          href="/dashboard/organization/billing"
+          completed={completedOnboardingTours.includes("BILLING")}
+        />
+      )}
 
-      <TaskCardWithTooltip
-        title="Order first course"
-        description="To get started, order your first course."
-        icon="BookOpenText"
-        href="/dashboard/courses"
-        completed={completedOnboardingTours.includes("ORDER")}
-        disabled={!completedOnboardingTours.includes("BILLING")}
-        disabledTooltip="Please add your tax or VAT ID and billing address first."
-        tourName={OnboardingTour.ORDER}
-      />
+      {completedOnboardingTours.includes("ORDER") || courses.length ? null : (
+        <TaskCard
+          title="Order first course"
+          description="To get started, order your first course."
+          icon="book-open-text"
+          href="/dashboard/courses"
+          disabled={!completedOnboardingTours.includes("BILLING")}
+        />
+      )}
 
-      <TaskCardWithTooltip
-        title="Create first learner"
-        description="To get started, create your first learner."
-        icon="GraduationCap"
-        href="/dashboard/learners"
-        completed={completedOnboardingTours.includes("LEARNER")}
-        disabled={!completedOnboardingTours.includes("ORDER")}
-        disabledTooltip="Please order your first course first."
-        tourName={OnboardingTour.LEARNER}
-      />
+      {completedOnboardingTours.includes("LEARNER") ||
+      learners.length ? null : (
+        <TaskCard
+          title="Create first learner"
+          description="To get started, create your first learner."
+          icon="graduation-cap"
+          href="/dashboard/learners"
+          disabled={!completedOnboardingTours.includes("ORDER")}
+        />
+      )}
 
-      <TaskCardWithTooltip
-        title="Assign first seat"
-        description="To get started, assign your first seat."
-        icon="Armchair"
-        href="/dashboard/courses"
-        completed={completedOnboardingTours.includes("SEAT")}
-        disabled={!completedOnboardingTours.includes("LEARNER")}
-        disabledTooltip="Please order your first course first."
-        tourName={OnboardingTour.SEAT}
-      />
+      {completedOnboardingTours.includes("SEAT") || seats.length ? null : (
+        <TaskCard
+          title="Assign first seat"
+          description="To get started, assign your first seat."
+          icon="armchair"
+          href="/dashboard/courses"
+          disabled={!completedOnboardingTours.includes("LEARNER")}
+        />
+      )}
     </div>
   );
 };
