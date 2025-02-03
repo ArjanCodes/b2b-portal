@@ -1,4 +1,6 @@
-FROM --platform=linux/amd64 node:lts-alpine AS base
+ARG BUILD_PLATFORM=linux/amd64
+
+FROM --platform=${BUILD_PLATFORM} node:lts-alpine AS base
 
 # Install dependencies only when needed
 FROM base AS deps
@@ -11,7 +13,7 @@ COPY package.json yarn.lock* package-lock.json* pnpm-lock.yaml* ./
 RUN \
     if [ -f yarn.lock ]; then yarn --frozen-lockfile; \
     elif [ -f package-lock.json ]; then npm ci; \
-    elif [ -f pnpm-lock.yaml ]; then corepack enable pnpm && pnpm i; \
+    elif [ -f pnpm-lock.yaml ]; then npm install -g corepack@latest && corepack enable pnpm && pnpm i; \
     else echo "No lockfile found, proceeding without lockfile."; \
     fi
 
