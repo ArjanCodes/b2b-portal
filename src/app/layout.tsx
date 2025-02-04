@@ -14,8 +14,8 @@ const fontSans = FontSans({
   variable: "--font-sans",
 });
 export const metadata: Metadata = {
-  title: "ArjanCodes - Sales Portal",
-  description: "Sales Portal for ArjanCodes",
+  title: "ArjanCodes - Business Portal",
+  description: "Business Portal for ArjanCodes",
 };
 
 export default function RootLayout({
