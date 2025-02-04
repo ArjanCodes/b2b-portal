@@ -1,8 +1,8 @@
+import { AvatarMenu } from "@/components/ui/avatar-menu";
+import { SettingsButton } from "@/components/ui/settings-button";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { SquareArrowOutUpRight } from "lucide-react";
-import { AvatarMenu } from "../../ui/avatar-menu";
-import { ModeToggle } from "../../ui/mode-toggle";
 import { HamburgerMenu } from "./hamburger-menu";
 import { HeaderLink } from "./header-link";
 
@@ -30,16 +30,7 @@ export const Header = async () => {
               activeLinks: dashboardActiveRoutes,
             }}
           >
-            Dashboard
-          </HeaderLink>
-          <HeaderLink
-            className="hidden md:inline-block"
-            linkProps={{
-              href: "/dashboard/profile",
-              activeLinks: settingsActiveRoutes,
-            }}
-          >
-            Settings
+            Home
           </HeaderLink>
           <HeaderLink
             className="hidden md:inline-flex md:gap-2"
@@ -50,8 +41,7 @@ export const Header = async () => {
           </HeaderLink>
         </>
       ) : null}
-
-      <ModeToggle />
+      <SettingsButton />
       {user ? (
         <AvatarMenu
           name={user.name}
