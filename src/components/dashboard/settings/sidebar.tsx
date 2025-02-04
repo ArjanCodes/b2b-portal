@@ -12,6 +12,7 @@ import {
   Package2Icon,
   ReceiptText,
   Settings2Icon,
+  SunMoon,
   User2Icon,
   Users2Icon,
 } from "lucide-react";
@@ -30,6 +31,12 @@ export const SettingsSidebar = () => {
             <SidebarLink href={basePath + "/profile"}>
               <User2Icon className="size-4" />
               Profile
+            </SidebarLink>
+          </SidebarItem>
+          <SidebarItem>
+            <SidebarLink href={basePath + "/appearance"}>
+              <SunMoon className="size-4" />
+              Appearance
             </SidebarLink>
           </SidebarItem>
           <SidebarExpandableItem

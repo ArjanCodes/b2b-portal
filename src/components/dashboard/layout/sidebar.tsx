@@ -21,7 +21,7 @@ export const DashboardSidebar = () => {
           <SidebarItem>
             <SidebarLink href={basePath}>
               <Home className="size-4" />
-              Home
+              Overview
             </SidebarLink>
           </SidebarItem>
 
