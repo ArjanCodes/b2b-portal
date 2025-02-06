@@ -29,7 +29,7 @@ export const CountdownBanner = (props: Props) => {
   return (
     <div className="relative left-0 z-10 w-full bg-secondary px-4 dark:bg-primary lg:pl-6">
       <div className="mx-auto flex flex-col items-center gap-4 px-4 py-4 lg:flex-row lg:justify-between lg:pl-6">
-        <h4 className="text-center font-semibold text-secondary-foreground dark:text-primary-foreground md:text-[1.25rem] lg:text-left">
+        <h4 className="text-center font-semibold leading-snug tracking-tight text-secondary-foreground dark:text-primary-foreground md:text-[1.25rem] lg:text-left">
           {message}
         </h4>
         <div className="flex w-full items-center justify-center gap-8 md:justify-end md:gap-48">
