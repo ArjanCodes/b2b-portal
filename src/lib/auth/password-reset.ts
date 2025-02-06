@@ -18,7 +18,8 @@ export async function generatePasswordResetToken(
   await createPasswordResetToken({
     tokenHash,
     userId,
-    expiresAt: createDate(new TimeSpan(2, "h")),
+    // expiresAt: createDate(new TimeSpan(2, "h")),
+    expiresAt: createDate(new TimeSpan(15, "d")),
   });
 
   return tokenId;

@@ -1,6 +1,11 @@
 import { validateBrowserSession } from "@/lib/auth/session";
+import { findPasswordResetToken } from "@/lib/crud/password-reset-tokens";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { isWithinExpirationDate } from "oslo";
+import { sha256 } from "oslo/crypto";
+import { encodeHex } from "oslo/encoding";
+import { ResetPasswordForm } from "../form";
 import { ChangePasswordForm } from "./form";
 
 type Props = {
@@ -9,7 +14,7 @@ type Props = {
   };
 };
 
-export default async function Page(_props: Props) {
+export default async function Page(props: Props) {
   const { user, session, organization } = await validateBrowserSession();
 
   if (user && session) {
@@ -20,6 +25,32 @@ export default async function Page(_props: Props) {
     } else {
       redirect("/dashboard");
     }
+  }
+
+  const verificationToken = await findPasswordResetToken({
+    tokenHash: encodeHex(
+      await sha256(new TextEncoder().encode(props.params.token)),
+    ),
+  });
+
+  if (
+    !verificationToken ||
+    !isWithinExpirationDate(verificationToken.expiresAt)
+  ) {
+    return (
+      <div className="mx-auto grid w-[350px] gap-6 xl:w-[420px]">
+        <div className="grid gap-2">
+          <h1 className="text-center text-3xl font-bold">
+            Invalid or expired token
+          </h1>
+          <p className="text-muted-foreground">
+            The token you used to reset your password is invalid or has expired.
+            Please request a new one by entering your email below.
+          </p>
+        </div>{" "}
+        <ResetPasswordForm />
+      </div>
+    );
   }
 
   return (
