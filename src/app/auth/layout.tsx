@@ -1,3 +1,4 @@
+import { CountdownBanner } from "@/components/dashboard/layout/countdown-banner";
 import Image from "next/image";
 import { AuthHeader } from "./header";
 
@@ -10,6 +11,12 @@ const Layout = (props: Props) => {
   return (
     <div>
       <AuthHeader />
+      <CountdownBanner
+        message={
+          "Business Portal launch promotion. Purchase 2 courses or more before March 10 and get a 20% discount!"
+        }
+        endDateTime={new Date("2025-03-10T23:59:59-08:00")}
+      />
       <div className="w-full lg:grid lg:min-h-svh lg:grid-cols-5">
         <div className="relative col-span-3 flex items-center justify-center px-8 py-8">
           {children}
