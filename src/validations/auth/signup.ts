@@ -28,9 +28,6 @@ export const signupSchema = z.object({
     }),
   taxId: z
     .string()
-    .min(1, {
-      message: "This field is required",
-    })
     .max(255, {
       message: "Tax ID must be less than 255 characters",
     })
