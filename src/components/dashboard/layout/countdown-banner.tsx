@@ -1,7 +1,7 @@
 "use client";
 import { useCountdownTimer } from "@/hooks/countdown-timer";
+import { useLocalStorage } from "@/hooks/local-storage";
 import { XIcon } from "lucide-react";
-import { useState } from "react";
 
 type Props = {
   message: React.ReactNode | string;
@@ -14,11 +14,12 @@ export const CountdownBanner = (props: Props) => {
   const { days, hours, minutes, seconds, isFinished } =
     useCountdownTimer(endDateTime);
 
-  const [isVisible, setIsVisible] = useState(
+  const [isVisible, setIsVisible, isMounted] = useLocalStorage(
+    "showCountdownBanner",
     !((startDateTime && new Date() < startDateTime) || isFinished),
   );
 
-  if (!isVisible) {
+  if (!isMounted || !isVisible) {
     return null;
   }
 
