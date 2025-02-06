@@ -88,7 +88,7 @@ export const deleteSeatsAction = sysAdminActionClient
     }
 
     // If there are assigned seats, revoke the product in Kajabi
-    if (environment !== "development") {
+    if (environment === "production") {
       const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
 
       if (assignedSeats.length === 0) {
@@ -207,7 +207,7 @@ export const assignSeatAction = sysAdminActionClient
     }
 
     // First assign the seat in Kajabi
-    if (environment !== "development") {
+    if (environment === "production") {
       const stripeProduct = await stripe.products.retrieve(
         course.stripeProductId,
       );

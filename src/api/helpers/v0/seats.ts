@@ -55,7 +55,7 @@ export async function assignSeats({
       const learner = learners.find((learner) => learner.id === id);
       if (!learner) return null;
 
-      if (environment !== "development") {
+      if (environment === "production") {
         await grantStripeOffer(course, learner);
       }
 

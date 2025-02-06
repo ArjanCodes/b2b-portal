@@ -347,7 +347,7 @@ export const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    if (environment !== "development") {
+    if (environment === "production") {
       logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
       const learner = await db.learner.findUnique({
