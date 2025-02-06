@@ -44,7 +44,7 @@ const OnboardingCard: React.FC<CardComponentProps> = ({
               {currentStep + 1} of {totalSteps}
             </CardDescription>
           </div>
-          <Button variant="ghost" size="icon" onClick={closeOnborda}>
+          <Button variant="ghost" size="icon" onClick={handleFinish}>
             <XIcon size={16} />
           </Button>
         </div>
