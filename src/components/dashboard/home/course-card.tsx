@@ -43,8 +43,8 @@ export const CourseCard = async (props: Props) => {
             <LoadingImage
               src={imageUrl}
               alt={name}
-              width={360}
-              height={202.5}
+              width={1280}
+              height={720}
               className="w-full rounded-lg object-cover"
             />
           </div>

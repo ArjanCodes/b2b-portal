@@ -69,9 +69,10 @@ export const CourseCard = async (props: Props) => {
             <LoadingImage
               src={imageUrl}
               alt={name}
-              width={360}
-              height={202.5}
+              width={1280}
+              height={720}
               className="w-full rounded-lg object-cover"
+              quality={85}
             />
           </div>
         </div>
@@ -111,7 +112,6 @@ export const CourseCard = async (props: Props) => {
           href={`/dashboard/courses/${id}/order`}
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
-            disabled && "pointer-events-none opacity-50",
             "w-full",
           )}
           id={

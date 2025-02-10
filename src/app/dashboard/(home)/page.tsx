@@ -58,7 +58,7 @@ export default async function Page() {
             <h1 className="text-2xl font-semibold">Courses you own</h1>
           ) : null}
           <div className="grid gap-6 xl:grid-cols-3">
-            {courses.map((course) => {
+            {(courses || []).map((course) => {
               return (
                 <CourseCard
                   key={course.id}

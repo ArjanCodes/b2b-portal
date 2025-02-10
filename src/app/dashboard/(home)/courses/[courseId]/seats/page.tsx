@@ -136,8 +136,8 @@ export default async function Page(props: Props) {
         <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
           <LoadingImage
             src={course.imageUrl!}
-            width={480}
-            height={270}
+            width={1280}
+            height={720}
             alt={course.name}
           />
         </div>

@@ -148,8 +148,8 @@ export const CreateOrder = (props: Props) => {
           <div className="w-full md:w-1/3">
             <LoadingImage
               src={stripeProduct.images[0]}
-              width={379}
-              height={213}
+              width={1280}
+              height={720}
               alt={stripeProduct.name}
               className="rounded-xl"
             />
