@@ -42,6 +42,7 @@ export default async function Page() {
   });
 
   const hideOnboarding =
+    (courses && seats && learners) ||
     !user?.isOnboardingEnabled ||
     Object.values(OnboardingTour).every(
       (tour) => !!user?.completedOnboardingTours?.includes(tour),
@@ -49,7 +50,7 @@ export default async function Page() {
 
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
-      {(courses && seats && learners) || hideOnboarding ? (
+      {hideOnboarding ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
           <div className="grid gap-6 xl:grid-cols-3">
@@ -74,6 +75,16 @@ export default async function Page() {
           <p className="mt-2 text-center text-muted-foreground">
             Complete the following steps to kickstart your journey.
           </p>
+          <div className="mx-auto mt-8 aspect-video w-full max-w-2xl">
+            <iframe
+              src="https://www.youtube.com/embed/DgGx5jfbm88?si=hunJDGlL0Sje0rQx"
+              title="ArjanCodes - Business Portal Overview"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+              referrerPolicy="strict-origin-when-cross-origin"
+              allowFullScreen
+              className="h-full w-full"
+            ></iframe>
+          </div>
           <div className="mx-auto mt-8 w-full max-w-2xl">
             <GetStarted
               courses={courses}
