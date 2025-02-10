@@ -10,9 +10,14 @@ import {
 } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 import { Check, ChevronRight } from "lucide-react";
-import { DynamicIcon, IconName } from "lucide-react/dynamic";
+import { type IconName } from "lucide-react/dynamic";
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
+
+const DynamicIcon = dynamic(() =>
+  import("lucide-react/dynamic").then((mod) => mod.DynamicIcon),
+);
 
 type Props = {
   icon: IconName;

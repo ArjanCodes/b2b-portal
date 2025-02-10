@@ -1,8 +1,24 @@
-import { SeatsOverview } from "@/components/admin/analytics/seats-overview";
-import { SeatsPerCourseChart } from "@/components/admin/analytics/seats-per-course";
-import { SeatsPerOrganization } from "@/components/admin/analytics/seats-per-organization";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
+import dynamic from "next/dynamic";
+
+const SeatsOverview = dynamic(() =>
+  import("@/components/admin/analytics/seats-overview").then(
+    (mod) => mod.SeatsOverview,
+  ),
+);
+
+const SeatsPerOrganization = dynamic(() =>
+  import("@/components/admin/analytics/seats-per-organization").then(
+    (mod) => mod.SeatsPerOrganization,
+  ),
+);
+
+const SeatsPerCourseChart = dynamic(() =>
+  import("@/components/admin/analytics/seats-per-course").then(
+    (mod) => mod.SeatsPerCourseChart,
+  ),
+);
 
 export const Analytics = async () => {
   const [seats, organizations] = await Promise.all([
