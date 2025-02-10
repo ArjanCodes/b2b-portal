@@ -26,12 +26,7 @@ export const signupSchema = z.object({
     .max(255, {
       message: "Password must be less than 255 characters",
     }),
-  taxId: z
-    .string()
-    .max(255, {
-      message: "Tax ID must be less than 255 characters",
-    })
-    .optional(),
+  taxId: z.string().optional(),
   billingAddress: z.object({
     line1: z
       .string()
@@ -41,12 +36,7 @@ export const signupSchema = z.object({
       .max(255, {
         message: "Address line 1 must be less than 255 characters",
       }),
-    line2: z
-      .string()
-      .max(255, {
-        message: "Address line 2 must be less than 255 characters",
-      })
-      .optional(),
+    line2: z.string().optional(),
     city: z
       .string()
       .min(1, {
