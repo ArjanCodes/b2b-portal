@@ -13,7 +13,7 @@ const Layout = (props: Props) => {
       <AuthHeader />
       <CountdownBanner
         message={
-          "Business Portal launch promotion. Purchase 2 courses or more before March 10 and get a 20% discount!"
+          "The ArjanCodes Business Portal is live! 🎉 Purchase 2 courses or more before March 10 and get a 20% discount!"
         }
         endDateTime={new Date("2025-03-10T23:59:59-08:00")}
       />

@@ -8,6 +8,7 @@ import {
 } from "@/lib/crud/password-reset-tokens";
 import { updateUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
+import { handleActivateAccountEvent } from "@/lib/ms-teams";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/auth/change-password";
 import { ObjectId } from "bson";
@@ -58,7 +59,7 @@ export const changePasswordAction = actionClient
       `Updating user with new password for user: ${verificationToken.userId}`,
     );
 
-    await updateUserById(verificationToken.userId, {
+    const user = await updateUserById(verificationToken.userId, {
       passwordHash: passwordHash,
       emailVerified: true,
     });
@@ -72,6 +73,10 @@ export const changePasswordAction = actionClient
         sessionId: new ObjectId().toString(),
       },
     );
+
+    if (!user.lastActive) {
+      await handleActivateAccountEvent(user);
+    }
 
     await auth.updateLastActive(verificationToken.userId);
 

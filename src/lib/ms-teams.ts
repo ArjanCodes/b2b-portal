@@ -1,5 +1,5 @@
 import { environment } from "@/config";
-import { Organization } from "@prisma/client";
+import { Organization, User } from "@prisma/client";
 import Stripe from "stripe";
 import { sendMail } from "./sendgrid";
 
@@ -36,6 +36,13 @@ export async function handleOrderPlacedEvent(
 ) {
   const subject = "New order placed";
   const content = `Organization ${organization.name} has placed a new order with invoice ${invoice.id}. Visit Stripe to view and finalize the invoice.`;
+
+  await sendTeamsMessage(subject, content);
+}
+
+export async function handleActivateAccountEvent(user: User) {
+  const subject = "Account activated";
+  const content = `User ${user.email} has activated their account.`;
 
   await sendTeamsMessage(subject, content);
 }
