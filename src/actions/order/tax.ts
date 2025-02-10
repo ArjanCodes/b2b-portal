@@ -55,6 +55,8 @@ export const calculateTaxAction = authActionClient
       logger.error(
         `Failed to calculate tax for customer ${customerId} and product ${productId}`,
       );
-      throw new ActionError("Failed to calculate tax");
+      return {
+        amountTotal: amount,
+      };
     }
   });

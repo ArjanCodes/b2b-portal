@@ -381,7 +381,9 @@ export const CreateOrder = (props: Props) => {
                     Organization details
                   </div>
                   <span>{customer.name || customer.email}</span>
-                  <span>{customer.tax_ids?.data[0].value}</span>
+                  {customer.tax_ids?.data[0]?.value ? (
+                    <span>{customer.tax_ids?.data[0].value}</span>
+                  ) : null}
                 </address>
                 <address className="grid gap-0.5 not-italic text-muted-foreground">
                   <div className="font-semibold text-foreground">
