@@ -43,7 +43,7 @@ export default async function Page() {
   });
 
   const hideOnboarding =
-    (courses && seats && learners) ||
+    (!!courses.length && !!seats.length && !!learners.length) ||
     !user?.isOnboardingEnabled ||
     Object.values(OnboardingTour).every(
       (tour) => !!user?.completedOnboardingTours?.includes(tour),
