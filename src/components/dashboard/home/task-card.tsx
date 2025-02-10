@@ -26,10 +26,19 @@ type Props = {
   href: string;
   completed?: boolean;
   disabled?: boolean;
+  disabledMessage?: string;
 };
 
 export const TaskCard = (props: Props) => {
-  const { icon, title, description, href, completed, disabled } = props;
+  const {
+    icon,
+    title,
+    description,
+    href,
+    completed,
+    disabled,
+    disabledMessage,
+  } = props;
 
   const router = useRouter();
 

@@ -62,7 +62,7 @@ export const UpdateOrganization = (props: Props) => {
         postalCode: "",
         country: "",
       },
-      taxId: organization.taxId || "",
+      taxId: organization?.taxId || "",
     },
   });
 

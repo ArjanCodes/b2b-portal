@@ -31,6 +31,7 @@ export const GetStarted = (props: Props) => {
           icon="book-open-text"
           href="/dashboard/courses"
           disabled={!completedOnboardingTours.includes("BILLING")}
+          disabledMessage="Please verify your billing details first."
         />
       )}
 
@@ -42,6 +43,7 @@ export const GetStarted = (props: Props) => {
           icon="graduation-cap"
           href="/dashboard/learners"
           disabled={!completedOnboardingTours.includes("ORDER")}
+          disabledMessage="Please order a course first."
         />
       )}
 
@@ -51,7 +53,10 @@ export const GetStarted = (props: Props) => {
           description="To get started, assign your first seat."
           icon="armchair"
           href="/dashboard/courses"
-          disabled={!completedOnboardingTours.includes("LEARNER")}
+          disabled={
+            !completedOnboardingTours.includes("LEARNER") || !courses.length
+          }
+          disabledMessage="Please order a course and create a learner first."
         />
       )}
     </div>

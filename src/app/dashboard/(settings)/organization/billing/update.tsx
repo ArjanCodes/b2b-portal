@@ -34,7 +34,7 @@ export const UpdateBillingForm = (props: Props) => {
 
   const [taxIdVerificationStatus, setTaxIdVerificationStatus] =
     useState<Stripe.TaxId.Verification.Status | null>(
-      customer?.tax_ids?.data[0].verification?.status || null,
+      customer?.tax_ids?.data[0]?.verification?.status || null,
     );
 
   const { executeAsync, isExecuting } = useAction(
