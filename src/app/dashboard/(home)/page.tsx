@@ -43,7 +43,6 @@ export default async function Page() {
   });
 
   const hideOnboarding =
-    (!!courses.length && !!seats.length && !!learners.length) ||
     !user?.isOnboardingEnabled ||
     Object.values(OnboardingTour).every(
       (tour) => !!user?.completedOnboardingTours?.includes(tour),
@@ -51,10 +50,13 @@ export default async function Page() {
 
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
-      {hideOnboarding ? (
+      {(!!courses.length && !!seats.length && !!learners.length) ||
+      hideOnboarding ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
-          <h1 className="text-2xl font-semibold">Courses you own</h1>
+          {!!courses.length && !!seats.length && !!learners.length ? (
+            <h1 className="text-2xl font-semibold">Courses you own</h1>
+          ) : null}
           <div className="grid gap-6 xl:grid-cols-3">
             {courses.map((course) => {
               return (
