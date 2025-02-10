@@ -7,6 +7,7 @@ import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
+import { Video } from "../video";
 
 export default async function Page() {
   const { user, organization } = await validateBrowserSession();
@@ -53,6 +54,7 @@ export default async function Page() {
       {hideOnboarding ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
+          <h1 className="text-2xl font-semibold">Courses you own</h1>
           <div className="grid gap-6 xl:grid-cols-3">
             {courses.map((course) => {
               return (
@@ -76,14 +78,7 @@ export default async function Page() {
             Complete the following steps to kickstart your journey.
           </p>
           <div className="mx-auto mt-8 aspect-video w-full max-w-2xl">
-            <iframe
-              src="https://www.youtube.com/embed/DgGx5jfbm88?si=hunJDGlL0Sje0rQx"
-              title="ArjanCodes - Business Portal Overview"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-              referrerPolicy="strict-origin-when-cross-origin"
-              allowFullScreen
-              className="h-full w-full"
-            ></iframe>
+            <Video />
           </div>
           <div className="mx-auto mt-8 w-full max-w-2xl">
             <GetStarted
