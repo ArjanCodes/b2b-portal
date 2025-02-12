@@ -75,6 +75,9 @@ export const updateBillingInformationAction = authActionClient
               value: tax_id,
             });
 
+            logger.info(
+              `Successfully updated tax id ${tax_id} for customer ${stripeCustomerId}`,
+            );
             return;
           } catch (error) {
             // If this is the last tax id type, throw the error
