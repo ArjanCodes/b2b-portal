@@ -98,7 +98,7 @@ export const CreateOrder = (props: Props) => {
 
   const decrementQuantity = () => {
     const currentValue = form.getValues("quantity");
-    form.setValue("quantity", Math.max(currentValue - 1, 2));
+    form.setValue("quantity", Math.max(currentValue - 1, 1));
   };
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
@@ -263,7 +263,7 @@ export const CreateOrder = (props: Props) => {
                               <Input
                                 placeholder="Quantity"
                                 type="number"
-                                min={2}
+                                min={1}
                                 max={100}
                                 className="w-36 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                                 {...field}
