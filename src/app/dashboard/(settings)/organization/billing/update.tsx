@@ -130,7 +130,6 @@ export const UpdateBillingForm = (props: Props) => {
                 <FormControl>
                   <div className="relative">
                     <Input placeholder="Tax ID" {...field} />
-
                     <StatusIcon status={taxIdVerificationStatus} />
                   </div>
                 </FormControl>

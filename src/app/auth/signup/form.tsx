@@ -142,9 +142,9 @@ const SignupForm = () => {
             name="taxId"
             render={({ field }) => (
               <FormItem>
-                <FormLabel>Tax or VAT ID</FormLabel>
+                <FormLabel>Tax ID</FormLabel>
                 <FormControl>
-                  <Input placeholder="Tax or VAT ID" {...field} />
+                  <Input placeholder="Tax ID" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
