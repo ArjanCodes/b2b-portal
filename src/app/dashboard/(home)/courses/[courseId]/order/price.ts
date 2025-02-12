@@ -51,6 +51,10 @@ export const usePriceBreakdown = ({
   const debouncedQuantity = useDebounce(quantity, 700);
 
   const discountPercentage = useMemo(() => {
+    if (debouncedQuantity < 2) {
+      return 0;
+    }
+
     if (!config.featureFlags.seatDiscountTiersEnabled) {
       return 20;
     }

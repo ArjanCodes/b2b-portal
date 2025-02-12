@@ -54,7 +54,7 @@ export const createOrderAction = authActionClient
 
     const coupons = (await stripe.coupons.list()).data;
 
-    if (!config.featureFlags.seatDiscountTiersEnabled) {
+    if (!config.featureFlags.seatDiscountTiersEnabled && quantity >= 2) {
       invoiceData.discounts = [
         {
           coupon: coupons.find((coupon) => coupon.name === "EARLYBIRD")?.id,

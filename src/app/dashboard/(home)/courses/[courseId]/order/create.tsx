@@ -127,7 +127,7 @@ export const CreateOrder = (props: Props) => {
     discountedUnitPrice,
     discountPercentage,
   } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 2,
+    quantity: form.watch("quantity") || 1,
     customerId: customer.id,
     productId: stripeProduct.id,
     unitPrice,

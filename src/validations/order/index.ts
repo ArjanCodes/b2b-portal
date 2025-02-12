@@ -5,8 +5,8 @@ export const createOrderActionSchema = z.object({
   quantity: z.coerce
     .number()
     .int()
-    .min(2, {
-      message: "Quantity must be at least 2",
+    .min(1, {
+      message: "Quantity is required and must be at least 1",
     })
     .max(100),
   reference: z.string().optional(),
