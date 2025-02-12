@@ -1,4 +1,4 @@
-name: B2B Portal - Build
+name: B2B Portal - Devserver Deployment
 
 on:
   push:

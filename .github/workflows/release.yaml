@@ -1,4 +1,4 @@
-name: B2B Portal - Release
+name: B2B Portal - Production Deployment
 
 on:
   release:
@@ -11,32 +11,8 @@ env:
   APP_ENV: production
 
 jobs:
-  publish_release_notes:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v3
-
-      - name: Get release notes
-        id: get_release_notes
-        run: |
-          export RELEASE_NOTES_PATH=src/content/releases/tag/${{ github.event.release.tag_name }}
-          mkdir -p $RELEASE_NOTES_PATH
-          echo "${{ github.event.release.body }}" > $RELEASE_NOTES_PATH/notes.md
-
-      - name: Commit release notes
-        uses: stefanzweifel/git-auto-commit-action@v5
-        with:
-          commit_message: "Add release notes for ${{ github.event.release.tag_name }}"
-          file_pattern: "src/content/releases/tag/${{ github.event.release.tag_name }}/notes.md"
-          branch: main
-
   build:
     runs-on: ubuntu-latest
-    # This job depends on the publish_release_notes job to finish
-    needs: publish_release_notes
-
     steps:
       - name: Checkout code
         uses: actions/checkout@v3
