@@ -57,24 +57,40 @@ export const updateBillingInformationAction = authActionClient
           );
         }
 
-        try {
-          const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
+        const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
 
+        if (taxIds.data.length) {
+          logger.info(
+            `Removing existing tax ids for customer ${stripeCustomerId}`,
+          );
           for (const taxId of taxIds.data) {
             await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
           }
+        }
 
-          await stripe.customers.createTaxId(stripeCustomerId, {
-            type: taxIdTypes[0],
-            value: tax_id,
-          });
-        } catch (error) {
-          logger.error(
-            `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: ${error}`,
-          );
-          throw new ActionError(
-            "Failed to update tax id. Please check the tax id and try again.",
-          );
+        for (const taxIdType of taxIdTypes) {
+          try {
+            await stripe.customers.createTaxId(stripeCustomerId, {
+              type: taxIdType,
+              value: tax_id,
+            });
+
+            return;
+          } catch (error) {
+            // If this is the last tax id type, throw the error
+            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
+              logger.error(
+                `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: ${error}`,
+              );
+              throw new ActionError(
+                "Failed to update tax id. Please check the tax id and try again.",
+              );
+            } else {
+              logger.info(
+                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
+              );
+            }
+          }
         }
       }
 

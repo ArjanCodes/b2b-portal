@@ -1,4 +1,4 @@
-type TaxIdType =
+export type TaxIdType =
   | "ae_trn"
   | "au_abn"
   | "au_arn"
@@ -70,7 +70,7 @@ export const countryTaxIdMap: Map<string, TaxIdType[]> = new Map([
   ["DK", ["eu_vat"]],
   ["EE", ["eu_vat"]],
   ["EG", ["eg_tin"]],
-  ["ES", ["eu_vat", "es_cif"]],
+  ["ES", ["es_cif", "eu_vat"]],
   ["FI", ["eu_vat"]],
   ["FR", ["eu_vat"]],
   ["GB", ["gb_vat"]],
