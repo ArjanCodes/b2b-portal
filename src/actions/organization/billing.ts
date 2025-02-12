@@ -53,7 +53,7 @@ export const updateBillingInformationAction = authActionClient
             `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: country not supported`,
           );
           throw new ActionError(
-            "Your country is not supported, please contact support.",
+            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
           );
         }
 

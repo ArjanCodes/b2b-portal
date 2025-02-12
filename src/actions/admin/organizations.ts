@@ -26,7 +26,6 @@ import {
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 import { alphabet, generateRandomString } from "oslo/crypto";
-import Stripe from "stripe";
 
 /**
  * This action allows a sys admin to create a new organization.
@@ -198,37 +197,58 @@ export const updateOrganizationAction = sysAdminActionClient
       );
 
       if (taxId) {
+        const taxIdTypes = countryTaxIdMap.get(
+          stripeCustomer.address!.country!,
+        );
+
+        if (!taxIdTypes || !taxIdTypes.length) {
+          logger.error(
+            `Failed to update tax id ${taxId} for customer ${stripeCustomerId} with error: country not supported`,
+          );
+          throw new ActionError(
+            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
+          );
+        }
+
         const taxIds = await stripe.customers.listTaxIds(
           organization.stripeCustomerId || "",
         );
 
-        // Check if tax ID already exists
-        const existingTaxId = taxIds.data.find((tax) => tax.value === taxId);
-
-        if (!existingTaxId) {
-          // Delete existing tax IDs
+        if (taxIds.data.length) {
+          logger.info(
+            `Removing existing tax ids for customer ${stripeCustomerId}`,
+          );
           for (const taxId of taxIds.data) {
-            await stripe.customers.deleteTaxId(
-              organization.stripeCustomerId || "",
-              taxId.id,
-            );
+            await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
           }
+        }
 
-          const taxIdType = countryTaxIdMap.get(
-            stripeCustomer.address!.country!,
-          );
-
-          if (!taxIdType) {
-            throw new ActionError("Invalid tax ID type");
-          }
-
-          await stripe.customers.createTaxId(
-            organization.stripeCustomerId || "",
-            {
-              type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
+        for (const taxIdType of taxIdTypes) {
+          try {
+            await stripe.customers.createTaxId(stripeCustomer.id, {
+              type: taxIdType,
               value: taxId,
-            },
-          );
+            });
+
+            logger.info(
+              `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
+            );
+            return;
+          } catch (error) {
+            // If this is the last tax id type, throw the error
+            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
+              logger.error(
+                `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: ${error}`,
+              );
+              throw new ActionError(
+                "Failed to update tax id. Please check the tax id and try again.",
+              );
+            } else {
+              logger.info(
+                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
+              );
+            }
+          }
         }
       }
     } catch (error) {

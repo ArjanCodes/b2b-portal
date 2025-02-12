@@ -20,7 +20,6 @@ import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { alphabet, generateRandomString } from "oslo/crypto";
-import Stripe from "stripe";
 
 export const signupAction = actionClient
   .schema(signupSchema)
@@ -74,24 +73,43 @@ export const signupAction = actionClient
       }
 
       if (taxId) {
-        try {
-          const taxIdType = countryTaxIdMap.get(billingAddress.country);
+        const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
 
-          if (taxIdType?.length) {
-            logger.info("Adding tax id to stripe customer", {
-              taxIdType: taxIdType[0],
-              taxId: taxId,
-            });
+        if (!taxIdTypes || !taxIdTypes.length) {
+          logger.error(
+            `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: country not supported`,
+          );
+          throw new ActionError(
+            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
+          );
+        }
 
+        for (const taxIdType of taxIdTypes) {
+          try {
             await stripe.customers.createTaxId(stripeCustomer.id, {
-              type: taxIdType[0] as Stripe.CustomerCreateTaxIdParams.Type,
+              type: taxIdType,
               value: taxId,
             });
+
+            logger.info(
+              `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
+            );
+            return;
+          } catch (error) {
+            // If this is the last tax id type, throw the error
+            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
+              logger.error(
+                `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: ${error}`,
+              );
+              throw new ActionError(
+                "Failed to update tax id. Please check the tax id and try again.",
+              );
+            } else {
+              logger.info(
+                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
+              );
+            }
           }
-        } catch (error) {
-          logger.error("Failed to add tax id to stripe customer", {
-            error: error,
-          });
         }
       }
 
