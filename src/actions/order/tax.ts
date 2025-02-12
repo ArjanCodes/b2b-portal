@@ -49,7 +49,10 @@ export const calculateTaxAction = authActionClient
         ],
       });
 
-      return { amountTotal: taxCalculation.amount_total };
+      return {
+        amountTotal: taxCalculation.amount_total,
+        tax: taxCalculation.tax_breakdown[0]?.amount,
+      };
     } catch (error) {
       console.error(error);
       logger.error(

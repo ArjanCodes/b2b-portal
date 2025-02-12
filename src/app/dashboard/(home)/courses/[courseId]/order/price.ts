@@ -86,9 +86,10 @@ export const usePriceBreakdown = ({
     if (result.data) {
       const total = result.data.amountTotal / 100;
       const tax =
+        (result.data?.tax || 0) / 100 ||
         total -
-        ((unitPrice * debouncedQuantity) / 100 -
-          (unitPrice * debouncedQuantity * discountPercentage) / 10000);
+          ((unitPrice * debouncedQuantity) / 100 -
+            (unitPrice * debouncedQuantity * discountPercentage) / 10000);
       setPriceBreakdown({
         subtotal: (unitPrice * debouncedQuantity) / 100,
         tax,
