@@ -30,12 +30,28 @@ export const updateBillingInformationAction = authActionClient
         tax: {
           validate_location: "immediately",
         },
+        expand: ["tax_ids"],
       });
+
+      if (tax_id === "" && updatedCustomer?.tax_ids?.data[0]?.id) {
+        logger.info(`Removing tax id for customer ${stripeCustomerId}`);
+        await stripe.customers.deleteTaxId(
+          stripeCustomerId,
+          updatedCustomer?.tax_ids?.data[0]?.id,
+        );
+
+        logger.info(
+          `Successfully removed tax id for customer ${stripeCustomerId}`,
+        );
+      }
 
       if (tax_id) {
         const taxIdTypes = countryTaxIdMap.get(address.country);
 
         if (!taxIdTypes || !taxIdTypes.length) {
+          logger.error(
+            `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: country not supported`,
+          );
           throw new ActionError(
             "Your country is not supported, please contact support.",
           );
@@ -54,8 +70,7 @@ export const updateBillingInformationAction = authActionClient
           });
         } catch (error) {
           logger.error(
-            "Failed to update tax id",
-            JSON.stringify({ stripeCustomerId, tax_id }),
+            `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: ${error}`,
           );
           throw new ActionError(
             "Failed to update tax id. Please check the tax id and try again.",

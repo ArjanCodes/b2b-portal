@@ -193,7 +193,7 @@ export const UpdateOrganization = (props: Props) => {
           name="taxId"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Tax or VAT ID</FormLabel>
+              <FormLabel>Tax ID</FormLabel>
               <FormControl>
                 <Input placeholder="Tax ID" {...field} />
               </FormControl>

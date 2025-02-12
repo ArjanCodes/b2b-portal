@@ -345,7 +345,7 @@ export const CreateOrder = (props: Props) => {
               {isPending ? (
                 <Skeleton className="h-4 w-16" />
               ) : (
-                <span>{formatPrice(tax || 0, currency)}</span>
+                <span>{formatPrice(tax?.amount || 0, currency)}</span>
               )}
             </li>
             <li className="flex items-center justify-between">

@@ -1,10 +1,40 @@
 "use server";
 
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
+import Stripe from "stripe";
 import { z } from "zod";
+
+const euCountries = [
+  "AT",
+  "BE",
+  "BG",
+  "CY",
+  "CZ",
+  "DE",
+  "DK",
+  "EE",
+  "ES",
+  "FI",
+  "FR",
+  "GR",
+  "HR",
+  "HU",
+  "IE",
+  "IT",
+  "LT",
+  "LU",
+  "LV",
+  "MT",
+  "NL",
+  "PL",
+  "PT",
+  "RO",
+  "SE",
+  "SI",
+  "SK",
+];
 
 const calculateTaxSchema = z.object({
   customerId: z.string(),
@@ -31,35 +61,49 @@ export const calculateTaxAction = authActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { customerId, productId, quantity, amount, currency } = parsedInput;
+    const { customerId, productId, quantity, amount } = parsedInput;
 
     const product = await stripe.products.retrieve(productId);
+    const customer = (await stripe.customers.retrieve(
+      customerId,
+    )) as Stripe.Customer;
 
-    try {
-      const taxCalculation = await stripe.tax.calculations.create({
-        customer: customerId,
-        currency: currency || "eur",
-        line_items: [
-          {
-            product: productId,
-            quantity,
-            amount,
-            reference: product.name,
-          },
-        ],
-      });
+    if (!product) {
+      throw new ActionError("Product not found");
+    }
+
+    if (!customer) {
+      throw new ActionError("Customer not found");
+    }
+
+    const country = customer.address?.country || "NL";
+
+    if (country === "NL") {
+      const taxRate = 0.21;
+      const taxAmount = Math.round(amount * taxRate);
 
       return {
-        amountTotal: taxCalculation.amount_total,
-        tax: taxCalculation.tax_breakdown[0]?.amount,
+        amountTotal: amount + taxAmount,
+        tax: {
+          amount: taxAmount,
+          type: "exclusive" as const,
+        },
       };
-    } catch (error) {
-      console.error(error);
-      logger.error(
-        `Failed to calculate tax for customer ${customerId} and product ${productId}`,
-      );
+    } else if (euCountries.includes(country)) {
       return {
         amountTotal: amount,
+        tax: {
+          amount: 0,
+          type: "reverse-charge" as const,
+        },
+      };
+    } else {
+      return {
+        amountTotal: amount,
+        tax: {
+          amount: 0,
+          type: "zero-rated" as const,
+        },
       };
     }
   });

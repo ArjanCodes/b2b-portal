@@ -9,7 +9,10 @@ import { getDiscount } from "./discount";
 
 interface PriceBreakdown {
   subtotal: number;
-  tax: number;
+  tax: {
+    amount: number;
+    type: "exclusive" | "reverse-charge" | "zero-rated";
+  };
   total: number;
   discount: number;
   discountPercentage: number;
@@ -84,16 +87,10 @@ export const usePriceBreakdown = ({
     }
 
     if (result.data) {
-      const total = result.data.amountTotal / 100;
-      const tax =
-        (result.data?.tax || 0) / 100 ||
-        total -
-          ((unitPrice * debouncedQuantity) / 100 -
-            (unitPrice * debouncedQuantity * discountPercentage) / 10000);
       setPriceBreakdown({
         subtotal: (unitPrice * debouncedQuantity) / 100,
-        tax,
-        total,
+        tax: result.data.tax,
+        total: result.data.amountTotal / 100,
         discount: (unitPrice * debouncedQuantity * discountPercentage) / 10000,
         discountPercentage,
         discountedUnitPrice,
