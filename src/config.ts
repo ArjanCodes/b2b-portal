@@ -27,4 +27,7 @@ export const config = {
   ...envConfigs[environment],
   featureFlags,
   supportEmail: "support@arjancodes.com",
+  kitTags: {
+    B2B_LEARNER: "4647073",
+  },
 };
