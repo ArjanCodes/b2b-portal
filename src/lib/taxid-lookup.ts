@@ -70,7 +70,7 @@ export const countryTaxIdMap: Map<string, TaxIdType[]> = new Map([
   ["DK", ["eu_vat"]],
   ["EE", ["eu_vat"]],
   ["EG", ["eg_tin"]],
-  ["ES", ["es_cif", "eu_vat"]],
+  ["ES", ["eu_vat", "es_cif"]],
   ["FI", ["eu_vat"]],
   ["FR", ["eu_vat"]],
   ["GB", ["gb_vat"]],
