@@ -15,9 +15,12 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
+import { searchOrganizations } from "@/lib/crud/organizations";
+import { searchSeats } from "@/lib/crud/seats";
+import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
 import { CreateOrganization } from "./create";
-import { OrganizationsTable } from "./table";
+import { OrganizationsDataTable } from "./data-table";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();
@@ -25,6 +28,32 @@ export default async function Page() {
   if (!user || !session || !user.isSysAdmin) {
     notFound();
   }
+
+  const organizations = await searchOrganizations({});
+
+  const data = await Promise.all(
+    organizations.map(async (org) => {
+      const [users, seats] = await Promise.all([
+        searchUsers(
+          { organizationId: org.id },
+          {
+            orderBy: { createdAt: "asc" },
+          },
+        ),
+        searchSeats({ organizationId: org.id }),
+      ]);
+
+      return {
+        id: org.id || "N/A",
+        name: org.name || "N/A",
+        status: org.active ? "active" : "pending",
+        adminEmail:
+          (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
+        usersCount: users.length || 0,
+        seatsCount: seats.length || 0,
+      };
+    }),
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -50,7 +79,7 @@ export default async function Page() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <OrganizationsTable />
+            <OrganizationsDataTable data={data} />
           </CardContent>
           <CardFooter>
             <CreateOrganization />

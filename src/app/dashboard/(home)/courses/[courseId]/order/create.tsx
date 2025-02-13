@@ -405,6 +405,7 @@ export const CreateOrder = (props: Props) => {
       </CardContent>
       <CardFooter>
         <Button
+          className="ml-auto"
           type="submit"
           disabled={isExecuting || !customer.address}
           form="create-order-form"

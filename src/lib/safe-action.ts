@@ -11,11 +11,11 @@ export class ActionError extends Error {}
 export const actionClient = createSafeActionClient({
   handleServerError(e) {
     if (e instanceof ActionError) {
-      logger.error(`ActionError: ${e.message}`);
+      logger.error(e.message);
       return e.message;
     }
 
-    logger.error(`Server error: ${e.message}`);
+    logger.error(e.message);
 
     return DEFAULT_SERVER_ERROR_MESSAGE;
   },
