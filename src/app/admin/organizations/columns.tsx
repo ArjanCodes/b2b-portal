@@ -109,7 +109,12 @@ export const columns: ColumnDef<TableOrganization>[] = [
       const original = row.original as TableOrganization;
 
       return (
-        <div className="flex justify-end gap-2">
+        <div
+          className="flex justify-end gap-2"
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+        >
           {!original.hasSysAdminUsers ? (
             <DeleteOrganization organizationId={original.id} />
           ) : null}
