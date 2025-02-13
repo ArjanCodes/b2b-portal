@@ -1,17 +1,25 @@
 import {
   Breadcrumb,
   BreadcrumbItem,
-  BreadcrumbLink,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardFooter,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
+import { searchSeats } from "@/lib/crud/seats";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
-
-import { ImpersonationForm } from "./impersonation/form";
+import { CreateOrganization } from "./organizations/create";
+import { OrganizationsDataTable } from "./organizations/data-table";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();
@@ -20,29 +28,62 @@ export default async function Page() {
     notFound();
   }
 
-  // Fetch organizations and users in parallel
-  const [organizations, users] = await Promise.all([
-    searchOrganizations({}),
-    searchUsers({
-      id: { not: user.id },
+  const organizations = await searchOrganizations({});
+
+  const data = await Promise.all(
+    organizations.map(async (org) => {
+      const [users, seats] = await Promise.all([
+        searchUsers(
+          { organizationId: org.id },
+          {
+            orderBy: { createdAt: "asc" },
+          },
+        ),
+        searchSeats({ organizationId: org.id }),
+      ]);
+
+      return {
+        id: org.id || "N/A",
+        name: org.name || "N/A",
+        status: org.active ? "active" : "pending",
+        adminEmail:
+          (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
+        usersCount: users.length || 0,
+        seatsCount: seats.length || 0,
+        hasSysAdminUsers: users.some((user) => user.isSysAdmin),
+      };
     }),
-  ]);
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <div>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/admin">Admin</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbPage>Home</BreadcrumbPage>
-          </BreadcrumbList>
-        </Breadcrumb>
+      <div className="grid gap-6">
+        <div>
+          <Breadcrumb>
+            <BreadcrumbList>
+              <BreadcrumbItem>Admin</BreadcrumbItem>
+              <BreadcrumbSeparator />
+              <BreadcrumbPage>Organizations</BreadcrumbPage>
+            </BreadcrumbList>
+          </Breadcrumb>
+        </div>
+        <Card>
+          <CardHeader>
+            <CardTitle>Organizations</CardTitle>
+            <CardDescription>
+              You can view and manage organizations here. By clicking on an
+              organization, you can view and manage users within that
+              organization.
+            </CardDescription>
+          </CardHeader>
+          <CardContent>
+            <OrganizationsDataTable data={data} />
+          </CardContent>
+          <CardFooter>
+            <CreateOrganization />
+          </CardFooter>
+        </Card>
       </div>
-      {/* This is a client component so all fetches are done here */}
-      <ImpersonationForm organizations={organizations} users={users} />
     </main>
   );
 }
