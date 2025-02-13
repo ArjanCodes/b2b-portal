@@ -1,0 +1,125 @@
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import { ColumnDef } from "@tanstack/react-table";
+import { TableOrganization } from "./data-table";
+import { DeleteOrganization } from "./delete";
+
+export const columns: ColumnDef<TableOrganization>[] = [
+  {
+    accessorKey: "name",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Name
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+    ),
+  },
+  {
+    accessorKey: "adminEmail",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Admin email
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => (
+      <div className="lowercase">{row.getValue("adminEmail")}</div>
+    ),
+  },
+  {
+    accessorKey: "usersCount",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Number of users
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      return <div className="capitalize">{row.getValue("usersCount")}</div>;
+    },
+  },
+  {
+    accessorKey: "seatsCount",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Number of seats
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      return <div>{row.getValue("seatsCount")}</div>;
+    },
+  },
+  {
+    accessorKey: "status",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Status
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      return (
+        <div>
+          <Badge
+            variant={
+              row.getValue("status") === "active" ? "outline" : "default"
+            }
+            className="capitalize"
+          >
+            {row.getValue("status")}
+          </Badge>
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "actions",
+    header: () => <div className="text-right">Actions</div>,
+    cell: ({ row }) => {
+      const original = row.original as TableOrganization;
+
+      return (
+        <div
+          className="flex justify-end gap-2"
+          onClick={(e) => {
+            e.stopPropagation();
+          }}
+        >
+          {!original.hasSysAdminUsers ? (
+            <DeleteOrganization organizationId={original.id} />
+          ) : null}
+        </div>
+      );
+    },
+  },
+];

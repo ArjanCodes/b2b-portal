@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -81,8 +81,10 @@ export const AddLearnersFileUpload = () => {
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Submit
+          ) : (
+            <PlusIcon className="mr-2 size-4" />
+          )}
+          Add learners
         </Button>
       </form>
     </Form>

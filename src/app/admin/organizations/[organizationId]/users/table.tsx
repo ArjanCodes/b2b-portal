@@ -23,7 +23,6 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { useParams } from "next/navigation";
 import { columns } from "./columns";
 
 export type TableUser = {
@@ -37,10 +36,6 @@ export type TableUser = {
 };
 
 export function Users({ data }: { data: TableUser[] }) {
-  const { organizationId } = useParams<{
-    organizationId: string;
-  }>();
-
   const [sorting, setSorting] = React.useState<SortingState>([
     {
       id: "name",
@@ -113,7 +108,7 @@ export function Users({ data }: { data: TableUser[] }) {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="h-12"
+                  className="h-12 hover:bg-background"
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>

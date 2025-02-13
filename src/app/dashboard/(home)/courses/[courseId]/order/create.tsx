@@ -26,7 +26,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Loader2Icon, Minus, Plus } from "lucide-react";
+import { Loader2Icon, Minus, Plus, ShoppingCart } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import {
   useParams,
@@ -405,6 +405,7 @@ export const CreateOrder = (props: Props) => {
       </CardContent>
       <CardFooter>
         <Button
+          className="ml-auto"
           type="submit"
           disabled={isExecuting || !customer.address}
           form="create-order-form"
@@ -416,7 +417,9 @@ export const CreateOrder = (props: Props) => {
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
+          ) : (
+            <ShoppingCart className="mr-2 size-4" />
+          )}
           Place Order
         </Button>
       </CardFooter>

@@ -1,4 +1,3 @@
-import { CourseCard } from "@/components/dashboard/home/course-card";
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -8,6 +7,7 @@ import { searchSeats } from "@/lib/crud/seats";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { Video } from "../video";
+import { CourseCard } from "./courses/card";
 
 export default async function Page() {
   const { user, organization } = await validateBrowserSession();

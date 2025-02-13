@@ -4,9 +4,11 @@ import {
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
 } from "@/lib/crud/email-verification-codes";
-import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
-import { alphabet, generateRandomString } from "oslo/crypto";
+import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
+import { alphabet } from "@/lib/random";
+import { generateRandomString } from "@oslojs/crypto/random";
 import { type User } from "./core";
+import { random } from "./crypto";
 
 export const generateEmailVerificationCode = async (
   userId: string,
@@ -14,7 +16,7 @@ export const generateEmailVerificationCode = async (
 ): Promise<string> => {
   await deleteEmailVerificationCodesByUserId(userId);
 
-  const code = generateRandomString(6, alphabet("0-9"));
+  const code = generateRandomString(random, alphabet("0-9"), 6);
 
   await createEmailVerificationCode({
     userId,

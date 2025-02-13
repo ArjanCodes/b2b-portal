@@ -197,7 +197,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
       <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
         <div className="grid gap-4">
           {renderFormFields()}
-          <div className="my-2">
+          <div className="my-2 ml-auto">
             <Button
               type="submit"
               disabled={
@@ -209,8 +209,10 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             >
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : null}
-              Submit
+              ) : (
+                <PlusIcon className="mr-2 size-4" />
+              )}
+              Add learner(s)
             </Button>
           </div>
         </div>

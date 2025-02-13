@@ -1,7 +1,7 @@
 import { generateIdFromEntropySize } from "@/lib/auth/crypto";
-import { TimeSpan, createDate } from "oslo";
-import { sha256 } from "oslo/crypto";
-import { encodeHex } from "oslo/encoding";
+import { TimeSpan, createDate } from "@/lib/date";
+import { sha256 } from "@oslojs/crypto/sha2";
+import { encodeHexLowerCase } from "@oslojs/encoding";
 import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
@@ -13,7 +13,9 @@ export async function generatePasswordResetToken(
   await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25); // 40 character
-  const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
+  const tokenHash = encodeHexLowerCase(
+    sha256(new TextEncoder().encode(tokenId)),
+  );
 
   await createPasswordResetToken({
     tokenHash,
@@ -31,7 +33,9 @@ export async function generateNewAccountResetToken(
   await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25); // 40 character
-  const tokenHash = encodeHex(await sha256(new TextEncoder().encode(tokenId)));
+  const tokenHash = encodeHexLowerCase(
+    sha256(new TextEncoder().encode(tokenId)),
+  );
 
   await createPasswordResetToken({
     tokenHash,

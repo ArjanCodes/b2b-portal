@@ -30,7 +30,7 @@ export const OrganizationLearners = async (props: Props) => {
   return (
     <Card>
       <CardHeader>
-        <CardTitle>Users</CardTitle>
+        <CardTitle>Learners</CardTitle>
         <CardDescription>View and manage learners.</CardDescription>
       </CardHeader>
       <CardContent>

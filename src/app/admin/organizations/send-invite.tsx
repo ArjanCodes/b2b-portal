@@ -43,7 +43,7 @@ export const SendInviteToAdmin = (props: Props) => {
 
   async function handleClickSendInvite() {
     await executeAsync({
-      organizationIds: [organizationId],
+      users: [{ organizationId, adminEmail }],
     });
   }
 
