@@ -1,6 +1,9 @@
 import { Button } from "@/components/ui/button";
+import { useCopyToClipboard } from "@/hooks/copy-to-clipboard";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
+import { toast } from "sonner";
+import { SendInviteToAdmin } from "../../send-invite";
 import { DeleteUser } from "./delete";
 import { ImpersonateUser } from "./impersonate";
 import { TableUser } from "./table";
@@ -36,7 +39,21 @@ export const columns: ColumnDef<TableUser>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
+    cell: ({ row }) => {
+      const { copyToClipboard } = useCopyToClipboard();
+
+      return (
+        <div
+          className="lowercase hover:cursor-pointer"
+          onClick={() => {
+            copyToClipboard(row.getValue("email"));
+            toast.success(`Email ${row.original.email} copied to clipboard`);
+          }}
+        >
+          {row.getValue("email")}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "role",
@@ -89,6 +106,12 @@ export const columns: ColumnDef<TableUser>[] = [
             organizationId={original.organizationId}
             email={original.email}
           />
+          {original.role === "admin" ? (
+            <SendInviteToAdmin
+              organizationId={original.id}
+              adminEmail={original.email}
+            />
+          ) : null}
         </div>
       );
     },

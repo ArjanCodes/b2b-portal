@@ -2,7 +2,13 @@
 
 import { impersonateUser } from "@/actions/admin/impersonation";
 import { Button } from "@/components/ui/button";
-import { Loader2 } from "lucide-react";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { Loader2, UserCheck } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { TableUser } from "./table";
@@ -28,9 +34,23 @@ export const ImpersonateUser = (props: Props) => {
     });
   };
   return (
-    <Button onClick={handleImpersonation} disabled={isExecuting}>
-      {isExecuting ? <Loader2 className="mr-2 size-4 animate-spin" /> : null}
-      Impersonate
-    </Button>
+    <TooltipProvider>
+      <Tooltip>
+        <TooltipTrigger asChild>
+          <Button
+            onClick={handleImpersonation}
+            disabled={isExecuting}
+            size="icon"
+          >
+            {isExecuting ? (
+              <Loader2 className="size-4 animate-spin" />
+            ) : (
+              <UserCheck className="size-4" />
+            )}
+          </Button>
+        </TooltipTrigger>
+        <TooltipContent side="bottom">Impersonate user</TooltipContent>
+      </Tooltip>
+    </TooltipProvider>
   );
 };
