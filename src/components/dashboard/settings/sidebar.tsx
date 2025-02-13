@@ -27,18 +27,19 @@ export const SettingsSidebar = () => {
       </SidebarHeader>
       <SidebarContent>
         <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
-          <SidebarItem>
-            <SidebarLink href={basePath + "/profile"}>
-              <User2Icon className="size-4" />
-              Profile
-            </SidebarLink>
-          </SidebarItem>
-          <SidebarItem>
-            <SidebarLink href={basePath + "/appearance"}>
-              <SunMoon className="size-4" />
-              Appearance
-            </SidebarLink>
-          </SidebarItem>
+          <SidebarExpandableItem
+            icon={<User2Icon className="size-4" />}
+            label="Profile"
+            href={basePath + "/profile"}
+            isActive
+          >
+            <SidebarItem>
+              <SidebarLink href={basePath + "/appearance"}>
+                <SunMoon className="size-4" />
+                Appearance
+              </SidebarLink>
+            </SidebarItem>
+          </SidebarExpandableItem>
           <SidebarExpandableItem
             icon={<Building className="size-4" />}
             label="Organization"
