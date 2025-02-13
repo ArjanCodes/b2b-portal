@@ -56,8 +56,6 @@ export const CourseCard = async (props: Props) => {
 
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
 
-  const disabled = !customer.address || !customer.tax_ids?.data.length;
-
   return (
     <Card
       className="flex h-full flex-col"
@@ -66,14 +64,20 @@ export const CourseCard = async (props: Props) => {
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
           <div className="relative">
-            <LoadingImage
-              src={imageUrl}
-              alt={name}
-              width={1280}
-              height={720}
-              className="w-full rounded-lg object-cover"
-              quality={85}
-            />
+            <Link
+              href={`/dashboard/courses/${
+                remainingSeats.length ? `${id}/seats` : `${id}/order`
+              }`}
+            >
+              <LoadingImage
+                src={imageUrl}
+                alt={name}
+                width={1280}
+                height={720}
+                className="w-full rounded-lg object-cover"
+                quality={85}
+              />
+            </Link>
           </div>
         </div>
         <div className="flex h-full flex-col gap-6">
