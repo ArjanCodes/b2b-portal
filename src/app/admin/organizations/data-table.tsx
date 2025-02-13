@@ -34,6 +34,7 @@ export type TableOrganization = {
   adminEmail: string;
   usersCount: number;
   seatsCount: number;
+  hasSysAdminUsers: boolean;
 };
 
 export function OrganizationsDataTable({
@@ -43,6 +44,10 @@ export function OrganizationsDataTable({
 }) {
   const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([
+    {
+      id: "status",
+      desc: true,
+    },
     {
       id: "name",
       desc: false,

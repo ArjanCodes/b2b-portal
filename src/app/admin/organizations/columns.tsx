@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { TableOrganization } from "./data-table";
+import { DeleteOrganization } from "./delete";
 
 export const columns: ColumnDef<TableOrganization>[] = [
   {
@@ -91,8 +92,9 @@ export const columns: ColumnDef<TableOrganization>[] = [
         <div>
           <Badge
             variant={
-              row.getValue("status") === "active" ? "default" : "secondary"
+              row.getValue("status") === "active" ? "outline" : "default"
             }
+            className="capitalize"
           >
             {row.getValue("status")}
           </Badge>
@@ -106,7 +108,13 @@ export const columns: ColumnDef<TableOrganization>[] = [
     cell: ({ row }) => {
       const original = row.original as TableOrganization;
 
-      return <div className="flex justify-end gap-2"></div>;
+      return (
+        <div className="flex justify-end gap-2">
+          {!original.hasSysAdminUsers ? (
+            <DeleteOrganization organizationId={original.id} />
+          ) : null}
+        </div>
+      );
     },
   },
 ];

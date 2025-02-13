@@ -51,6 +51,7 @@ export default async function Page() {
           (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
         usersCount: users.length || 0,
         seatsCount: seats.length || 0,
+        hasSysAdminUsers: users.some((user) => user.isSysAdmin),
       };
     }),
   );
