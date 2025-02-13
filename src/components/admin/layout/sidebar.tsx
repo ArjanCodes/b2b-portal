@@ -2,7 +2,6 @@ import { Brand } from "@/components/ui/brand";
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
-  SidebarExpandableItem,
   SidebarHeader,
   SidebarItem,
   SidebarLink,
@@ -35,20 +34,12 @@ export const AdminSidebar = async () => {
               Home
             </SidebarLink>
           </SidebarItem>
-          <SidebarExpandableItem
-            icon={<Building className="size-4" />}
-            label="Organizations"
-            href={basePath + "/organizations"}
-            isActive
-          >
-            {organizations.map((org) => (
-              <SidebarItem key={org.id}>
-                <SidebarLink href={basePath + "/organizations/" + org.id}>
-                  {org.name}
-                </SidebarLink>
-              </SidebarItem>
-            ))}
-          </SidebarExpandableItem>
+          <SidebarItem>
+            <SidebarLink href={`${basePath}/organizations`}>
+              <Building className="size-4" />
+              Organizations
+            </SidebarLink>
+          </SidebarItem>
         </nav>
       </SidebarContent>
     </SidebarComponent>

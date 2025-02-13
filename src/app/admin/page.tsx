@@ -10,7 +10,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { searchOrganizations } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
-import { Analytics } from "./analytics";
+
 import { ImpersonationForm } from "./impersonation/form";
 
 export default async function Page() {
@@ -41,7 +41,6 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <Analytics />
       {/* This is a client component so all fetches are done here */}
       <ImpersonationForm organizations={organizations} users={users} />
     </main>
