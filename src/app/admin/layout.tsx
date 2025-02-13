@@ -11,7 +11,7 @@ const Layout = async (props: Props) => {
     <div className="grid min-h-screen w-full">
       <div className="flex flex-col">
         <Header />
-        {children}
+        <main className="px-4">{children}</main>
       </div>
     </div>
   );
