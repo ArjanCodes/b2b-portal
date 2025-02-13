@@ -2,6 +2,7 @@
 
 import { environment } from "@/config";
 import { createDate, TimeSpan } from "@/lib/date";
+import { decodeBase64, encodeBase64 } from "@oslojs/encoding";
 import { cookies } from "next/headers";
 import { logger } from "./logger";
 
@@ -21,16 +22,16 @@ export const impersonationCookie = {
       `Creating impersonation cookie for ${adminId} impersonating ${targetUserId}`,
     );
 
-    return cookies().set(
-      IMPERSONATION_COOKIE_NAME,
-      JSON.stringify({ adminId, targetUserId }),
-      {
-        httpOnly: true,
-        sameSite: "lax",
-        secure: environment !== "development",
-        expires: options?.expires ?? createDate(new TimeSpan(1, "h")),
-      },
+    const cookieValue = encodeBase64(
+      new TextEncoder().encode(JSON.stringify({ adminId, targetUserId })),
     );
+
+    return cookies().set(IMPERSONATION_COOKIE_NAME, cookieValue, {
+      httpOnly: true,
+      sameSite: "lax",
+      secure: environment !== "development",
+      expires: options?.expires ?? createDate(new TimeSpan(1, "h")),
+    });
   },
   read: (): { adminId: string; targetUserId: string } | null => {
     const impCookie = cookies().get(IMPERSONATION_COOKIE_NAME)?.value || "";
@@ -39,7 +40,9 @@ export const impersonationCookie = {
       return null;
     }
 
-    return JSON.parse(impCookie);
+    const decoded = decodeBase64(impCookie);
+
+    return JSON.parse(new TextDecoder().decode(decoded));
   },
   clear: () => {
     return cookies().set(IMPERSONATION_COOKIE_NAME, "", {
