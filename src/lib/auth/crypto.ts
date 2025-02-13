@@ -2,7 +2,7 @@ import type { RandomReader } from "@oslojs/crypto/random";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { encodeBase32LowerCaseNoPadding } from "@oslojs/encoding";
 
-const random: RandomReader = {
+export const random: RandomReader = {
   read(bytes: Uint8Array): void {
     crypto.getRandomValues(bytes);
   },

@@ -4,9 +4,11 @@ import {
   getInvitationByEmail,
   getInvitationById,
 } from "@/lib/crud/invitations";
+import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
+import { alphabet } from "@/lib/random";
+import { generateRandomString } from "@oslojs/crypto/random";
 import { Invitation } from "@prisma/client";
-import { TimeSpan, createDate, isWithinExpirationDate } from "oslo";
-import { alphabet, generateRandomString } from "oslo/crypto";
+import { random } from "./crypto";
 
 export const generateInvitation = async ({
   name,
@@ -33,7 +35,7 @@ export const generateInvitation = async ({
     await deleteInvitationById(existingInvitation.id);
   }
 
-  const code = generateRandomString(6, alphabet("0-9"));
+  const code = generateRandomString(random, alphabet("0-9"), 6);
 
   const invitation = await createInvitation({
     name,

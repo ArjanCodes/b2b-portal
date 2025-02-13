@@ -2,6 +2,7 @@
 
 import { config } from "@/config";
 import VerifyMail from "@/emails/verify-email";
+import { random } from "@/lib/auth/crypto";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
 import { searchLearners } from "@/lib/crud/learners";
@@ -14,6 +15,7 @@ import {
 } from "@/lib/crud/organizations";
 import { createUser, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
+import { alphabet } from "@/lib/random";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendReactEmail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
@@ -23,9 +25,9 @@ import {
   deleteOrganizationSchema,
   updateOrganizationSchema,
 } from "@/validations/admin/organizations";
+import { generateRandomString } from "@oslojs/crypto/random";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
-import { alphabet, generateRandomString } from "oslo/crypto";
 
 /**
  * This action allows a sys admin to create a new organization.
@@ -74,7 +76,7 @@ export const createOrganizationAction = sysAdminActionClient
 
     const organization = await createOrganization({
       name,
-      appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+      appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
       stripeCustomerId,
       billingAddress: {
         line1: "",
@@ -93,7 +95,7 @@ export const createOrganizationAction = sysAdminActionClient
     });
 
     const hashedPassword = await hashPassword(
-      generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+      generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
     );
 
     // Create an admin user for the organization
@@ -103,6 +105,7 @@ export const createOrganizationAction = sysAdminActionClient
       role: "ADMIN",
       name: contactPerson.name,
       passwordHash: hashedPassword,
+      emailVerified: true,
     });
 
     logger.info("Admin user created", {

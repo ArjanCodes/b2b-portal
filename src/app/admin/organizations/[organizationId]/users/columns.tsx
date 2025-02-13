@@ -108,7 +108,7 @@ export const columns: ColumnDef<TableUser>[] = [
           />
           {original.role === "admin" ? (
             <SendInviteToAdmin
-              organizationId={original.id}
+              organizationId={original.organizationId}
               adminEmail={original.email}
             />
           ) : null}

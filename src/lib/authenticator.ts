@@ -1,7 +1,7 @@
 import { environment } from "@/config";
+import { decodeHex } from "@oslojs/encoding";
+import { createTOTPKeyURI } from "@oslojs/otp";
 import { OnboardingTour } from "@prisma/client";
-import { decodeHex } from "oslo/encoding";
-import { createTOTPKeyURI } from "oslo/otp";
 import { Authenticator, DatabaseAdapter } from "./auth";
 import db from "./db";
 
@@ -25,6 +25,8 @@ export const auth = new Authenticator(adapter, {
           "ArjanCodes-Business",
           attributes.email,
           decodeHex(attributes.twoFactorSecret),
+          30,
+          6,
         )
       : null;
 

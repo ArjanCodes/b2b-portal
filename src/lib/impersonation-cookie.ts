@@ -1,8 +1,8 @@
 "server-only";
 
 import { environment } from "@/config";
+import { createDate, TimeSpan } from "@/lib/date";
 import { cookies } from "next/headers";
-import { createDate, TimeSpan } from "oslo";
 import { logger } from "./logger";
 
 const IMPERSONATION_COOKIE_NAME = "imp_session";

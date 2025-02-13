@@ -1,9 +1,10 @@
 import { z } from "zod";
 
 export const sendPasswordResetSchema = z.object({
-  organizationIds: z.array(
-    z.string().min(1, {
-      message: "Organization IDs are required",
+  users: z.array(
+    z.object({
+      organizationId: z.string(),
+      adminEmail: z.string().email(),
     }),
   ),
 });

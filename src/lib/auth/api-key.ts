@@ -1,12 +1,19 @@
 import { updateOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
+import { alphabet } from "@/lib/random";
 import { hash, verify } from "@node-rs/argon2";
-import { alphabet, generateRandomString } from "oslo/crypto";
+import { generateRandomString } from "@oslojs/crypto/random";
+import { random } from "./crypto";
 
 export async function generateApiKey(organizationId: string): Promise<string> {
   logger.info(`Generating API key for organization ${organizationId}`);
   // Generate a random API key
-  const apiKey = generateRandomString(64, alphabet("a-z", "A-Z", "0-9"));
+
+  const apiKey = generateRandomString(
+    random,
+    alphabet("a-z", "A-Z", "0-9"),
+    64,
+  );
   // Hash the API key
   const apiKeyHash = await hash(apiKey, {
     memoryCost: 65536,

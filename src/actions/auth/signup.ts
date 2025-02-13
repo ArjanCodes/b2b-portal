@@ -3,6 +3,7 @@
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import VerifyMail from "@/emails/verify-email";
+import { random } from "@/lib/auth/crypto";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -11,15 +12,16 @@ import { createOrganization } from "@/lib/crud/organizations";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { handleAccountCreatedEvent } from "@/lib/ms-teams";
+import { alphabet } from "@/lib/random";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { sendReactEmail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
 import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import { signupSchema } from "@/validations/auth/signup";
+import { generateRandomString } from "@oslojs/crypto/random";
 import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
-import { alphabet, generateRandomString } from "oslo/crypto";
 
 export const signupAction = actionClient
   .schema(signupSchema)
@@ -119,7 +121,7 @@ export const signupAction = actionClient
 
       const organization = await createOrganization({
         name: organizationName,
-        appId: generateRandomString(32, alphabet("a-z", "A-Z", "0-9")),
+        appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
         stripeCustomerId: stripeCustomer.id,
         taxId: taxId,
         billingAddress: billingAddress,

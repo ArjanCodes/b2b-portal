@@ -7,15 +7,15 @@ import {
   findPasswordResetToken,
 } from "@/lib/crud/password-reset-tokens";
 import { updateUserById } from "@/lib/crud/users";
+import { isWithinExpirationDate } from "@/lib/date";
 import { logger } from "@/lib/logger";
 import { handleActivateAccountEvent } from "@/lib/ms-teams";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { changePasswordSchema } from "@/validations/auth/change-password";
+import { sha256 } from "@oslojs/crypto/sha2";
+import { encodeHexLowerCase } from "@oslojs/encoding";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
-import { isWithinExpirationDate } from "oslo";
-import { sha256 } from "oslo/crypto";
-import { encodeHex } from "oslo/encoding";
 
 export const changePasswordAction = actionClient
   .schema(changePasswordSchema)
@@ -25,7 +25,9 @@ export const changePasswordAction = actionClient
     }
     logger.info(`Searching for password reset token with token: ${token}`);
 
-    const tokenHash = encodeHex(await sha256(new TextEncoder().encode(token)));
+    const tokenHash = encodeHexLowerCase(
+      sha256(new TextEncoder().encode(token)),
+    );
 
     const verificationToken = await findPasswordResetToken({
       tokenHash,

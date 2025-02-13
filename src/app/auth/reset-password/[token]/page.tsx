@@ -1,10 +1,10 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import { findPasswordResetToken } from "@/lib/crud/password-reset-tokens";
+import { isWithinExpirationDate } from "@/lib/date";
+import { sha256 } from "@oslojs/crypto/sha2";
+import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { isWithinExpirationDate } from "oslo";
-import { sha256 } from "oslo/crypto";
-import { encodeHex } from "oslo/encoding";
 import { ResetPasswordForm } from "../form";
 import { ChangePasswordForm } from "./form";
 
@@ -28,8 +28,8 @@ export default async function Page(props: Props) {
   }
 
   const verificationToken = await findPasswordResetToken({
-    tokenHash: encodeHex(
-      await sha256(new TextEncoder().encode(props.params.token)),
+    tokenHash: encodeHexLowerCase(
+      sha256(new TextEncoder().encode(props.params.token)),
     ),
   });
 
