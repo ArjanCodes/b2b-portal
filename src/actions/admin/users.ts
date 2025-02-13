@@ -13,6 +13,7 @@ import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendReactEmail } from "@/lib/sendgrid";
+import stripe from "@/lib/stripe";
 import { createUserSchema, deleteUserSchema } from "@/validations/admin/users";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
@@ -149,6 +150,20 @@ export const deleteUserAction = sysAdminActionClient
       revalidatePath("/dashboard");
 
       return { invitation: deletedInvitation };
+    }
+
+    if (organization.stripeCustomerId) {
+      try {
+        await stripe.customers.del(organization.stripeCustomerId);
+        logger.info(
+          `Stripe customer deleted for organization ${organizationId}`,
+        );
+      } catch (error) {
+        logger.error(
+          `Error deleting stripe customer for organization ${organizationId}`,
+          error,
+        );
+      }
     }
 
     revalidatePath("/dashboard");
