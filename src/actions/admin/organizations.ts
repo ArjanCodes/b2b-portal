@@ -301,6 +301,20 @@ export const deleteOrganizationAction = sysAdminActionClient
       );
     }
 
+    if (existingOrganization.stripeCustomerId) {
+      try {
+        await stripe.customers.del(existingOrganization.stripeCustomerId);
+        logger.info(
+          `Stripe customer ${existingOrganization.stripeCustomerId} deleted for organization ${organizationId}`,
+        );
+      } catch (error) {
+        logger.error(
+          `Error deleting stripe customer for organization ${organizationId}`,
+          error,
+        );
+      }
+    }
+
     logger.info("Deleting organization", {
       organizationId,
     });
