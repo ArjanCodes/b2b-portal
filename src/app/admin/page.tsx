@@ -56,34 +56,32 @@ export default async function Page() {
   );
 
   return (
-    <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
-      <div className="grid gap-6">
-        <div>
-          <Breadcrumb>
-            <BreadcrumbList>
-              <BreadcrumbItem>Admin</BreadcrumbItem>
-              <BreadcrumbSeparator />
-              <BreadcrumbPage>Organizations</BreadcrumbPage>
-            </BreadcrumbList>
-          </Breadcrumb>
-        </div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Organizations</CardTitle>
-            <CardDescription>
-              You can view and manage organizations here. By clicking on an
-              organization, you can view and manage users within that
-              organization.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <OrganizationsDataTable data={data} />
-          </CardContent>
-          <CardFooter>
-            <CreateOrganization />
-          </CardFooter>
-        </Card>
+    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
+      <div>
+        <Breadcrumb>
+          <BreadcrumbList>
+            <BreadcrumbItem>Admin</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>Organizations</BreadcrumbPage>
+          </BreadcrumbList>
+        </Breadcrumb>
       </div>
-    </main>
+      <Card>
+        <CardHeader>
+          <CardTitle>Organizations</CardTitle>
+          <CardDescription>
+            You can view and manage organizations here. By clicking on an
+            organization, you can view and manage users within that
+            organization.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <OrganizationsDataTable data={data} />
+        </CardContent>
+        <CardFooter>
+          <CreateOrganization />
+        </CardFooter>
+      </Card>
+    </div>
   );
 }

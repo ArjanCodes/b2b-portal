@@ -32,7 +32,7 @@ const SidebarHeader = React.forwardRef<
     <div
       ref={ref}
       className={cn(
-        "flex h-14 items-center border-b px-4 lg:h-[60px] lg:px-6",
+        "flex h-14 items-center border-b px-4 md:h-16 md:px-6",
         className,
       )}
       {...props}
@@ -49,7 +49,7 @@ const SidebarContent = React.forwardRef<
   return (
     <ul
       ref={ref}
-      className={cn("flex-1 overflow-y-auto", className)}
+      className={cn("h-full min-h-0 flex-1 overflow-y-auto", className)}
       {...props}
     />
   );

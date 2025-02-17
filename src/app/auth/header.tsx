@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export const AuthHeader = async () => {
   return (
-    <header className="flex h-[64px] items-center gap-4 border-b px-4 lg:px-6">
+    <header className="flex h-[64px] min-h-[64px] items-center gap-4 border-b px-4 lg:px-6">
       <div className="flex items-center px-4 lg:px-6">
         <Link href="/" className="flex items-center gap-2 font-semibold">
           <Image

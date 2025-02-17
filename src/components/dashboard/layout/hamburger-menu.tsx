@@ -13,9 +13,9 @@ import {
   Building,
   GraduationCap,
   Home,
-  Key,
   Menu,
-  Settings,
+  SquareArrowOutUpRight,
+  User2,
 } from "lucide-react";
 
 export const HamburgerMenu = () => {
@@ -58,13 +58,9 @@ export const HamburgerMenu = () => {
           </SheetClose>
           <Separator />
           <SheetClose asChild>
-            <HamburgerMenuLink
-              href={"/api/v0/reference"}
-              basePath={basePath}
-              target="_blank"
-            >
-              <Key className="size-5" />
-              API Reference
+            <HamburgerMenuLink href={basePath + "/profile"} basePath={basePath}>
+              <User2 className="size-5" />
+              Profile
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
@@ -76,11 +72,14 @@ export const HamburgerMenu = () => {
               Organization
             </HamburgerMenuLink>
           </SheetClose>
-
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/profile"} basePath={basePath}>
-              <Settings className="size-5" />
-              Profile
+            <HamburgerMenuLink
+              href={"/api/v0/reference"}
+              basePath={basePath}
+              target="_blank"
+            >
+              <SquareArrowOutUpRight className="mr-2 size-4" />
+              View API Docs
             </HamburgerMenuLink>
           </SheetClose>
         </nav>

@@ -8,11 +8,9 @@ const Layout = async (props: Props) => {
   const { children } = props;
 
   return (
-    <div className="grid min-h-screen w-full">
-      <div className="flex flex-col">
-        <Header />
-        <main className="px-4">{children}</main>
-      </div>
+    <div className="flex h-screen flex-col">
+      <Header />
+      <main className="h-screen overflow-y-auto">{children}</main>
     </div>
   );
 };
