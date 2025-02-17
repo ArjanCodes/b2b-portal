@@ -1,10 +1,8 @@
 import { AvatarMenu } from "@/components/ui/avatar-menu";
-import { SettingsButton } from "@/components/ui/settings-button";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { SquareArrowOutUpRight } from "lucide-react";
 import { HamburgerMenu } from "./hamburger-menu";
-import { HeaderLink } from "./header-link";
 
 export const Header = async () => {
   const { user } = await validateBrowserSession();
@@ -18,30 +16,10 @@ export const Header = async () => {
   ];
 
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
+    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-16 lg:px-6">
       <HamburgerMenu />
       <div className="w-full flex-1" />
-      {user ? (
-        <>
-          <HeaderLink
-            className="hidden md:inline-block"
-            linkProps={{
-              href: "/dashboard",
-              activeLinks: dashboardActiveRoutes,
-            }}
-          >
-            Home
-          </HeaderLink>
-          <HeaderLink
-            className="hidden md:inline-flex md:gap-2"
-            linkProps={{ href: "/api/v0/reference", target: "_blank" }}
-          >
-            API reference
-            <SquareArrowOutUpRight className="size-4" />
-          </HeaderLink>
-        </>
-      ) : null}
-      <SettingsButton />
+      <ModeToggle />
       {user ? (
         <AvatarMenu
           name={user.name}
