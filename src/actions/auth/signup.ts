@@ -96,7 +96,6 @@ export const signupAction = actionClient
             logger.info(
               `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
             );
-            return;
           } catch (error) {
             // If this is the last tax id type, throw the error
             if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
