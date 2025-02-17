@@ -1,4 +1,5 @@
 import { AvatarMenu } from "@/components/ui/avatar-menu";
+import { Brand } from "@/components/ui/brand";
 import { ModeToggle } from "@/components/ui/mode-toggle";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -7,27 +8,24 @@ import { HamburgerMenu } from "./hamburger-menu";
 export const Header = async () => {
   const { user } = await validateBrowserSession();
 
-  const dashboardActiveRoutes = ["/dashboard/courses", "/dashboard/learners"];
-  const settingsActiveRoutes = [
-    "/dashboard/organization",
-    "/dashboard/organization/members",
-    "/dashboard/organization/billing",
-    "/dashboard/organization/billing-history",
-  ];
-
   return (
-    <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-16 lg:px-6">
+    <header className="flex h-14 items-center justify-between border-b bg-muted/40 px-4 md:h-16 md:px-6">
       <HamburgerMenu />
-      <div className="w-full flex-1" />
-      <ModeToggle />
-      {user ? (
-        <AvatarMenu
-          name={user.name}
-          email={user.email}
-          isSysAdmin={user.isSysAdmin}
-          supportEmail={config.supportEmail}
-        />
-      ) : null}
+      <div className="block md:hidden">
+        <Brand className="w-40" />
+      </div>
+      <div className="hidden md:flex md:flex-1" />
+      <div className="flex gap-4">
+        <ModeToggle />
+        {user ? (
+          <AvatarMenu
+            name={user.name}
+            email={user.email}
+            isSysAdmin={user.isSysAdmin}
+            supportEmail={config.supportEmail}
+          />
+        ) : null}
+      </div>
     </header>
   );
 };

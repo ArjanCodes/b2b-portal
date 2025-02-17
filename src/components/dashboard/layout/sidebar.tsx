@@ -39,7 +39,7 @@ export const DashboardSidebar = () => {
         <Brand />
       </SidebarHeader>
       <SidebarContent className="flex-1">
-        <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+        <nav className="grid items-start px-2 text-sm font-medium md:px-4">
           <h3 className="py-2 text-xs font-semibold text-muted-foreground">
             Dashboard
           </h3>
@@ -64,7 +64,7 @@ export const DashboardSidebar = () => {
           </SidebarItem>
         </nav>
         <div className="my-4" />
-        <nav className="grid items-start px-2 text-sm font-medium lg:px-4">
+        <nav className="grid items-start px-2 text-sm font-medium md:px-4">
           <h3 className="py-2 text-xs font-semibold text-muted-foreground">
             Settings
           </h3>
