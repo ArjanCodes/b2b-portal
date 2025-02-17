@@ -236,6 +236,7 @@ export const updateOrganizationAction = sysAdminActionClient
             logger.info(
               `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
             );
+            break;
           } catch (error) {
             // If this is the last tax id type, throw the error
             if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
