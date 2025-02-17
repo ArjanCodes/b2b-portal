@@ -34,11 +34,11 @@ export const DashboardSidebar = () => {
   const basePath = "/dashboard";
 
   return (
-    <SidebarComponent>
+    <SidebarComponent className="w-[280px]">
       <SidebarHeader>
         <Brand />
       </SidebarHeader>
-      <SidebarContent className="flex-1">
+      <SidebarContent>
         <nav className="grid items-start px-2 text-sm font-medium md:px-4">
           <h3 className="py-2 text-xs font-semibold text-muted-foreground">
             Dashboard

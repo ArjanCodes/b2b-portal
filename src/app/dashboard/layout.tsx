@@ -11,11 +11,11 @@ const Layout = async (props: Props) => {
   const { children } = props;
 
   return (
-    <div className="grid w-full md:grid-cols-[280px_1fr]">
+    <div className="flex h-screen w-full">
       <div className="hidden border-r bg-muted/40 md:block">
         <DashboardSidebar />
       </div>
-      <div className="flex min-h-screen flex-col">
+      <div className="flex w-full flex-col">
         <Header />
         <CountdownBanner
           message={
@@ -24,7 +24,7 @@ const Layout = async (props: Props) => {
           endDateTime={new Date("2025-03-10T23:59:59-08:00")}
         />
         <ImpersonationBanner />
-        {children}
+        <div className="flex-1 overflow-y-auto">{children}</div>
       </div>
     </div>
   );
