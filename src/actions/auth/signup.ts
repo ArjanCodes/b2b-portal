@@ -121,7 +121,7 @@ export const signupAction = actionClient
         stripeCustomerId: stripeCustomer.id,
         taxId: taxId,
         billingAddress: billingAddress,
-        active: false,
+        active: config.featureFlags.automaticAccountApproval,
       });
 
       logger.info(`Created organization: ${organization.id}`);

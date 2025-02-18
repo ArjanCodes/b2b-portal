@@ -9,10 +9,6 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!organization?.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   return <InviteMemberModal />;

@@ -48,10 +48,6 @@ export default async function Page(props: Props) {
     redirect("/auth/login");
   }
 
-  if (!organization.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   const {

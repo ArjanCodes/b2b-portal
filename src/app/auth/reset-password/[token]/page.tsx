@@ -20,8 +20,6 @@ export default async function Page(props: Props) {
   if (user && session) {
     if (user.twoFactorEnabled && !session?.twoFactorVerified) {
       redirect("/auth/login/2fa");
-    } else if (!organization.active) {
-      redirect("/auth/in-review");
     } else {
       redirect("/dashboard");
     }
