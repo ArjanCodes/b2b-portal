@@ -8,7 +8,7 @@ export const Header = async () => {
   const { user } = await validateBrowserSession();
 
   return (
-    <header className="flex h-16 items-center gap-4 border-b bg-muted/40 px-4 lg:px-6">
+    <header className="flex h-16 min-h-16 items-center gap-4 border-b bg-muted/40 px-4 lg:px-6">
       <Brand />
       <div className="w-full flex-1" />
       {user ? (

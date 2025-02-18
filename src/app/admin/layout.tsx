@@ -10,7 +10,7 @@ const Layout = async (props: Props) => {
   return (
     <div className="flex h-screen flex-col">
       <Header />
-      <main className="h-screen overflow-y-auto">{children}</main>
+      <main className="h-screen">{children}</main>
     </div>
   );
 };

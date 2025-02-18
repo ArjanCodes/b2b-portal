@@ -9,7 +9,7 @@ export const Header = async () => {
   const { user } = await validateBrowserSession();
 
   return (
-    <header className="flex h-14 items-center justify-between border-b bg-muted/40 px-4 md:h-16 md:px-6">
+    <header className="flex h-14 min-h-14 items-center justify-between border-b bg-muted/40 px-4 md:h-16 md:min-h-16 md:px-6">
       <HamburgerMenu />
       <div className="block md:hidden">
         <Brand className="w-40" />

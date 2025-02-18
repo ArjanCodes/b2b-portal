@@ -9,7 +9,7 @@ type Props = {
 const Layout = (props: Props) => {
   const { children } = props;
   return (
-    <div className="flex h-screen w-full flex-col overflow-y-auto">
+    <div className="flex h-screen w-full flex-col">
       <AuthHeader />
       <CountdownBanner
         message={
