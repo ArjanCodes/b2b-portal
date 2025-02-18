@@ -84,6 +84,7 @@ export default async function Page() {
               learners={learners}
               seats={seats}
               completedOnboardingTours={user.completedOnboardingTours || []}
+              organization={organization}
             />
           </div>
         </div>
