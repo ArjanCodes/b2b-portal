@@ -25,6 +25,8 @@ export default async function Page(props: Props) {
 
   if (!user.emailVerified) redirect("/auth/email-verification");
 
+  if (!organization.active) redirect("/dashboard/courses");
+
   const {
     params: { courseId },
   } = props;

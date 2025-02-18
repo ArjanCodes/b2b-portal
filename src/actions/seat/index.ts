@@ -1,5 +1,6 @@
 "use server";
 
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { getSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
@@ -14,7 +15,17 @@ import { revalidatePath } from "next/cache";
 
 export const assignSeatAction = authActionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput: { seats, courseId } }) => {
+  .action(async ({ parsedInput: { seats, courseId }, ctx: { user } }) => {
+    const organization = await getOrganizationById(user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      throw new ActionError("Organization is not active");
+    }
+
     const response = await serverSideFetch(
       `/api/v0/courses/${courseId}/seats`,
       {

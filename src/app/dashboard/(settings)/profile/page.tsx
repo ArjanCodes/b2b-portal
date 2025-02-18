@@ -13,7 +13,7 @@ import { ProfileInfo } from "./profile-info";
 import { TwoFactorAuth } from "./two-factor-auth";
 
 export default async function Page() {
-  const { user } = await validateBrowserSession();
+  const { user, organization } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
@@ -40,7 +40,7 @@ export default async function Page() {
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
-        <Onboarding />
+        {organization.active ? <Onboarding /> : null}
       </div>
     </main>
   );
