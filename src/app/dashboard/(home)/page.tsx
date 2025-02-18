@@ -68,7 +68,7 @@ export default async function Page() {
           </div>
         </div>
       ) : (
-        <div className="container mx-auto mt-16 w-full">
+        <div className="container mx-auto my-4 w-full lg:my-8">
           <h1 className="text-center text-2xl font-semibold">
             Getting started
           </h1>
