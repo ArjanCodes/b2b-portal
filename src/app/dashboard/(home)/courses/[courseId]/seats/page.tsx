@@ -79,7 +79,8 @@ export default async function Page(props: Props) {
   const showOnboarding =
     user.isOnboardingEnabled &&
     !(user?.completedOnboardingTours || []).includes("SEAT") &&
-    !seats.length;
+    !seats.length &&
+    organization.active;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

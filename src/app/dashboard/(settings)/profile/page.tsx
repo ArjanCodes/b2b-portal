@@ -13,7 +13,7 @@ import { ProfileInfo } from "./profile-info";
 import { TwoFactorAuth } from "./two-factor-auth";
 
 export default async function Page() {
-  const { user, organization } = await validateBrowserSession();
+  const { user } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");

@@ -117,6 +117,7 @@ export const CourseCard = async (props: Props) => {
           className={cn(
             buttonVariants({ variant: "outline", size: "lg" }),
             "w-full",
+            organization.active ? "" : "pointer-events-none opacity-50",
           )}
           id={
             id === "66951fb942a33dd06c85e346" ? "order-step3" : `purchase_${id}`
