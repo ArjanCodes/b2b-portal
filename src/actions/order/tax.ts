@@ -1,6 +1,7 @@
 "use server";
 
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import Stripe from "stripe";
@@ -61,7 +62,7 @@ export const calculateTaxAction = authActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { customerId, productId, quantity, amount } = parsedInput;
+    const { customerId, productId, amount } = parsedInput;
 
     const product = await stripe.products.retrieve(productId);
     const customer = (await stripe.customers.retrieve(
@@ -79,6 +80,7 @@ export const calculateTaxAction = authActionClient
     const country = customer.address?.country || "NL";
 
     if (country === "NL") {
+      logger.info(`Calculating tax for customer in NL`);
       const taxRate = 0.21;
       const taxAmount = Math.round(amount * taxRate);
 
@@ -90,6 +92,7 @@ export const calculateTaxAction = authActionClient
         },
       };
     } else if (euCountries.includes(country)) {
+      logger.info(`Calculating tax for customer in EU`);
       return {
         amountTotal: amount,
         tax: {
@@ -98,6 +101,7 @@ export const calculateTaxAction = authActionClient
         },
       };
     } else {
+      logger.info(`Calculating tax for customer outside EU`);
       return {
         amountTotal: amount,
         tax: {

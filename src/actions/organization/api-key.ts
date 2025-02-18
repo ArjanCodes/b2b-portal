@@ -5,6 +5,7 @@ import {
   getOrganizationById,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
+import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 
@@ -26,6 +27,8 @@ export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
   if (existingApiKey) {
     throw new ActionError("API key already exists");
   }
+
+  logger.info(`Generating API key for organization ${organization.id}`);
 
   const apiKey = await generateApiKey(organization.id);
 
@@ -49,6 +52,7 @@ export const regenerateApiKeyAction = authActionClient.action(
       throw new ActionError("Organization not found");
     }
 
+    logger.info(`Regenerating API key for organization ${organization.id}`);
     const apiKey = await generateApiKey(organization.id);
 
     return {
@@ -70,6 +74,8 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
   if (!organization || !organization.apiKey) {
     throw new ActionError("Organization not found");
   }
+
+  logger.info(`Deleting API key for organization ${organization.id}`);
 
   await updateOrganizationById(organization.id, {
     apiKey: null,

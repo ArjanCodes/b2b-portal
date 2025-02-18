@@ -52,9 +52,7 @@ export const createOrganizationAction = sysAdminActionClient
       }
     }
 
-    logger.info("Creating stripe customer", {
-      email: contactPerson.email,
-    });
+    logger.info(`Creating stripe customer for ${contactPerson.email}`);
 
     let stripeCustomerId = parsedInput.stripeCustomerId || "";
 
@@ -74,6 +72,10 @@ export const createOrganizationAction = sysAdminActionClient
       stripeCustomerId = stripeCustomer.id;
     }
 
+    logger.info(`Stripe customer created ${stripeCustomerId}`);
+
+    logger.info(`Creating organization ${name}`);
+
     const organization = await createOrganization({
       name,
       appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
@@ -89,10 +91,7 @@ export const createOrganizationAction = sysAdminActionClient
       taxId: "",
     });
 
-    logger.info("Organization created", {
-      organizationId: organization.id,
-      organizationName: organization.name,
-    });
+    logger.info(`Organization ${name} created ${organization.id}`);
 
     const hashedPassword = await hashPassword(
       generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
@@ -108,10 +107,7 @@ export const createOrganizationAction = sysAdminActionClient
       emailVerified: true,
     });
 
-    logger.info("Admin user created", {
-      userId: adminUser.id,
-      organizationId: organization.id,
-    });
+    logger.info(`Admin user created for organization ${organization.id}`);
 
     revalidatePath("/admin");
 
@@ -173,6 +169,8 @@ export const updateOrganizationAction = sysAdminActionClient
       });
     }
 
+    logger.info(`Updating organization ${organizationId}`);
+
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
       stripeCustomerId,
@@ -182,6 +180,8 @@ export const updateOrganizationAction = sysAdminActionClient
       billingAddress,
       active,
     });
+
+    logger.info(`Updated organization ${organizationId}`);
 
     try {
       const stripeCustomer = await stripe.customers.update(
@@ -255,10 +255,7 @@ export const updateOrganizationAction = sysAdminActionClient
         }
       }
     } catch (error) {
-      logger.error("Failed to update Stripe customer", {
-        organizationId,
-        error,
-      });
+      logger.error(`Failed to update Stripe customer: ${error}`);
     }
 
     logger.info(`Organization updated ${organizationId}`);
@@ -315,15 +312,11 @@ export const deleteOrganizationAction = sysAdminActionClient
       }
     }
 
-    logger.info("Deleting organization", {
-      organizationId,
-    });
+    logger.info(`Deleting organization ${organizationId}`);
 
     const deletedOrganization = await deleteOrganization(organizationId);
 
-    logger.info("Organization deleted", {
-      organizationId,
-    });
+    logger.info(`Organization deleted ${organizationId}`);
 
     revalidatePath("/admin/");
 

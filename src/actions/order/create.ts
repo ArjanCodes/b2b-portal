@@ -3,6 +3,7 @@
 import { getDiscount } from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
 import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
@@ -37,6 +38,10 @@ export const createOrderAction = authActionClient
     if (!stripeProduct) {
       throw new ActionError("Course not found");
     }
+
+    logger.info(
+      `Creating order for ${quantity} x ${stripeProduct.name} for organization ${organization.id}`,
+    );
 
     // Create the invoice
     const invoiceData: Stripe.InvoiceCreateParams = {
@@ -103,14 +108,20 @@ export const createOrderAction = authActionClient
       ],
     });
 
+    logger.info(
+      `Order created for ${quantity} x ${stripeProduct.name} for organization ${organization.id}`,
+    );
+
     // Send Teams message
     await handleOrderPlacedEvent(organization, invoice);
 
     if (config.featureFlags.automaticallyFinalizeInvoice) {
+      logger.info(`Finalizing and sending invoice ${invoice.id}`);
       // Finalize the invoice
       await stripe.invoices.finalizeInvoice(invoice.id);
       // Send the invoice
       await stripe.invoices.sendInvoice(invoice.id);
+      logger.info(`Invoice ${invoice.id} sent`);
     }
 
     revalidatePath("/dashboard");

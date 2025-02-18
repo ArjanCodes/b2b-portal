@@ -50,9 +50,7 @@ export const signupAction = actionClient
         throw new ActionError("A user with this email already exists.");
       }
 
-      logger.info("Creating stripe customer", {
-        email: email,
-      });
+      logger.info(`Creating stripe customer for ${email}`);
 
       const stripeCustomer = await stripe.customers.create({
         email: email,
@@ -115,9 +113,7 @@ export const signupAction = actionClient
         }
       }
 
-      logger.info("Creating organization", {
-        name: organizationName,
-      });
+      logger.info(`Creating organization for ${organizationName}`);
 
       const organization = await createOrganization({
         name: organizationName,
@@ -128,11 +124,9 @@ export const signupAction = actionClient
         active: false,
       });
 
-      logger.info("Creating user", {
-        email: email,
-        organizationId: organization.id,
-        name: name,
-      });
+      logger.info(`Created organization: ${organization.id}`);
+
+      logger.info(`Creating admin user for ${organization.id}`);
 
       const passwordHash = await hashPassword(password);
 
@@ -145,7 +139,7 @@ export const signupAction = actionClient
         twoFactorSecret: null,
       });
 
-      logger.info(`Created user: ${user.id}`);
+      logger.info(`Created admin user: ${user.id}`);
 
       if (config.featureFlags.automaticAccountApproval) {
         const verificationCode = await generateEmailVerificationCode(

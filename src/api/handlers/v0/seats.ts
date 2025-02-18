@@ -371,6 +371,8 @@ export const deleteOneHandler = factory.createHandlers(
       logger.info(`Seat for ${learner.email} revoked in Kajabi`);
     }
 
+    logger.info(`Unassigning seat for ${seat.id}`);
+
     const unassignedSeat = await db.seat.update({
       where: {
         id: seat.id,
@@ -380,6 +382,8 @@ export const deleteOneHandler = factory.createHandlers(
         assignedAt: null,
       },
     });
+
+    logger.info(`Seat unassigned for ${seat.id}`);
 
     if (!unassignedSeat) {
       logger.error("Failed to unassign seat", {

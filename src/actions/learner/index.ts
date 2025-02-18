@@ -140,6 +140,8 @@ export const createLearnerAction = authActionClient
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
+    logger.info(`Bulk creating learners`);
+
     const file = bulkUpload;
 
     // Check if file is csv or xlsx
@@ -245,6 +247,7 @@ export const bulkCreateLearnersAction = authActionClient
 export const deleteLearnerAction = authActionClient
   .schema(deleteLearnerActionSchema)
   .action(async ({ parsedInput: { learnerId }, ctx }) => {
+    logger.info(`Deleting learner: ${learnerId}`);
     const learner = await getLearnerById(learnerId);
 
     if (!learner || learner.organizationId !== ctx.user.organizationId) {

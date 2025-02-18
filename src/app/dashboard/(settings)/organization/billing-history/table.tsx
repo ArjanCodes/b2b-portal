@@ -28,7 +28,7 @@ import { columns } from "./columns";
 
 export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {
   const [sorting, setSorting] = React.useState<SortingState>([
-    { id: "due_date", desc: false },
+    { id: "created", desc: false },
   ]);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
