@@ -23,7 +23,9 @@ export const assignSeatAction = authActionClient
     }
 
     if (!organization.active) {
-      throw new ActionError("Organization is not active");
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
     }
 
     const response = await serverSideFetch(

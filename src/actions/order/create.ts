@@ -22,6 +22,12 @@ export const createOrderAction = authActionClient
       throw new ActionError("Organization not found");
     }
 
+    if (!organization.active) {
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
     const { stripeCustomerId } = organization;
 
     if (!stripeCustomerId) {

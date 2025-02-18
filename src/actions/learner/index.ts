@@ -6,6 +6,7 @@ import {
   getLearnerByEmail,
   getLearnerById,
 } from "@/lib/crud/learners";
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
@@ -62,6 +63,18 @@ const categorizeLearnersByCourse = (
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
     const { learners } = parsedInput;
 
     // Check for existing learners and filter them out
@@ -140,6 +153,18 @@ export const createLearnerAction = authActionClient
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
     logger.info(`Bulk creating learners`);
 
     const file = bulkUpload;
@@ -247,6 +272,18 @@ export const bulkCreateLearnersAction = authActionClient
 export const deleteLearnerAction = authActionClient
   .schema(deleteLearnerActionSchema)
   .action(async ({ parsedInput: { learnerId }, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
     logger.info(`Deleting learner: ${learnerId}`);
     const learner = await getLearnerById(learnerId);
 
