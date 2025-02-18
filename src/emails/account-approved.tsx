@@ -17,11 +17,10 @@ import "../app/globals.css";
 
 interface SignupVerifyMailProps {
   name: string;
-  verificationCode: string;
-  verificationUrl: string;
+  loginUrl: string;
 }
 
-const SignupVerifyMail = (props: SignupVerifyMailProps) => {
+const AccountApprovedMail = (props: SignupVerifyMailProps) => {
   return (
     <Tailwind
       config={{
@@ -46,10 +45,7 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
     >
       <Html>
         <Head />
-        <Preview>
-          Take the final step to access your dashboard by verifying your email
-          address
-        </Preview>
+        <Preview>Your account has been approved.</Preview>
         <Body className="text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
             <Section>
@@ -61,24 +57,21 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
               />
             </Section>
             <Heading className="text-center">
-              Thanks for signing up,{" "}
-              <span className="text-primary">{props.name}!</span>
+              Your account has been approved!
             </Heading>
             <Text className="text-center text-base">
-              To complete your registration, please verify your email address by
-              entering the code below on the verification page.
+              Congratulations,{" "}
+              <span className="font-semibold">{props.name}</span>! We have
+              reviewed your account and approved it. You can now create orders
+              and assign seats to your learners.
             </Text>
-            <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
-              <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">
-                {props.verificationCode}
-              </Heading>
-            </Section>
+
             <Section className="mx-auto my-7 w-auto">
               <Button
-                href={props.verificationUrl}
+                href={props.loginUrl}
                 className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
               >
-                Verify Email
+                Login to your account
               </Button>
             </Section>
             <Section className="pt-4">
@@ -99,10 +92,10 @@ const SignupVerifyMail = (props: SignupVerifyMailProps) => {
   );
 };
 
-SignupVerifyMail.PreviewProps = {
+AccountApprovedMail.PreviewProps = {
   name: "John Doe",
   verificationCode: "564871",
-  verificationUrl: "",
+  loginUrl: "",
 };
 
-export default SignupVerifyMail;
+export default AccountApprovedMail;

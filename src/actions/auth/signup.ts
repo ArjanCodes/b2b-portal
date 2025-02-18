@@ -141,39 +141,37 @@ export const signupAction = actionClient
 
       logger.info(`Created admin user: ${user.id}`);
 
-      if (config.featureFlags.automaticAccountApproval) {
-        const verificationCode = await generateEmailVerificationCode(
-          user.id,
-          user.email,
-        );
+      const accountInReviewHtml = await render(AccountInReviewMail());
 
-        logger.info(`Sending email verification email to user: ${user.id}`);
+      await sendReactEmail({
+        to: user.email,
+        subject: "Account Verification in Progress",
+        html: accountInReviewHtml,
+      });
 
-        const emailHtml = await render(
-          VerifyMail({
-            name: user.name,
-            verificationCode,
-            verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
-          }),
-        );
+      const verificationCode = await generateEmailVerificationCode(
+        user.id,
+        user.email,
+      );
 
-        await sendReactEmail({
-          to: user.email,
-          subject:
-            "Complete Your Registration: Verify Your Email Address to Access Portal",
-          html: emailHtml,
-        });
-      } else {
-        const emailHtml = await render(AccountInReviewMail());
+      logger.info(`Sending email verification email to user: ${user.id}`);
 
-        await sendReactEmail({
-          to: user.email,
-          subject: "Account Verification in Progress",
-          html: emailHtml,
-        });
+      const verifyEmailHtml = await render(
+        VerifyMail({
+          name: user.name,
+          verificationCode,
+          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+        }),
+      );
 
-        await handleAccountCreatedEvent(organization);
-      }
+      await sendReactEmail({
+        to: user.email,
+        subject:
+          "Complete Your Registration: Verify Your Email Address to Access Portal",
+        html: verifyEmailHtml,
+      });
+
+      await handleAccountCreatedEvent(organization);
 
       const session = await auth.createSession(
         user.id,
