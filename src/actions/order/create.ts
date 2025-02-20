@@ -64,7 +64,6 @@ export const createOrderAction = authActionClient
           "customer_balance",
           "link",
           "revolut_pay",
-          "ach_debit",
           "eps",
           "giropay",
           "p24",
