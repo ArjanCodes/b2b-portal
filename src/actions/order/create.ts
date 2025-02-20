@@ -55,6 +55,21 @@ export const createOrderAction = authActionClient
       automatic_tax: {
         enabled: true,
       },
+      payment_settings: {
+        payment_method_types: [
+          "card",
+          "bancontact",
+          "ideal",
+          "sepa_debit",
+          "customer_balance",
+          "link",
+          "revolut_pay",
+          "ach_debit",
+          "eps",
+          "giropay",
+          "p24",
+        ],
+      },
     };
 
     const coupons = (await stripe.coupons.list()).data;
