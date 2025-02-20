@@ -1,41 +1,12 @@
 "use server";
 
+import { euCountries } from "@/lib/country";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import Stripe from "stripe";
 import { z } from "zod";
-
-const euCountries = [
-  "AT",
-  "BE",
-  "BG",
-  "CY",
-  "CZ",
-  "DE",
-  "DK",
-  "EE",
-  "ES",
-  "FI",
-  "FR",
-  "GR",
-  "HR",
-  "HU",
-  "IE",
-  "IT",
-  "LT",
-  "LU",
-  "LV",
-  "MT",
-  "NL",
-  "PL",
-  "PT",
-  "RO",
-  "SE",
-  "SI",
-  "SK",
-];
 
 const calculateTaxSchema = z.object({
   customerId: z.string(),

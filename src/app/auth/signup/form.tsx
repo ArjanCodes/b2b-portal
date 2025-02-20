@@ -11,6 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { euCountries } from "@/lib/country";
 import { signupSchema } from "@/validations/auth/signup";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
@@ -115,44 +116,11 @@ const SignupForm = () => {
             )}
           />
 
-          <div className="mt-4 space-y-2 lg:col-span-2">
-            <h3 className="text-lg font-semibold">Organization information</h3>
-            <p className="text-sm text-muted-foreground">
-              A new organization will be created with the following information.
-              If you already have an organization, please contact your
-              organization admin.
-            </p>
-          </div>
-
-          <FormField
-            control={form.control}
-            name="organizationName"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Name</FormLabel>
-                <FormControl>
-                  <Input placeholder="Organization name" required {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="taxId"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Tax ID</FormLabel>
-                <FormControl>
-                  <Input placeholder="Tax ID" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           <div className="mt-4 grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
             <div className="lg:col-span-2">
-              <h3 className="text-base font-medium">Billing Address</h3>
+              <h3 className="text-sm font-medium leading-none">
+                Billing Address
+              </h3>
             </div>
             <FormField
               control={form.control}
@@ -160,12 +128,12 @@ const SignupForm = () => {
               render={({ field }) => {
                 return (
                   <FormItem>
-                    <FormLabel>Country</FormLabel>
                     <CountryDropdown
                       defaultValue={field.value}
                       onChange={(country) => {
                         field.onChange(country.alpha2);
                       }}
+                      placeholder="Country"
                     />
                     <FormMessage />
                   </FormItem>
@@ -177,7 +145,6 @@ const SignupForm = () => {
               name="billingAddress.state"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>State</FormLabel>
                   <FormControl>
                     <Input placeholder="State" {...field} />
                   </FormControl>
@@ -190,7 +157,6 @@ const SignupForm = () => {
               name="billingAddress.city"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>City</FormLabel>
                   <FormControl>
                     <Input placeholder="City" {...field} />
                   </FormControl>
@@ -204,7 +170,6 @@ const SignupForm = () => {
               name="billingAddress.postalCode"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Postal Code</FormLabel>
                   <FormControl>
                     <Input placeholder="Postal code" {...field} />
                   </FormControl>
@@ -217,7 +182,6 @@ const SignupForm = () => {
               name="billingAddress.line1"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Address Line 1</FormLabel>
                   <FormControl>
                     <Input placeholder="Address line 1" {...field} />
                   </FormControl>
@@ -230,17 +194,47 @@ const SignupForm = () => {
               name="billingAddress.line2"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Address Line 2</FormLabel>
                   <FormControl>
                     <Input placeholder="Address line 2" {...field} />
                   </FormControl>
-
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </div>
+          <div className="mt-4 grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
+            <FormField
+              control={form.control}
+              name="organizationName"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Business name</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Acme Inc" required {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="taxId"
+              disabled={
+                !euCountries.includes(form.watch("billingAddress.country"))
+              }
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Tax ID</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Tax ID" {...field} />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
             />
           </div>
         </div>
+
         <Button
           type="submit"
           disabled={
