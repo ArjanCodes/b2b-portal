@@ -1,7 +1,10 @@
 import { environment } from "@/config";
+import { LoggingWinston } from "@google-cloud/logging-winston";
 import cloneDeep from "lodash.clonedeep";
 import traverse from "traverse";
 import * as winston from "winston";
+
+const loggingWinston = new LoggingWinston();
 
 const { combine, timestamp, colorize, simple, json } = winston.format;
 
@@ -56,10 +59,18 @@ const redactSensitiveInfo = winston.format((info) => {
 const loggerFormat =
   environment === "development" ? combine(colorize(), simple()) : json();
 
+const transports: winston.transport | winston.transport[] | undefined = [
+  new winston.transports.Console(),
+];
+
+if (environment === "production") {
+  transports.push(loggingWinston);
+}
+
 const logger = winston.createLogger({
   levels: winston.config.syslog.levels,
   format: combine(timestamp(), loggerFormat, redactSensitiveInfo()),
-  transports: [new winston.transports.Console()],
+  transports: transports,
 });
 
 export { logger };
