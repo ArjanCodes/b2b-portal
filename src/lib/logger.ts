@@ -63,7 +63,7 @@ const transports: winston.transport | winston.transport[] | undefined = [
   new winston.transports.Console(),
 ];
 
-if (environment === "production") {
+if (environment !== "development") {
   transports.push(loggingWinston);
 }
 
