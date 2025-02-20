@@ -58,6 +58,11 @@ This is a list of features that are implemented and planned to be implemented in
 - [ ] Users
   - [x] Settings
   - [ ] RBAC
+- [x]Learners
+  - [x] List
+  - [x] Add
+  - [x] Edit
+  - [x] Delete
 - [ ] Organizations
   - [x] Settings
   - [x] API Credentials
