@@ -5,6 +5,7 @@ import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
   Form,
   FormControl,
+  FormDescription,
   FormField,
   FormItem,
   FormLabel,
@@ -220,14 +221,18 @@ const SignupForm = () => {
               control={form.control}
               name="taxId"
               disabled={
+                !!form.watch("billingAddress.country") &&
                 !euCountries.includes(form.watch("billingAddress.country"))
               }
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Tax ID</FormLabel>
+                  <FormLabel>VAT ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="Tax ID" {...field} />
+                    <Input placeholder="NL856597971B01" {...field} />
                   </FormControl>
+                  <FormDescription>
+                    EU businesses only, leave empty otherwise
+                  </FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
