@@ -51,9 +51,11 @@ export default async function Page() {
           </CardContent>
         </Card>
       </div>
-      <div>
-        <ApiKeySettings />
-      </div>
+      {organization.active ? (
+        <div>
+          <ApiKeySettings />
+        </div>
+      ) : null}
     </main>
   );
 }

@@ -42,7 +42,11 @@ export const GetStarted = (props: Props) => {
             !completedOnboardingTours.includes("BILLING") ||
             !organization.active
           }
-          disabledMessage="Please verify your billing details first."
+          disabledMessage={
+            organization.active
+              ? "Please verify your billing details first."
+              : "Your organization is currently in review."
+          }
         />
       )}
 
@@ -56,7 +60,11 @@ export const GetStarted = (props: Props) => {
           disabled={
             !completedOnboardingTours.includes("ORDER") || !organization.active
           }
-          disabledMessage="Please order a course first. "
+          disabledMessage={
+            organization.active
+              ? "Please order a course first."
+              : "Your organization is currently in review."
+          }
         />
       )}
 
@@ -71,7 +79,11 @@ export const GetStarted = (props: Props) => {
             !courses.length ||
             !organization.active
           }
-          disabledMessage="Please order a course and create a learner first."
+          disabledMessage={
+            organization.active
+              ? "Please order a course and create a learner first."
+              : "Your organization is currently in review."
+          }
         />
       )}
     </div>

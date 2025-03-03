@@ -69,13 +69,14 @@ export const createLearnerAction = authActionClient
       throw new ActionError("Organization not found");
     }
 
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
-
     const { learners } = parsedInput;
+
+    if (!organization.active) {
+      // Remove courseIds from input
+      learners.forEach((learner) => {
+        learner.courseIds = [];
+      });
+    }
 
     // Check for existing learners and filter them out
     const existingLearners = await Promise.all(
@@ -159,12 +160,6 @@ export const bulkCreateLearnersAction = authActionClient
       throw new ActionError("Organization not found");
     }
 
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
-
     logger.info(`Bulk creating learners`);
 
     const file = bulkUpload;
@@ -192,6 +187,13 @@ export const bulkCreateLearnersAction = authActionClient
 
     if (learners.length === 0) {
       throw new ActionError("No learners found in file");
+    }
+
+    if (!organization.active) {
+      // Remove courseIds from input
+      learners.forEach((learner) => {
+        learner.courseIds = [];
+      });
     }
 
     const existingLearners = await Promise.all(
@@ -276,12 +278,6 @@ export const deleteLearnerAction = authActionClient
 
     if (!organization) {
       throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
     }
 
     logger.info(`Deleting learner: ${learnerId}`);

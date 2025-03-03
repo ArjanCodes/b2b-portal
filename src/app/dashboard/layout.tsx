@@ -34,24 +34,24 @@ const Layout = async (props: Props) => {
           className={cn("flex-1", !organization?.active ? "relative pb-8" : "")}
         >
           {children}
-          {!organization?.active ? (
-            <FloatingBanner
-              position="bottom"
-              showCloseButton={false}
-              variant="primary"
-            >
-              <div className="flex items-center gap-3">
-                <div>
-                  <AlertCircle className="size-5" />
-                </div>
-                <p className="text-sm font-medium md:text-base">
-                  Your organization is currently in review. You can use the
-                  platform but some features are disabled.
-                </p>
-              </div>
-            </FloatingBanner>
-          ) : null}
         </div>
+        {!organization?.active ? (
+          <FloatingBanner
+            position="bottom"
+            showCloseButton={false}
+            variant="primary"
+          >
+            <div className="flex items-center gap-3">
+              <div>
+                <AlertCircle className="size-5" />
+              </div>
+              <p className="text-sm font-medium md:text-base">
+                Your organization is currently in review. You can use the
+                platform but some features are disabled.
+              </p>
+            </div>
+          </FloatingBanner>
+        ) : null}
       </div>
     </div>
   );
