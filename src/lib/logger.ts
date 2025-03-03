@@ -3,7 +3,7 @@ import cloneDeep from "lodash.clonedeep";
 import traverse from "traverse";
 import * as winston from "winston";
 
-const { combine, timestamp, colorize, simple } = winston.format;
+const { combine, timestamp, colorize, simple, json } = winston.format;
 
 const redactEmail = (info: string) => {
   return info.replace(
@@ -54,7 +54,7 @@ const redactSensitiveInfo = winston.format((info) => {
 });
 
 const loggerFormat =
-  environment === "development" ? combine(colorize(), simple()) : simple();
+  environment === "development" ? combine(colorize(), simple()) : json();
 
 const logger = winston.createLogger({
   levels: winston.config.syslog.levels,

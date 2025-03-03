@@ -1,10 +1,10 @@
 "use server";
 
+import { countryTaxIdMap } from "@/lib/country";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
-import { countryTaxIdMap } from "@/lib/taxid-lookup";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { revalidatePath } from "next/cache";
 
