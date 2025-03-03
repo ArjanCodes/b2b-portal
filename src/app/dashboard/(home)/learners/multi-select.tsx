@@ -23,6 +23,7 @@ interface MultiSelectProps {
   selected: string[];
   onChange: (value: string[]) => void;
   className?: string;
+  disabled?: boolean;
 }
 
 export function MultiSelect({
@@ -30,6 +31,7 @@ export function MultiSelect({
   selected = [],
   onChange,
   className,
+  disabled,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -41,6 +43,7 @@ export function MultiSelect({
           role="combobox"
           aria-expanded={open}
           className={cn("w-full justify-between", className)}
+          disabled={disabled}
         >
           {selected.length > 0 ? (
             `${selected.length} selected`
@@ -53,7 +56,7 @@ export function MultiSelect({
       <PopoverContent className="w-full p-0">
         <Command>
           <CommandInput placeholder="Search courses..." />
-          <CommandEmpty>No course found.</CommandEmpty>
+          <CommandEmpty>No course(s) found.</CommandEmpty>
           <CommandGroup>
             {options.map((option) => (
               <CommandItem

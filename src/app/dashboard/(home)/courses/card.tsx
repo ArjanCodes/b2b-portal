@@ -68,6 +68,7 @@ export const CourseCard = async (props: Props) => {
               href={`/dashboard/courses/${
                 remainingSeats.length ? `${id}/seats` : `${id}/order`
               }`}
+              className={organization.active ? "" : "pointer-events-none"}
             >
               <LoadingImage
                 src={imageUrl}

@@ -25,12 +25,13 @@ type Props = {
       assignedAt: Date | null;
     }[];
   }[];
+  disabled?: boolean;
 };
 
 export const AddLearnersManual = React.memo(function AddLearnersManual(
   props: Props,
 ) {
-  const { courses } = props;
+  const { courses, disabled } = props;
 
   const form = useForm<z.infer<typeof createLearnerActionSchema>>({
     resolver: zodResolver(createLearnerActionSchema),
@@ -150,6 +151,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                     selected={field.value}
                     onChange={field.onChange}
                     className="h-10"
+                    disabled={disabled}
                   />
                 </FormControl>
               </FormItem>

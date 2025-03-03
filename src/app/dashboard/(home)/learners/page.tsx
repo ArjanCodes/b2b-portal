@@ -97,6 +97,7 @@ export default async function Page() {
         <CardContent className="flex flex-col gap-4">
           <AddLearnersManual
             courses={courses.filter((course) => course.seats.length > 0)}
+            disabled={!organization.active}
           />
           <Separator className="my-2" />
           <div className="space-y-4" id="learner-step6">
