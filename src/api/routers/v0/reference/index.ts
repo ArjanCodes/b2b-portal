@@ -1,5 +1,8 @@
 import { factory } from "@/api/factory";
-import { apiReference, ApiReferenceOptions } from "@scalar/hono-api-reference";
+import {
+  apiReference,
+  type ApiReferenceOptions,
+} from "@scalar/hono-api-reference";
 import { spec } from "./spec";
 
 const referenceRouter = factory.createApp();
