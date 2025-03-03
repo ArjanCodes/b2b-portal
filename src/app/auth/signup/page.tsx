@@ -34,7 +34,7 @@ export default async function Page() {
           <AlertTitle>
             For businesses with{" "}
             <span className="font-semibold text-primary">
-              2+ employees only
+              2 or more people only
             </span>
           </AlertTitle>
           <AlertDescription>
