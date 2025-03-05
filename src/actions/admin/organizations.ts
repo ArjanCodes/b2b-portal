@@ -5,7 +5,6 @@ import AccountApprovedMail from "@/emails/account-approved";
 import { random } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { countryTaxIdMap } from "@/lib/country";
-import { searchLearners } from "@/lib/crud/learners";
 import {
   createOrganization,
   deleteOrganization,
@@ -13,6 +12,7 @@ import {
   searchOrganizations,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
+import { searchSeats } from "@/lib/crud/seats";
 import { createUser, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";
@@ -127,6 +127,7 @@ export const updateOrganizationAction = sysAdminActionClient
       billingAddress,
       taxId,
       active,
+      notes,
     } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
@@ -172,6 +173,7 @@ export const updateOrganizationAction = sysAdminActionClient
       taxId,
       billingAddress,
       active,
+      notes,
     });
 
     logger.info(`Updated organization ${organizationId}`);
@@ -192,7 +194,7 @@ export const updateOrganizationAction = sysAdminActionClient
         },
       );
 
-      if (taxId) {
+      if (taxId && taxId !== organization.taxId) {
         const taxIdTypes = countryTaxIdMap.get(
           stripeCustomer.address!.country!,
         );
@@ -271,24 +273,12 @@ export const deleteOrganizationAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const users = await searchUsers({
+    const seats = await searchSeats({
       organizationId,
     });
 
-    if (users.length > 0) {
-      throw new ActionError(
-        "Cannot delete organization with users. Please delete users first.",
-      );
-    }
-
-    const learners = await searchLearners({
-      organizationId,
-    });
-
-    if (learners.length > 0) {
-      throw new ActionError(
-        "Cannot delete organization with learners. Please delete learners first.",
-      );
+    if (seats.length > 0) {
+      throw new ActionError("Cannot delete organization with existing seats.");
     }
 
     if (existingOrganization.stripeCustomerId) {

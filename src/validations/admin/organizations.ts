@@ -66,4 +66,5 @@ export const updateOrganizationSchema = z.object({
     }),
   }),
   taxId: z.string().optional(),
+  notes: z.string().optional(),
 });

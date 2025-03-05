@@ -1,5 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { ellipsis } from "@/lib/string";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { TableOrganization } from "./data-table";
@@ -40,6 +47,65 @@ export const columns: ColumnDef<TableOrganization>[] = [
       <div className="lowercase">{row.getValue("adminEmail")}</div>
     ),
   },
+
+  {
+    accessorKey: "createdAt",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Created at
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const createdAt = row.original.createdAt;
+
+      if (!createdAt) {
+        return <div>N/A</div>;
+      }
+
+      return (
+        <div className="lowercase">
+          {new Date(createdAt).toLocaleString("en-GB", {
+            timeZone: "Europe/Amsterdam",
+          })}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "lastActive",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Last logged in
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const lastActive = row.original.lastActive;
+
+      if (!lastActive) {
+        return <div>N/A</div>;
+      }
+
+      return (
+        <div>
+          {new Date(lastActive).toLocaleString("en-GB", {
+            timeZone: "Europe/Amsterdam",
+          })}
+        </div>
+      );
+    },
+  },
   {
     accessorKey: "usersCount",
     header: ({ column }) => {
@@ -54,7 +120,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div className="capitalize">{row.getValue("usersCount")}</div>;
+      return <div className="text-center">{row.getValue("usersCount")}</div>;
     },
   },
   {
@@ -71,7 +137,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div>{row.getValue("seatsCount")}</div>;
+      return <div className="text-center">{row.getValue("seatsCount")}</div>;
     },
   },
   {
@@ -103,8 +169,42 @@ export const columns: ColumnDef<TableOrganization>[] = [
     },
   },
   {
+    accessorKey: "notes",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Notes
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const notes = row.original.notes;
+
+      if (!notes) {
+        return <div>N/A</div>;
+      }
+
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>{ellipsis(notes, 100)}</div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="w-96">{notes}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
+    },
+  },
+  {
     accessorKey: "actions",
-    header: () => <div className="text-right">Actions</div>,
+    header: () => <div className="w-20 text-right">Actions</div>,
     cell: ({ row }) => {
       const original = row.original as TableOrganization;
 
