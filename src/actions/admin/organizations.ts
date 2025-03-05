@@ -1,9 +1,8 @@
 "use server";
 
 import { config } from "@/config";
-import VerifyMail from "@/emails/verify-email";
+import AccountApprovedMail from "@/emails/account-approved";
 import { random } from "@/lib/auth/crypto";
-import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword } from "@/lib/auth/password";
 import { countryTaxIdMap } from "@/lib/country";
 import { searchLearners } from "@/lib/crud/learners";
@@ -148,16 +147,10 @@ export const updateOrganizationAction = sysAdminActionClient
     }
 
     if (!organization.active && active) {
-      const verificationCode = await generateEmailVerificationCode(
-        adminUser.id,
-        adminUser.email,
-      );
-
-      logger.info(`Sending email verification email to user: ${adminUser.id}`);
+      logger.info(`Sending account approval email to user: ${adminUser.id}`);
       const emailHtml = await render(
-        VerifyMail({
-          verificationCode,
-          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+        AccountApprovedMail({
+          loginUrl: `${config.url}/auth/login`,
           name: adminUser.name,
         }),
       );

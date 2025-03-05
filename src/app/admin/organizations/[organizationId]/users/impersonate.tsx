@@ -21,7 +21,7 @@ export const ImpersonateUser = (props: Props) => {
   const { user } = props;
   const { executeAsync, isExecuting } = useAction(impersonateUser, {
     onSuccess: () => {
-      toast.success("Impersonating user:" + user);
+      toast.success("Impersonating user:" + user.name);
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to impersonate user");

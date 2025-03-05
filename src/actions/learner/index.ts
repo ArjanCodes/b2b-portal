@@ -6,6 +6,7 @@ import {
   getLearnerByEmail,
   getLearnerById,
 } from "@/lib/crud/learners";
+import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
@@ -62,7 +63,20 @@ const categorizeLearnersByCourse = (
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
     const { learners } = parsedInput;
+
+    if (!organization.active) {
+      // Remove courseIds from input
+      learners.forEach((learner) => {
+        learner.courseIds = [];
+      });
+    }
 
     // Check for existing learners and filter them out
     const existingLearners = await Promise.all(
@@ -140,6 +154,12 @@ export const createLearnerAction = authActionClient
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
     logger.info(`Bulk creating learners`);
 
     const file = bulkUpload;
@@ -167,6 +187,13 @@ export const bulkCreateLearnersAction = authActionClient
 
     if (learners.length === 0) {
       throw new ActionError("No learners found in file");
+    }
+
+    if (!organization.active) {
+      // Remove courseIds from input
+      learners.forEach((learner) => {
+        learner.courseIds = [];
+      });
     }
 
     const existingLearners = await Promise.all(
@@ -247,6 +274,12 @@ export const bulkCreateLearnersAction = authActionClient
 export const deleteLearnerAction = authActionClient
   .schema(deleteLearnerActionSchema)
   .action(async ({ parsedInput: { learnerId }, ctx }) => {
+    const organization = await getOrganizationById(ctx.user.organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
     logger.info(`Deleting learner: ${learnerId}`);
     const learner = await getLearnerById(learnerId);
 

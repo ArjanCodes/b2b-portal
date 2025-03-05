@@ -30,10 +30,6 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!organization.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   const learners = await searchLearners({
@@ -63,7 +59,8 @@ export default async function Page() {
   const showOnboarding =
     user.isOnboardingEnabled &&
     !(user?.completedOnboardingTours || []).includes("LEARNER") &&
-    !learners.length;
+    !learners.length &&
+    organization.active;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -100,6 +97,7 @@ export default async function Page() {
         <CardContent className="flex flex-col gap-4">
           <AddLearnersManual
             courses={courses.filter((course) => course.seats.length > 0)}
+            disabled={!organization.active}
           />
           <Separator className="my-2" />
           <div className="space-y-4" id="learner-step6">

@@ -16,10 +16,6 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!organization.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   const [seats, learners] = await Promise.all([
@@ -72,7 +68,7 @@ export default async function Page() {
           </div>
         </div>
       ) : (
-        <div className="container mx-auto mt-16 w-full">
+        <div className="container mx-auto my-4 w-full lg:my-8">
           <h1 className="text-center text-2xl font-semibold">
             Getting started
           </h1>
@@ -88,6 +84,7 @@ export default async function Page() {
               learners={learners}
               seats={seats}
               completedOnboardingTours={user.completedOnboardingTours || []}
+              organization={organization}
             />
           </div>
         </div>

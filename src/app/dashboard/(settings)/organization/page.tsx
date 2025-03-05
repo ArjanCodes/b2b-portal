@@ -24,10 +24,6 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!organization?.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   return (
@@ -55,9 +51,11 @@ export default async function Page() {
           </CardContent>
         </Card>
       </div>
-      <div>
-        <ApiKeySettings />
-      </div>
+      {organization.active ? (
+        <div>
+          <ApiKeySettings />
+        </div>
+      ) : null}
     </main>
   );
 }

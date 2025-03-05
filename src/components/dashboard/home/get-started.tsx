@@ -1,4 +1,10 @@
-import { Course, Learner, OnboardingTour, Seat } from "@prisma/client";
+import {
+  Course,
+  Learner,
+  OnboardingTour,
+  Organization,
+  Seat,
+} from "@prisma/client";
 import { TaskCard } from "./task-card";
 
 type Props = {
@@ -6,10 +12,12 @@ type Props = {
   learners: Learner[];
   seats: Seat[];
   completedOnboardingTours: OnboardingTour[];
+  organization: Organization;
 };
 
 export const GetStarted = (props: Props) => {
-  const { completedOnboardingTours, courses, seats, learners } = props;
+  const { completedOnboardingTours, courses, seats, learners, organization } =
+    props;
 
   return (
     <div className="space-y-5">
@@ -27,11 +35,18 @@ export const GetStarted = (props: Props) => {
       {completedOnboardingTours.includes("ORDER") || courses.length ? null : (
         <TaskCard
           title="Order first course"
-          description="To get started, order your first course."
+          description="To get started, order your first course. Your account needs to be approved before you can order a course."
           icon="book-open-text"
           href="/dashboard/courses"
-          disabled={!completedOnboardingTours.includes("BILLING")}
-          disabledMessage="Please verify your billing details first."
+          disabled={
+            !completedOnboardingTours.includes("BILLING") ||
+            !organization.active
+          }
+          disabledMessage={
+            organization.active
+              ? "Please verify your billing details first."
+              : "Your organization is currently in review."
+          }
         />
       )}
 
@@ -39,24 +54,36 @@ export const GetStarted = (props: Props) => {
       learners.length ? null : (
         <TaskCard
           title="Create first learner"
-          description="To get started, create your first learner."
+          description="To get started, create your first learner. Your account needs to be approved before you can create a learner."
           icon="graduation-cap"
           href="/dashboard/learners"
-          disabled={!completedOnboardingTours.includes("ORDER")}
-          disabledMessage="Please order a course first."
+          disabled={
+            !completedOnboardingTours.includes("ORDER") || !organization.active
+          }
+          disabledMessage={
+            organization.active
+              ? "Please order a course first."
+              : "Your organization is currently in review."
+          }
         />
       )}
 
       {completedOnboardingTours.includes("SEAT") || seats.length ? null : (
         <TaskCard
           title="Assign first seat"
-          description="To get started, assign your first seat."
+          description="To get started, assign your first seat. Your account needs to be approved before you can assign a seat."
           icon="armchair"
           href="/dashboard/courses"
           disabled={
-            !completedOnboardingTours.includes("LEARNER") || !courses.length
+            !completedOnboardingTours.includes("LEARNER") ||
+            !courses.length ||
+            !organization.active
           }
-          disabledMessage="Please order a course and create a learner first."
+          disabledMessage={
+            organization.active
+              ? "Please order a course and create a learner first."
+              : "Your organization is currently in review."
+          }
         />
       )}
     </div>

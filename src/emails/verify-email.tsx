@@ -47,8 +47,7 @@ const VerifyMail = (props: VerifyMailProps) => {
       <Html>
         <Head />
         <Preview>
-          Take the final step to access your dashboard by verifying your email
-          address
+          Get access to your dashboard by verifying your email address.
         </Preview>
         <Body className="text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
@@ -65,9 +64,8 @@ const VerifyMail = (props: VerifyMailProps) => {
               <span className="text-primary">{props.name}!</span>
             </Heading>
             <Text className="text-center text-base">
-              Your account has been approved. To complete your registration,
-              please verify your email address by entering the code below on the
-              verification page.
+              To complete your registration, please verify your email address by
+              entering the code below on the verification page.
             </Text>
             <Section className="mx-auto my-4 w-full max-w-xs rounded-md bg-gray-100">
               <Heading className="mx-auto inline-block w-full py-2 text-center tracking-widest text-black">

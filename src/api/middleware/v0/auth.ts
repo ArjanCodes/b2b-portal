@@ -13,6 +13,16 @@ export const authMiddleware = factory.createMiddleware(async (c, next) => {
       return c.json({ message: "Organization not found" }, 404);
     }
 
+    if (!organization.active) {
+      return c.json(
+        {
+          message:
+            "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+        },
+        403,
+      );
+    }
+
     c.set("organization", organization);
     return next();
   }

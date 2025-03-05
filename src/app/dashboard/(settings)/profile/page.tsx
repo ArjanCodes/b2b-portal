@@ -19,10 +19,6 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!organization?.active) {
-    redirect("/auth/in-review");
-  }
-
   if (!user.emailVerified) redirect("/auth/email-verification");
 
   return (
@@ -44,7 +40,7 @@ export default async function Page() {
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
-        <Onboarding />
+        {organization.active ? <Onboarding /> : null}
       </div>
     </main>
   );
