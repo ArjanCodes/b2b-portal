@@ -41,6 +41,27 @@ export const columns: ColumnDef<TableOrganization>[] = [
     ),
   },
   {
+    accessorKey: "createdAt",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Created at
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      return (
+        <div className="lowercase">
+          {new Date(row.getValue("createdAt")).toLocaleDateString("en-UK")}
+        </div>
+      );
+    },
+  },
+  {
     accessorKey: "usersCount",
     header: ({ column }) => {
       return (

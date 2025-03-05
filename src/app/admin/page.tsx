@@ -46,6 +46,7 @@ export default async function Page() {
         id: org.id || "N/A",
         name: org.name || "N/A",
         status: org.active ? "active" : "pending",
+        createdAt: org.createdAt,
         adminEmail:
           (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
         usersCount: users.length || 0,

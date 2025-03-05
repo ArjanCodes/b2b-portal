@@ -31,6 +31,7 @@ import { DataTableFacetedFilter } from "./filter";
 export type TableOrganization = {
   id: string;
   name: string;
+  createdAt?: Date;
   adminEmail: string;
   usersCount: number;
   seatsCount: number;
