@@ -127,6 +127,7 @@ export const updateOrganizationAction = sysAdminActionClient
       billingAddress,
       taxId,
       active,
+      notes,
     } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
@@ -172,6 +173,7 @@ export const updateOrganizationAction = sysAdminActionClient
       taxId,
       billingAddress,
       active,
+      notes,
     });
 
     logger.info(`Updated organization ${organizationId}`);
@@ -192,7 +194,7 @@ export const updateOrganizationAction = sysAdminActionClient
         },
       );
 
-      if (taxId) {
+      if (taxId && taxId !== organization.taxId) {
         const taxIdTypes = countryTaxIdMap.get(
           stripeCustomer.address!.country!,
         );

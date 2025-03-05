@@ -1,6 +1,7 @@
 "use client";
 
 import { updateOrganizationAction } from "@/actions/admin/organizations";
+import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -63,6 +64,7 @@ export const UpdateOrganization = (props: Props) => {
         country: "",
       },
       taxId: organization?.taxId || "",
+      notes: organization?.notes || "",
     },
   });
 
@@ -200,6 +202,26 @@ export const UpdateOrganization = (props: Props) => {
               <FormMessage />
             </FormItem>
           )}
+        />
+
+        <FormField
+          control={form.control}
+          name="notes"
+          render={({ field }) => {
+            return (
+              <FormItem>
+                <FormLabel>Notes</FormLabel>
+                <FormControl>
+                  <AutosizeTextarea
+                    placeholder="Remarks about the organization"
+                    className="resize-none"
+                    {...field}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            );
+          }}
         />
         <div className="py-4">
           <Separator />

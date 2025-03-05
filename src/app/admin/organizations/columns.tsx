@@ -1,5 +1,12 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from "@/components/ui/tooltip";
+import { ellipsis } from "@/lib/string";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { TableOrganization } from "./data-table";
@@ -175,7 +182,24 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div>{row.getValue("notes")}</div>;
+      const notes = row.original.notes;
+
+      if (!notes) {
+        return <div>N/A</div>;
+      }
+
+      return (
+        <TooltipProvider>
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div>{ellipsis(notes, 100)}</div>
+            </TooltipTrigger>
+            <TooltipContent>
+              <p className="w-96">{notes}</p>
+            </TooltipContent>
+          </Tooltip>
+        </TooltipProvider>
+      );
     },
   },
   {
