@@ -1,7 +1,12 @@
 import { z } from "zod";
 
 export const signupSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z
+    .string()
+    .email({ message: "Please provide a valid email address" })
+    .refine((email) => !email.endsWith("@gmail.com"), {
+      message: "Provide your business email address",
+    }),
   name: z
     .string()
     .min(1, {
