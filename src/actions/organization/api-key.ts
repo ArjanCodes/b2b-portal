@@ -22,6 +22,16 @@ export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
     throw new ActionError("Organization not found");
   }
 
+  if (!organization.appId) {
+    throw new ActionError("App ID not found");
+  }
+
+  if (!organization.active) {
+    throw new ActionError(
+      "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+    );
+  }
+
   const existingApiKey = organization.apiKey || "";
 
   if (existingApiKey) {
@@ -52,6 +62,12 @@ export const regenerateApiKeyAction = authActionClient.action(
       throw new ActionError("Organization not found");
     }
 
+    if (!organization.active) {
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
     logger.info(`Regenerating API key for organization ${organization.id}`);
     const apiKey = await generateApiKey(organization.id);
 
@@ -73,6 +89,12 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
 
   if (!organization || !organization.apiKey) {
     throw new ActionError("Organization not found");
+  }
+
+  if (!organization.active) {
+    throw new ActionError(
+      "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+    );
   }
 
   logger.info(`Deleting API key for organization ${organization.id}`);
