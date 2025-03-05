@@ -41,7 +41,7 @@ model User {
   isOnboardingEnabled      Boolean          @default(true)
 
   Session      Session[]
-  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("users")
 }
@@ -91,7 +91,7 @@ model Invitation {
   status         InvitationStatus @default(PENDING)
   expiresAt      DateTime
 
-  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("invitations")
 }
@@ -164,7 +164,7 @@ model Learner {
   organizationId String   @db.ObjectId
   createdAt      DateTime @default(now())
 
-  Organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("learners")
 }

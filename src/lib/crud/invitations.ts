@@ -57,7 +57,12 @@ export const searchInvitations = async (
   });
 };
 
-export const createInvitation = async (data: Prisma.InvitationCreateInput) => {
+export const createInvitation = async (
+  data: Prisma.XOR<
+    Prisma.InvitationCreateInput,
+    Prisma.InvitationUncheckedCreateInput
+  >,
+) => {
   return db.invitation.create({
     data,
   });
