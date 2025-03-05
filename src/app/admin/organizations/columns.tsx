@@ -40,6 +40,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       <div className="lowercase">{row.getValue("adminEmail")}</div>
     ),
   },
+
   {
     accessorKey: "createdAt",
     header: ({ column }) => {
@@ -54,9 +55,46 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
+      const createdAt = row.original.createdAt;
+
+      if (!createdAt) {
+        return <div>N/A</div>;
+      }
+
       return (
         <div className="lowercase">
-          {new Date(row.getValue("createdAt")).toLocaleDateString("en-UK")}
+          {new Date(createdAt).toLocaleString("en-GB", {
+            timeZone: "Europe/Amsterdam",
+          })}
+        </div>
+      );
+    },
+  },
+  {
+    accessorKey: "lastActive",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Last logged in
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const lastActive = row.original.lastActive;
+
+      if (!lastActive) {
+        return <div>N/A</div>;
+      }
+
+      return (
+        <div>
+          {new Date(lastActive).toLocaleString("en-GB", {
+            timeZone: "Europe/Amsterdam",
+          })}
         </div>
       );
     },
@@ -75,7 +113,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div className="capitalize">{row.getValue("usersCount")}</div>;
+      return <div className="text-center">{row.getValue("usersCount")}</div>;
     },
   },
   {
@@ -92,7 +130,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div>{row.getValue("seatsCount")}</div>;
+      return <div className="text-center">{row.getValue("seatsCount")}</div>;
     },
   },
   {
@@ -124,8 +162,25 @@ export const columns: ColumnDef<TableOrganization>[] = [
     },
   },
   {
+    accessorKey: "notes",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Notes
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      return <div>{row.getValue("notes")}</div>;
+    },
+  },
+  {
     accessorKey: "actions",
-    header: () => <div className="text-right">Actions</div>,
+    header: () => <div className="w-20 text-right">Actions</div>,
     cell: ({ row }) => {
       const original = row.original as TableOrganization;
 

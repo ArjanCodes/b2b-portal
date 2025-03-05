@@ -49,9 +49,12 @@ export default async function Page() {
         createdAt: org.createdAt,
         adminEmail:
           (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
+        lastActive: (users || []).find((user) => user.role === "ADMIN")
+          ?.lastActive,
         usersCount: users.length || 0,
         seatsCount: seats.length || 0,
         hasSysAdminUsers: users.some((user) => user.isSysAdmin),
+        notes: org.notes || "",
       };
     }),
   );

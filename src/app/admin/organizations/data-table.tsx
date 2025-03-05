@@ -31,11 +31,13 @@ import { DataTableFacetedFilter } from "./filter";
 export type TableOrganization = {
   id: string;
   name: string;
-  createdAt?: Date;
+  createdAt?: Date | null;
+  lastActive?: Date | null;
   adminEmail: string;
   usersCount: number;
   seatsCount: number;
   hasSysAdminUsers: boolean;
+  notes?: string;
 };
 
 export function OrganizationsDataTable({
