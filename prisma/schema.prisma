@@ -120,6 +120,8 @@ model Organization {
   billingAddress   BillingAddress
   taxId            String?
   active           Boolean          @default(false)
+  createdAt        DateTime?        @default(now())
+  notes            String?
 
   users   User[]
   seats   Seat[]
