@@ -52,6 +52,10 @@ export function OrganizationsDataTable({
       desc: true,
     },
     {
+      id: "lastActive",
+      desc: true,
+    },
+    {
       id: "name",
       desc: false,
     },
