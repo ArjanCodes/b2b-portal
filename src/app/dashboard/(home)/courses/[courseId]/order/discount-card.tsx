@@ -27,8 +27,7 @@ export function DiscountHoverCard() {
             <li>&lt;5 seats: no discount</li>
             <li>5-9 seats: 10% discount</li>
             <li>10-24 seats: 15% discount</li>
-            <li>25-49 seats: 20% discount</li>
-            <li>50+ seats: 25% discount</li>
+            <li>25+ seats: 20% discount</li>
           </ul>
         </div>
       </HoverCardContent>

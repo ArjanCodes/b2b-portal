@@ -23,7 +23,6 @@ import { Input } from "@/components/ui/input";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { config } from "@/config";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, Minus, Plus, ShoppingCart } from "lucide-react";
@@ -193,10 +192,7 @@ export const CreateOrder = (props: Props) => {
                         (unitPrice - discountedUnitPrice) / 100,
                         currency,
                       )}{" "}
-                      per unit!{" "}
-                      {!config.featureFlags.seatDiscountTiersEnabled
-                        ? "Thank you for being an early adopter!"
-                        : ""}
+                      per unit!
                     </div>
                   ) : null}
                 </div>
@@ -281,11 +277,9 @@ export const CreateOrder = (props: Props) => {
                             </Button>
                           </div>
                         ) : null}
-                        {config.featureFlags.seatDiscountTiersEnabled ? (
-                          <div className="text-[0.8rem] text-muted-foreground">
-                            <DiscountHoverCard />
-                          </div>
-                        ) : null}
+                        <div className="text-[0.8rem] text-muted-foreground">
+                          <DiscountHoverCard />
+                        </div>
                         <FormMessage />
                       </FormItem>
                     )}

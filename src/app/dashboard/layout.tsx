@@ -1,5 +1,4 @@
 import { ImpersonationBanner } from "@/components/admin/impersonation/banner";
-import { CountdownBanner } from "@/components/dashboard/layout/countdown-banner";
 import { Header } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
 import { FloatingBanner } from "@/components/ui/floating-banner";
@@ -23,12 +22,6 @@ const Layout = async (props: Props) => {
       </div>
       <div className="flex w-full flex-col overflow-y-auto">
         <Header />
-        <CountdownBanner
-          message={
-            "The ArjanCodes Business Portal is live! 🎉 Purchase 2 courses or more before March 10 and get a 20% discount!"
-          }
-          endDateTime={new Date("2025-03-10T23:59:59-08:00")}
-        />
         <ImpersonationBanner />
         <div
           className={cn("flex-1", !organization?.active ? "relative pb-8" : "")}

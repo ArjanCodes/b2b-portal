@@ -6,9 +6,7 @@ export function getDiscount(quantity: number): number | null {
     return 10;
   } else if (quantity < 25) {
     return 15;
-  } else if (quantity < 50) {
-    return 20;
   } else {
-    return 25;
+    return 20;
   }
 }

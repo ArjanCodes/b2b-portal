@@ -1,7 +1,6 @@
 "use client";
 
 import { calculateTaxAction } from "@/actions/order/tax";
-import { config } from "@/config";
 import { useDebounce } from "@/hooks/debounce";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -56,10 +55,6 @@ export const usePriceBreakdown = ({
   const discountPercentage = useMemo(() => {
     if (debouncedQuantity < 2) {
       return 0;
-    }
-
-    if (!config.featureFlags.seatDiscountTiersEnabled) {
-      return 20;
     }
 
     return getDiscount(debouncedQuantity) || 0;

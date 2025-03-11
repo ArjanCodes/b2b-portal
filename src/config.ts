@@ -19,8 +19,6 @@ const featureFlags = {
   automaticallyFinalizeInvoice: false,
 
   onboardingEnabled: true,
-
-  seatDiscountTiersEnabled: false,
 };
 
 export const config = {
