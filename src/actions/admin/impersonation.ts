@@ -6,7 +6,6 @@ import {
   updateOrganizationById,
 } from "@/lib/crud/organizations";
 import { getUserById } from "@/lib/crud/users";
-import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { logger } from "@/lib/logger";
 import {
   ActionError,
@@ -22,7 +21,6 @@ import { redirect } from "next/navigation";
 /**
  * This action allows a sys admin to impersonate a user. It creates an impersonation cookie and replaces the auth session cookie.
  */
-
 export const impersonateUser = sysAdminActionClient
   .schema(impersonateUserSchema)
   .action(async ({ parsedInput, ctx }) => {
@@ -47,15 +45,6 @@ export const impersonateUser = sysAdminActionClient
       await updateOrganizationById(organization.id, { active: true });
       logger.info(`Organization ${organization.id} reactivated`);
     }
-
-    // Create impersonation cookie
-    impersonationCookie.create({
-      adminId: ctx.user.id,
-      targetUserId: userId,
-      options: {
-        expires: ctx.session.expiresAt,
-      },
-    });
 
     logger.info(`Impersonation cookie created for user ${userId}`);
 
@@ -92,11 +81,15 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
     throw new ActionError("Unauthorized");
   }
 
+  if (!session.impersonatedBy) {
+    logger.error("User is not impersonating");
+    throw new ActionError("User is not impersonating");
+  }
+
   logger.info(
     `Ending impersonation for user ${user.id} at ${new Date().toISOString()}`,
   );
 
-  impersonationCookie.clear();
   await auth.invalidateSession(session.id);
   const sessionCookie = auth.createBlankSessionCookie();
 

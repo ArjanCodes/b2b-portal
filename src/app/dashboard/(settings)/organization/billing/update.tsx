@@ -66,7 +66,7 @@ export const UpdateBillingForm = (props: Props) => {
         line1: customer?.address?.line1 as string,
         line2: customer?.address?.line2 as string,
         city: customer?.address?.city as string,
-        state: customer?.address?.state as string,
+        state: (customer?.address?.state as string) || "",
         postal_code: customer?.address?.postal_code as string,
         country: customer?.address?.country as string,
       },

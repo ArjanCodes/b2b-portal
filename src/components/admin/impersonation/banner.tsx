@@ -1,18 +1,11 @@
-import { getUserById } from "@/lib/crud/users";
-import { impersonationCookie } from "@/lib/impersonation-cookie";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { UserCheck } from "lucide-react";
 import { EndImpersonation } from "./end";
 
 export const ImpersonationBanner = async () => {
-  const value = impersonationCookie.read();
+  const { user, session, organization } = await validateBrowserSession();
 
-  if (!value || !value.targetUserId) {
-    return null;
-  }
-
-  const impersonatedUser = await getUserById(value.targetUserId);
-
-  if (!impersonatedUser) {
+  if (!session || !session?.impersonatedBy) {
     return null;
   }
 
@@ -22,7 +15,7 @@ export const ImpersonationBanner = async () => {
         <div className="flex items-center space-x-2 text-destructive-foreground">
           <UserCheck className="size-5" />
           <span className="font-medium">
-            You are now impersonating {impersonatedUser.name}
+            You are now impersonating {user.name} ({organization.name})
           </span>
         </div>
         <EndImpersonation />

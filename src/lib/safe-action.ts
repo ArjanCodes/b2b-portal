@@ -3,7 +3,6 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { validateBrowserSession } from "./auth/session";
-import { impersonationCookie } from "./impersonation-cookie";
 import { logger } from "./logger";
 
 export class ActionError extends Error {}
@@ -36,13 +35,10 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     throw new ActionError("Email not verified");
   }
 
-  // Check if impersonation cookie exists
-  const value = impersonationCookie.read();
-
   // We want to add to log the actions that the impersonating user is doing
-  if (value && value.adminId !== user.id) {
+  if (session.impersonatedBy && session.impersonatedBy !== user.id) {
     logger.warning(
-      `This action was done by ${user.id} impersonating ${value.adminId}`,
+      `This action was done by ${session.impersonatedBy} impersonating ${user.id}`,
     );
   }
 
