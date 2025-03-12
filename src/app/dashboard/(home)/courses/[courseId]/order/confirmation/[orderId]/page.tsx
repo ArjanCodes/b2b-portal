@@ -21,6 +21,7 @@ import { getCourseById } from "@/lib/crud/courses";
 import stripe from "@/lib/stripe";
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import Stripe from "stripe";
 
 function formatCurrency(amount: number, currency: string): string {
   return new Intl.NumberFormat("en-US", {
@@ -63,11 +64,17 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const invoice = await stripe.invoices.retrieve(`in_${orderId}`, {
-    expand: ["lines.data"],
-  });
+  let invoice: Stripe.Invoice | null = null;
 
-  if (!invoice) {
+  try {
+    invoice = await stripe.invoices.retrieve(`in_${orderId}`, {
+      expand: ["lines.data"],
+    });
+
+    if (!invoice) {
+      notFound();
+    }
+  } catch (error) {
     notFound();
   }
 
