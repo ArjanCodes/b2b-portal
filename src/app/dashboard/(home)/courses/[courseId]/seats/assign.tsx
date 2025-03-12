@@ -85,12 +85,7 @@ export const AssignSeats = (props: Props) => {
           <div className="my-2">
             <Button
               type="submit"
-              disabled={
-                disabled ||
-                isExecuting ||
-                form.formState.isSubmitting ||
-                !form.formState.isValid
-              }
+              disabled={disabled || isExecuting || form.formState.isSubmitting}
               id="seat-step6"
             >
               {isExecuting ? (

@@ -202,11 +202,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
           <div className="my-2 ml-auto">
             <Button
               type="submit"
-              disabled={
-                isExecuting ||
-                form.formState.isSubmitting ||
-                !form.formState.isValid
-              }
+              disabled={isExecuting || form.formState.isSubmitting}
               id="learner-step5"
             >
               {isExecuting ? (
