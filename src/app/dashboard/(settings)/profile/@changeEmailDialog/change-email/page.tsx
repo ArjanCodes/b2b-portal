@@ -3,13 +3,14 @@ import { redirect } from "next/navigation";
 import { ChangeEmailModal } from "./modal";
 
 export default async function Page() {
-  const { user, organization } = await validateBrowserSession();
+  const { user, session } = await validateBrowserSession();
 
-  if (!user) {
+  if (!user || !session) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   return (
     <ChangeEmailModal email={user.email} tfaEnabled={user.twoFactorEnabled} />

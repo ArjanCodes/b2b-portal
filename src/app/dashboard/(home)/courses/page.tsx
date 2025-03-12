@@ -22,13 +22,14 @@ export default async function Page({
     filterOwned?: boolean;
   };
 }) {
-  const { user, organization } = await validateBrowserSession();
+  const { user, organization, session } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   const filterOwned = searchParams?.filterOwned;
 

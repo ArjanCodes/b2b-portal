@@ -10,13 +10,14 @@ import { Video } from "../video";
 import { CourseCard } from "./courses/card";
 
 export default async function Page() {
-  const { user, organization } = await validateBrowserSession();
+  const { user, organization, session } = await validateBrowserSession();
 
   if (!user) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   const [seats, learners] = await Promise.all([
     searchSeats({ organizationId: organization.id }),

@@ -1,6 +1,11 @@
 "use server";
 
 import { auth } from "@/lib/authenticator";
+import {
+  getOrganizationById,
+  updateOrganizationById,
+} from "@/lib/crud/organizations";
+import { getUserById } from "@/lib/crud/users";
 import { impersonationCookie } from "@/lib/impersonation-cookie";
 import { logger } from "@/lib/logger";
 import {
@@ -24,6 +29,25 @@ export const impersonateUser = sysAdminActionClient
     const { userId } = parsedInput;
     logger.info(`Impersonating user ${userId} as sys admin ${ctx.user.id}`);
 
+    const user = await getUserById(userId);
+
+    if (!user) {
+      logger.error(`User ${userId} not found`);
+      throw new ActionError("User not found");
+    }
+
+    const organization = await getOrganizationById(user.organizationId);
+
+    if (!organization) {
+      logger.error(`Organization ${user.organizationId} not found`);
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      await updateOrganizationById(organization.id, { active: true });
+      logger.info(`Organization ${organization.id} reactivated`);
+    }
+
     // Create impersonation cookie
     impersonationCookie.create({
       adminId: ctx.user.id,
@@ -38,7 +62,7 @@ export const impersonateUser = sysAdminActionClient
     // Update auth session cookie
     const session = await auth.createSession(
       userId,
-      {},
+      { impersonatedBy: ctx.user.id },
       {
         sessionId: new ObjectId().toString(),
       },

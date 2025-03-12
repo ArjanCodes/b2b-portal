@@ -17,6 +17,7 @@ export const auth = new Authenticator(adapter, {
     return {
       // attributes has the type of DatabaseSessionAttributes
       twoFactorVerified: attributes.twoFactorVerified,
+      impersonatedBy: attributes.impersonatedBy,
     };
   },
   getUserAttributes: (attributes) => {
@@ -78,4 +79,6 @@ interface DatabaseUserAttributes {
 interface DatabaseSessionAttributes {
   // Two-Factor Authentication
   twoFactorVerified?: boolean;
+  // Impersonation
+  impersonatedBy?: string;
 }

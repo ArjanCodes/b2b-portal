@@ -17,13 +17,14 @@ type Props = {
 };
 
 export default async function Page(props: Props) {
-  const { user, organization } = await validateBrowserSession();
+  const { user, organization, session } = await validateBrowserSession();
 
-  if (!user) {
+  if (!user || !session) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   if (!organization.active) redirect("/dashboard/courses");
 

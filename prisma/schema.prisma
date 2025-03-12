@@ -51,6 +51,7 @@ model Session {
   userId            String   @db.ObjectId
   expiresAt         DateTime
   twoFactorVerified Boolean  @default(false)
+  impersonatedBy    String?  @db.ObjectId
 
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 

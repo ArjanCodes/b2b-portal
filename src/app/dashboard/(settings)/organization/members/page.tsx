@@ -24,13 +24,14 @@ import { redirect } from "next/navigation";
 import { MemberTable, TableMember } from "./table";
 
 export default async function Page() {
-  const { user, organization } = await validateBrowserSession();
+  const { user, organization, session } = await validateBrowserSession();
 
-  if (!user) {
+  if (!user || !session) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   const members = await searchUsers({
     organizationId: organization.id,

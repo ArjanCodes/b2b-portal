@@ -18,13 +18,14 @@ import { ApiKeySettings } from "./api-key/settings";
 import { UpdateOrganizationForm } from "./update";
 
 export default async function Page() {
-  const { user, organization } = await validateBrowserSession();
+  const { user, organization, session } = await validateBrowserSession();
 
-  if (!user) {
+  if (!user || !session) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

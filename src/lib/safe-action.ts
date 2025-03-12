@@ -29,7 +29,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     throw new ActionError("Unauthorized");
   }
 
-  if (!user.emailVerified) {
+  if (!user.emailVerified && !session.impersonatedBy) {
     logger.error(
       `User ${user.id} attempted to perform an action without verifying their email`,
     );

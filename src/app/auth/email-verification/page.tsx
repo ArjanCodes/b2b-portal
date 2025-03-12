@@ -3,13 +3,13 @@ import { redirect } from "next/navigation";
 import { VerifyEmailForm } from "./form";
 
 export default async function Page() {
-  const { user, session, organization } = await validateBrowserSession();
+  const { user, session } = await validateBrowserSession();
 
   if (!session) {
     redirect("/auth/login");
   }
 
-  if (user?.emailVerified) {
+  if (user?.emailVerified || session.impersonatedBy) {
     redirect("/dashboard");
   }
 

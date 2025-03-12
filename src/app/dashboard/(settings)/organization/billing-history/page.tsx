@@ -18,16 +18,15 @@ import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
 import { InvoicesTable } from "./table";
 
-type Props = {};
+const Page = async () => {
+  const { user, organization, session } = await validateBrowserSession();
 
-const Page = async (props: Props) => {
-  const { user, organization } = await validateBrowserSession();
-
-  if (!user) {
+  if (!user || !session) {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified) redirect("/auth/email-verification");
+  if (!user.emailVerified && !session.impersonatedBy)
+    redirect("/auth/email-verification");
 
   const invoices = await stripe.invoices.list({
     customer: organization.stripeCustomerId!,
