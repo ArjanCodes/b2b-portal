@@ -80,6 +80,7 @@ export default async function Page(props: Props) {
   });
 
   const showOnboarding =
+    !session.impersonatedBy &&
     user.isOnboardingEnabled &&
     !(user?.completedOnboardingTours || []).includes("SEAT") &&
     !seats.length &&

@@ -39,6 +39,7 @@ export default async function Page() {
   ) as Stripe.Customer | null;
 
   const showOnboarding =
+    !session.impersonatedBy &&
     user.isOnboardingEnabled &&
     !(user?.completedOnboardingTours || []).includes("BILLING");
 

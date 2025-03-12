@@ -58,6 +58,7 @@ export default async function Page() {
   });
 
   const showOnboarding =
+    !session.impersonatedBy &&
     user.isOnboardingEnabled &&
     !(user?.completedOnboardingTours || []).includes("LEARNER") &&
     !learners.length &&

@@ -41,7 +41,7 @@ export default async function Page() {
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
-        {organization.active ? <Onboarding /> : null}
+        {organization.active && !session.impersonatedBy ? <Onboarding /> : null}
       </div>
     </main>
   );

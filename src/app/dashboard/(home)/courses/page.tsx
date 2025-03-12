@@ -40,6 +40,7 @@ export default async function Page({
   const seats = await searchSeats({ organizationId: user.organizationId });
 
   const showOnboarding =
+    !session.impersonatedBy &&
     user.isOnboardingEnabled &&
     !user.completedOnboardingTours?.includes("ORDER") &&
     !seats.length &&
