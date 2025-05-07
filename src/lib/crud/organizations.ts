@@ -21,6 +21,18 @@ export const getOrganizationByAppId = async (appId: string) => {
   return organization;
 };
 
+export const getOrganizationByStripeCustomerId = async (
+  stripeCustomerId: string,
+) => {
+  const organization = await db.organization.findFirst({
+    where: {
+      stripeCustomerId,
+    },
+  });
+
+  return organization;
+};
+
 export const createOrganization = async (
   data: Prisma.OrganizationCreateInput,
 ) => {
