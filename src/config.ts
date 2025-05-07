@@ -27,5 +27,6 @@ export const config = {
   supportEmail: "support@arjancodes.com",
   kitTags: {
     B2B_LEARNER: "4647073",
+    B2B_ADMIN: "6108065",
   },
 };
