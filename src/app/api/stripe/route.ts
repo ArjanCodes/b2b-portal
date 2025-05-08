@@ -48,6 +48,9 @@ export const POST = async (request: Request) => {
     if (response) return response;
   } else {
     logger.info(`Unhandled event type: ${event.type}`);
+    return new NextResponse("Webhook Error: Unhandled event type", {
+      status: 400,
+    });
   }
 
   return new NextResponse(JSON.stringify({ received: true }), {
