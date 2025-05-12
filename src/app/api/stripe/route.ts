@@ -9,9 +9,17 @@ import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
-type WebhookHandler = (event: Stripe.Event) => Promise<NextResponse | null>;
+type WebhookHandler<T extends Stripe.Event> = (
+  event: T,
+) => Promise<NextResponse | null>;
 
-const eventHandlers: Record<string, WebhookHandler> = {
+type EventHandlerMap = {
+  "customer.created": WebhookHandler<Stripe.CustomerCreatedEvent>;
+  "invoice.finalized": WebhookHandler<Stripe.InvoiceFinalizedEvent>;
+  "invoice.paid": WebhookHandler<Stripe.InvoicePaidEvent>;
+};
+
+const eventHandlers: EventHandlerMap = {
   "customer.created": handleCustomerCreated,
   "invoice.finalized": handleInvoiceFinalized,
   "invoice.paid": handleInvoicePaid,
@@ -21,7 +29,7 @@ export const POST = async (request: Request) => {
   const body = await request.text();
   const sig = headers().get("stripe-signature");
 
-  if (!sig) {
+  if (!sig || typeof sig !== "string") {
     return new NextResponse("Webhook Error: No signature", {
       status: 400,
     });
@@ -41,10 +49,13 @@ export const POST = async (request: Request) => {
     });
   }
 
-  // Handle the event using the appropriate handler
-  const handler = eventHandlers[event.type];
+  // Type assertion based on the event type
+  const eventType = event.type as keyof EventHandlerMap;
+  const handler = eventHandlers[eventType];
+
   if (handler) {
-    const response = await handler(event);
+    // The handler is called with the properly typed event
+    const response = await handler(event as any);
     if (response) return response;
   } else {
     logger.info(`Unhandled event type: ${event.type}`);

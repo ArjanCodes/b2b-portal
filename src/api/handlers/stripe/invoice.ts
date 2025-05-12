@@ -5,9 +5,9 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
 export const handleInvoiceFinalized = async (
-  event: Stripe.Event,
+  event: Stripe.InvoiceFinalizedEvent,
 ): Promise<NextResponse | null> => {
-  const invoice = event.data.object as Stripe.Invoice;
+  const invoice = event.data.object;
 
   if (!invoice || !invoice.customer) {
     logger.error("Invoice data is missing");
@@ -37,9 +37,9 @@ export const handleInvoiceFinalized = async (
 };
 
 export const handleInvoicePaid = async (
-  event: Stripe.Event,
+  event: Stripe.InvoicePaidEvent,
 ): Promise<NextResponse | null> => {
-  const invoice = event.data.object as Stripe.Invoice;
+  const invoice = event.data.object;
 
   if (!invoice || !invoice.customer) {
     logger.error("Invoice data is missing");

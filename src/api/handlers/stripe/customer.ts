@@ -5,9 +5,9 @@ import { NextResponse } from "next/server";
 import Stripe from "stripe";
 
 export const handleCustomerCreated = async (
-  event: Stripe.Event,
+  event: Stripe.CustomerCreatedEvent,
 ): Promise<NextResponse | null> => {
-  const customer = event.data.object as Stripe.Customer;
+  const customer = event.data.object;
   if (!customer || !customer.email || !customer.name) {
     logger.error("Customer data is missing");
     return new NextResponse("Webhook Error: Invalid customer data", {
