@@ -58,13 +58,24 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
             <Heading className="text-center">
               Your seats are now available
             </Heading>
-            <Text className="text-center text-base">
-              Thank you for placing your order. We're happy to confirm that the
-              course seats you ordered are now available to you in the
-              ArjanCodes business portal. You'll receive a separate email with
-              the invoice. For a walkthrough of the portal and how to assign a
-              course seat to a team member, check out this video.
-            </Text>
+            <Section className="mx-auto my-0">
+              <Text className="text-left text-base">
+                Thank you for placing your order. We're happy to confirm that
+                the course seats you ordered are now available to you in the
+                ArjanCodes business portal.
+              </Text>
+              <Text className="text-left text-base">
+                You'll receive a separate email with the invoice. For a
+                walkthrough of the portal and how to assign a course seat to a
+                team member, check out this{" "}
+                <Link
+                  href="https://youtu.be/DgGx5jfbm88"
+                  className="text-primary underline"
+                >
+                  video.
+                </Link>
+              </Text>
+            </Section>
             <Section className="mx-auto my-7 w-auto">
               <Button
                 href={props.seatAssignmentUrl}
