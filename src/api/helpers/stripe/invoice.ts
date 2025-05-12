@@ -1,9 +1,45 @@
+import { config } from "@/config";
+import SeatsAvailableMail from "@/emails/seats-available";
 import { getCourseByStripeId } from "@/lib/crud/courses";
 import { createEmptySeatsForCourse } from "@/lib/crud/seats";
+import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
+import { sendReactEmail } from "@/lib/sendgrid";
 import stripe from "@/lib/stripe";
+import { Course, Organization } from "@prisma/client";
+import { render } from "@react-email/components";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";
+
+export const sendSeatsAvailableEmail = async (
+  organization: Organization,
+  course: Course,
+) => {
+  const users = await searchUsers({
+    organizationId: organization.id,
+  });
+
+  const adminUser = users.find((user) => user.role === "ADMIN");
+
+  if (!adminUser) {
+    logger.error("Admin user not found for organization:", organization.id);
+    return new NextResponse("Webhook Error: Admin user not found", {
+      status: 400,
+    });
+  }
+
+  const emailHtml = await render(
+    SeatsAvailableMail({
+      seatAssignmentUrl: `${config.url}/dashboard/courses/${course.id}/seats`,
+    }),
+  );
+
+  await sendReactEmail({
+    to: adminUser.email,
+    subject: "Seats available for your course",
+    html: emailHtml,
+  });
+};
 
 export const fulfillSeats = async (
   invoice: Stripe.Invoice,
@@ -52,6 +88,7 @@ export const fulfillSeats = async (
 
     const quantity = lineItem.quantity || 0;
     await createEmptySeatsForCourse(course.id, organization.id, quantity);
+    await sendSeatsAvailableEmail(organization, course);
   }
 
   return null;

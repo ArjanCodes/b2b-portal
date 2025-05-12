@@ -44,7 +44,7 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
     >
       <Html>
         <Head />
-        <Preview>Your seats are now available</Preview>
+        <Preview>Seats available for your course</Preview>
         <Body className="text-center font-sans">
           <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
             <Section>
