@@ -87,8 +87,20 @@ export const fulfillSeats = async (
     }
 
     const quantity = lineItem.quantity || 0;
+    logger.info(
+      `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
+    );
     await createEmptySeatsForCourse(course.id, organization.id, quantity);
+    logger.info(
+      `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
+    );
+    logger.info(
+      `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
+    );
     await sendSeatsAvailableEmail(organization, course);
+    logger.info(
+      `Sent seats available email to admin user for course ${course.id} in organization ${organization.id}`,
+    );
   }
 
   return null;
