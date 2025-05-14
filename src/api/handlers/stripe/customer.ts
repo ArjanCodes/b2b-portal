@@ -15,7 +15,20 @@ export const handleCustomerCreated = async (
     });
   }
 
-  await subscribeToTag(config.kitTags.B2B_ADMIN, customer.email, customer.name);
+  const response = await subscribeToTag(
+    config.kitTags.B2B_ADMIN,
+    customer.email,
+    customer.name,
+  );
+
+  if (!response) {
+    logger.error(
+      `Failed to subscribe ${customer.name} (${customer.email}) to the B2B Admin tag`,
+    );
+    return new NextResponse("Webhook Error: Failed to subscribe to tag", {
+      status: 500,
+    });
+  }
 
   logger.info(
     `Subscribed ${customer.name} (${customer.email}) to the B2B Admin tag`,

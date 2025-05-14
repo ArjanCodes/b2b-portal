@@ -26,6 +26,7 @@ export const subscribeToTag = async (
 
   if (!response.ok) {
     logger.error(`Failed to subscribe ${email} to tag ${tagId}`);
+    return null;
   }
 
   return response;
@@ -49,6 +50,7 @@ export const unsubscribeFromTag = async (tagId: string, email: string) => {
 
   if (!response.ok) {
     logger.error(`Failed to unsubscribe ${email} from tag ${tagId}`);
+    return null;
   }
 
   return response;
