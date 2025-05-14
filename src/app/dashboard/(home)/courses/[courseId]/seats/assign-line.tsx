@@ -21,7 +21,13 @@ type Props = {
       courseId: string;
     },
     any,
-    undefined
+    {
+      seats: {
+        name: string;
+        email: string;
+      }[];
+      courseId: string;
+    }
   >;
   disabled?: boolean;
   learners?: Learner[];
