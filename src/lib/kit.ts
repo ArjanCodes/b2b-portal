@@ -24,8 +24,6 @@ export const subscribeToTag = async (
     body: JSON.stringify(payload),
   });
 
-  console.log(JSON.stringify(await response.json(), null, 2));
-
   if (!response.ok) {
     logger.error(`Failed to subscribe ${email} to tag ${tagId}`);
   }
