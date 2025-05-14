@@ -8,7 +8,7 @@ export const subscribeToTag = async (
   const url = `https://api.convertkit.com/v3/tags/${tagId}/subscribe`;
 
   const payload = {
-    api_secret: process.env.KIT_V3_API_SECRET,
+    api_key: process.env.KIT_V3_API_SECRET,
     email,
   };
 
@@ -35,7 +35,7 @@ export const unsubscribeFromTag = async (tagId: string, email: string) => {
   const url = `https://api.convertkit.com/v3/tags/${tagId}/unsubscribe`;
 
   const payload = {
-    api_secret: process.env.KIT_V3_API_SECRET,
+    api_key: process.env.KIT_V3_API_SECRET,
     email,
   };
 

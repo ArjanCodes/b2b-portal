@@ -62,6 +62,23 @@ export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
   return seats;
 };
 
+export const createEmptySeatsForCourse = async (
+  courseId: string,
+  organizationId: string,
+  quantity: number,
+) => {
+  const seats = await db.seat.createMany({
+    data: Array.from({ length: quantity }, () => ({
+      courseId,
+      organizationId,
+      assignedAt: null,
+      learnerId: null,
+    })),
+  });
+
+  return seats;
+};
+
 export const deleteSeats = async (where: Prisma.SeatWhereInput) => {
   const seats = await db.seat.deleteMany({
     where,
