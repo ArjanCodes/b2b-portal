@@ -103,6 +103,11 @@ enum SeatAccessPolicy {
   PAYMENT_RECEIVED
 }
 
+enum InvoiceFinalizationPolicy {
+  AUTOMATIC
+  MANUAL
+}
+
 type BillingAddress {
   line1      String
   line2      String?
@@ -113,18 +118,19 @@ type BillingAddress {
 }
 
 model Organization {
-  id               String           @id @default(auto()) @map("_id") @db.ObjectId
-  name             String
-  stripeCustomerId String?
-  appId            String           @unique
-  apiKey           String?          @unique
-  seatAccessPolicy SeatAccessPolicy @default(INVOICE_FINALIZED)
-  paymentTermDays  Int              @default(30)
-  billingAddress   BillingAddress
-  taxId            String?
-  active           Boolean          @default(false)
-  createdAt        DateTime?        @default(now())
-  notes            String?
+  id                        String                    @id @default(auto()) @map("_id") @db.ObjectId
+  name                      String
+  stripeCustomerId          String?
+  appId                     String                    @unique
+  apiKey                    String?                   @unique
+  seatAccessPolicy          SeatAccessPolicy          @default(INVOICE_FINALIZED)
+  invoiceFinalizationPolicy InvoiceFinalizationPolicy @default(MANUAL)
+  paymentTermDays           Int                       @default(30)
+  billingAddress            BillingAddress
+  taxId                     String?
+  active                    Boolean                   @default(false)
+  createdAt                 DateTime?                 @default(now())
+  notes                     String?
 
   users      User[]
   seats      Seat[]
