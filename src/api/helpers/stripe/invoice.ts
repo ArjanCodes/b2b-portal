@@ -23,7 +23,7 @@ export const sendSeatsAvailableEmail = async (
     {
       organizationId: organization.id,
     },
-    { orderBy: { createdAt: "desc" } },
+    { orderBy: { createdAt: "asc" } },
   );
 
   const adminUser = users.find((user) => user.role === "ADMIN");
