@@ -127,7 +127,10 @@ export const createOrderAction = authActionClient
     // Send Teams message
     await handleOrderPlacedEvent(organization, invoice);
 
-    if (config.featureFlags.automaticallyFinalizeInvoice) {
+    if (
+      config.featureFlags.automaticallyFinalizeInvoice &&
+      organization.invoiceFinalizationPolicy === "AUTOMATIC"
+    ) {
       logger.info(`Finalizing and sending invoice ${invoice.id}`);
       // Finalize the invoice
       await stripe.invoices.finalizeInvoice(invoice.id);
