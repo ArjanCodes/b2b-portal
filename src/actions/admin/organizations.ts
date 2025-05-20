@@ -97,7 +97,7 @@ export const createOrganizationAction = sysAdminActionClient
     );
 
     // Create an admin user for the organization
-    const adminUser = await createUser({
+    await createUser({
       organizationId: organization.id,
       email: contactPerson.email,
       role: "ADMIN",

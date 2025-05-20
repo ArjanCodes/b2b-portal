@@ -98,7 +98,6 @@ model Invitation {
 }
 
 enum SeatAccessPolicy {
-  NONE
   INVOICE_FINALIZED
   PAYMENT_RECEIVED
 }

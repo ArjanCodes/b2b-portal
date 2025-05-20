@@ -16,7 +16,7 @@ const featureFlags = {
   signUpEnabled: true,
   // This feature will only be enabled after the initial phase
   automaticAccountApproval: false,
-  automaticallyFinalizeInvoice: false,
+  automaticallyFinalizeInvoice: true,
   onboardingEnabled: true,
 };
 

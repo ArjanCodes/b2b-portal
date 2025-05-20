@@ -15,9 +15,16 @@ export const sendSeatsAvailableEmail = async (
   organization: Organization,
   course: Course,
 ) => {
-  const users = await searchUsers({
-    organizationId: organization.id,
-  });
+  logger.info(
+    `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
+  );
+
+  const users = await searchUsers(
+    {
+      organizationId: organization.id,
+    },
+    { orderBy: { createdAt: "desc" } },
+  );
 
   const adminUser = users.find((user) => user.role === "ADMIN");
 
@@ -39,6 +46,10 @@ export const sendSeatsAvailableEmail = async (
     subject: "Seats available for your course",
     html: emailHtml,
   });
+
+  logger.info(
+    `Seats available email sent to admin user ${adminUser.email} for course ${course.id} in organization ${organization.id}`,
+  );
 };
 
 export const fulfillSeats = async (
@@ -94,13 +105,8 @@ export const fulfillSeats = async (
     logger.info(
       `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
     );
-    logger.info(
-      `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
-    );
+
     await sendSeatsAvailableEmail(organization, course);
-    logger.info(
-      `Sent seats available email to admin user for course ${course.id} in organization ${organization.id}`,
-    );
   }
 
   return null;
