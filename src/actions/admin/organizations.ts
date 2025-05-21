@@ -97,7 +97,7 @@ export const createOrganizationAction = sysAdminActionClient
     );
 
     // Create an admin user for the organization
-    const adminUser = await createUser({
+    await createUser({
       organizationId: organization.id,
       email: contactPerson.email,
       role: "ADMIN",
@@ -123,6 +123,7 @@ export const updateOrganizationAction = sysAdminActionClient
       name,
       stripeCustomerId,
       seatAccessPolicy,
+      invoiceFinalizationPolicy,
       paymentTermDays,
       billingAddress,
       taxId,
@@ -169,6 +170,7 @@ export const updateOrganizationAction = sysAdminActionClient
       name,
       stripeCustomerId,
       seatAccessPolicy,
+      invoiceFinalizationPolicy,
       paymentTermDays,
       taxId,
       billingAddress,

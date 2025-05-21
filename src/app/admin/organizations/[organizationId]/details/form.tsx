@@ -31,7 +31,11 @@ import {
 } from "@/components/ui/tooltip";
 import { updateOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Organization, SeatAccessPolicy } from "@prisma/client";
+import {
+  InvoiceFinalizationPolicy,
+  Organization,
+  SeatAccessPolicy,
+} from "@prisma/client";
 import { InfoIcon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
@@ -54,6 +58,8 @@ export const UpdateOrganization = (props: Props) => {
       name: organization.name,
       stripeCustomerId: organization?.stripeCustomerId || "",
       seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
+      invoiceFinalizationPolicy:
+        organization.invoiceFinalizationPolicy || "MANUAL",
       paymentTermDays: organization.paymentTermDays || 30,
       billingAddress: (organization.billingAddress as any) || {
         line1: "",
@@ -119,6 +125,37 @@ export const UpdateOrganization = (props: Props) => {
                 </FormControl>
                 <SelectContent>
                   {Object.values(SeatAccessPolicy).map((policy) => (
+                    <SelectItem key={policy} value={policy}>
+                      {policy
+                        .replace(/_/g, " ")
+                        .toLowerCase()
+                        .replace(/\b\w/g, (char) => char.toUpperCase())}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <FormDescription>
+                The policy that determines when the seat fulfillment will be
+                done. Default is when the invoice is created.
+              </FormDescription>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name="invoiceFinalizationPolicy"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Invoice finalization policy</FormLabel>
+              <Select onValueChange={field.onChange} defaultValue={field.value}>
+                <FormControl>
+                  <SelectTrigger>
+                    <SelectValue placeholder="Select a policy" />
+                  </SelectTrigger>
+                </FormControl>
+                <SelectContent>
+                  {Object.values(InvoiceFinalizationPolicy).map((policy) => (
                     <SelectItem key={policy} value={policy}>
                       {policy
                         .replace(/_/g, " ")
