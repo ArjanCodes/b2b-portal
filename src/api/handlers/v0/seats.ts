@@ -1,5 +1,6 @@
 import { factory } from "@/api/factory";
-import { assignSeats, getOrCreateLearners } from "@/api/helpers/v0/seats";
+import { getOrCreateLearners } from "@/api/helpers/v0/learners";
+import { assignSeats } from "@/api/helpers/v0/seats";
 import { environment } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";

@@ -505,6 +505,118 @@ export const spec = {
         },
       },
     },
+    "/learners": {
+      get: {
+        summary: "Get learners",
+        description:
+          "Retrieves a list of learners for the user's organization.",
+        tags: ["Learners"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        responses: {
+          "200": {
+            description: "A list of learners",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Learner",
+                  },
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+      post: {
+        summary: "Create a new learner",
+        description: "Creates a new learner in the user's organization.",
+        tags: ["Learners"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        requestBody: {
+          description: "Learner to be created",
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/LearnerInput",
+              },
+            },
+          },
+        },
+        responses: {
+          "201": {
+            description: "Learner created successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Learner",
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid request",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example:
+                        "Invalid request. Please check the provided data.",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -604,8 +716,38 @@ export const spec = {
             type: "string",
             example: "info@example.com",
           },
+          courses: {
+            type: "array",
+            items: {
+              $ref: "#/components/schemas/Course",
+            },
+          },
         },
         required: ["id", "name", "email"],
+      },
+      LearnerInput: {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The name of the learner.",
+          },
+          email: {
+            type: "string",
+            format: "email",
+            description: "The email address of the learner.",
+          },
+          courseIds: {
+            type: "array",
+            items: {
+              type: "string",
+              example: "5f9f1b3b4f3c4b001f3c4b00",
+            },
+            description:
+              "The list of course IDs the learner is enrolled in. This is optional.",
+          },
+        },
+        required: ["name", "email"],
       },
     },
   },

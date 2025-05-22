@@ -2,6 +2,7 @@ import { courseRouter } from "@/api/routers/v0/courses";
 import { referenceRouter } from "@/api/routers/v0/reference";
 import { cors } from "hono/cors";
 import { factory } from "./factory";
+import { learnersRouter } from "./routers/v0/learners";
 
 const app = factory
   .createApp()
@@ -17,6 +18,7 @@ const app = factory
 
 const routes = app
   .route("/v0/courses", courseRouter)
+  .route("/v0/learners", learnersRouter)
   .route("/v0/reference", referenceRouter);
 
 type AppType = typeof routes;
