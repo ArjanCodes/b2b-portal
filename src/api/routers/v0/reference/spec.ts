@@ -295,7 +295,7 @@ export const spec = {
               schema: {
                 type: "array",
                 items: {
-                  $ref: "#/components/schemas/SeatInput",
+                  $ref: "#/components/schemas/Seat Input",
                 },
               },
             },
@@ -565,7 +565,7 @@ export const spec = {
           content: {
             "application/json": {
               schema: {
-                $ref: "#/components/schemas/LearnerInput",
+                $ref: "#/components/schemas/Learner Input",
               },
             },
           },
@@ -686,7 +686,7 @@ export const spec = {
         },
         required: ["id", "learner", "assignedAt"],
       },
-      SeatInput: {
+      "Seat Input": {
         type: "object",
         properties: {
           name: {
@@ -716,16 +716,17 @@ export const spec = {
             type: "string",
             example: "info@example.com",
           },
-          courses: {
+          courseIds: {
             type: "array",
             items: {
-              $ref: "#/components/schemas/Course",
+              type: "string",
+              example: "5f9f1b3b4f3c4b001f3c4b00",
             },
           },
         },
         required: ["id", "name", "email"],
       },
-      LearnerInput: {
+      "Learner Input": {
         type: "object",
         properties: {
           name: {
@@ -736,15 +737,6 @@ export const spec = {
             type: "string",
             format: "email",
             description: "The email address of the learner.",
-          },
-          courseIds: {
-            type: "array",
-            items: {
-              type: "string",
-              example: "5f9f1b3b4f3c4b001f3c4b00",
-            },
-            description:
-              "The list of course IDs the learner is enrolled in. This is optional.",
           },
         },
         required: ["name", "email"],
