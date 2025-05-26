@@ -37,11 +37,29 @@ export default async function Page() {
     organizationId: user.organizationId,
   });
 
-  const data = learners.map((learner) => ({
-    id: learner.id,
-    name: learner.name,
-    email: learner.email,
-  }));
+  const data = await Promise.all(
+    learners.map(async (learner) => ({
+      id: learner.id,
+      name: learner.name,
+      email: learner.email,
+      courses: await db.seat
+        .findMany({
+          where: {
+            organizationId: user.organizationId,
+            learnerId: learner.id,
+          },
+          select: {
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+          },
+        })
+        .then((seats) => seats.map((seat) => seat.course.name)),
+    })),
+  );
 
   const courses = await db.course.findMany({
     select: {

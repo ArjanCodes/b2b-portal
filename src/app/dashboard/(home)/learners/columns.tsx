@@ -1,4 +1,10 @@
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  HoverCard,
+  HoverCardContent,
+  HoverCardTrigger,
+} from "@/components/ui/hover-card";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { DeleteLearner } from "./delete";
@@ -36,6 +42,58 @@ export const columns: ColumnDef<Learner>[] = [
       );
     },
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
+  },
+  {
+    accessorKey: "courses",
+    header: ({ column }) => {
+      return (
+        <Button
+          variant="ghost"
+          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+        >
+          Assigned Courses
+          <CaretSortIcon className="ml-2 size-4" />
+        </Button>
+      );
+    },
+    cell: ({ row }) => {
+      const courses = row.getValue("courses") as string[];
+
+      if (courses.length === 0) {
+        return null;
+      }
+
+      const visibleBadge = courses[0];
+      const remainingCount = courses.length - 1;
+
+      return (
+        <div>
+          <Badge variant="outline" className="mr-2">
+            {visibleBadge}
+          </Badge>
+
+          {courses.length > 1 ? (
+            <HoverCard openDelay={200} closeDelay={100}>
+              <HoverCardTrigger className="cursor-pointer text-sm text-muted-foreground underline decoration-dotted transition-colors hover:text-foreground">
+                +{remainingCount} more
+              </HoverCardTrigger>
+              <HoverCardContent className="w-80 p-4" side="top" align="start">
+                <div className="space-y-3">
+                  <h4 className="text-sm font-semibold">All courses</h4>
+                  <div className="flex flex-wrap gap-2">
+                    {courses.map((badge) => (
+                      <Badge key={badge} variant="outline">
+                        {badge}
+                      </Badge>
+                    ))}
+                  </div>
+                </div>
+              </HoverCardContent>
+            </HoverCard>
+          ) : null}
+        </div>
+      );
+    },
   },
   {
     id: "actions",
