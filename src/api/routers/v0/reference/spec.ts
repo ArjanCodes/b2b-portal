@@ -33,6 +33,11 @@ export const spec = {
       description:
         "Seats are the number of available slots for a course. Here, you can manage seats for your organization. This requires valid API credentials.",
     },
+    {
+      name: "Learners",
+      description:
+        "Learners are users within your organization. You can create, view, and manage learners who can be assigned to course seats.",
+    },
   ],
 
   security: [
@@ -73,12 +78,15 @@ export const spec = {
         security: [{}],
         parameters: [
           {
+            name: "id",
+            in: "path",
+            required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
-            in: "path",
-            name: "id",
-            required: true,
+            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
         ],
         responses: {
@@ -192,15 +200,17 @@ export const spec = {
           },
         },
         tags: ["Seats"],
-
         parameters: [
           {
+            name: "id",
+            in: "path",
+            required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
-            in: "path",
-            name: "id",
-            required: true,
+            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
         ],
       },
@@ -215,7 +225,6 @@ export const spec = {
                   items: {
                     $ref: "#/components/schemas/Seat",
                   },
-                  required: ["assignedSeats"],
                 },
               },
             },
@@ -229,11 +238,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      examples: [
-                        "No available seats for course.",
-                        "All seats are already assigned.",
-                        "Not enough available seats.",
-                      ],
+                      example: "No available seats for course.",
                     },
                   },
                   required: ["message"],
@@ -288,27 +293,38 @@ export const spec = {
           },
         ],
         requestBody: {
-          description: "Learners to be assigned",
+          description: "Learner(s) to be assigned to seats",
           required: true,
           content: {
             "application/json": {
               schema: {
-                type: "array",
-                items: {
-                  $ref: "#/components/schemas/Seat Input",
-                },
+                oneOf: [
+                  {
+                    $ref: "#/components/schemas/Seat Input",
+                  },
+                  {
+                    type: "array",
+                    items: {
+                      $ref: "#/components/schemas/Seat Input",
+                    },
+                    minItems: 1,
+                  },
+                ],
               },
             },
           },
         },
         parameters: [
           {
+            name: "id",
+            in: "path",
+            required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
-            in: "path",
-            name: "id",
-            required: true,
+            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
         ],
       },
@@ -391,20 +407,26 @@ export const spec = {
         ],
         parameters: [
           {
+            name: "id",
+            in: "path",
+            required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
-            in: "path",
-            name: "id",
-            required: true,
+            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
           {
+            name: "seatId",
+            in: "path",
+            required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
-            in: "path",
-            name: "seatId",
-            required: true,
+            description: "The unique identifier of the seat.",
+            example: "5f9f1b3b4f3c4b001f3c4b01",
           },
         ],
       },
@@ -426,8 +448,10 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
             description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
           },
           {
             name: "seatId",
@@ -435,8 +459,10 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
             },
             description: "The unique identifier of the seat to unassign.",
+            example: "5f9f1b3b4f3c4b001f3c4b01",
           },
         ],
         responses: {
@@ -459,12 +485,10 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      examples: [
-                        "Seat is not assigned",
-                        "Cannot unassign seat after 24 hours",
-                      ],
+                      example: "Seat is not assigned",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
@@ -571,12 +595,15 @@ export const spec = {
           },
         },
         responses: {
-          "201": {
+          "200": {
             description: "Learner created successfully",
             content: {
               "application/json": {
                 schema: {
-                  $ref: "#/components/schemas/Learner",
+                  type: "array",
+                  items: {
+                    $ref: "#/components/schemas/Learner",
+                  },
                 },
               },
             },
@@ -617,6 +644,187 @@ export const spec = {
         },
       },
     },
+    "/learners/{id}": {
+      get: {
+        summary: "Get a single learner",
+        description:
+          "Retrieves a single learner by its id with associated course IDs.",
+        tags: ["Learners"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
+            },
+            description: "The unique identifier of the learner.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "A single learner with course IDs",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Learner",
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid learner id",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid learner id",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Learner not found",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example:
+                        "Learner with id 5f9f1b3b4f3c4b001f3c4b00 not found",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+        },
+      },
+      delete: {
+        summary: "Delete a learner",
+        description:
+          "Deletes a learner from the user's organization. This will also unassign all seats for this learner.",
+        tags: ["Learners"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
+            },
+            description: "The unique identifier of the learner to delete.",
+          },
+        ],
+        responses: {
+          "200": {
+            description: "Learner deleted successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Learner deleted successfully",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid learner id",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid learner id",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Unauthorized",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Learner not found",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Learner not found",
+                    },
+                  },
+                },
+              },
+            },
+          },
+        },
+      },
+    },
   },
   components: {
     securitySchemes: {
@@ -632,6 +840,16 @@ export const spec = {
       },
     },
     schemas: {
+      Error: {
+        type: "object",
+        properties: {
+          message: {
+            type: "string",
+            description: "Error message describing what went wrong",
+          },
+        },
+        required: ["message"],
+      },
       Course: {
         type: "object",
         properties: {
@@ -676,15 +894,29 @@ export const spec = {
             example: "5f9f1b3b4f3c4b001f3c4b00",
           },
           learner: {
-            $ref: "#/components/schemas/Learner",
+            oneOf: [
+              {
+                $ref: "#/components/schemas/Learner",
+              },
+              {
+                type: "null",
+              },
+            ],
           },
           assignedAt: {
-            type: "string",
-            format: "date-time",
-            example: "2021-01-01T00:00:00Z",
+            oneOf: [
+              {
+                type: "string",
+                format: "date-time",
+                example: "2021-01-01T00:00:00Z",
+              },
+              {
+                type: "null",
+              },
+            ],
           },
         },
-        required: ["id", "learner", "assignedAt"],
+        required: ["id"],
       },
       "Seat Input": {
         type: "object",
