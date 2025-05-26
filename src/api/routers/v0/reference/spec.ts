@@ -238,7 +238,14 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "No available seats for course.",
+                      oneOf: [
+                        { example: "Invalid course id" },
+                        { example: "No available seats for course." },
+                        {
+                          example:
+                            "Invalid request. Please check the provided data.",
+                        },
+                      ],
                     },
                   },
                   required: ["message"],
@@ -247,7 +254,7 @@ export const spec = {
             },
           },
           "401": {
-            description: "Unauthorized",
+            description: "Unauthorized - User is not authenticated",
             content: {
               "application/json": {
                 schema: {
@@ -343,7 +350,7 @@ export const spec = {
             },
           },
           "400": {
-            description: "Invalid seat id",
+            description: "Invalid course id or seat id",
             content: {
               "application/json": {
                 schema: {
@@ -351,7 +358,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Invalid seat id",
+                      example: "Invalid course id or seat id",
                     },
                   },
                   required: ["message"],
@@ -360,7 +367,7 @@ export const spec = {
             },
           },
           "401": {
-            description: "Unauthorized",
+            description: "Unauthorized - User is not authenticated",
             content: {
               "application/json": {
                 schema: {
@@ -485,7 +492,11 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Seat is not assigned",
+                      oneOf: [
+                        { example: "Invalid course id or seat id" },
+                        { example: "Seat is not assigned" },
+                        { example: "Grace period has ended" },
+                      ],
                     },
                   },
                   required: ["message"],
@@ -502,7 +513,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid API credentials",
                     },
                   },
                 },
@@ -564,7 +575,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid API credentials",
                     },
                   },
                 },
@@ -634,7 +645,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid API credentials",
                     },
                   },
                 },
@@ -705,7 +716,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid API credentials",
                     },
                   },
                 },
@@ -735,7 +746,7 @@ export const spec = {
       delete: {
         summary: "Delete a learner",
         description:
-          "Deletes a learner from the user's organization. This will also unassign all seats for this learner.",
+          "Deletes a learner from the user's organization. Learners with assigned seats cannot be deleted.",
         tags: ["Learners"],
         security: [
           {
@@ -757,18 +768,11 @@ export const spec = {
         ],
         responses: {
           "200": {
-            description: "Learner deleted successfully",
+            description: "Deleted learner",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      example: "Learner deleted successfully",
-                    },
-                  },
-                  required: ["message"],
+                  $ref: "#/components/schemas/Learner",
                 },
               },
             },
@@ -799,7 +803,7 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Unauthorized",
+                      example: "Invalid API credentials",
                     },
                   },
                 },

@@ -68,6 +68,11 @@ export const getOneHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid learner id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id } = c.req.valid("param");
@@ -111,6 +116,11 @@ export const deleteOneHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid learner id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id } = c.req.valid("param");

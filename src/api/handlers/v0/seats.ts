@@ -14,6 +14,11 @@ export const listHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId } = c.req.valid("param");
@@ -79,6 +84,11 @@ export const createHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id" }, 400);
+      }
+    },
   ),
   validator(
     "json",
@@ -182,10 +192,7 @@ export const createHandler = factory.createHandlers(
     // Remove emails from input that are already assigned
     if (seatsToBeAssigned.length <= 0) {
       logger.error(`All seats are already assigned for ${courseId}`);
-      return c.json(
-        { error: "All seats are already assigned" },
-        { status: 400 },
-      );
+      return c.json({ message: "All seats are already assigned" }, 400);
     }
 
     if (seatsToBeAssigned.length > availableSeats.length) {
@@ -219,6 +226,11 @@ export const getOneHandler = factory.createHandlers(
       id: z.string().regex(/^[0-9a-f]{24}$/),
       seatId: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
@@ -291,6 +303,11 @@ export const deleteOneHandler = factory.createHandlers(
       id: z.string().regex(/^[0-9a-f]{24}$/),
       seatId: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
@@ -344,7 +361,7 @@ export const deleteOneHandler = factory.createHandlers(
         {
           message: `Cannot unassign seat with id ${seatId} after 24 hours`,
         },
-        403,
+        400,
       );
     }
 
