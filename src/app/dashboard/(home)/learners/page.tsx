@@ -15,7 +15,6 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchLearners } from "@/lib/crud/learners";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";
 import { AddLearnersManual } from "./create";
@@ -33,33 +32,28 @@ export default async function Page() {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const learners = await searchLearners({
-    organizationId: user.organizationId,
+  const learners = await db.learner.findMany({
+    where: {
+      organizationId: user.organizationId,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      seats: {
+        include: {
+          course: true,
+        },
+      },
+    },
   });
 
-  const data = await Promise.all(
-    learners.map(async (learner) => ({
-      id: learner.id,
-      name: learner.name,
-      email: learner.email,
-      courses: await db.seat
-        .findMany({
-          where: {
-            organizationId: user.organizationId,
-            learnerId: learner.id,
-          },
-          select: {
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-          },
-        })
-        .then((seats) => seats.map((seat) => seat.course.name)),
-    })),
-  );
+  const data = learners.map((learner) => ({
+    id: learner.id,
+    name: learner.name,
+    email: learner.email,
+    courses: learner.seats.map((seat) => seat.course.name),
+  }));
 
   const courses = await db.course.findMany({
     select: {

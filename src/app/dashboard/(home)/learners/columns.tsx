@@ -74,12 +74,12 @@ export const columns: ColumnDef<Learner>[] = [
 
           {courses.length > 1 ? (
             <HoverCard openDelay={200} closeDelay={100}>
-              <HoverCardTrigger className="cursor-pointer text-sm text-muted-foreground underline decoration-dotted transition-colors hover:text-foreground">
+              <HoverCardTrigger className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground">
                 +{remainingCount} more
               </HoverCardTrigger>
               <HoverCardContent className="w-80 p-4" side="top" align="start">
                 <div className="space-y-3">
-                  <h4 className="text-sm font-semibold">All courses</h4>
+                  <h4 className="text-sm font-semibold">Assigned courses</h4>
                   <div className="flex flex-wrap gap-2">
                     {courses.map((badge) => (
                       <Badge key={badge} variant="outline">

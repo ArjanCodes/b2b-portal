@@ -171,19 +171,21 @@ model Learner {
   createdAt      DateTime @default(now())
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  seats        Seat[]
 
   @@map("learners")
 }
 
 model Seat {
   id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  learnerId      String?
+  learnerId      String?   @db.ObjectId
   organizationId String    @db.ObjectId
   courseId       String    @db.ObjectId
   assignedAt     DateTime?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   course       Course       @relation(fields: [courseId], references: [id])
+  Learner      Learner?     @relation(fields: [learnerId], references: [id])
 
   @@map("seats")
 }
