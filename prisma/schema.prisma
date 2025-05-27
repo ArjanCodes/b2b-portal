@@ -40,6 +40,8 @@ model User {
   completedOnboardingTours OnboardingTour[] @default([])
   isOnboardingEnabled      Boolean          @default(true)
 
+  metadata Json?
+
   Session      Session[]
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
@@ -130,6 +132,7 @@ model Organization {
   active                    Boolean                   @default(false)
   createdAt                 DateTime?                 @default(now())
   notes                     String?
+  metadata                  Json?
 
   users      User[]
   seats      Seat[]
@@ -169,6 +172,7 @@ model Learner {
   email          String   @unique
   organizationId String   @db.ObjectId
   createdAt      DateTime @default(now())
+  metadata       Json?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   seats        Seat[]
@@ -182,6 +186,7 @@ model Seat {
   organizationId String    @db.ObjectId
   courseId       String    @db.ObjectId
   assignedAt     DateTime?
+  metadata       Json?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   course       Course       @relation(fields: [courseId], references: [id])
