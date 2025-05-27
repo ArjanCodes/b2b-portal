@@ -1,4 +1,5 @@
 import { factory } from "@/api/factory";
+import { updateLearner } from "@/api/helpers/v0/learners";
 import db from "@/lib/db";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
@@ -87,6 +88,78 @@ export const createHandler = factory.createHandlers(
     });
 
     return c.json(learner, 200);
+  },
+);
+
+export const updateHandler = factory.createHandlers(
+  // The idea is that we can update name, email and metadata
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid learner id" }, 400);
+      }
+    },
+  ),
+  validator(
+    "json",
+    z.object({
+      name: z.string().optional(),
+      email: z
+        .string()
+        .email({ message: "Please provide a valid email address" })
+        .optional(),
+      metadata: z.record(z.any()).optional(),
+    }),
+  ),
+  async (c) => {
+    const { id } = c.req.valid("param");
+    const { name, email, metadata } = c.req.valid("json");
+
+    const learner = await db.learner.findFirst({
+      where: {
+        id,
+        organizationId: c.get("organization").id,
+      },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            assignedAt: true,
+          },
+        },
+        metadata: true,
+      },
+    });
+
+    if (!learner) {
+      return c.json(
+        {
+          message: `Learner with id ${id} not found`,
+        },
+        404,
+      );
+    }
+
+    const updatedLearner = await updateLearner(id, {
+      name,
+      email,
+      metadata,
+    });
+
+    return c.json(updatedLearner, 200);
   },
 );
 

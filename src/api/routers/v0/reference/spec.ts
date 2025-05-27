@@ -743,6 +743,104 @@ export const spec = {
           },
         },
       },
+      put: {
+        summary: "Update a learner",
+        description:
+          "Updates an existing learner's information in the user's organization. You can update the learner's name, email, and metadata.",
+        tags: ["Learners"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              pattern: "^[0-9a-fA-F]{24}$",
+            },
+            description: "The unique identifier of the learner to update.",
+          },
+        ],
+        requestBody: {
+          description: "Learner fields to be updated",
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                $ref: "#/components/schemas/Learner Update",
+              },
+            },
+          },
+        },
+        responses: {
+          "200": {
+            description: "Learner updated successfully",
+            content: {
+              "application/json": {
+                schema: {
+                  $ref: "#/components/schemas/Learner",
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid request",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid learner id",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid API credentials",
+                    },
+                  },
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Learner not found",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example:
+                        "Learner with id 5f9f1b3b4f3c4b001f3c4b00 not found",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+        },
+      },
       delete: {
         summary: "Delete a learner",
         description:
@@ -1005,6 +1103,26 @@ export const spec = {
           },
         },
         required: ["name", "email"],
+      },
+      "Learner Update": {
+        type: "object",
+        properties: {
+          name: {
+            type: "string",
+            description: "The name of the learner.",
+          },
+          email: {
+            type: "string",
+            format: "email",
+            description: "The email address of the learner.",
+          },
+          metadata: {
+            type: "object",
+            additionalProperties: true,
+            description:
+              "Additional metadata associated with the learner, such as custom fields. Set a field to null to remove it.",
+          },
+        },
       },
     },
   },
