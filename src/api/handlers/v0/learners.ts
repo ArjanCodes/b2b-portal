@@ -4,7 +4,6 @@ import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import db from "@/lib/db";
 import { zValidator as validator } from "@hono/zod-validator";
-import { Learner } from "@prisma/client";
 import { z } from "zod";
 
 export const listHandler = factory.createHandlers(async (c) => {
@@ -17,23 +16,24 @@ export const listHandler = factory.createHandlers(async (c) => {
         id: true,
         name: true,
         email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            assignedAt: true,
+          },
+        },
+        metadata: true,
       },
     },
   );
 
-  const learnersWithCourses = [] as Array<Learner & { courseIds: string[] }>;
-  for (const learner of learners) {
-    const seats = await searchSeats({
-      organizationId: c.get("organization").id,
-      learnerId: learner.id,
-    });
-    learnersWithCourses.push({
-      ...learner,
-      courseIds: seats.map((seat) => seat.courseId),
-    });
-  }
-
-  return c.json(learnersWithCourses ?? []);
+  return c.json(learners ?? []);
 });
 
 export const createHandler = factory.createHandlers(
