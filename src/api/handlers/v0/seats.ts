@@ -416,6 +416,24 @@ export const deleteOneHandler = factory.createHandlers(
         learnerId: null,
         assignedAt: null,
       },
+      select: {
+        id: true,
+        learner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        course: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        assignedAt: true,
+        metadata: true,
+      },
     });
 
     logger.info(`Seat unassigned for ${seat.id}`);
