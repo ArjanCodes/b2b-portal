@@ -1,16 +1,71 @@
 import { factory } from "@/api/factory";
-import { getOrCreateLearners } from "@/api/helpers/v0/learners";
-import { searchLearners } from "@/lib/crud/learners";
 import db from "@/lib/db";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
 
 export const listHandler = factory.createHandlers(async (c) => {
-  const learners = await searchLearners(
-    {
+  const learners = await db.learner.findMany({
+    where: {
       organizationId: c.get("organization").id,
     },
-    {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      seats: {
+        select: {
+          id: true,
+          course: {
+            select: {
+              id: true,
+              name: true,
+            },
+          },
+          assignedAt: true,
+        },
+      },
+      metadata: true,
+    },
+  });
+
+  return c.json(learners ?? []);
+});
+
+export const createHandler = factory.createHandlers(
+  validator(
+    "json",
+    z.object({
+      name: z.string(),
+      email: z
+        .string()
+        .email({ message: "Please provide a valid email address" }),
+    }),
+  ),
+  async (c) => {
+    const { name, email } = c.req.valid("json");
+
+    const existingLearner = await db.learner.findUnique({
+      where: {
+        email,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (existingLearner) {
+      return c.json(
+        {
+          message: `Learner with email ${email} already exists`,
+        },
+        400,
+      );
+    }
+
+    const learner = await db.learner.create({
+      data: {
+        name,
+        email,
+        organizationId: c.get("organization").id,
+      },
       select: {
         id: true,
         name: true,
@@ -29,52 +84,9 @@ export const listHandler = factory.createHandlers(async (c) => {
         },
         metadata: true,
       },
-    },
-  );
-
-  return c.json(learners ?? []);
-});
-
-export const createHandler = factory.createHandlers(
-  validator(
-    "json",
-    z.object({
-      name: z.string(),
-      email: z
-        .string()
-        .email({ message: "Please provide a valid email address" }),
-    }),
-  ),
-  async (c) => {
-    const { name, email } = c.req.valid("json");
-
-    const existingLearner = await db.learner.findFirst({
-      where: {
-        email,
-        organizationId: c.get("organization").id,
-      },
     });
 
-    if (existingLearner) {
-      return c.json(
-        {
-          message: `Learner with email ${email} already exists`,
-        },
-        400,
-      );
-    }
-
-    const learners = await getOrCreateLearners(
-      [
-        {
-          name,
-          email,
-        },
-      ],
-      c.get("organization").id,
-    );
-
-    return c.json(learners ?? []);
+    return c.json(learner, 200);
   },
 );
 
@@ -195,12 +207,6 @@ export const deleteOneHandler = factory.createHandlers(
       },
     });
 
-    return c.json(
-      {
-        ...learner,
-        courseIds: [],
-      },
-      200,
-    );
+    return c.json(learner, 200);
   },
 );

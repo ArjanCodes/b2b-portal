@@ -72,25 +72,6 @@ export const createLearner = async (
 ) => {
   const learner = await db.learner.create({
     data,
-
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      seats: {
-        select: {
-          id: true,
-          course: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-          assignedAt: true,
-        },
-      },
-      metadata: true,
-    },
   });
 
   return learner;

@@ -1,6 +1,4 @@
 import { factory } from "@/api/factory";
-import { getOrCreateLearners } from "@/api/helpers/v0/learners";
-import { assignSeats } from "@/api/helpers/v0/seats";
 import { environment } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
@@ -92,130 +90,131 @@ export const createHandler = factory.createHandlers(
   ),
   validator(
     "json",
-    z
-      .union([
+    z.union([
+      z.object({
+        name: z.string(),
+        email: z.string().email(),
+      }),
+      z.array(
         z.object({
           name: z.string(),
-          email: z
-            .string()
-            .email({ message: "Please provide a valid email address" }),
+          email: z.string().email(),
         }),
-        z.array(
-          z.object({
-            name: z.string(),
-            email: z
-              .string()
-              .email({ message: "Please provide a valid email address" }),
-          }),
-        ),
-      ])
-      .superRefine((data, ctx) => {
-        if (Array.isArray(data)) {
-          if (data.length === 0) {
-            ctx.addIssue({
-              code: z.ZodIssueCode.custom,
-              message: "At least one seat must be assigned",
-            });
-          }
-          const emails = new Set<string>();
-          for (const seat of data) {
-            if (emails.has(seat.email)) {
-              ctx.addIssue({
-                code: z.ZodIssueCode.custom,
-                message:
-                  "Duplicate email addresses found, please remove them before continuing",
-              });
-            }
-
-            emails.add(seat.email);
-          }
-        }
-      }),
+      ),
+    ]),
   ),
   async (c) => {
     const { id: courseId } = c.req.valid("param");
+    const organization = c.get("organization");
+    const jsonInput = c.req.valid("json");
+    const inputArray = Array.isArray(jsonInput) ? jsonInput : [jsonInput];
 
+    // 1. Pre-flight checks
     const course = await db.course.findUnique({
-      where: {
-        id: courseId,
-      },
+      where: { id: courseId },
     });
     if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${courseId} not found`,
-        },
-        404,
-      );
+      return c.json({ message: `Course ${courseId} not found` }, 404);
     }
 
-    const validated = c.req.valid("json");
+    // 2. Prepare results container
+    const results: Array<{
+      status: number;
+      email: string;
+      seatId?: string;
+      error?: string;
+    }> = [];
 
-    const input = Array.isArray(validated) ? validated : [validated];
+    // 3. Process each assignment individually
+    for (const item of inputArray) {
+      try {
+        // Per-item validation
+        const validation = z
+          .object({
+            name: z.string().min(1),
+            email: z.string().email(),
+          })
+          .safeParse(item);
 
-    const organization = c.get("organization");
-    // Get all organization seats
-    const dbSeats = await db.seat.findMany({
-      where: {
-        organizationId: organization.id,
-        courseId: courseId,
-      },
-    });
+        if (!validation.success) {
+          throw new Error(
+            "Invalid input: " +
+              validation.error.errors.map((e) => e.message).join(", "),
+          );
+        }
 
-    // Check if there are any available seats
-    const availableSeats = dbSeats.filter(
-      (seat) => !seat.learnerId && !seat.assignedAt,
-    );
+        // Check seat availability
+        const availableSeats = await db.seat.findMany({
+          where: {
+            organizationId: organization.id,
+            courseId,
+            learnerId: null,
+            assignedAt: null,
+          },
+          take: 1,
+        });
 
-    if (availableSeats.length <= 0) {
-      logger.error(
-        `No available seats for ${courseId} for organization id ${organization.id}`,
-      );
+        if (availableSeats.length === 0) {
+          throw new Error("No available seats");
+        }
 
-      return c.json(
-        {
-          message: `No available seats for course with ${courseId}`,
-        },
-        400,
-      );
+        // Get or create learner
+        const learner = await db.learner.upsert({
+          where: {
+            email: item.email,
+            organizationId: organization.id,
+          },
+          create: {
+            name: item.name,
+            email: item.email,
+            organizationId: organization.id,
+          },
+          update: { name: item.name },
+        });
+
+        // Check existing assignment
+        const existingAssignment = await db.seat.findFirst({
+          where: {
+            courseId,
+            learnerId: learner.id,
+          },
+        });
+
+        if (existingAssignment) {
+          throw new Error("Learner already assigned to this course");
+        }
+
+        // Assign seat
+        const assignedSeat = await db.seat.update({
+          where: { id: availableSeats[0].id },
+          data: {
+            learnerId: learner.id,
+            assignedAt: new Date(),
+          },
+        });
+
+        results.push({
+          status: 201,
+          email: item.email,
+          seatId: assignedSeat.id,
+        });
+      } catch (error: any) {
+        results.push({
+          status: error.message.includes("already assigned")
+            ? 409
+            : error.message.includes("Invalid input")
+              ? 400
+              : error.message.includes("No available seats")
+                ? 400
+                : 500,
+          email: item.email,
+          error: error.message,
+        });
+      }
     }
 
-    const learners = await getOrCreateLearners(input, organization.id);
-    // Learner ids that are already assigned should be removed
-    // Check in dbSeats if the learnerId is already assigned
-    const seatsToBeAssigned = learners
-      .filter(
-        (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
-      )
-      .map((learner) => learner.id);
-
-    // Remove emails from input that are already assigned
-    if (seatsToBeAssigned.length <= 0) {
-      logger.error(`All seats are already assigned for ${courseId}`);
-      return c.json({ message: "All seats are already assigned" }, 400);
-    }
-
-    if (seatsToBeAssigned.length > availableSeats.length) {
-      logger.error(
-        `Not enough available seats for ${courseId} for organization id ${organization.id}`,
-      );
-      return c.json(
-        {
-          message: "Not enough available seats",
-        },
-        400,
-      );
-    }
-
-    // Assign seats
-    const assignedSeats = await assignSeats({
-      seatsToBeAssigned,
-      availableSeats,
-      learners,
-      course,
-    });
-
-    return c.json(assignedSeats);
+    // 4. Return consolidated results
+    return c.json({ results }, 207);
   },
 );
 
