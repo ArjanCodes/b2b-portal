@@ -1,7 +1,6 @@
 import { factory } from "@/api/factory";
 import { getOrCreateLearners } from "@/api/helpers/v0/learners";
 import { searchLearners } from "@/lib/crud/learners";
-import { searchSeats } from "@/lib/crud/seats";
 import db from "@/lib/db";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
@@ -48,6 +47,23 @@ export const createHandler = factory.createHandlers(
   ),
   async (c) => {
     const { name, email } = c.req.valid("json");
+
+    const existingLearner = await db.learner.findFirst({
+      where: {
+        email,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (existingLearner) {
+      return c.json(
+        {
+          message: `Learner with email ${email} already exists`,
+        },
+        400,
+      );
+    }
+
     const learners = await getOrCreateLearners(
       [
         {
@@ -82,6 +98,24 @@ export const getOneHandler = factory.createHandlers(
         id,
         organizationId: c.get("organization").id,
       },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            assignedAt: true,
+          },
+        },
+        metadata: true,
+      },
     });
 
     if (!learner) {
@@ -93,20 +127,7 @@ export const getOneHandler = factory.createHandlers(
       );
     }
 
-    const seats = await searchSeats({
-      organizationId: c.get("organization").id,
-      learnerId: id,
-    });
-
-    const courseIds = seats.map((seat) => seat.courseId);
-
-    return c.json(
-      {
-        ...learner,
-        courseIds,
-      },
-      200,
-    );
+    return c.json(learner, 200);
   },
 );
 
@@ -134,6 +155,19 @@ export const deleteOneHandler = factory.createHandlers(
         id: true,
         name: true,
         email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            assignedAt: true,
+          },
+        },
+        metadata: true,
       },
     });
 
@@ -146,12 +180,7 @@ export const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    const seats = await searchSeats({
-      organizationId: c.get("organization").id,
-      learnerId: id,
-    });
-
-    if (seats.length > 0) {
+    if ((learner?.seats || []).length > 0) {
       return c.json(
         {
           message: `Learner with id ${id} has active seats and cannot be deleted`,

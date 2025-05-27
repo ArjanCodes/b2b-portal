@@ -5,12 +5,34 @@ export const getOrCreateLearners = async (
   input: { name: string; email: string }[],
   organizationId: string,
 ) => {
-  const learners = await searchLearners({
-    organizationId: organizationId,
-    email: {
-      in: input.map((seat) => seat.email),
+  const learners = (await searchLearners(
+    {
+      organizationId: organizationId,
+      email: {
+        in: input.map((seat) => seat.email),
+      },
     },
-  });
+    {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
+            },
+            assignedAt: true,
+          },
+        },
+        metadata: true,
+      },
+    },
+  )) as any;
 
   if (learners.length < input.length) {
     // Create learners that do not exist

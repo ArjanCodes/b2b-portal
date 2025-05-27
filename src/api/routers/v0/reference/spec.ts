@@ -952,12 +952,41 @@ export const spec = {
             type: "string",
             example: "info@example.com",
           },
-          courseIds: {
+          seats: {
             type: "array",
             items: {
-              type: "string",
-              example: "5f9f1b3b4f3c4b001f3c4b00",
+              type: "object",
+              properties: {
+                id: {
+                  type: "string",
+                  example: "5f9f1b3b4f3c4b001f3c4b00",
+                },
+                course: {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      example: "5f9f1b3b4f3c4b001f3c4b00",
+                    },
+                    name: {
+                      type: "string",
+                      example: "Course Name",
+                    },
+                  },
+                },
+                assignedAt: {
+                  type: "string",
+                  format: "date-time",
+                  example: "2021-01-01T00:00:00Z",
+                },
+              },
             },
+          },
+          metadata: {
+            type: "object",
+            additionalProperties: true,
+            description:
+              "Additional metadata associated with the learner, such as custom fields.",
           },
         },
         required: ["id", "name", "email"],
