@@ -1,40 +1,8 @@
 import { environment } from "@/config";
-import { createLearner, searchLearners } from "@/lib/crud/learners";
-import { getSeatById, updateSeatsById } from "@/lib/crud/seats";
+import db from "@/lib/db";
 import { grantStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { Course, Learner, Seat } from "@prisma/client";
-export const getOrCreateLearners = async (
-  input: { name: string; email: string }[],
-  organizationId: string,
-) => {
-  const learners = await searchLearners({
-    organizationId: organizationId,
-    email: {
-      in: input.map((seat) => seat.email),
-    },
-  });
-
-  if (learners.length < input.length) {
-    // Create learners that do not exist
-    logger.info(`Not all learners exist for ${organizationId}, creating them`);
-    const newLearners = input.filter(
-      (seat) => !learners.some((learner) => learner.email === seat.email),
-    );
-
-    for (const learner of newLearners) {
-      const newLearner = await createLearner({
-        organizationId: organizationId,
-        email: learner.email,
-        name: learner.name,
-      });
-      logger.info(`Created learner ${newLearner.id} for ${organizationId}`);
-      learners.push(newLearner);
-    }
-  }
-
-  return learners;
-};
 
 export async function assignSeats({
   seatsToBeAssigned,
@@ -48,34 +16,109 @@ export async function assignSeats({
   course: Course;
 }) {
   return Promise.all(
-    seatsToBeAssigned.map(async (id) => {
+    seatsToBeAssigned.map(async (learnerId) => {
       const availableSeat = availableSeats.pop();
       if (!availableSeat) return null;
 
-      const learner = learners.find((learner) => learner.id === id);
+      const learner = learners.find((learner) => learner.id === learnerId);
       if (!learner) return null;
 
       if (environment === "production") {
         await grantStripeOffer(course, learner);
       }
 
-      await updateSeatsById([availableSeat.id], {
-        learnerId: id,
-        assignedAt: new Date(),
+      const seat = await db.seat.update({
+        where: { id: availableSeat.id },
+        data: {
+          learnerId,
+          assignedAt: new Date(),
+        },
+        select: {
+          id: true,
+          learner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
+          },
+          assignedAt: true,
+        },
       });
 
-      const seat = await getSeatById(availableSeat.id);
-      logger.info(`Assigned seat ${seat!.id} to learner ${id}`);
+      logger.info(`Assigned seat ${seat.id} to learner ${learnerId}`);
 
-      return {
-        id: seat!.id,
-        learner: {
-          id: id,
-          name: learner.name,
-          email: learner.email,
-        },
-        assignedAt: seat!.assignedAt,
-      };
+      return seat;
     }),
   );
 }
+
+export const validateMetadata = (metadata: any): Record<string, any> => {
+  if (!metadata) {
+    return {};
+  }
+  if (typeof metadata === "object" && metadata !== null) {
+    return metadata;
+  }
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    return {};
+  }
+};
+
+export const updateSeatMetadata = async (
+  id: string,
+  data: {
+    metadata?: Record<string, any>;
+  },
+) => {
+  // Get current learner
+  const seat = await db.seat.findUnique({
+    where: { id },
+  });
+
+  if (!seat) {
+    throw new Error(`Seat with id ${id} not found`);
+  }
+
+  let updatedMetadata: Record<string, any> = {};
+  if (data.metadata) {
+    // Parse current metadata
+    const currentMetadata = validateMetadata(seat.metadata);
+
+    // Update metadata: unset keys with value null, update the rest
+    updatedMetadata = { ...currentMetadata };
+    for (const [key, value] of Object.entries(data.metadata)) {
+      if (value === null || value === undefined) {
+        delete updatedMetadata[key];
+      } else {
+        updatedMetadata[key] = value;
+      }
+    }
+  }
+
+  // Update learner with new metadata
+  return await db.seat.update({
+    where: { id },
+    data: { metadata: updatedMetadata },
+    select: {
+      id: true,
+      metadata: true,
+      learner: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      course: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      assignedAt: true,
+    },
+  });
+};

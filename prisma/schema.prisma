@@ -40,7 +40,7 @@ model User {
   completedOnboardingTours OnboardingTour[] @default([])
   isOnboardingEnabled      Boolean          @default(true)
 
-  Session      Session[]
+  session      Session[]
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@map("users")
@@ -133,8 +133,8 @@ model Organization {
 
   users      User[]
   seats      Seat[]
-  Learner    Learner[]
-  Invitation Invitation[]
+  learner    Learner[]
+  invitation Invitation[]
 
   @@map("organizations")
 }
@@ -169,21 +169,25 @@ model Learner {
   email          String   @unique
   organizationId String   @db.ObjectId
   createdAt      DateTime @default(now())
+  metadata       Json?
 
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  seats        Seat[]
 
   @@map("learners")
 }
 
 model Seat {
   id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  learnerId      String?
+  learnerId      String?   @db.ObjectId
   organizationId String    @db.ObjectId
   courseId       String    @db.ObjectId
   assignedAt     DateTime?
+  metadata       Json?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   course       Course       @relation(fields: [courseId], references: [id])
+  learner      Learner?     @relation(fields: [learnerId], references: [id])
 
   @@map("seats")
 }

@@ -1,5 +1,5 @@
 import { factory } from "@/api/factory";
-import { assignSeats, getOrCreateLearners } from "@/api/helpers/v0/seats";
+import { assignSeats, updateSeatMetadata } from "@/api/helpers/v0/seats";
 import { environment } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
@@ -13,6 +13,11 @@ export const listHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId } = c.req.valid("param");
@@ -78,6 +83,11 @@ export const createHandler = factory.createHandlers(
     z.object({
       id: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id" }, 400);
+      }
+    },
   ),
   validator(
     "json",
@@ -120,6 +130,22 @@ export const createHandler = factory.createHandlers(
           }
         }
       }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
   ),
   async (c) => {
     const { id: courseId } = c.req.valid("param");
@@ -169,7 +195,25 @@ export const createHandler = factory.createHandlers(
       );
     }
 
-    const learners = await getOrCreateLearners(input, organization.id);
+    // const learners = await getOrCreateLearners(input, organization.id);
+    const learners = await Promise.all(
+      input.map((learner) =>
+        db.learner.upsert({
+          where: {
+            email: learner.email,
+            organizationId: organization.id,
+          },
+          create: {
+            name: learner.name,
+            email: learner.email,
+            organizationId: organization.id,
+          },
+          update: {
+            name: learner.name,
+          },
+        }),
+      ),
+    );
     // Learner ids that are already assigned should be removed
     // Check in dbSeats if the learnerId is already assigned
     const seatsToBeAssigned = learners
@@ -181,10 +225,7 @@ export const createHandler = factory.createHandlers(
     // Remove emails from input that are already assigned
     if (seatsToBeAssigned.length <= 0) {
       logger.error(`All seats are already assigned for ${courseId}`);
-      return c.json(
-        { error: "All seats are already assigned" },
-        { status: 400 },
-      );
+      return c.json({ message: "All seats are already assigned" }, 400);
     }
 
     if (seatsToBeAssigned.length > availableSeats.length) {
@@ -218,6 +259,11 @@ export const getOneHandler = factory.createHandlers(
       id: z.string().regex(/^[0-9a-f]{24}$/),
       seatId: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
@@ -283,6 +329,85 @@ export const getOneHandler = factory.createHandlers(
   },
 );
 
+export const updateOneHandler = factory.createHandlers(
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
+  ),
+  validator(
+    "json",
+    z.object({
+      metadata: z.record(z.any()).optional(),
+    }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
+  ),
+  async (c) => {
+    const { id } = c.req.valid("param");
+    const { metadata } = c.req.valid("json");
+
+    const course = await db.course.findUnique({
+      where: {
+        id,
+      },
+    });
+
+    if (!course) {
+      return c.json(
+        {
+          message: `Course with id ${id} not found`,
+        },
+        404,
+      );
+    }
+
+    const seat = await db.seat.findUnique({
+      where: {
+        id: c.req.valid("param").seatId,
+        courseId: id,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (!seat) {
+      return c.json(
+        {
+          message: `Seat with id ${c.req.valid("param").seatId} not found`,
+        },
+        404,
+      );
+    }
+
+    const updatedSeat = await updateSeatMetadata(seat.id, {
+      metadata: metadata || {},
+    });
+
+    return c.json(updatedSeat, 200);
+  },
+);
+
 export const deleteOneHandler = factory.createHandlers(
   validator(
     "param",
@@ -290,6 +415,11 @@ export const deleteOneHandler = factory.createHandlers(
       id: z.string().regex(/^[0-9a-f]{24}$/),
       seatId: z.string().regex(/^[0-9a-f]{24}$/),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
   ),
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
@@ -343,7 +473,7 @@ export const deleteOneHandler = factory.createHandlers(
         {
           message: `Cannot unassign seat with id ${seatId} after 24 hours`,
         },
-        403,
+        400,
       );
     }
 
@@ -380,6 +510,24 @@ export const deleteOneHandler = factory.createHandlers(
       data: {
         learnerId: null,
         assignedAt: null,
+      },
+      select: {
+        id: true,
+        learner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
+        },
+        course: {
+          select: {
+            id: true,
+            name: true,
+          },
+        },
+        assignedAt: true,
+        metadata: true,
       },
     });
 
