@@ -52,3 +52,73 @@ export async function assignSeats({
     }),
   );
 }
+
+export const validateMetadata = (metadata: any): Record<string, any> => {
+  if (!metadata) {
+    return {};
+  }
+  if (typeof metadata === "object" && metadata !== null) {
+    return metadata;
+  }
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    return {};
+  }
+};
+
+export const updateSeatMetadata = async (
+  id: string,
+  data: {
+    metadata?: Record<string, any>;
+  },
+) => {
+  // Get current learner
+  const seat = await db.seat.findUnique({
+    where: { id },
+  });
+
+  if (!seat) {
+    throw new Error(`Seat with id ${id} not found`);
+  }
+
+  let updatedMetadata: Record<string, any> = {};
+  if (data.metadata) {
+    // Parse current metadata
+    const currentMetadata = validateMetadata(seat.metadata);
+
+    // Update metadata: unset keys with value null, update the rest
+    updatedMetadata = { ...currentMetadata };
+    for (const [key, value] of Object.entries(data.metadata)) {
+      if (value === null || value === undefined) {
+        delete updatedMetadata[key];
+      } else {
+        updatedMetadata[key] = value;
+      }
+    }
+  }
+
+  // Update learner with new metadata
+  return await db.seat.update({
+    where: { id },
+    data: { metadata: updatedMetadata },
+    select: {
+      id: true,
+      metadata: true,
+      learner: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      course: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      assignedAt: true,
+    },
+  });
+};

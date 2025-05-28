@@ -313,6 +313,65 @@ export const getOneHandler = factory.createHandlers(
   },
 );
 
+export const updateOneHandler = factory.createHandlers(
+  validator(
+    "param",
+    z.object({
+      id: z.string().regex(/^[0-9a-f]{24}$/),
+      seatId: z.string().regex(/^[0-9a-f]{24}$/),
+    }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json({ message: "Invalid course id or seat id" }, 400);
+      }
+    },
+  ),
+  validator(
+    "json",
+    z.object({
+      metadata: z.record(z.any()).optional(),
+    }),
+  ),
+  async (c) => {
+    const { id } = c.req.valid("param");
+    const { metadata } = c.req.valid("json");
+
+    const course = await db.course.findUnique({
+      where: {
+        id,
+      },
+    });
+
+    if (!course) {
+      return c.json(
+        {
+          message: `Course with id ${id} not found`,
+        },
+        404,
+      );
+    }
+
+    const seat = await db.seat.findUnique({
+      where: {
+        id: c.req.valid("param").seatId,
+        courseId: id,
+        organizationId: c.get("organization").id,
+      },
+    });
+
+    if (!seat) {
+      return c.json(
+        {
+          message: `Seat with id ${c.req.valid("param").seatId} not found`,
+        },
+        404,
+      );
+    }
+
+    return c.json({ message: "This endpoint is not implemented yet" }, 501);
+  },
+);
+
 export const deleteOneHandler = factory.createHandlers(
   validator(
     "param",

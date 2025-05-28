@@ -92,7 +92,6 @@ export const createHandler = factory.createHandlers(
 );
 
 export const updateHandler = factory.createHandlers(
-  // The idea is that we can update name, email and metadata
   validator(
     "param",
     z.object({

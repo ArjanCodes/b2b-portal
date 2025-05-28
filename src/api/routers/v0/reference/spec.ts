@@ -83,7 +83,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the course.",
             example: "5f9f1b3b4f3c4b001f3c4b00",
@@ -207,7 +207,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the course.",
             example: "5f9f1b3b4f3c4b001f3c4b00",
@@ -328,7 +328,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the course.",
             example: "5f9f1b3b4f3c4b001f3c4b00",
@@ -419,7 +419,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the course.",
             example: "5f9f1b3b4f3c4b001f3c4b00",
@@ -430,12 +430,144 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the seat.",
             example: "5f9f1b3b4f3c4b001f3c4b01",
           },
         ],
+      },
+      put: {
+        summary: "Update a seat",
+        description: "Updates the metadata for a specific seat.",
+        tags: ["Seats"],
+        security: [
+          {
+            appId: [],
+            apiKey: [],
+          },
+        ],
+        parameters: [
+          {
+            name: "id",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              pattern: "^[0-9a-f]{24}$",
+            },
+            description: "The unique identifier of the course.",
+            example: "5f9f1b3b4f3c4b001f3c4b00",
+          },
+          {
+            name: "seatId",
+            in: "path",
+            required: true,
+            schema: {
+              type: "string",
+              pattern: "^[0-9a-f]{24}$",
+            },
+            description: "The unique identifier of the seat.",
+            example: "5f9f1b3b4f3c4b001f3c4b01",
+          },
+        ],
+        requestBody: {
+          description: "Seat update data",
+          required: true,
+          content: {
+            "application/json": {
+              schema: {
+                type: "object",
+                properties: {
+                  metadata: {
+                    type: "object",
+                    description: "Optional metadata for the seat",
+                  },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          "501": {
+            description:
+              "Not Implemented - This endpoint is not yet implemented",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "This endpoint is not implemented yet",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "400": {
+            description: "Invalid course id or seat id",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid course id or seat id",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "401": {
+            description: "Unauthorized - User is not authenticated",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      example: "Invalid API credentials",
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+          "404": {
+            description: "Course or seat not found",
+            content: {
+              "application/json": {
+                schema: {
+                  type: "object",
+                  properties: {
+                    message: {
+                      type: "string",
+                      oneOf: [
+                        {
+                          example:
+                            "Course with id 5f9f1b3b4f3c4b001f3c4b00 not found",
+                        },
+                        {
+                          example:
+                            "Seat with id 5f9f1b3b4f3c4b001f3c4b01 not found",
+                        },
+                      ],
+                    },
+                  },
+                  required: ["message"],
+                },
+              },
+            },
+          },
+        },
       },
       delete: {
         summary: "Unassign a seat",
@@ -455,7 +587,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the course.",
             example: "5f9f1b3b4f3c4b001f3c4b00",
@@ -466,7 +598,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the seat to unassign.",
             example: "5f9f1b3b4f3c4b001f3c4b01",
@@ -611,10 +743,7 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "array",
-                  items: {
-                    $ref: "#/components/schemas/Learner",
-                  },
+                  $ref: "#/components/schemas/Learner",
                 },
               },
             },
@@ -628,10 +757,19 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example:
-                        "Invalid request. Please check the provided data.",
+                      oneOf: [
+                        {
+                          example:
+                            "Invalid request. Please check the provided data.",
+                        },
+                        {
+                          example:
+                            "Learner with email john@example.com already exists",
+                        },
+                      ],
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
@@ -674,7 +812,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the learner.",
           },
@@ -761,7 +899,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the learner to update.",
           },
@@ -859,7 +997,7 @@ export const spec = {
             required: true,
             schema: {
               type: "string",
-              pattern: "^[0-9a-fA-F]{24}$",
+              pattern: "^[0-9a-f]{24}$",
             },
             description: "The unique identifier of the learner to delete.",
           },
@@ -876,7 +1014,7 @@ export const spec = {
             },
           },
           "400": {
-            description: "Invalid learner id",
+            description: "Invalid request",
             content: {
               "application/json": {
                 schema: {
@@ -884,7 +1022,13 @@ export const spec = {
                   properties: {
                     message: {
                       type: "string",
-                      example: "Invalid learner id",
+                      oneOf: [
+                        { example: "Invalid learner id" },
+                        {
+                          example:
+                            "Learner with id 5f9f1b3b4f3c4b001f3c4b00 has active seats and cannot be deleted",
+                        },
+                      ],
                     },
                   },
                   required: ["message"],
@@ -920,6 +1064,7 @@ export const spec = {
                       example: "Learner not found",
                     },
                   },
+                  required: ["message"],
                 },
               },
             },
@@ -998,7 +1143,22 @@ export const spec = {
           learner: {
             oneOf: [
               {
-                $ref: "#/components/schemas/Learner",
+                type: "object",
+                properties: {
+                  id: {
+                    type: "string",
+                    example: "5f9f1b3b4f3c4b001f3c4b00",
+                  },
+                  name: {
+                    type: "string",
+                    example: "John Doe",
+                  },
+                  email: {
+                    type: "string",
+                    example: "info@example.com",
+                  },
+                },
+                required: ["id", "name", "email"],
               },
               {
                 type: "null",
@@ -1082,7 +1242,6 @@ export const spec = {
           },
           metadata: {
             type: "object",
-            additionalProperties: true,
             description:
               "Additional metadata associated with the learner, such as custom fields.",
           },
@@ -1118,7 +1277,6 @@ export const spec = {
           },
           metadata: {
             type: "object",
-            additionalProperties: true,
             description:
               "Additional metadata associated with the learner, such as custom fields. Set a field to null to remove it.",
           },
