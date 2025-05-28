@@ -234,21 +234,24 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      oneOf: [
-                        { example: "Invalid course id" },
-                        { example: "No available seats for course." },
-                        {
-                          example:
-                            "Invalid request. Please check the provided data.",
-                        },
-                      ],
+                  oneOf: [
+                    {
+                      $ref: "#/components/schemas/ValidationError",
                     },
-                  },
-                  required: ["message"],
+                    {
+                      type: "object",
+                      properties: {
+                        message: {
+                          type: "string",
+                          oneOf: [
+                            { example: "Invalid course id" },
+                            { example: "No available seats for course." },
+                          ],
+                        },
+                      },
+                      required: ["message"],
+                    },
+                  ],
                 },
               },
             },
@@ -307,12 +310,12 @@ export const spec = {
               schema: {
                 oneOf: [
                   {
-                    $ref: "#/components/schemas/Seat Input",
+                    $ref: "#/components/schemas/Seat Create",
                   },
                   {
                     type: "array",
                     items: {
-                      $ref: "#/components/schemas/Seat Input",
+                      $ref: "#/components/schemas/Seat Create",
                     },
                     minItems: 1,
                   },
@@ -504,14 +507,21 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      example: "Invalid course id or seat id",
+                  oneOf: [
+                    {
+                      $ref: "#/components/schemas/ValidationError",
                     },
-                  },
-                  required: ["message"],
+                    {
+                      type: "object",
+                      properties: {
+                        message: {
+                          type: "string",
+                          example: "Invalid course id or seat id",
+                        },
+                      },
+                      required: ["message"],
+                    },
+                  ],
                 },
               },
             },
@@ -745,23 +755,26 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      oneOf: [
-                        {
-                          example:
-                            "Invalid request. Please check the provided data.",
-                        },
-                        {
-                          example:
-                            "Learner with email john@example.com already exists",
-                        },
-                      ],
+                  oneOf: [
+                    {
+                      $ref: "#/components/schemas/ValidationError",
                     },
-                  },
-                  required: ["message"],
+                    {
+                      type: "object",
+                      properties: {
+                        message: {
+                          type: "string",
+                          oneOf: [
+                            {
+                              example:
+                                "Learner with email john@example.com already exists",
+                            },
+                          ],
+                        },
+                      },
+                      required: ["message"],
+                    },
+                  ],
                 },
               },
             },
@@ -923,14 +936,21 @@ export const spec = {
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      example: "Invalid learner id",
+                  oneOf: [
+                    {
+                      $ref: "#/components/schemas/ValidationError",
                     },
-                  },
-                  required: ["message"],
+                    {
+                      type: "object",
+                      properties: {
+                        message: {
+                          type: "string",
+                          example: "Invalid learner id",
+                        },
+                      },
+                      required: ["message"],
+                    },
+                  ],
                 },
               },
             },
@@ -1089,6 +1109,29 @@ export const spec = {
         },
         required: ["message"],
       },
+      ValidationError: {
+        type: "object",
+        properties: {
+          message: {
+            type: "string",
+            description: "General validation error message",
+            example: "Invalid request body",
+          },
+          fields: {
+            type: "object",
+            description: "Field-specific validation errors",
+            additionalProperties: {
+              type: "string",
+            },
+            example: {
+              email: "Please provide a valid email address",
+              name: "Name is required and must be at least 2 characters",
+              metadata: "Invalid metadata format",
+            },
+          },
+        },
+        required: ["message"],
+      },
       Course: {
         type: "object",
         properties: {
@@ -1172,7 +1215,7 @@ export const spec = {
         },
         required: ["id"],
       },
-      "Seat Input": {
+      "Seat Create": {
         type: "object",
         properties: {
           name: {
