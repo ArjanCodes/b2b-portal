@@ -1,5 +1,5 @@
 import { factory } from "@/api/factory";
-import { assignSeats } from "@/api/helpers/v0/seats";
+import { assignSeats, updateSeatMetadata } from "@/api/helpers/v0/seats";
 import { environment } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
@@ -368,7 +368,11 @@ export const updateOneHandler = factory.createHandlers(
       );
     }
 
-    return c.json({ message: "This endpoint is not implemented yet" }, 501);
+    const updatedSeat = await updateSeatMetadata(seat.id, {
+      metadata: metadata || {},
+    });
+
+    return c.json(updatedSeat, 200);
   },
 );
 

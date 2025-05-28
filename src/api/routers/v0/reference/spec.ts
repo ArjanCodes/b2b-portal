@@ -489,20 +489,12 @@ export const spec = {
           },
         },
         responses: {
-          "501": {
-            description:
-              "Not Implemented - This endpoint is not yet implemented",
+          "200": {
+            description: "Updated seat with metadata",
             content: {
               "application/json": {
                 schema: {
-                  type: "object",
-                  properties: {
-                    message: {
-                      type: "string",
-                      example: "This endpoint is not implemented yet",
-                    },
-                  },
-                  required: ["message"],
+                  $ref: "#/components/schemas/Seat",
                 },
               },
             },
