@@ -124,7 +124,11 @@ export const updateLearner = async (
   // Update learner with new metadata
   return await db.learner.update({
     where: { id: id },
-    data: { metadata: updatedMetadata },
+    data: {
+      name: data.name ?? learner.name,
+      email: data.email ?? learner.email,
+      metadata: updatedMetadata,
+    },
     select: {
       id: true,
       name: true,

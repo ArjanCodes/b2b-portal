@@ -724,7 +724,7 @@ export const spec = {
           content: {
             "application/json": {
               schema: {
-                $ref: "#/components/schemas/Learner Input",
+                $ref: "#/components/schemas/Learner Create",
               },
             },
           },
@@ -1240,7 +1240,7 @@ export const spec = {
         },
         required: ["id", "name", "email"],
       },
-      "Learner Input": {
+      "Learner Create": {
         type: "object",
         properties: {
           name: {
@@ -1265,7 +1265,8 @@ export const spec = {
           email: {
             type: "string",
             format: "email",
-            description: "The email address of the learner.",
+            description:
+              "The email address of the learner. Updating this email does not affect existing seat assignments.",
           },
           metadata: {
             type: "object",

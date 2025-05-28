@@ -40,7 +40,24 @@ export const createHandler = factory.createHandlers(
       email: z
         .string()
         .email({ message: "Please provide a valid email address" }),
+      metadata: z.record(z.any()).optional(),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
   ),
   async (c) => {
     const { name, email } = c.req.valid("json");
@@ -113,6 +130,22 @@ export const updateHandler = factory.createHandlers(
         .optional(),
       metadata: z.record(z.any()).optional(),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
   ),
   async (c) => {
     const { id } = c.req.valid("param");
