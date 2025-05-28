@@ -130,6 +130,22 @@ export const createHandler = factory.createHandlers(
           }
         }
       }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
   ),
   async (c) => {
     const { id: courseId } = c.req.valid("param");
@@ -331,6 +347,22 @@ export const updateOneHandler = factory.createHandlers(
     z.object({
       metadata: z.record(z.any()).optional(),
     }),
+    (result, c) => {
+      if (!result.success) {
+        return c.json(
+          {
+            message: "Invalid request body",
+            fields: {
+              ...result.error.issues.reduce((acc, issue) => {
+                acc[issue.path.join(".")] = issue.message;
+                return acc;
+              }, {}),
+            },
+          },
+          400,
+        );
+      }
+    },
   ),
   async (c) => {
     const { id } = c.req.valid("param");
