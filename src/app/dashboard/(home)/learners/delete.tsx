@@ -37,7 +37,7 @@ export const DeleteLearner = (props: Props) => {
     },
   });
 
-  const handleClickUnassignSeat = async () => {
+  const handleClickDeleteLearner = async () => {
     await executeAsync({
       learnerId: learner.id,
     });
@@ -48,12 +48,15 @@ export const DeleteLearner = (props: Props) => {
       <Button
         variant="destructive"
         size="icon"
-        onClick={() => setIsDialogOpen(true)}
+        onClick={(e) => {
+          e.stopPropagation();
+          setIsDialogOpen(true);
+        }}
         disabled={isExecuting}
       >
         <Trash2Icon className="size-4" />
       </Button>
-      <AlertDialogContent>
+      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
         <AlertDialogHeader>
           <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
           <AlertDialogDescription>
@@ -64,13 +67,19 @@ export const DeleteLearner = (props: Props) => {
         </AlertDialogHeader>
         <AlertDialogFooter>
           <AlertDialogCancel
-            onClick={() => setIsDialogOpen(false)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsDialogOpen(false);
+            }}
             disabled={isExecuting}
           >
             Cancel
           </AlertDialogCancel>
           <AlertDialogAction
-            onClick={handleClickUnassignSeat}
+            onClick={(e) => {
+              e.stopPropagation();
+              handleClickDeleteLearner();
+            }}
             disabled={isExecuting}
           >
             {isExecuting ? (

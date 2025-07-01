@@ -30,6 +30,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useRouter } from "next/navigation";
 import { columns } from "./columns";
 
 export type Learner = {
@@ -40,6 +41,7 @@ export type Learner = {
 };
 
 export function LearnersTable({ data }: { data: Learner[] }) {
+  const router = useRouter();
   const [sorting, setSorting] = React.useState<SortingState>([
     {
       id: "name",
@@ -144,7 +146,10 @@ export function LearnersTable({ data }: { data: Learner[] }) {
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className="h-12"
+                  className="h-12 hover:cursor-pointer"
+                  onClick={() => {
+                    router.push(`/dashboard/learners/${row.original.id}`);
+                  }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
