@@ -49,6 +49,7 @@ export const DeleteLearner = (props: Props) => {
         variant="destructive"
         size="icon"
         onClick={() => setIsDialogOpen(true)}
+        disabled={isExecuting}
       >
         <Trash2Icon className="size-4" />
       </Button>

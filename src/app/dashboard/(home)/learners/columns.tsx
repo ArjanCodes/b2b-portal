@@ -100,6 +100,11 @@ export const columns: ColumnDef<Learner>[] = [
     enableHiding: false,
     cell: ({ row }) => {
       const learner = row.original;
+
+      if (learner.courses.length > 0) {
+        return null;
+      }
+
       return (
         <div className="flex items-center justify-end">
           <DeleteLearner learner={learner} />

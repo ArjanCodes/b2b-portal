@@ -36,6 +36,7 @@ export type Learner = {
   id: string;
   name: string;
   email: string;
+  courses: string[];
 };
 
 export function LearnersTable({ data }: { data: Learner[] }) {
