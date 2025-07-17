@@ -6,8 +6,10 @@ const envSchema = z.object({
     .default("development"),
   PORT: z.string().default("80"),
   DATABASE_URL: z.string().trim().min(1),
-  SENDGRID_API_KEY: z.string().trim().min(1),
-  SENDGRID_FROM_EMAIL: z.string().trim().email().min(1),
+  SCALEWAY_ACCESS_KEY: z.string().trim().min(1),
+  SCALEWAY_SECRET_KEY: z.string().trim().min(1),
+  SCALEWAY_PROJECT_ID: z.string().trim().min(1),
+  SCALEWAY_ORGANIZATION_ID: z.string().trim().min(1),
   STRIPE_SECRET_KEY: z.string().trim().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().trim().min(1),
 });
