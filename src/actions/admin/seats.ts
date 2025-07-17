@@ -87,16 +87,11 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Seats not found");
     }
 
-    // If there are assigned seats, revoke the product in Kajabi
-    if (environment === "production") {
-      const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
+    const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
 
-      if (assignedSeats.length === 0) {
-        logger.error(
-          `No assigned seats found for ${seats.map((seat) => seat.id)}`,
-        );
-        throw new ActionError("No assigned seats found");
-      }
+    // If there are assigned seats, revoke the product in Kajabi
+    if (environment === "production" && assignedSeats.length > 0) {
+      logger.info(`Revoking seats for ${assignedSeats.map((seat) => seat.id)}`);
 
       await Promise.all(
         assignedSeats.map(async (seat) => {
