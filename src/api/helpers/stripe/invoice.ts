@@ -4,7 +4,7 @@ import { getCourseByStripeId } from "@/lib/crud/courses";
 import { createEmptySeatsForCourse } from "@/lib/crud/seats";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
 import { Course, Organization } from "@prisma/client";
 import { render } from "@react-email/components";
@@ -41,10 +41,11 @@ export const sendSeatsAvailableEmail = async (
     }),
   );
 
-  await sendReactEmail({
+  await sendMail({
     to: adminUser.email,
     subject: "Seats available for your course",
     html: emailHtml,
+    cc: ["info@arjancodes.com", "business@arjancodes.com"],
   });
 
   logger.info(

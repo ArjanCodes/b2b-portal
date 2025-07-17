@@ -14,7 +14,7 @@ import {
 } from "@/lib/crud/email-verification-codes";
 import { updateUserById } from "@/lib/crud/users";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import { verifyEmailSchema } from "@/validations/auth/verify-email";
 import { render } from "@react-email/components";
 import { ObjectId } from "bson";
@@ -98,14 +98,11 @@ export const resendEmailVerificationAction = actionClient.action(async () => {
     }),
   );
 
-  const options = {
+  await sendMail({
     to: user.email,
-    from: process.env.SENDGRID_FROM_EMAIL,
     subject: "Verify your email",
     html: emailHtml,
-  };
-
-  await sendReactEmail(options);
+  });
 
   return {
     success: true,

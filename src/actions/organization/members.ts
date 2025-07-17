@@ -12,7 +12,7 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import {
   inviteMemberSchema,
   reinviteOrganizationMemberSchema,
@@ -82,7 +82,7 @@ export const inviteMemberAction = authActionClient
       }),
     );
 
-    await sendReactEmail({
+    await sendMail({
       to: invitation.email,
       subject: "Invitation to join organization",
       html: emailHtml,
@@ -238,7 +238,7 @@ export const reinviteOrganizationMemberAction = authActionClient
       }),
     );
 
-    await sendReactEmail({
+    await sendMail({
       to: newInvitation.email,
       subject: "Invitation to join organization",
       html: emailHtml,

@@ -15,7 +15,7 @@ import { logger } from "@/lib/logger";
 import { handleAccountCreatedEvent } from "@/lib/ms-teams";
 import { alphabet } from "@/lib/random";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
 import { signupSchema } from "@/validations/auth/signup";
 import { generateRandomString } from "@oslojs/crypto/random";
@@ -143,7 +143,7 @@ export const signupAction = actionClient
 
       const accountInReviewHtml = await render(AccountInReviewMail());
 
-      await sendReactEmail({
+      await sendMail({
         to: user.email,
         subject: "Account Verification in Progress",
         html: accountInReviewHtml,
@@ -164,7 +164,7 @@ export const signupAction = actionClient
         }),
       );
 
-      await sendReactEmail({
+      await sendMail({
         to: user.email,
         subject:
           "Complete Your Registration: Verify Your Email Address to Access Portal",

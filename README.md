@@ -39,7 +39,7 @@ A public API is created for users to interact with the application without the f
 - [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
 - [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
 - [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
-- [SendGrid](https://sendgrid.com/): A cloud-based email service that provides reliable transactional email delivery, scalability, and real-time analytics along with flexible APIs that make custom integration easy.
+- [Scaleway Email Service](https://www.scaleway.com/en/email-service/): A scalable and reliable email service that provides a REST API for sending emails.
 - [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.
 - [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user courses, such as Google Search, Gmail, file storage, and YouTube.
 - [GitHub Actions](https://github.com/features/actions): Automate, customize, and execute your software development workflows right in your repository.

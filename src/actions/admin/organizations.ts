@@ -17,7 +17,7 @@ import { createUser, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
 import {
   addOrganizationSchema,
@@ -157,7 +157,7 @@ export const updateOrganizationAction = sysAdminActionClient
         }),
       );
 
-      await sendReactEmail({
+      await sendMail({
         to: adminUser.email,
         subject: "Your account has been approved",
         html: emailHtml,

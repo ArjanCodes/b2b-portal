@@ -7,7 +7,7 @@ import { updateOrganizationById } from "@/lib/crud/organizations";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import { sendPasswordResetSchema } from "@/validations/admin/send-password-reset";
 import { render } from "@react-email/components";
 
@@ -47,7 +47,7 @@ export const sendPasswordResetAction = sysAdminActionClient
         }),
       );
 
-      await sendReactEmail({
+      await sendMail({
         to: user.email,
         subject: "Join ArjanCodes Business",
         html: emailHtml,
