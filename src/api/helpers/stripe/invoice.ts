@@ -45,6 +45,7 @@ export const sendSeatsAvailableEmail = async (
     to: adminUser.email,
     subject: "Seats available for your course",
     html: emailHtml,
+    cc: ["info@arjancodes.com", "business@arjancodes.com"],
   });
 
   logger.info(
