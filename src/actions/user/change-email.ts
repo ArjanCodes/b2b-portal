@@ -8,7 +8,7 @@ import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { verifyPassword } from "@/lib/auth/password";
 import { getUserByEmail, updateUserById } from "@/lib/crud/users";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import { changeEmailSchema } from "@/validations/user/change-email";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
@@ -91,13 +91,13 @@ export const changeEmailAction = authActionClient
       }),
     );
 
-    await sendReactEmail({
+    await sendMail({
       to: user.email,
       subject: "Your email has been changed",
       html: oldEmailHtml,
     });
 
-    await sendReactEmail({
+    await sendMail({
       to: newEmail,
       subject: "Verify your email change",
       html: newEmailHtml,

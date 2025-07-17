@@ -12,7 +12,7 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import { createUserSchema, deleteUserSchema } from "@/validations/admin/users";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
@@ -72,7 +72,7 @@ export const createUserAction = sysAdminActionClient
       }),
     );
 
-    await sendReactEmail({
+    await sendMail({
       to: invitation.email,
       subject: "Invitation to join organization",
       html: emailHtml,

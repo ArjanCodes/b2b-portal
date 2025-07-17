@@ -6,7 +6,7 @@ import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { actionClient, ActionError } from "@/lib/safe-action";
-import { sendReactEmail } from "@/lib/sendgrid";
+import { sendMail } from "@/lib/scaleway-email";
 import { requestResetPasswordSchema } from "@/validations/auth/reset-password";
 import { render } from "@react-email/components";
 
@@ -32,7 +32,7 @@ export const requestResetPasswordAction = actionClient
       }),
     );
 
-    await sendReactEmail({
+    await sendMail({
       to: email,
       subject: "Reset your password",
       html: emailHtml,

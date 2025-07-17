@@ -1,7 +1,7 @@
 import { environment } from "@/config";
 import { Organization, User } from "@prisma/client";
 import Stripe from "stripe";
-import { sendMail } from "./sendgrid";
+import { sendMail } from "./scaleway-email";
 
 const channels = {
   b2b: "46c99415.arjancodes.com@emea.teams.ms",
@@ -19,7 +19,7 @@ export async function sendTeamsMessage(
   await sendMail({
     to: channel,
     subject,
-    text: content,
+    html: content,
   });
 }
 
