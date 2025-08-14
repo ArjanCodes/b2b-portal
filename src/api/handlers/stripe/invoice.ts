@@ -25,7 +25,20 @@ export const handleInvoiceFinalized = async (
         status: 400,
       });
     }
-    return await fulfillSeats(invoice, organization, "INVOICE_FINALIZED");
+
+    if (organization.seatAccessPolicy !== "INVOICE_FINALIZED") {
+      logger.info(
+        `Seat access policy is not set to INVOICE_FINALIZED for organization ${organization.id}`,
+      );
+      return new NextResponse(
+        `Webhook: Seat access policy not set to INVOICE_FINALIZED`,
+        {
+          status: 200,
+        },
+      );
+    }
+
+    return await fulfillSeats(invoice, organization);
   } catch (error) {
     if (error instanceof Error) {
       return new NextResponse(`Webhook Error: ${error.message}`, {
@@ -57,7 +70,20 @@ export const handleInvoicePaid = async (
         status: 400,
       });
     }
-    return await fulfillSeats(invoice, organization, "PAYMENT_RECEIVED");
+
+    if (organization.seatAccessPolicy !== "PAYMENT_RECEIVED") {
+      logger.info(
+        `Seat access policy is not set to PAYMENT_RECEIVED for organization ${organization.id}`,
+      );
+      return new NextResponse(
+        `Webhook: Seat access policy not set to PAYMENT_RECEIVED`,
+        {
+          status: 200,
+        },
+      );
+    }
+
+    return await fulfillSeats(invoice, organization);
   } catch (error) {
     if (error instanceof Error) {
       return new NextResponse(`Webhook Error: ${error.message}`, {
