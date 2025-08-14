@@ -16,6 +16,16 @@ export const handleInvoiceFinalized = async (
     });
   }
 
+  if (invoice.metadata?.fullfilled === "true") {
+    logger.info(`Invoice ${invoice.id} has already been fulfilled`);
+    return new NextResponse(
+      `Webhook: Invoice ${invoice.id} has already been fulfilled`,
+      {
+        status: 200,
+      },
+    );
+  }
+
   try {
     const customerId = invoice.customer as string;
     const organization = await getOrganizationByStripeCustomerId(customerId);
@@ -25,7 +35,20 @@ export const handleInvoiceFinalized = async (
         status: 400,
       });
     }
-    return await fulfillSeats(invoice, organization, "INVOICE_FINALIZED");
+
+    if (organization.seatAccessPolicy !== "INVOICE_FINALIZED") {
+      logger.info(
+        `Seat access policy is not set to INVOICE_FINALIZED for organization ${organization.id}`,
+      );
+      return new NextResponse(
+        `Webhook: Seat access policy not set to INVOICE_FINALIZED`,
+        {
+          status: 200,
+        },
+      );
+    }
+
+    return await fulfillSeats(invoice, organization);
   } catch (error) {
     if (error instanceof Error) {
       return new NextResponse(`Webhook Error: ${error.message}`, {
@@ -40,6 +63,16 @@ export const handleInvoicePaid = async (
   event: Stripe.InvoicePaidEvent,
 ): Promise<NextResponse | null> => {
   const invoice = event.data.object;
+
+  if (invoice.metadata?.fullfilled === "true") {
+    logger.info(`Invoice ${invoice.id} has already been fulfilled`);
+    return new NextResponse(
+      `Webhook: Invoice ${invoice.id} has already been fulfilled`,
+      {
+        status: 200,
+      },
+    );
+  }
 
   if (!invoice || !invoice.customer) {
     logger.error("Invoice data is missing");
@@ -57,7 +90,20 @@ export const handleInvoicePaid = async (
         status: 400,
       });
     }
-    return await fulfillSeats(invoice, organization, "PAYMENT_RECEIVED");
+
+    if (organization.seatAccessPolicy !== "PAYMENT_RECEIVED") {
+      logger.info(
+        `Seat access policy is not set to PAYMENT_RECEIVED for organization ${organization.id}`,
+      );
+      return new NextResponse(
+        `Webhook: Seat access policy not set to PAYMENT_RECEIVED`,
+        {
+          status: 200,
+        },
+      );
+    }
+
+    return await fulfillSeats(invoice, organization);
   } catch (error) {
     if (error instanceof Error) {
       return new NextResponse(`Webhook Error: ${error.message}`, {

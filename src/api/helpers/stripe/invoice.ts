@@ -55,21 +55,8 @@ export const sendSeatsAvailableEmail = async (
 
 export const fulfillSeats = async (
   invoice: Stripe.Invoice,
-  organization: any,
-  expectedPolicy: string,
+  organization: Organization,
 ): Promise<NextResponse | null> => {
-  const seatAccessPolicy = organization.seatAccessPolicy;
-
-  if (seatAccessPolicy !== expectedPolicy) {
-    logger.info(`Seat access policy is not set to ${expectedPolicy}`);
-    return new NextResponse(
-      `Webhook: Seat access policy not set to ${expectedPolicy}`,
-      {
-        status: 200,
-      },
-    );
-  }
-
   for (const lineItem of invoice.lines.data) {
     if (!lineItem.price) {
       logger.error("Line item price is missing");
@@ -102,10 +89,21 @@ export const fulfillSeats = async (
     logger.info(
       `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
     );
-    await createEmptySeatsForCourse(course.id, organization.id, quantity);
+    await createEmptySeatsForCourse(
+      course.id,
+      organization.id,
+      quantity,
+      invoice.id,
+    );
     logger.info(
       `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
     );
+
+    await stripe.invoices.update(invoice.id, {
+      metadata: {
+        fullfilled: "true",
+      },
+    });
 
     await sendSeatsAvailableEmail(organization, course);
   }

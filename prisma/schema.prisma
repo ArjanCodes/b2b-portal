@@ -178,12 +178,13 @@ model Learner {
 }
 
 model Seat {
-  id             String    @id @default(auto()) @map("_id") @db.ObjectId
-  learnerId      String?   @db.ObjectId
-  organizationId String    @db.ObjectId
-  courseId       String    @db.ObjectId
-  assignedAt     DateTime?
-  metadata       Json?
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  learnerId       String?   @db.ObjectId
+  organizationId  String    @db.ObjectId
+  courseId        String    @db.ObjectId
+  assignedAt      DateTime?
+  stripeInvoiceId String?
+  metadata        Json?
 
   organization Organization @relation(fields: [organizationId], references: [id])
   course       Course       @relation(fields: [courseId], references: [id])
