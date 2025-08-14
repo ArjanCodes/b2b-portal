@@ -66,6 +66,7 @@ export const createEmptySeatsForCourse = async (
   courseId: string,
   organizationId: string,
   quantity: number,
+  stripeInvoiceId: string,
 ) => {
   const seats = await db.seat.createMany({
     data: Array.from({ length: quantity }, () => ({
@@ -73,6 +74,7 @@ export const createEmptySeatsForCourse = async (
       organizationId,
       assignedAt: null,
       learnerId: null,
+      stripeInvoiceId,
     })),
   });
 

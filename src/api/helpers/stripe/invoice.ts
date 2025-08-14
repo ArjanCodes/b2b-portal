@@ -89,10 +89,21 @@ export const fulfillSeats = async (
     logger.info(
       `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
     );
-    await createEmptySeatsForCourse(course.id, organization.id, quantity);
+    await createEmptySeatsForCourse(
+      course.id,
+      organization.id,
+      quantity,
+      invoice.id,
+    );
     logger.info(
       `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
     );
+
+    await stripe.invoices.update(invoice.id, {
+      metadata: {
+        fullfilled: "true",
+      },
+    });
 
     await sendSeatsAvailableEmail(organization, course);
   }

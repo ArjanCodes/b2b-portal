@@ -16,6 +16,16 @@ export const handleInvoiceFinalized = async (
     });
   }
 
+  if (invoice.metadata?.fullfilled === "true") {
+    logger.info(`Invoice ${invoice.id} has already been fulfilled`);
+    return new NextResponse(
+      `Webhook: Invoice ${invoice.id} has already been fulfilled`,
+      {
+        status: 200,
+      },
+    );
+  }
+
   try {
     const customerId = invoice.customer as string;
     const organization = await getOrganizationByStripeCustomerId(customerId);
@@ -53,6 +63,16 @@ export const handleInvoicePaid = async (
   event: Stripe.InvoicePaidEvent,
 ): Promise<NextResponse | null> => {
   const invoice = event.data.object;
+
+  if (invoice.metadata?.fullfilled === "true") {
+    logger.info(`Invoice ${invoice.id} has already been fulfilled`);
+    return new NextResponse(
+      `Webhook: Invoice ${invoice.id} has already been fulfilled`,
+      {
+        status: 200,
+      },
+    );
+  }
 
   if (!invoice || !invoice.customer) {
     logger.error("Invoice data is missing");
