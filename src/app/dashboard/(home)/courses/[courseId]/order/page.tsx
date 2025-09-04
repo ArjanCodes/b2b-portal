@@ -8,13 +8,53 @@ import {
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
+import { getOrganizationById } from "@/lib/crud/organizations";
+import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
+import { Stripe } from "stripe";
 import { CreateOrder } from "./create";
-import { StripeProvider } from "./stripe-provider";
 
 type Props = {
   params: { courseId: string };
 };
+
+async function getStripeData(productId: string) {
+  const { user } = await validateBrowserSession();
+
+  if (!user) {
+    return null;
+  }
+
+  const organization = await getOrganizationById(user?.organizationId || "");
+
+  if (!organization) {
+    return null;
+  }
+
+  const customer = (await stripe.customers.retrieve(
+    organization.stripeCustomerId!,
+    {
+      expand: ["tax_ids"],
+    },
+  )) as Stripe.Customer;
+
+  if (!customer) {
+    return null;
+  }
+
+  const product = await stripe.products.retrieve(productId, {
+    expand: ["default_price"],
+  });
+
+  if (!product) {
+    return null;
+  }
+
+  return {
+    customer: JSON.parse(JSON.stringify(customer)),
+    product: JSON.parse(JSON.stringify(product)),
+  };
+}
 
 export default async function Page(props: Props) {
   const { user, organization, session } = await validateBrowserSession();
@@ -38,6 +78,12 @@ export default async function Page(props: Props) {
     notFound();
   }
 
+  const stripeData = await getStripeData(course.stripeProductId);
+
+  if (!stripeData?.customer || !stripeData?.product) {
+    notFound();
+  }
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -55,12 +101,10 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-
-      <StripeProvider productId={course.stripeProductId}>
-        {({ customer, stripeProduct }) => (
-          <CreateOrder stripeProduct={stripeProduct} customer={customer} />
-        )}
-      </StripeProvider>
+      <CreateOrder
+        product={stripeData.product}
+        customer={stripeData.customer}
+      />
     </main>
   );
 }

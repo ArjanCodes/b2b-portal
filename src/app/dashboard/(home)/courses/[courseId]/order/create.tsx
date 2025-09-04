@@ -42,12 +42,12 @@ import { DiscountHoverCard } from "./discount-card";
 import { formatPrice, usePriceBreakdown } from "./price";
 
 type Props = {
-  stripeProduct: Stripe.Product;
+  product: Stripe.Product;
   customer: Stripe.Customer;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { stripeProduct, customer } = props;
+  const { product, customer } = props;
 
   const searchParams = useSearchParams();
   const router = useRouter();
@@ -73,7 +73,7 @@ export const CreateOrder = (props: Props) => {
     resolver: zodResolver(createOrderActionSchema),
     mode: "onChange",
     defaultValues: {
-      stripeProductId: stripeProduct.id,
+      stripeProductId: product.id,
       quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
       reference: "",
     },
@@ -111,11 +111,8 @@ export const CreateOrder = (props: Props) => {
     router.replace(pathname + "?" + search.toString());
   }
 
-  const unitPrice =
-    (stripeProduct.default_price as Stripe.Price).unit_amount || 0;
-
-  const currency =
-    (stripeProduct.default_price as Stripe.Price).currency || "usd";
+  const unitPrice = (product.default_price as Stripe.Price).unit_amount || 0;
+  const currency = (product.default_price as Stripe.Price).currency || "usd";
 
   const {
     isPending,
@@ -128,7 +125,7 @@ export const CreateOrder = (props: Props) => {
   } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
     customerId: customer.id,
-    productId: stripeProduct.id,
+    productId: product.id,
     unitPrice,
     currency,
   });
@@ -146,16 +143,16 @@ export const CreateOrder = (props: Props) => {
         <div className="flex flex-col gap-8 pb-4 md:flex-row">
           <div className="w-full md:w-1/3">
             <LoadingImage
-              src={stripeProduct.images[0]}
+              src={product.images[0]}
               width={1280}
               height={720}
-              alt={stripeProduct.name}
+              alt={product.name}
               className="rounded-xl"
             />
           </div>
           <div className="w-full space-y-4 md:w-2/3">
             <div>
-              <h3 className="text-lg font-semibold">{stripeProduct.name}</h3>
+              <h3 className="text-lg font-semibold">{product.name}</h3>
               {isPending ? (
                 <div>
                   <div className="flex items-center gap-2 text-base text-muted-foreground">
