@@ -23,6 +23,7 @@ import { Input } from "@/components/ui/input";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { formatPrice } from "@/lib/string";
 import { cn } from "@/lib/utils";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, Minus, Plus, ShoppingCart } from "lucide-react";
@@ -39,7 +40,7 @@ import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
-import { formatPrice, usePriceBreakdown } from "./price";
+import { usePriceBreakdown } from "./price";
 
 type Props = {
   product: Stripe.Product;

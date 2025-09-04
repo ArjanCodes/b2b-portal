@@ -8,9 +8,9 @@ import {
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
 import { Stripe } from "stripe";
 import { CreateOrder } from "./create";
 
@@ -18,14 +18,8 @@ type Props = {
   params: { courseId: string };
 };
 
-async function getStripeData(productId: string) {
-  const { user } = await validateBrowserSession();
-
-  if (!user) {
-    return null;
-  }
-
-  const organization = await getOrganizationById(user?.organizationId || "");
+const getStripeData = cache(async (productId: string) => {
+  const { organization } = await validateBrowserSession();
 
   if (!organization) {
     return null;
@@ -50,11 +44,12 @@ async function getStripeData(productId: string) {
     return null;
   }
 
+  // Sanitize since only plain objects can be serialized
   return {
     customer: JSON.parse(JSON.stringify(customer)),
     product: JSON.parse(JSON.stringify(product)),
   };
-}
+});
 
 export default async function Page(props: Props) {
   const { user, organization, session } = await validateBrowserSession();
