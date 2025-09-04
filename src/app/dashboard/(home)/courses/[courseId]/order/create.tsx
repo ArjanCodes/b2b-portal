@@ -1,6 +1,6 @@
 "use client";
-import { createOrderAction } from "@/actions/order/create";
 
+import { createOrderAction } from "@/actions/order/create";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -12,9 +12,6 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { Skeleton } from "@/components/ui/skeleton";
-import { formatPrice } from "@/lib/string";
-import { cn } from "@/lib/utils";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, ShoppingCart } from "lucide-react";
@@ -27,6 +24,8 @@ import { z } from "zod";
 import { OrderForm } from "./form";
 import { OrganizationDetails } from "./organization-details";
 import { usePriceBreakdown } from "./price";
+import { PriceBreakdown } from "./price-breakdown";
+import { UnitPrice } from "./unit-price";
 
 type Props = {
   product: Stripe.Product;
@@ -73,7 +72,6 @@ export const CreateOrder = (props: Props) => {
     subtotal,
     tax,
     total,
-    discount,
     discountedUnitPrice,
     discountPercentage,
   } = usePriceBreakdown({
@@ -107,47 +105,12 @@ export const CreateOrder = (props: Props) => {
           <div className="w-full space-y-4 md:w-2/3">
             <div>
               <h3 className="text-lg font-semibold">{product.name}</h3>
-              {isPending ? (
-                <div>
-                  <div className="flex items-center gap-2 text-base text-muted-foreground">
-                    <span>Unit Price:</span> <Skeleton className="h-5 w-16" />{" "}
-                    <Skeleton className="h-5 w-16" />
-                  </div>
-
-                  <div className="mt-2">
-                    <Skeleton className="h-5 w-96" />
-                  </div>
-                </div>
-              ) : (
-                <div className="text-base text-muted-foreground">
-                  <span>Unit Price:</span>{" "}
-                  <span
-                    className={cn(
-                      "text-base",
-                      discountedUnitPrice && discountedUnitPrice !== unitPrice
-                        ? "line-through"
-                        : "",
-                    )}
-                  >
-                    {formatPrice(unitPrice / 100, currency)}
-                  </span>
-                  {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-                    <span className="ml-2 text-primary">
-                      {formatPrice(discountedUnitPrice / 100, currency)}
-                    </span>
-                  ) : null}
-                  {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-                    <div className="mt-2 text-sm text-primary">
-                      You save{" "}
-                      {formatPrice(
-                        (unitPrice - discountedUnitPrice) / 100,
-                        currency,
-                      )}{" "}
-                      per unit!
-                    </div>
-                  ) : null}
-                </div>
-              )}
+              <UnitPrice
+                isPending={isPending}
+                unitPrice={unitPrice}
+                discountedUnitPrice={discountedUnitPrice || 0}
+                currency={currency}
+              />
             </div>
             <Form {...form}>
               <OrderForm
@@ -159,53 +122,14 @@ export const CreateOrder = (props: Props) => {
         </div>
         <div className="grid gap-6">
           <Separator className="my-2" />
-          <ul
-            className="grid gap-3 text-sm"
-            id={
-              params.courseId === "66951fb942a33dd06c85e346"
-                ? "order-step6"
-                : `purchase_${params.courseId}`
-            }
-          >
-            <li className="font-semibold">Price Breakdown</li>
-            <li className="flex items-center justify-between">
-              <span className="text-muted-foreground">Subtotal</span>
-              {isPending ? (
-                <Skeleton className="h-4 w-16" />
-              ) : (
-                <span>{formatPrice(subtotal || 0, currency)}</span>
-              )}
-            </li>
-            <li className="flex items-center justify-between">
-              <span className="text-muted-foreground">Tax</span>
-              {isPending ? (
-                <Skeleton className="h-4 w-16" />
-              ) : (
-                <span>{formatPrice((tax?.amount || 0) / 100, currency)}</span>
-              )}
-            </li>
-            <li className="flex items-center justify-between">
-              <span className="text-muted-foreground">
-                Discount{" "}
-                {discountPercentage && discountPercentage > 0
-                  ? `(${discountPercentage}%)`
-                  : ""}
-              </span>
-              {isPending ? (
-                <Skeleton className="h-4 w-16" />
-              ) : (
-                <span>-{formatPrice(discount || 0, currency)}</span>
-              )}
-            </li>
-            <li className="flex items-center justify-between font-semibold">
-              <span className="text-muted-foreground">Total</span>
-              {isPending ? (
-                <Skeleton className="h-4 w-16" />
-              ) : (
-                <span>{formatPrice(total || 0, currency)}</span>
-              )}
-            </li>
-          </ul>
+          <PriceBreakdown
+            isPending={isPending}
+            subtotal={subtotal || 0}
+            tax={tax?.amount || 0}
+            discount={discountPercentage || 0}
+            total={total || 0}
+            currency={currency}
+          />
         </div>
         <Separator className="my-4" />
         <OrganizationDetails
