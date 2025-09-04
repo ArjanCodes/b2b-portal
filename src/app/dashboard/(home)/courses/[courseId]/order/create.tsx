@@ -40,6 +40,7 @@ import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
+import { OrganizationDetails } from "./organization-details";
 import { usePriceBreakdown } from "./price";
 
 type Props = {
@@ -364,36 +365,12 @@ export const CreateOrder = (props: Props) => {
           </ul>
         </div>
         <Separator className="my-4" />
-        {customer.address ? (
-          <>
-            <div className="grid gap-4 text-sm">
-              <div className="grid gap-3">
-                <address className="grid gap-0.5 not-italic text-muted-foreground">
-                  <div className="font-semibold text-foreground">
-                    Organization details
-                  </div>
-                  <span>{customer.name || customer.email}</span>
-                  {customer.tax_ids?.data[0]?.value ? (
-                    <span>{customer.tax_ids?.data[0].value}</span>
-                  ) : null}
-                </address>
-                <address className="grid gap-0.5 not-italic text-muted-foreground">
-                  <div className="font-semibold text-foreground">
-                    Billing address
-                  </div>
-                  <span>{customer.address?.line1}</span>
-                  <span>{customer.address?.line2}</span>
-                  <span>
-                    {customer.address?.city}, {customer.address?.state}{" "}
-                    {customer.address?.postal_code}
-                  </span>
-                  <span>{customer.address?.country}</span>
-                </address>
-              </div>
-            </div>
-            <Separator className={cn("mt-4")} />
-          </>
-        ) : null}
+        <OrganizationDetails
+          name={customer.name}
+          email={customer.email}
+          address={customer.address}
+          taxId={customer.tax_ids?.data[0]?.value}
+        />
       </CardContent>
       <CardFooter>
         <Button

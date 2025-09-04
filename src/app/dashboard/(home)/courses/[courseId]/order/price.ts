@@ -18,24 +18,21 @@ interface PriceBreakdown {
   discountedUnitPrice?: number;
 }
 
-export const usePriceBreakdown = ({
-  quantity,
-  customerId,
-  productId,
-  unitPrice,
-  currency,
-}: {
+interface PriceBreakdownInput {
   quantity: number;
   customerId: string;
   productId: string;
   unitPrice: number;
   currency: string;
-}) => {
-  const { executeAsync, result, status } = useAction(calculateTaxAction);
+}
+
+export const usePriceBreakdown = (input: PriceBreakdownInput) => {
+  const { quantity, customerId, productId, unitPrice, currency } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
     null,
   );
+  const { executeAsync, result, status } = useAction(calculateTaxAction);
 
   const debouncedQuantity = useDebounce(quantity, 700);
 
