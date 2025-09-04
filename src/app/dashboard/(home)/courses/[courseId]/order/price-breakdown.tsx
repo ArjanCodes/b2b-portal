@@ -7,12 +7,21 @@ type Props = {
   subtotal: number;
   tax: number;
   discount: number;
+  discountPercentage: number;
   total: number;
   currency: string;
 };
 
 export const PriceBreakdown = (props: Props) => {
-  const { isPending, subtotal, tax, discount, total, currency } = props;
+  const {
+    isPending,
+    subtotal,
+    tax,
+    discount,
+    discountPercentage,
+    total,
+    currency,
+  } = props;
   const params = useParams();
   return (
     <ul
@@ -42,7 +51,10 @@ export const PriceBreakdown = (props: Props) => {
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          Discount {discount && discount > 0 ? `(${discount}%)` : ""}
+          Discount{" "}
+          {discountPercentage && discountPercentage > 0
+            ? `(${discountPercentage}%)`
+            : ""}
         </span>
         {isPending ? (
           <Skeleton className="h-4 w-16" />

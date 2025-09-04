@@ -12,11 +12,13 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
+import { getDiscount } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, ShoppingCart } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
+import { useMemo } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -67,14 +69,12 @@ export const CreateOrder = (props: Props) => {
     },
   });
 
-  const {
-    isPending,
-    subtotal,
-    tax,
-    total,
-    discountedUnitPrice,
-    discountPercentage,
-  } = usePriceBreakdown({
+  const discountPercentage = useMemo(
+    () => getDiscount(form.watch("quantity") || 1) || 0,
+    [form.watch("quantity")],
+  );
+
+  const { isPending, subtotal, tax, total, discount } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
     customerId: customer.id,
     productId: product.id,
@@ -106,9 +106,10 @@ export const CreateOrder = (props: Props) => {
             <div>
               <h3 className="text-lg font-semibold">{product.name}</h3>
               <UnitPrice
-                isPending={isPending}
                 unitPrice={unitPrice}
-                discountedUnitPrice={discountedUnitPrice || 0}
+                discountedUnitPrice={
+                  unitPrice * (1 - discountPercentage * 0.01)
+                }
                 currency={currency}
               />
             </div>
@@ -126,7 +127,8 @@ export const CreateOrder = (props: Props) => {
             isPending={isPending}
             subtotal={subtotal || 0}
             tax={tax?.amount || 0}
-            discount={discountPercentage || 0}
+            discountPercentage={discountPercentage || 0}
+            discount={discount || 0}
             total={total || 0}
             currency={currency}
           />
