@@ -151,14 +151,15 @@ type Price {
 }
 
 model Course {
-  id              String  @id @default(auto()) @map("_id") @db.ObjectId
-  stripeProductId String  @unique
-  name            String
-  description     String?
-  imageUrl        String?
-  metadata        Json?
-  prices          Price[]
-  seats           Seat[]
+  id                  String  @id @default(auto()) @map("_id") @db.ObjectId
+  stripeProductId     String  @unique
+  name                String
+  description         String?
+  markdownDescription String?
+  imageUrl            String?
+  metadata            Json?
+  prices              Price[]
+  seats               Seat[]
 
   @@map("courses")
 }

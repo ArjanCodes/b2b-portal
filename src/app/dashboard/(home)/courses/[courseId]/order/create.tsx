@@ -15,6 +15,7 @@ import { Separator } from "@/components/ui/separator";
 import { getDiscount } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Course } from "@prisma/client";
 import { Loader2Icon, ShoppingCart } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
@@ -23,6 +24,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
+import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
 import { OrderForm } from "./form";
 import { OrganizationDetails } from "./organization-details";
 import { usePriceBreakdown } from "./price";
@@ -30,12 +32,12 @@ import { PriceBreakdown } from "./price-breakdown";
 import { UnitPrice } from "./unit-price";
 
 type Props = {
-  product: Stripe.Product;
+  course: Course;
   customer: Stripe.Customer;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { product, customer } = props;
+  const { course, customer } = props;
 
   const router = useRouter();
   const params = useParams();
@@ -56,14 +58,16 @@ export const CreateOrder = (props: Props) => {
     },
   });
 
-  const unitPrice = (product.default_price as Stripe.Price).unit_amount || 0;
-  const currency = (product.default_price as Stripe.Price).currency || "usd";
+  const unitPrice =
+    course.prices.find((p) => p.currency === "eur")?.amount || 0;
+  const currency =
+    course.prices.find((p) => p.currency === "eur")?.currency || "usd";
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
     resolver: zodResolver(createOrderActionSchema),
     mode: "onChange",
     defaultValues: {
-      stripeProductId: product.id,
+      stripeProductId: course.stripeProductId,
       quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
       reference: "",
     },
@@ -77,7 +81,7 @@ export const CreateOrder = (props: Props) => {
   const { isPending, subtotal, tax, total, discount } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
     customerId: customer.id,
-    productId: product.id,
+    productId: course.stripeProductId,
     unitPrice,
     currency,
   });
@@ -86,7 +90,7 @@ export const CreateOrder = (props: Props) => {
     <Card className="overflow-hidden">
       <CardHeader>
         <div className="grid gap-0.5">
-          <CardTitle className="group flex items-center gap-2 text-lg">
+          <CardTitle className="group flex items-center gap-2">
             Order Details
           </CardTitle>
         </div>
@@ -95,27 +99,39 @@ export const CreateOrder = (props: Props) => {
         <div className="flex flex-col gap-8 pb-4 md:flex-row">
           <div className="w-full md:w-1/3">
             <LoadingImage
-              src={product.images[0]}
+              src={course.imageUrl!}
               width={1280}
               height={720}
-              alt={product.name}
+              alt={course.name}
               className="rounded-xl"
             />
           </div>
           <div className="w-full space-y-4 md:w-2/3">
-            <div>
-              <h3 className="text-lg font-semibold">{product.name}</h3>
-              <UnitPrice
-                unitPrice={unitPrice}
-                discountedUnitPrice={
-                  unitPrice * (1 - discountPercentage * 0.01)
-                }
-                currency={currency}
-              />
+            <div className="space-y-2">
+              <h3 className="text-xl font-semibold">{course.name}</h3>
+              <p className="text-base text-muted-foreground">
+                {course.description}
+              </p>
+
+              <div>
+                <MarkdownDescriptionDialog
+                  description={course.markdownDescription || ""}
+                />
+              </div>
+
+              <div className="pt-2">
+                <UnitPrice
+                  unitPrice={unitPrice}
+                  discountedUnitPrice={
+                    unitPrice * (1 - discountPercentage * 0.01)
+                  }
+                  currency={currency}
+                />
+              </div>
             </div>
             <Form {...form}>
               <OrderForm
-                stripeProductId={product.id}
+                stripeProductId={course.stripeProductId}
                 createOrder={executeAsync}
               />
             </Form>

@@ -71,6 +71,7 @@
     "react-circle-flags": "^0.0.23",
     "react-dom": "^18.3.1",
     "react-hook-form": "^7.56.3",
+    "react-markdown": "^10.1.0",
     "sonner": "^1.7.4",
     "stripe": "^17.7.0",
     "tailwind-merge": "^2.6.0",
@@ -81,6 +82,7 @@
     "zod": "^3.24.4"
   },
   "devDependencies": {
+    "@tailwindcss/typography": "^0.5.16",
     "@types/lodash.clonedeep": "^4.5.9",
     "@types/node": "^22.15.18",
     "@types/react": "^18.3.21",

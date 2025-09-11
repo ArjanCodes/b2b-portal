@@ -92,14 +92,13 @@ export default async function Page(props: Props) {
               <BreadcrumbLink href="/dashboard/courses">Courses</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
+            <BreadcrumbItem>{course ? course.name : "Course"}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>{"Order details"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <CreateOrder
-        product={stripeData.product}
-        customer={stripeData.customer}
-      />
+      <CreateOrder course={course} customer={stripeData.customer} />
     </main>
   );
 }
