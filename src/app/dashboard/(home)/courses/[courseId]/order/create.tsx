@@ -87,39 +87,36 @@ export const CreateOrder = (props: Props) => {
   });
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader>
-        <div className="grid gap-0.5">
-          <CardTitle className="group flex items-center gap-2">
-            Order Details
+    <>
+      <Card className="overflow-hidden">
+        <CardHeader>
+          <CardTitle className="font-semibold md:text-xl">
+            Order details
           </CardTitle>
-        </div>
-      </CardHeader>
-      <CardContent>
-        <div className="flex flex-col gap-8 pb-4 md:flex-row">
-          <div className="w-full md:w-1/3">
-            <LoadingImage
-              src={course.imageUrl!}
-              width={1280}
-              height={720}
-              alt={course.name}
-              className="rounded-xl"
-            />
-          </div>
-          <div className="w-full space-y-4 md:w-2/3">
-            <div className="space-y-2">
-              <h3 className="text-xl font-semibold">{course.name}</h3>
-              <p className="text-base text-muted-foreground">
-                {course.description}
-              </p>
-
-              <div>
-                <MarkdownDescriptionDialog
-                  description={course.markdownDescription || ""}
-                />
-              </div>
-
-              <div className="pt-2">
+        </CardHeader>
+        <CardContent>
+          <div className="grid items-start gap-8 p-2 pb-6 xl:grid-cols-2">
+            <div className="order-2 w-full space-y-4 xl:order-1">
+              <div className="space-y-4">
+                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+                  {course.name}
+                </h1>
+                <p className="text-base text-muted-foreground md:text-lg">
+                  {course.description}{" "}
+                  {course.markdownDescription && (
+                    <span>
+                      For more information,
+                      <MarkdownDescriptionDialog
+                        description={course.markdownDescription}
+                        trigger={
+                          <span className="ml-1 cursor-pointer font-medium text-primary underline underline-offset-4">
+                            click here.
+                          </span>
+                        }
+                      />
+                    </span>
+                  )}
+                </p>
                 <UnitPrice
                   unitPrice={unitPrice}
                   discountedUnitPrice={
@@ -129,6 +126,18 @@ export const CreateOrder = (props: Props) => {
                 />
               </div>
             </div>
+
+            <div className="order-1 w-full xl:order-2">
+              <LoadingImage
+                src={course.imageUrl!}
+                width={1280}
+                height={720}
+                alt={course.name}
+                className="rounded-xl"
+              />
+            </div>
+          </div>
+          <div>
             <Form {...form}>
               <OrderForm
                 stripeProductId={course.stripeProductId}
@@ -136,47 +145,48 @@ export const CreateOrder = (props: Props) => {
               />
             </Form>
           </div>
-        </div>
-        <div className="grid gap-6">
-          <Separator className="my-2" />
-          <PriceBreakdown
-            isPending={isPending}
-            subtotal={subtotal || 0}
-            tax={tax?.amount || 0}
-            discountPercentage={discountPercentage || 0}
-            discount={discount || 0}
-            total={total || 0}
-            currency={currency}
+
+          <div className="grid gap-6">
+            <Separator className="my-2" />
+            <PriceBreakdown
+              isPending={isPending}
+              subtotal={subtotal || 0}
+              tax={tax?.amount || 0}
+              discountPercentage={discountPercentage || 0}
+              discount={discount || 0}
+              total={total || 0}
+              currency={currency}
+            />
+          </div>
+          <Separator className="my-4" />
+          <OrganizationDetails
+            name={customer.name}
+            email={customer.email}
+            address={customer.address}
+            taxId={customer.tax_ids?.data[0]?.value}
           />
-        </div>
-        <Separator className="my-4" />
-        <OrganizationDetails
-          name={customer.name}
-          email={customer.email}
-          address={customer.address}
-          taxId={customer.tax_ids?.data[0]?.value}
-        />
-      </CardContent>
-      <CardFooter>
-        <Button
-          className="ml-auto"
-          type="submit"
-          disabled={isExecuting || !customer.address}
-          form="create-order-form"
-          id={
-            params.courseId === "66951fb942a33dd06c85e346"
-              ? "order-step7"
-              : `purchase_${params.courseId}`
-          }
-        >
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : (
-            <ShoppingCart className="mr-2 size-4" />
-          )}
-          Place Order
-        </Button>
-      </CardFooter>
-    </Card>
+        </CardContent>
+        <CardFooter>
+          <Button
+            className="ml-auto"
+            type="submit"
+            disabled={isExecuting || !customer.address}
+            form="create-order-form"
+            id={
+              params.courseId === "66951fb942a33dd06c85e346"
+                ? "order-step7"
+                : `purchase_${params.courseId}`
+            }
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : (
+              <ShoppingCart className="mr-2 size-4" />
+            )}
+            Place Order
+          </Button>
+        </CardFooter>
+      </Card>
+    </>
   );
 };

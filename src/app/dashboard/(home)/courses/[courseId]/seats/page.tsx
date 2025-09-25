@@ -21,7 +21,6 @@ import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
 import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
 import { Onboarding } from "./onboarding";
@@ -137,10 +136,6 @@ export default async function Page(props: Props) {
               </span>
             </div>
           </div>
-          <MarkdownDescriptionDialog
-            buttonText="Show more"
-            description={course.markdownDescription || ""}
-          />
         </div>
         <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
           <LoadingImage

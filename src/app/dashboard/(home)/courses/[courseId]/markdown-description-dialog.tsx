@@ -9,19 +9,15 @@ import {
 import Markdown from "react-markdown";
 
 type Props = {
-  buttonText?: string;
+  trigger: React.ReactNode;
   description: string;
 };
 
 export function MarkdownDescriptionDialog(props: Props) {
-  const { description, buttonText } = props;
+  const { description, trigger } = props;
   return (
     <Dialog>
-      <DialogTrigger asChild>
-        <Button variant="outline" size="lg">
-          {buttonText || "Show Details"}
-        </Button>
-      </DialogTrigger>
+      <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <div className="prose-sm prose-ul:list-disc">
           <Markdown remarkPlugins={[]}>{description}</Markdown>
