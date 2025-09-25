@@ -1,5 +1,5 @@
 // Get discount based on quantity
-export function getDiscount(quantity: number): number | null {
+export function getDiscount(quantity: number): number {
   if (quantity < 5) {
     return 0;
   } else if (quantity < 10) {
