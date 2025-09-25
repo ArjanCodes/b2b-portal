@@ -21,6 +21,7 @@ import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
 import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
 import { Onboarding } from "./onboarding";
@@ -114,7 +115,20 @@ export default async function Page(props: Props) {
             {course.name}
           </h1>
           <p className="text-base text-muted-foreground md:text-lg">
-            {course.description}
+            {course.description}{" "}
+            {course.markdownDescription && (
+              <span>
+                For more information,
+                <MarkdownDescriptionDialog
+                  description={course.markdownDescription}
+                  trigger={
+                    <span className="ml-1 cursor-pointer font-medium text-primary underline underline-offset-2">
+                      click here.
+                    </span>
+                  }
+                />
+              </span>
+            )}
           </p>
 
           <div className="flex items-center gap-4" id="seat-step2">
