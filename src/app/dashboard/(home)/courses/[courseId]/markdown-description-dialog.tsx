@@ -9,15 +9,18 @@ import {
 import Markdown from "react-markdown";
 
 type Props = {
+  buttonText?: string;
   description: string;
 };
 
 export function MarkdownDescriptionDialog(props: Props) {
-  const { description } = props;
+  const { description, buttonText } = props;
   return (
     <Dialog>
       <DialogTrigger asChild>
-        <Button variant="outline">Read more</Button>
+        <Button variant="outline" size="lg">
+          {buttonText || "Show Details"}
+        </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-xl">
         <div className="prose-sm prose-ul:list-disc">
@@ -25,9 +28,7 @@ export function MarkdownDescriptionDialog(props: Props) {
         </div>
         <DialogFooter className="sm:justify-start">
           <DialogClose asChild>
-            <Button type="button" variant="secondary">
-              Close
-            </Button>
+            <Button type="button">Close</Button>
           </DialogClose>
         </DialogFooter>
       </DialogContent>
