@@ -95,7 +95,7 @@ export const CreateOrder = (props: Props) => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid items-start gap-8 p-2 pb-6 xl:grid-cols-2">
+          <div className="grid items-start gap-8 pb-6 xl:grid-cols-2">
             <div className="order-2 w-full space-y-4 xl:order-1">
               <div className="space-y-4">
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
