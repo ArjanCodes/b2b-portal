@@ -127,7 +127,7 @@ model Organization {
   paymentTermDays           Int                       @default(30)
   billingAddress            BillingAddress
   taxId                     String?
-  discountPercentage        Int?
+  discountPercentage        Float?
   active                    Boolean                   @default(false)
   createdAt                 DateTime?                 @default(now())
   notes                     String?

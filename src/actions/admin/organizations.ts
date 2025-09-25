@@ -128,6 +128,7 @@ export const updateOrganizationAction = sysAdminActionClient
       billingAddress,
       taxId,
       active,
+      discountPercentage,
       notes,
     } = parsedInput;
 
@@ -175,6 +176,7 @@ export const updateOrganizationAction = sysAdminActionClient
       taxId,
       billingAddress,
       active,
+      discountPercentage,
       notes,
     });
 
