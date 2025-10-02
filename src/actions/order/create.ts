@@ -2,7 +2,7 @@
 
 import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import { getDiscount } from "@/lib/discount";
+import { getDiscount, MIN_DISCOUNT_QUANTITY } from "@/lib/discount";
 import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
 import { ActionError, authActionClient } from "@/lib/safe-action";
@@ -79,7 +79,7 @@ export const createOrderAction = authActionClient
 
     const coupons = (await stripe.coupons.list()).data;
 
-    if (quantity >= 5) {
+    if (quantity >= MIN_DISCOUNT_QUANTITY) {
       const discountPercentage = getDiscount(quantity);
 
       if (!discountPercentage) {
