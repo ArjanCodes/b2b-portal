@@ -16,7 +16,7 @@ export const handleInvoiceFinalized = async (
     });
   }
 
-  if (invoice.metadata?.fullfilled === "true") {
+  if (invoice.metadata?.fulfilled === "true") {
     logger.info(`Invoice ${invoice.id} has already been fulfilled`);
     return new NextResponse(
       `Webhook: Invoice ${invoice.id} has already been fulfilled`,
@@ -64,7 +64,7 @@ export const handleInvoicePaid = async (
 ): Promise<NextResponse | null> => {
   const invoice = event.data.object;
 
-  if (invoice.metadata?.fullfilled === "true") {
+  if (invoice.metadata?.fulfilled === "true") {
     logger.info(`Invoice ${invoice.id} has already been fulfilled`);
     return new NextResponse(
       `Webhook: Invoice ${invoice.id} has already been fulfilled`,

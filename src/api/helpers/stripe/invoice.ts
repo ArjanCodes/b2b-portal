@@ -101,7 +101,7 @@ export const fulfillSeats = async (
 
     await stripe.invoices.update(invoice.id, {
       metadata: {
-        fullfilled: "true",
+        fulfilled: "true",
       },
     });
 
