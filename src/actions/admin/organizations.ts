@@ -1,10 +1,7 @@
 "use server";
 
-import { config } from "@/config";
-import AccountApprovedMail from "@/emails/account-approved";
 import { random } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
-import { countryTaxIdMap } from "@/lib/country";
 import {
   createOrganization,
   deleteOrganization,
@@ -13,11 +10,15 @@ import {
   updateOrganizationById,
 } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
-import { createUser, searchUsers } from "@/lib/crud/users";
+import { createUser } from "@/lib/crud/users";
+import {
+  getAndValidateAdminUser,
+  sendAccountApprovalEmailIfNeeded,
+  updateStripeCustomer,
+} from "@/lib/helpers/organization-update";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
 import { createCouponForPercentage } from "@/lib/stripe/coupon";
 import {
@@ -26,7 +27,6 @@ import {
   updateOrganizationSchema,
 } from "@/validations/admin/organizations";
 import { generateRandomString } from "@oslojs/crypto/random";
-import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 
 /**
@@ -140,34 +140,18 @@ export const updateOrganizationAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const users = await searchUsers({
-      organizationId,
-    });
+    // Validate admin user exists
+    const adminUser = await getAndValidateAdminUser(organizationId);
 
-    const adminUser = users.find((user) => user.role === "ADMIN");
+    // Send approval email if organization is being activated
+    await sendAccountApprovalEmailIfNeeded(
+      !organization.active,
+      active,
+      adminUser,
+    );
 
-    if (!adminUser) {
-      throw new ActionError("Organization must have an admin user");
-    }
-
-    if (!organization.active && active) {
-      logger.info(`Sending account approval email to user: ${adminUser.id}`);
-      const emailHtml = await render(
-        AccountApprovedMail({
-          loginUrl: `${config.url}/auth/login`,
-          name: adminUser.name,
-        }),
-      );
-
-      await sendMail({
-        to: adminUser.email,
-        subject: "Your account has been approved",
-        html: emailHtml,
-      });
-    }
-
+    // Update organization in database
     logger.info(`Updating organization ${organizationId}`);
-
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
       stripeCustomerId,
@@ -180,87 +164,15 @@ export const updateOrganizationAction = sysAdminActionClient
       discountPercentage,
       notes,
     });
-
     logger.info(`Updated organization ${organizationId}`);
 
+    // Create discount coupon if needed
     if (discountPercentage) {
       await createCouponForPercentage(discountPercentage);
     }
 
-    try {
-      const stripeCustomer = await stripe.customers.update(
-        organization.stripeCustomerId || "",
-        {
-          name,
-          address: {
-            line1: billingAddress.line1,
-            line2: billingAddress.line2,
-            city: billingAddress.city,
-            state: billingAddress.state,
-            postal_code: billingAddress.postalCode,
-            country: billingAddress.country,
-          },
-        },
-      );
-
-      if (taxId && taxId !== organization.taxId) {
-        const taxIdTypes = countryTaxIdMap.get(
-          stripeCustomer.address!.country!,
-        );
-
-        if (!taxIdTypes || !taxIdTypes.length) {
-          logger.error(
-            `Failed to update tax id ${taxId} for customer ${stripeCustomerId} with error: country not supported`,
-          );
-          throw new ActionError(
-            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
-          );
-        }
-
-        const taxIds = await stripe.customers.listTaxIds(
-          organization.stripeCustomerId || "",
-        );
-
-        if (taxIds.data.length) {
-          logger.info(
-            `Removing existing tax ids for customer ${stripeCustomerId}`,
-          );
-          for (const taxId of taxIds.data) {
-            await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
-          }
-        }
-
-        for (const taxIdType of taxIdTypes) {
-          try {
-            await stripe.customers.createTaxId(stripeCustomer.id, {
-              type: taxIdType,
-              value: taxId,
-            });
-
-            logger.info(
-              `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
-            );
-            break;
-          } catch (error) {
-            // If this is the last tax id type, throw the error
-            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
-              logger.error(
-                `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: ${error}`,
-              );
-              throw new ActionError(
-                "Failed to update tax id. Please check the tax id and try again.",
-              );
-            } else {
-              logger.info(
-                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
-              );
-            }
-          }
-        }
-      }
-    } catch (error) {
-      logger.error(`Failed to update Stripe customer: ${error}`);
-    }
+    // Update Stripe customer information
+    await updateStripeCustomer(organization, name, billingAddress, taxId);
 
     logger.info(`Organization updated ${organizationId}`);
 

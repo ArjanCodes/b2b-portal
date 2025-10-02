@@ -21,6 +21,19 @@ const featureFlags = {
   promoCodeEnabled: true,
 };
 
+const SUPPORTED_PAYMENT_METHODS = [
+  "card",
+  "bancontact",
+  "ideal",
+  "sepa_debit",
+  "customer_balance",
+  "link",
+  "revolut_pay",
+  "eps",
+  "giropay",
+  "p24",
+] as const;
+
 export const config = {
   ...envConfigs[environment],
   featureFlags,
@@ -31,5 +44,9 @@ export const config = {
   kitTags: {
     B2B_LEARNER: "4647073",
     B2B_ADMIN: "6108065",
+  },
+  stripe: {
+    supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
+    paymentTermsDays: 30,
   },
 };

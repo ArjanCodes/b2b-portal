@@ -11,6 +11,10 @@ import {
 import { getSeatById, searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
+import {
+  categorizeLearnersByCourse,
+  createAllLearners,
+} from "@/lib/helpers/learner-creation";
 import { logger } from "@/lib/logger";
 import {
   ActionError,
@@ -26,47 +30,6 @@ import {
   updateLearnerDetailsSchema,
 } from "@/validations/learner";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
-
-const categorizeLearnersByCourse = (
-  learners: z.infer<typeof createLearnerActionSchema>["learners"],
-) => {
-  return learners.reduce(
-    (acc, learner) => {
-      if (!learner.courseIds.length) {
-        if (!acc["noCourse"]) {
-          acc["noCourse"] = [];
-        }
-
-        acc["noCourse"].push({
-          email: learner.email,
-          name: learner.name,
-        });
-        return acc;
-      }
-
-      learner.courseIds.forEach((courseId) => {
-        if (!acc[courseId]) {
-          acc[courseId] = [];
-        }
-
-        acc[courseId].push({
-          email: learner.email,
-          name: learner.name,
-        });
-      });
-
-      return acc;
-    },
-    {} as Record<
-      string,
-      {
-        email: string;
-        name: string;
-      }[]
-    >,
-  );
-};
 
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)
@@ -97,50 +60,10 @@ export const createLearnerAction = authActionClient
     // Group learners by courseIds
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
 
-    // Create new learners
-    const newLearners = await Promise.all(
-      Object.entries(learnersByCourse).map(async ([courseId, learners]) => {
-        if (courseId === "noCourse") {
-          return await Promise.all(
-            learners.map(async ({ name, email }) => {
-              return await createLearner({
-                name,
-                email,
-                organizationId: ctx.user.organizationId,
-              });
-            }),
-          );
-        }
-
-        const response = await serverSideFetch(
-          `/api/v0/courses/${courseId}/seats`,
-          {
-            method: "POST",
-            body: JSON.stringify(
-              learners.map((learner) => ({
-                name: learner.name,
-                email: learner.email,
-              })),
-            ),
-          },
-        );
-
-        if (!response.ok) {
-          const { error } = await response.json();
-          logger.error(
-            `Failed to assign seat for learners in course: ${courseId}`,
-          );
-          throw new ActionError(
-            error || "Failed to assign seat for learners in course",
-          );
-        }
-
-        return await Promise.all(
-          learners.map(async ({ email }) => {
-            return await getLearnerByEmail(email);
-          }),
-        );
-      }),
+    // Create new learners (unassigned and with seat assignments)
+    const newLearners = await createAllLearners(
+      learnersByCourse,
+      ctx.user.organizationId,
     );
 
     logger.info(
