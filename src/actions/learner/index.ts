@@ -8,12 +8,15 @@ import {
   getLearnerById,
   updateLearnerById,
 } from "@/lib/crud/learners";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getSeatById, searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { logger } from "@/lib/logger";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  activeOrganizationActionClient,
+  authActionClient,
+} from "@/lib/safe-action";
 import {
   assignSeatToLearnerSchema,
   bulkCreateLearnersSchema,
@@ -68,11 +71,7 @@ const categorizeLearnersByCourse = (
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
+    const { organization } = ctx;
 
     const { learners } = parsedInput;
 
@@ -159,11 +158,7 @@ export const createLearnerAction = authActionClient
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
+    const { organization } = ctx;
 
     logger.info(`Bulk creating learners`);
 
@@ -276,15 +271,9 @@ export const bulkCreateLearnersAction = authActionClient
     };
   });
 
-export const deleteLearnerAction = authActionClient
+export const deleteLearnerAction = activeOrganizationActionClient
   .schema(deleteLearnerActionSchema)
   .action(async ({ parsedInput: { learnerId }, ctx }) => {
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
     logger.info(`Deleting learner: ${learnerId}`);
     const learner = await getLearnerById(learnerId);
 
@@ -311,15 +300,10 @@ export const deleteLearnerAction = authActionClient
     };
   });
 
-export const updateLearnerDetailsAction = authActionClient
+export const updateLearnerDetailsAction = activeOrganizationActionClient
   .schema(updateLearnerDetailsSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { learnerId, name, email } = parsedInput;
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
 
     const learner = await getLearnerById(learnerId);
 
@@ -350,15 +334,10 @@ export const updateLearnerDetailsAction = authActionClient
     };
   });
 
-export const assignSeatToLearnerAction = authActionClient
+export const assignSeatToLearnerAction = activeOrganizationActionClient
   .schema(assignSeatToLearnerSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { learnerId, courseId } = parsedInput;
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
 
     const learner = await getLearnerById(learnerId);
 
@@ -416,15 +395,10 @@ export const assignSeatToLearnerAction = authActionClient
     };
   });
 
-export const unassignSeatFromLearnerAction = authActionClient
+export const unassignSeatFromLearnerAction = activeOrganizationActionClient
   .schema(unassignSeatFromLearnerSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { seatId } = parsedInput;
-    const organization = await getOrganizationById(ctx.user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
 
     const seat = await getSeatById(seatId);
 

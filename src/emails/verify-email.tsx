@@ -84,10 +84,10 @@ const VerifyMail = (props: VerifyMailProps) => {
               <Text className="m-0 px-8 text-center text-gray-700">
                 If you encounter any issues, please contact support at{" "}
                 <Link
-                  href={`mailto:${config.supportEmail}`}
+                  href={`mailto:${config.email.support}`}
                   className="text-primary underline"
                 >
-                  {config.supportEmail}
+                  {config.email.support}
                 </Link>
               </Text>
             </Section>

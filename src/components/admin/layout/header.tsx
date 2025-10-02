@@ -16,7 +16,7 @@ export const Header = async () => {
           name={user.name}
           email={user.email}
           isSysAdmin={user.isSysAdmin}
-          supportEmail={config.supportEmail}
+          supportEmail={config.email.support}
         />
       ) : null}
     </header>

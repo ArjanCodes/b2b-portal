@@ -64,10 +64,10 @@ const AccountInReviewMail = () => {
                 If you have any questions in the meantime, feel free to reach
                 out to us at{" "}
                 <Link
-                  href={`mailto:${config.supportEmail}`}
+                  href={`mailto:${config.email.support}`}
                   className="text-primary underline"
                 >
-                  {config.supportEmail}
+                  {config.email.support}
                 </Link>
               </Text>
             </Section>

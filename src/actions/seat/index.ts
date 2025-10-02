@@ -1,10 +1,9 @@
 "use server";
 
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, activeOrganizationActionClient } from "@/lib/safe-action";
 import {
   assignSeatActionSchema,
   bulkSeatAssignmentSchema,
@@ -13,21 +12,9 @@ import {
 import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
-export const assignSeatAction = authActionClient
+export const assignSeatAction = activeOrganizationActionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput: { seats, courseId }, ctx: { user } }) => {
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
-
+  .action(async ({ parsedInput: { seats, courseId } }) => {
     const response = await serverSideFetch(
       `/api/v0/courses/${courseId}/seats`,
       {
@@ -53,21 +40,9 @@ export const assignSeatAction = authActionClient
     };
   });
 
-export const bulkSeatAssignmentAction = authActionClient
+export const bulkSeatAssignmentAction = activeOrganizationActionClient
   .schema(bulkSeatAssignmentSchema)
-  .action(async ({ parsedInput: { bulkUpload, courseId }, ctx: { user } }) => {
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
-
+  .action(async ({ parsedInput: { bulkUpload, courseId } }) => {
     const file = bulkUpload;
 
     // Check if file is csv or xlsx
@@ -118,21 +93,9 @@ export const bulkSeatAssignmentAction = authActionClient
     };
   });
 
-export const unassignSeatAction = authActionClient
+export const unassignSeatAction = activeOrganizationActionClient
   .schema(unassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatId, courseId }, ctx: { user } }) => {
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
-
+  .action(async ({ parsedInput: { seatId, courseId } }) => {
     // Check if seat is assigned
     const seat = await getSeatById(seatId);
 

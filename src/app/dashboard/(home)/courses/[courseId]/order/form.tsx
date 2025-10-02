@@ -23,9 +23,11 @@ import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
 
+type OrderFormInput = z.infer<typeof createOrderActionSchema>;
+
 type Props = {
   stripeProductId: string;
-  createOrder: any;
+  createOrder: (input: OrderFormInput) => Promise<unknown>;
 };
 
 export const OrderForm = (props: Props) => {

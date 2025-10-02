@@ -1,11 +1,10 @@
 "use server";
 
 import { config } from "@/config";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getDiscount } from "@/lib/discount";
 import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, activeOrganizationActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import { createOrderActionSchema } from "@/validations/order";
 import { Organization } from "@prisma/client";
@@ -30,7 +29,7 @@ const findApplicableCoupon = async (
   quantity: number,
 ) => {
   const organizationDiscount = organization.discountPercentage || 0;
-  const bulkDiscount = getDiscount(quantity);
+  const bulkDiscount = getDiscount(quantity) || 0;
 
   const coupon = ((await stripe.coupons.list()).data || []).find(
     (coupon) =>
@@ -39,6 +38,7 @@ const findApplicableCoupon = async (
 
   return coupon;
 };
+
 const constructInvoiceData = async ({
   organization,
   stripeProduct,
@@ -55,7 +55,7 @@ const constructInvoiceData = async ({
     collection_method: "send_invoice",
     due_date:
       Math.floor(Date.now() / 1000) +
-      60 * 60 * 24 * organization.paymentTermDays,
+      60 * 60 * 24 * (organization.paymentTermDays || 14),
     description: `${quantity} x ${stripeProduct.name}`,
     auto_advance: false,
     automatic_tax: {
@@ -99,22 +99,10 @@ const constructInvoiceData = async ({
   return invoice;
 };
 
-export const createOrderAction = authActionClient
+export const createOrderAction = activeOrganizationActionClient
   .schema(createOrderActionSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { user } = ctx;
-
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
+    const { organization } = ctx;
 
     const { stripeCustomerId } = organization;
 

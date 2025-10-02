@@ -45,7 +45,7 @@ export const sendSeatsAvailableEmail = async (
     to: adminUser.email,
     subject: "Seats available for your course",
     html: emailHtml,
-    cc: ["business@arjancodes.com"],
+    cc: [config.email.main],
   });
 
   logger.info(
@@ -101,7 +101,7 @@ export const fulfillSeats = async (
 
     await stripe.invoices.update(invoice.id, {
       metadata: {
-        fullfilled: "true",
+        fulfilled: "true",
       },
     });
 

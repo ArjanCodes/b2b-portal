@@ -6,7 +6,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { HamburgerMenu } from "./hamburger-menu";
 
 export const Header = async () => {
-  const { user, session } = await validateBrowserSession();
+  const { user } = await validateBrowserSession();
 
   return (
     <header className="flex h-14 min-h-14 items-center justify-between border-b bg-muted/40 px-4 md:h-16 md:min-h-16 md:px-6">
@@ -22,7 +22,7 @@ export const Header = async () => {
             name={user.name}
             email={user.email}
             isSysAdmin={user.isSysAdmin}
-            supportEmail={config.supportEmail}
+            supportEmail={config.email.support}
           />
         ) : null}
       </div>

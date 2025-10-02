@@ -1,10 +1,11 @@
 import db from "@/lib/db";
+import { logger } from "@/lib/logger";
 import stripe from "@/lib/stripe";
 import { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 
 export async function syncProducts() {
-  console.log("Syncing courses...");
+  logger.info("Syncing courses...");
 
   const stripeProducts = await stripe.products.list({
     expand: ["data.default_price.currency_options"],
@@ -12,7 +13,7 @@ export async function syncProducts() {
 
   await Promise.all(
     stripeProducts.data.map(async (course) => {
-      console.log(`Syncing course: ${course.name}`);
+      logger.info(`Syncing course: ${course.name}`);
 
       const currencyOptions = (course.default_price as Stripe.Price)
         .currency_options as unknown as {
@@ -55,7 +56,7 @@ export async function syncProducts() {
         },
       });
 
-      console.log(`Synced course: ${course.name}`);
+      logger.info(`Synced course: ${course.name}`);
     }),
   );
 }

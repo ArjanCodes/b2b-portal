@@ -106,7 +106,8 @@ export class Authenticator<
       if (!isWithinExpirationDate(databaseSession.expiresAt)) {
         continue;
       }
-      // @ts-expect-error
+      // @ts-expect-error - Generic session attributes type can't be fully inferred at compile time
+      // The spread of getSessionAttributes may include properties that conflict with base session type
       sessions.push({
         id: databaseSession.id,
         expiresAt: databaseSession.expiresAt,
@@ -138,7 +139,8 @@ export class Authenticator<
       databaseSession.expiresAt.getTime() -
         this.sessionExpiresIn.milliseconds() / 2,
     );
-    // @ts-expect-error
+    // @ts-expect-error - Generic session attributes type can't be fully inferred at compile time
+    // The spread of getSessionAttributes may include properties that conflict with base session type
     const session: Session = {
       ...this.getSessionAttributes(databaseSession.attributes),
       id: databaseSession.id,
@@ -154,7 +156,8 @@ export class Authenticator<
         session.expiresAt,
       );
     }
-    // @ts-expect-error
+    // @ts-expect-error - Generic user attributes type can't be fully inferred at compile time
+    // The spread of getUserAttributes may include properties that conflict with base user type
     const user: User = {
       ...this.getUserAttributes(databaseUser.attributes),
       id: databaseUser.id,
