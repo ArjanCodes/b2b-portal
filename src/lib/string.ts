@@ -10,7 +10,5 @@ export const formatPrice = (amount: number, currency: string): string => {
     maximumFractionDigits: 2,
   });
 
-  const formattedPrice = formatter.format(amount);
-
-  return formattedPrice;
+  return formatter.format(amount);
 };
