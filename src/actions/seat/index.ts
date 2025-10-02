@@ -1,5 +1,6 @@
 "use server";
 
+import { config } from "@/config";
 import { getSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
@@ -108,7 +109,11 @@ export const unassignSeatAction = activeOrganizationActionClient
     }
 
     // Check if grace period has ended
-    if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+    if (
+      seat.assignedAt.getTime() +
+        config.seats.gracePeriodHours * 60 * 60 * 1000 <
+      Date.now()
+    ) {
       throw new ActionError("Grace period has ended");
     }
 

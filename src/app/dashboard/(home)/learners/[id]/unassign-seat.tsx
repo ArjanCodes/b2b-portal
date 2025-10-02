@@ -13,6 +13,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
+import { config } from "@/config";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
@@ -33,7 +34,8 @@ export const UnassignSeat = (props: Props) => {
   const { seat } = props;
 
   const gracePeriodEnded =
-    seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now();
+    seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
+    Date.now();
 
   const [removingSeatId, setRemovingSeatId] = useState<string | null>(null);
 

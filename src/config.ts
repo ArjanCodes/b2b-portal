@@ -49,4 +49,7 @@ export const config = {
     supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
     paymentTermsDays: 30,
   },
+  seats: {
+    gracePeriodHours: 24,
+  },
 };
