@@ -75,18 +75,34 @@ export const getOrCreateLearners = async (
 };
 
 // Metadata helpers
-export const validateMetadata = (metadata: any): Record<string, any> => {
+export const validateMetadata = (
+  metadata: unknown,
+): Record<string, unknown> => {
   if (!metadata) {
     return {};
   }
-  if (typeof metadata === "object" && metadata !== null) {
-    return metadata;
+  if (
+    typeof metadata === "object" &&
+    metadata !== null &&
+    !Array.isArray(metadata)
+  ) {
+    return metadata as Record<string, unknown>;
   }
-  try {
-    return JSON.parse(metadata);
-  } catch {
-    return {};
+  if (typeof metadata === "string") {
+    try {
+      const parsed = JSON.parse(metadata);
+      if (
+        typeof parsed === "object" &&
+        parsed !== null &&
+        !Array.isArray(parsed)
+      ) {
+        return parsed as Record<string, unknown>;
+      }
+    } catch {
+      return {};
+    }
   }
+  return {};
 };
 
 export const updateLearner = async (
@@ -105,7 +121,7 @@ export const updateLearner = async (
     throw new Error(`Learner with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, any> = {};
+  let updatedMetadata: Record<string, unknown> = {};
   if (data.metadata) {
     // Parse current metadata
     const currentMetadata = validateMetadata(learner.metadata);
@@ -127,7 +143,7 @@ export const updateLearner = async (
     data: {
       name: data.name ?? learner.name,
       email: data.email ?? learner.email,
-      metadata: updatedMetadata,
+      metadata: updatedMetadata as Prisma.InputJsonValue,
     },
     select: {
       id: true,

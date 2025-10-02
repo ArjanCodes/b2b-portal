@@ -15,12 +15,12 @@ export const parseCsv = async (file: File, options: Options) => {
   const parse = CSVParse(await file.text(), {
     columns: true,
     delimiter: options.delimiter || ",",
-  });
+  }) as Record<string, string>[];
 
-  return parse.map((row: any) => {
+  return parse.map((row) => {
     return options.selectedColumns.reduce<Record<string, string>>(
       (acc, column) => {
-        acc[column] = row[column];
+        acc[column] = row[column] ?? "";
         return acc;
       },
       {},
@@ -39,12 +39,15 @@ export const parseXlsx = async (file: File, options: Options) => {
   const workbook = XLSX.read(buffer, { type: "array" });
   const sheetName = workbook.SheetNames[0];
   const sheet = workbook.Sheets[sheetName];
-  const data = XLSX.utils.sheet_to_json(sheet);
+  const data = XLSX.utils.sheet_to_json(sheet) as Record<string, unknown>[];
 
-  return data.map((row: any) => {
-    return options.selectedColumns.reduce((acc, column) => {
-      acc[column] = row[column];
-      return acc;
-    }, {});
+  return data.map((row) => {
+    return options.selectedColumns.reduce<Record<string, string>>(
+      (acc, column) => {
+        acc[column] = String(row[column] ?? "");
+        return acc;
+      },
+      {},
+    );
   });
 };
