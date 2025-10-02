@@ -8,5 +8,5 @@ export async function loadMarkdownFile(filename: string) {
   );
   const fileContent = await fs.readFile(filePath, "utf8");
 
-  return fileContent.toString();
+  return fileContent;
 }
