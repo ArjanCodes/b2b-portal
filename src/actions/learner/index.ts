@@ -1,5 +1,6 @@
 "use server";
 
+import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
 import {
   createLearner,
@@ -15,6 +16,7 @@ import {
   categorizeLearnersByCourse,
   createAllLearners,
 } from "@/lib/helpers/learner-creation";
+import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import {
   ActionError,
@@ -29,6 +31,7 @@ import {
   unassignSeatFromLearnerSchema,
   updateLearnerDetailsSchema,
 } from "@/validations/learner";
+import { Course } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 export const createLearnerAction = authActionClient
@@ -334,6 +337,21 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
     }
 
     const learner = await getLearnerById(seat.learnerId);
+
+    if (environment === "production") {
+      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+
+      if (!learner) {
+        logger.error(`Learner not found for ${seat.learnerId}`);
+        throw new ActionError(`Learner not found for ${seat.learnerId}`);
+      }
+
+      const course = (await getCourseById(seat.courseId)) as Course;
+
+      await revokeStripeOffer(course, learner);
+
+      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+    }
 
     // Unassign the seat
     const updatedSeat = await updateSeatById(seatId, {
