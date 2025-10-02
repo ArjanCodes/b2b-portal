@@ -19,6 +19,47 @@ interface PriceBreakdown {
   discountType: "none" | "organization" | "volume" | "promo";
 }
 
+/**
+ * Helper function to determine discount type based on quantity and organization discount
+ * Used for both immediate UI feedback and debounced calculations
+ */
+function getDiscountInfo(
+  quantity: number,
+  organizationDiscountPercentage?: number | null,
+) {
+  if (quantity < 2) {
+    const discount = organizationDiscountPercentage || 0;
+    return {
+      discountPercentage: discount,
+      discountType:
+        discount > 0 ? ("organization" as const) : ("none" as const),
+    };
+  }
+
+  const effectiveDiscount = getEffectiveDiscount(
+    quantity,
+    organizationDiscountPercentage,
+  );
+
+  // Determine which discount type is being applied
+  const bulkDiscount = getEffectiveDiscount(quantity, null);
+  const orgDiscount = organizationDiscountPercentage || 0;
+
+  let type: "none" | "organization" | "volume" | "promo" = "none";
+  if (effectiveDiscount > 0) {
+    if (orgDiscount > bulkDiscount) {
+      type = "organization";
+    } else {
+      type = "volume";
+    }
+  }
+
+  return {
+    discountPercentage: effectiveDiscount,
+    discountType: type,
+  };
+}
+
 export const usePriceBreakdown = (input: {
   quantity: number;
   customerId: string;
@@ -43,39 +84,20 @@ export const usePriceBreakdown = (input: {
 
   const debouncedQuantity = useDebounce(quantity, 700);
 
-  const { discountPercentage, discountType } = useMemo(() => {
-    if (debouncedQuantity < 2) {
-      const discount = organizationDiscountPercentage || 0;
-      return {
-        discountPercentage: discount,
-        discountType:
-          discount > 0 ? ("organization" as const) : ("none" as const),
-      };
-    }
+  // Calculate discount info from actual quantity for immediate UI feedback
+  const {
+    discountPercentage: immediateDiscountPercentage,
+    discountType: immediateDiscountType,
+  } = useMemo(
+    () => getDiscountInfo(quantity, organizationDiscountPercentage),
+    [quantity, organizationDiscountPercentage],
+  );
 
-    const effectiveDiscount = getEffectiveDiscount(
-      debouncedQuantity,
-      organizationDiscountPercentage,
-    );
-
-    // Determine which discount type is being applied
-    const bulkDiscount = getEffectiveDiscount(debouncedQuantity, null);
-    const orgDiscount = organizationDiscountPercentage || 0;
-
-    let type: "none" | "organization" | "volume" | "promo" = "none";
-    if (effectiveDiscount > 0) {
-      if (orgDiscount > bulkDiscount) {
-        type = "organization";
-      } else {
-        type = "volume";
-      }
-    }
-
-    return {
-      discountPercentage: effectiveDiscount,
-      discountType: type,
-    };
-  }, [debouncedQuantity, organizationDiscountPercentage]);
+  // Calculate discount info from debounced quantity for price calculation
+  const { discountPercentage, discountType } = useMemo(
+    () => getDiscountInfo(debouncedQuantity, organizationDiscountPercentage),
+    [debouncedQuantity, organizationDiscountPercentage],
+  );
 
   const discountedUnitPrice = useMemo(() => {
     return unitPrice * (1 - discountPercentage / 100);
@@ -117,6 +139,9 @@ export const usePriceBreakdown = (input: {
 
   return {
     ...priceBreakdown,
+    // Override with immediate values for UI feedback
+    discountPercentage: immediateDiscountPercentage,
+    discountType: immediateDiscountType,
     isPending: priceBreakdown === null || status === "executing",
     error: status === "hasErrored" ? result.serverError : undefined,
   };
