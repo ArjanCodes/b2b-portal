@@ -27,7 +27,7 @@ export async function grantOffer(
 
   const url = `${KAJABI_URL_BASE}/${activationId}/${offerId}/activate`;
   logger.info(`Granting offer ${offerId} to ${email}`);
-  
+
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -38,7 +38,9 @@ export async function grantOffer(
     });
 
     if (!response.ok) {
-      logger.error(`Failed to grant offer ${offerId} to ${email}: ${response.status} ${response.statusText}`);
+      logger.error(
+        `Failed to grant offer ${offerId} to ${email}: ${response.status} ${response.statusText}`,
+      );
       return { success: false };
     }
 
@@ -93,7 +95,7 @@ export async function revokeOffer(
   };
   const url = `${KAJABI_URL_BASE}/${activationId}/${offerId}/deactivate`;
   logger.info(`Revoking offer ${offerId} from ${email}`);
-  
+
   try {
     const response = await fetch(url, {
       method: "POST",
@@ -104,7 +106,9 @@ export async function revokeOffer(
     });
 
     if (!response.ok) {
-      logger.error(`Failed to revoke offer ${offerId} from ${email}: ${response.status} ${response.statusText}`);
+      logger.error(
+        `Failed to revoke offer ${offerId} from ${email}: ${response.status} ${response.statusText}`,
+      );
       return { success: false };
     }
 
