@@ -99,6 +99,7 @@ export const validateMetadata = (
         return parsed as Record<string, unknown>;
       }
     } catch {
+      logger.warn("Could not parse metadata:", metadata);
       return {};
     }
   }

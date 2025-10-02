@@ -37,3 +37,6 @@ next-env.d.ts
 
 #javascript
 *.js
+
+# Code review and analysis files
+CODE_REVIEW.md
