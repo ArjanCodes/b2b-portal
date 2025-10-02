@@ -206,7 +206,7 @@ export const OrderForm = (props: Props) => {
             </FormItem>
           )}
         />
-        {config.featureFlags.promoCodeEnabled && (
+        {config.featureFlags.promoCodeEnabled ? (
           <FormField
             control={form.control}
             name="promoCode"
@@ -265,7 +265,7 @@ export const OrderForm = (props: Props) => {
               </FormItem>
             )}
           />
-        )}
+        ) : null}
         <FormField
           control={form.control}
           name="reference"
