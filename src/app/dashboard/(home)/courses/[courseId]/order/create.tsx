@@ -89,14 +89,15 @@ export const CreateOrder = (props: Props) => {
     [form.watch("quantity"), organizationDiscountPercentage],
   );
 
-  const { isPending, subtotal, tax, total, discount } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 1,
-    customerId: customer.id,
-    productId: course.stripeProductId,
-    unitPrice,
-    currency,
-    organizationDiscountPercentage,
-  });
+  const { isPending, subtotal, tax, total, discount, discountType } =
+    usePriceBreakdown({
+      quantity: form.watch("quantity") || 1,
+      customerId: customer.id,
+      productId: course.stripeProductId,
+      unitPrice,
+      currency,
+      organizationDiscountPercentage,
+    });
 
   return (
     <>
@@ -151,6 +152,8 @@ export const CreateOrder = (props: Props) => {
               <OrderForm
                 stripeProductId={course.stripeProductId}
                 createOrder={executeAsync}
+                organizationDiscountPercentage={organizationDiscountPercentage}
+                discountType={discountType}
               />
             </Form>
           </div>
@@ -162,6 +165,7 @@ export const CreateOrder = (props: Props) => {
               subtotal={subtotal || 0}
               tax={tax?.amount || 0}
               discountPercentage={discountPercentage || 0}
+              discountType={discountType}
               discount={discount || 0}
               total={total || 0}
               currency={currency}

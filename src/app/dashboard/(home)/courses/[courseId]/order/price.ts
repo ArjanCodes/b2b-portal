@@ -16,6 +16,7 @@ interface PriceBreakdown {
   discount: number;
   discountPercentage: number;
   discountedUnitPrice?: number;
+  discountType: "none" | "organization" | "volume" | "promo";
 }
 
 export const usePriceBreakdown = (input: {
@@ -42,15 +43,38 @@ export const usePriceBreakdown = (input: {
 
   const debouncedQuantity = useDebounce(quantity, 700);
 
-  const discountPercentage = useMemo(() => {
+  const { discountPercentage, discountType } = useMemo(() => {
     if (debouncedQuantity < 2) {
-      return organizationDiscountPercentage || 0;
+      const discount = organizationDiscountPercentage || 0;
+      return {
+        discountPercentage: discount,
+        discountType:
+          discount > 0 ? ("organization" as const) : ("none" as const),
+      };
     }
 
-    return getEffectiveDiscount(
+    const effectiveDiscount = getEffectiveDiscount(
       debouncedQuantity,
       organizationDiscountPercentage,
     );
+
+    // Determine which discount type is being applied
+    const bulkDiscount = getEffectiveDiscount(debouncedQuantity, null);
+    const orgDiscount = organizationDiscountPercentage || 0;
+
+    let type: "none" | "organization" | "volume" | "promo" = "none";
+    if (effectiveDiscount > 0) {
+      if (orgDiscount > bulkDiscount) {
+        type = "organization";
+      } else {
+        type = "volume";
+      }
+    }
+
+    return {
+      discountPercentage: effectiveDiscount,
+      discountType: type,
+    };
   }, [debouncedQuantity, organizationDiscountPercentage]);
 
   const discountedUnitPrice = useMemo(() => {
@@ -82,13 +106,14 @@ export const usePriceBreakdown = (input: {
         discount: (unitPrice * debouncedQuantity * discountPercentage) / 10000,
         discountPercentage,
         discountedUnitPrice,
+        discountType,
       });
     }
   }, [debouncedQuantity, customerId, unitPrice, discountPercentage]);
 
   useEffect(() => {
     calculatePriceBreakdown();
-  }, [calculatePriceBreakdown]);
+  }, [calculatePriceBreakdown, discountType]);
 
   return {
     ...priceBreakdown,
