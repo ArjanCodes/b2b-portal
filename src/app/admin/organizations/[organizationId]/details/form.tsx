@@ -70,6 +70,7 @@ export const UpdateOrganization = (props: Props) => {
         country: "",
       },
       taxId: organization?.taxId || "",
+      discountPercentage: organization?.discountPercentage || undefined,
       notes: organization?.notes || "",
     },
   });
@@ -239,6 +240,34 @@ export const UpdateOrganization = (props: Props) => {
               <FormMessage />
             </FormItem>
           )}
+        />
+
+        <FormField
+          control={form.control}
+          name="discountPercentage"
+          render={({ field }) => {
+            return (
+              <FormItem>
+                <FormLabel>Discount Percentage</FormLabel>
+                <FormControl>
+                  <Input
+                    type="number"
+                    min={0}
+                    max={100}
+                    step={0.01}
+                    placeholder="Discount percentage"
+                    {...field}
+                  />
+                </FormControl>
+                <FormDescription>
+                  Optional discount percentage to be applied to all invoices for
+                  this organization. Leave empty if no discount is to be
+                  applied.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            );
+          }}
         />
 
         <FormField

@@ -8,8 +8,29 @@ type Props = {
   tax: number;
   discount: number;
   discountPercentage: number;
+  discountType?: "none" | "organization" | "volume" | "promo";
   total: number;
   currency: string;
+};
+
+const getDiscountLabel = (
+  type: "none" | "organization" | "volume" | "promo" | undefined,
+  percentage: number,
+) => {
+  if (!percentage || percentage === 0 || !type || type === "none") {
+    return "Discount";
+  }
+
+  switch (type) {
+    case "organization":
+      return "Organization Discount";
+    case "volume":
+      return "Volume Discount";
+    case "promo":
+      return "Promo Code";
+    default:
+      return "Discount";
+  }
 };
 
 export const PriceBreakdown = (props: Props) => {
@@ -19,6 +40,7 @@ export const PriceBreakdown = (props: Props) => {
     tax,
     discount,
     discountPercentage,
+    discountType,
     total,
     currency,
   } = props;
@@ -51,7 +73,7 @@ export const PriceBreakdown = (props: Props) => {
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          Discount{" "}
+          {getDiscountLabel(discountType, discountPercentage)}{" "}
           {discountPercentage && discountPercentage > 0
             ? `(${discountPercentage}%)`
             : ""}

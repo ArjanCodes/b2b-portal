@@ -67,5 +67,10 @@ export const updateOrganizationSchema = z.object({
     }),
   }),
   taxId: z.string().optional(),
+  discountPercentage: z.coerce
+    .number()
+    .min(0, { message: "Discount percentage must be at least 0%" })
+    .max(100, { message: "Discount percentage cannot exceed 100%" })
+    .optional(),
   notes: z.string().optional(),
 });

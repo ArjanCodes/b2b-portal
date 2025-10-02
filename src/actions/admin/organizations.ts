@@ -19,6 +19,7 @@ import { alphabet } from "@/lib/random";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
+import { createCouponForPercentage } from "@/lib/stripe/coupon";
 import {
   addOrganizationSchema,
   deleteOrganizationSchema,
@@ -128,6 +129,7 @@ export const updateOrganizationAction = sysAdminActionClient
       billingAddress,
       taxId,
       active,
+      discountPercentage,
       notes,
     } = parsedInput;
 
@@ -175,10 +177,15 @@ export const updateOrganizationAction = sysAdminActionClient
       taxId,
       billingAddress,
       active,
+      discountPercentage,
       notes,
     });
 
     logger.info(`Updated organization ${organizationId}`);
+
+    if (discountPercentage) {
+      await createCouponForPercentage(discountPercentage);
+    }
 
     try {
       const stripeCustomer = await stripe.customers.update(

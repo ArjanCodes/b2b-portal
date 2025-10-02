@@ -12,14 +12,13 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { getDiscount } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Course } from "@prisma/client";
 import { Loader2Icon, ShoppingCart } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -34,15 +33,24 @@ import { UnitPrice } from "./unit-price";
 type Props = {
   course: Course;
   customer: Stripe.Customer;
+  organizationDiscountPercentage?: number | null;
   markdownDescription?: string;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { course, customer, markdownDescription } = props;
+  const {
+    course,
+    customer,
+    organizationDiscountPercentage,
+    markdownDescription,
+  } = props;
 
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
+  const [validatedPromoDiscount, setValidatedPromoDiscount] = useState<
+    number | null
+  >(null);
 
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
     onSuccess: ({ data }) => {
@@ -71,20 +79,30 @@ export const CreateOrder = (props: Props) => {
       stripeProductId: course.stripeProductId,
       quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
       reference: "",
+      promoCode: "",
     },
   });
 
-  const discountPercentage = useMemo(
-    () => getDiscount(form.watch("quantity") || 1) || 0,
-    [form.watch("quantity")],
-  );
+  const handlePromoCodeValidated = useCallback((discount: number | null) => {
+    setValidatedPromoDiscount(discount);
+  }, []);
 
-  const { isPending, subtotal, tax, total, discount } = usePriceBreakdown({
+  const {
+    isPending,
+    subtotal,
+    tax,
+    total,
+    discount,
+    discountType,
+    discountPercentage,
+  } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
     customerId: customer.id,
     productId: course.stripeProductId,
     unitPrice,
     currency,
+    organizationDiscountPercentage,
+    promoCodeDiscount: validatedPromoDiscount,
   });
 
   return (
@@ -96,7 +114,7 @@ export const CreateOrder = (props: Props) => {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid items-start gap-8 pb-6 xl:grid-cols-2">
+          <div className="grid items-center gap-8 pb-6 xl:grid-cols-2">
             <div className="order-2 w-full space-y-4 xl:order-1">
               <div className="space-y-4">
                 <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
@@ -125,7 +143,7 @@ export const CreateOrder = (props: Props) => {
               </div>
             </div>
 
-            <div className="order-1 w-full xl:order-2">
+            <div className="order-1 w-full max-w-xl xl:order-2">
               <LoadingImage
                 src={course.imageUrl!}
                 width={1280}
@@ -140,6 +158,10 @@ export const CreateOrder = (props: Props) => {
               <OrderForm
                 stripeProductId={course.stripeProductId}
                 createOrder={executeAsync}
+                organizationDiscountPercentage={organizationDiscountPercentage}
+                discountType={discountType}
+                customerId={customer.id}
+                onPromoCodeValidated={handlePromoCodeValidated}
               />
             </Form>
           </div>
@@ -151,6 +173,7 @@ export const CreateOrder = (props: Props) => {
               subtotal={subtotal || 0}
               tax={tax?.amount || 0}
               discountPercentage={discountPercentage || 0}
+              discountType={discountType}
               discount={discount || 0}
               total={total || 0}
               currency={currency}

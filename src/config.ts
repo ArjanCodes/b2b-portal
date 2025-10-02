@@ -18,6 +18,7 @@ const featureFlags = {
   automaticAccountApproval: false,
   automaticallyFinalizeInvoice: true,
   onboardingEnabled: true,
+  promoCodeEnabled: true,
 };
 
 export const config = {
