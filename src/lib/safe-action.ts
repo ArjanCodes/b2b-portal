@@ -21,7 +21,7 @@ export const actionClient = createSafeActionClient({
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const { user, session } = await validateBrowserSession();
+  const { user, session, organization } = await validateBrowserSession();
 
   if (!user) {
     logger.error("User not found in session");
@@ -43,7 +43,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   }
 
   return next({
-    ctx: { user, session },
+    ctx: { user, session, organization },
   });
 });
 

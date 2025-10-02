@@ -152,6 +152,7 @@ type Price {
 
 model Course {
   id              String  @id @default(auto()) @map("_id") @db.ObjectId
+  slug            String  @unique
   stripeProductId String  @unique
   name            String
   description     String?

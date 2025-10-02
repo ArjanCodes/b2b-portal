@@ -22,6 +22,9 @@ export async function syncProducts() {
 
       const input: Prisma.CourseCreateInput = {
         name: course.name,
+        slug:
+          course.metadata?.slug ||
+          course.name.toLowerCase().replace(/\s+/g, "-"),
         description: course.description,
         imageUrl: course.images[0],
         metadata: course.metadata,
