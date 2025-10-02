@@ -18,15 +18,13 @@ interface PriceBreakdown {
   discountedUnitPrice?: number;
 }
 
-interface PriceBreakdownInput {
+export const usePriceBreakdown = (input: {
   quantity: number;
   customerId: string;
   productId: string;
   unitPrice: number;
   currency: string;
-}
-
-export const usePriceBreakdown = (input: PriceBreakdownInput) => {
+}) => {
   const { quantity, customerId, productId, unitPrice, currency } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
