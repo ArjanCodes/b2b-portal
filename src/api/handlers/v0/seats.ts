@@ -195,7 +195,7 @@ export const createHandler = factory.createHandlers(
       );
     }
 
-    // const learners = await getOrCreateLearners(input, organization.id);
+    // Get or create learners using upsert for better performance
     const learners = await Promise.all(
       input.map((learner) =>
         db.learner.upsert({
