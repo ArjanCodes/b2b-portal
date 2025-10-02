@@ -1,5 +1,6 @@
 "use client";
 import { validatePromoCodeAction } from "@/actions/order/validate-promo-code";
+import { config } from "@/config";
 import { createOrderActionSchema } from "@/validations/order";
 
 import { Button } from "@/components/ui/button";
@@ -205,64 +206,66 @@ export const OrderForm = (props: Props) => {
             </FormItem>
           )}
         />
-        <FormField
-          control={form.control}
-          name="promoCode"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Promotion Code</FormLabel>
-              <div className="flex gap-2">
-                <FormControl>
-                  <Input
-                    placeholder="Enter promo code"
-                    {...field}
-                    onChange={(e) => {
-                      field.onChange(e);
-                      setPromoCodeStatus("idle");
-                      setPromoCodeError(null);
-                    }}
-                    className="flex-1"
-                  />
-                </FormControl>
-                <Button
-                  type="button"
-                  variant="outline"
-                  onClick={() => handleValidatePromoCode(field.value || "")}
-                  disabled={
-                    !field.value ||
-                    field.value.trim() === "" ||
-                    isValidatingPromo
-                  }
-                >
-                  {isValidatingPromo ? (
-                    <>
-                      <Loader2 className="mr-2 size-4 animate-spin" />
-                      Validating
-                    </>
-                  ) : (
-                    "Apply"
-                  )}
-                </Button>
-              </div>
-              {promoCodeStatus === "valid" && (
-                <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
-                  <CheckCircle2 className="size-4" />
-                  <span>Promotion code applied successfully</span>
+        {config.featureFlags.promoCodeEnabled && (
+          <FormField
+            control={form.control}
+            name="promoCode"
+            render={({ field }) => (
+              <FormItem>
+                <FormLabel>Promotion Code</FormLabel>
+                <div className="flex gap-2">
+                  <FormControl>
+                    <Input
+                      placeholder="Enter promo code"
+                      {...field}
+                      onChange={(e) => {
+                        field.onChange(e);
+                        setPromoCodeStatus("idle");
+                        setPromoCodeError(null);
+                      }}
+                      className="flex-1"
+                    />
+                  </FormControl>
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => handleValidatePromoCode(field.value || "")}
+                    disabled={
+                      !field.value ||
+                      field.value.trim() === "" ||
+                      isValidatingPromo
+                    }
+                  >
+                    {isValidatingPromo ? (
+                      <>
+                        <Loader2 className="mr-2 size-4 animate-spin" />
+                        Validating
+                      </>
+                    ) : (
+                      "Apply"
+                    )}
+                  </Button>
                 </div>
-              )}
-              {promoCodeStatus === "invalid" && (
-                <div className="flex items-center gap-2 text-sm text-destructive">
-                  <XCircle className="size-4" />
-                  <span>{promoCodeError || "Invalid promotion code"}</span>
-                </div>
-              )}
-              <FormDescription>
-                Enter a valid promotion code to receive additional discount.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                {promoCodeStatus === "valid" && (
+                  <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+                    <CheckCircle2 className="size-4" />
+                    <span>Promotion code applied successfully</span>
+                  </div>
+                )}
+                {promoCodeStatus === "invalid" && (
+                  <div className="flex items-center gap-2 text-sm text-destructive">
+                    <XCircle className="size-4" />
+                    <span>{promoCodeError || "Invalid promotion code"}</span>
+                  </div>
+                )}
+                <FormDescription>
+                  Enter a valid promotion code to receive additional discount.
+                </FormDescription>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        )}
         <FormField
           control={form.control}
           name="reference"
