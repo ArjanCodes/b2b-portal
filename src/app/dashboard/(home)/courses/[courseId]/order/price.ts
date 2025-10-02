@@ -2,7 +2,7 @@
 
 import { calculateTaxAction } from "@/actions/order/tax";
 import { useDebounce } from "@/hooks/debounce";
-import { getEffectiveDiscount } from "@/lib/discount";
+import { getEffectiveDiscountWithPromo } from "@/lib/discount";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -20,44 +20,41 @@ interface PriceBreakdown {
 }
 
 /**
- * Helper function to determine discount type based on quantity and organization discount
+ * Helper function to determine discount type based on quantity, organization discount, and promo code
  * Used for both immediate UI feedback and debounced calculations
  */
 function getDiscountInfo(
   quantity: number,
   organizationDiscountPercentage?: number | null,
+  promoCodeDiscount?: number | null,
 ) {
+  const promoDiscount = promoCodeDiscount || 0;
+
   if (quantity < 2) {
-    const discount = organizationDiscountPercentage || 0;
+    const orgDiscount = organizationDiscountPercentage || 0;
+    const maxDiscount = Math.max(orgDiscount, promoDiscount);
+
+    let type: "none" | "organization" | "volume" | "promo" = "none";
+    if (maxDiscount > 0) {
+      if (promoDiscount === maxDiscount && promoDiscount > 0) {
+        type = "promo";
+      } else if (orgDiscount === maxDiscount && orgDiscount > 0) {
+        type = "organization";
+      }
+    }
+
     return {
-      discountPercentage: discount,
-      discountType:
-        discount > 0 ? ("organization" as const) : ("none" as const),
+      discountPercentage: maxDiscount,
+      discountType: type,
     };
   }
 
-  const effectiveDiscount = getEffectiveDiscount(
+  // Use the new helper that considers all discount types
+  return getEffectiveDiscountWithPromo(
     quantity,
     organizationDiscountPercentage,
+    promoDiscount,
   );
-
-  // Determine which discount type is being applied
-  const bulkDiscount = getEffectiveDiscount(quantity, null);
-  const orgDiscount = organizationDiscountPercentage || 0;
-
-  let type: "none" | "organization" | "volume" | "promo" = "none";
-  if (effectiveDiscount > 0) {
-    if (orgDiscount > bulkDiscount) {
-      type = "organization";
-    } else {
-      type = "volume";
-    }
-  }
-
-  return {
-    discountPercentage: effectiveDiscount,
-    discountType: type,
-  };
 }
 
 export const usePriceBreakdown = (input: {
@@ -67,6 +64,7 @@ export const usePriceBreakdown = (input: {
   unitPrice: number;
   currency: string;
   organizationDiscountPercentage?: number | null;
+  promoCodeDiscount?: number | null;
 }) => {
   const {
     quantity,
@@ -75,6 +73,7 @@ export const usePriceBreakdown = (input: {
     unitPrice,
     currency,
     organizationDiscountPercentage,
+    promoCodeDiscount,
   } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
@@ -89,14 +88,24 @@ export const usePriceBreakdown = (input: {
     discountPercentage: immediateDiscountPercentage,
     discountType: immediateDiscountType,
   } = useMemo(
-    () => getDiscountInfo(quantity, organizationDiscountPercentage),
-    [quantity, organizationDiscountPercentage],
+    () =>
+      getDiscountInfo(
+        quantity,
+        organizationDiscountPercentage,
+        promoCodeDiscount,
+      ),
+    [quantity, organizationDiscountPercentage, promoCodeDiscount],
   );
 
   // Calculate discount info from debounced quantity for price calculation
   const { discountPercentage, discountType } = useMemo(
-    () => getDiscountInfo(debouncedQuantity, organizationDiscountPercentage),
-    [debouncedQuantity, organizationDiscountPercentage],
+    () =>
+      getDiscountInfo(
+        debouncedQuantity,
+        organizationDiscountPercentage,
+        promoCodeDiscount,
+      ),
+    [debouncedQuantity, organizationDiscountPercentage, promoCodeDiscount],
   );
 
   const discountedUnitPrice = useMemo(() => {

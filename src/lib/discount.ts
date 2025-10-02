@@ -61,3 +61,46 @@ export function getEffectiveDiscount(
 
   return Math.max(bulkDiscount, customDiscount);
 }
+
+/**
+ * Get the effective discount percentage considering organization, volume, and promo code discounts
+ * Returns the highest discount and its type
+ *
+ * @param quantity - The number of items being ordered
+ * @param organizationDiscountPercentage - Custom discount percentage for the organization
+ * @param promoCodeDiscount - Discount percentage from promo code (if valid)
+ * @returns Object with discountPercentage and discountType
+ */
+export function getEffectiveDiscountWithPromo(
+  quantity: number,
+  organizationDiscountPercentage: number | null | undefined,
+  promoCodeDiscount: number | null | undefined,
+): {
+  discountPercentage: number;
+  discountType: "none" | "organization" | "volume" | "promo";
+} {
+  const orgDiscount = organizationDiscountPercentage || 0;
+  const volumeDiscount = getDiscount(quantity) || 0;
+  const promoDiscount = promoCodeDiscount || 0;
+
+  // Find the maximum discount
+  const maxDiscount = Math.max(orgDiscount, volumeDiscount, promoDiscount);
+
+  // Determine which discount type is being applied
+  let type: "none" | "organization" | "volume" | "promo" = "none";
+
+  if (maxDiscount > 0) {
+    if (promoDiscount === maxDiscount) {
+      type = "promo";
+    } else if (orgDiscount === maxDiscount) {
+      type = "organization";
+    } else if (volumeDiscount === maxDiscount) {
+      type = "volume";
+    }
+  }
+
+  return {
+    discountPercentage: maxDiscount,
+    discountType: type,
+  };
+}

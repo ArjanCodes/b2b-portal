@@ -12,14 +12,13 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { getEffectiveDiscount } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Course } from "@prisma/client";
 import { Loader2Icon, ShoppingCart } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useMemo } from "react";
+import { useCallback, useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
@@ -49,6 +48,9 @@ export const CreateOrder = (props: Props) => {
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
+  const [validatedPromoDiscount, setValidatedPromoDiscount] = useState<
+    number | null
+  >(null);
 
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
     onSuccess: ({ data }) => {
@@ -77,27 +79,31 @@ export const CreateOrder = (props: Props) => {
       stripeProductId: course.stripeProductId,
       quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
       reference: "",
+      promoCode: "",
     },
   });
 
-  const discountPercentage = useMemo(
-    () =>
-      getEffectiveDiscount(
-        form.watch("quantity") || 1,
-        organizationDiscountPercentage,
-      ),
-    [form.watch("quantity"), organizationDiscountPercentage],
-  );
+  const handlePromoCodeValidated = useCallback((discount: number | null) => {
+    setValidatedPromoDiscount(discount);
+  }, []);
 
-  const { isPending, subtotal, tax, total, discount, discountType } =
-    usePriceBreakdown({
-      quantity: form.watch("quantity") || 1,
-      customerId: customer.id,
-      productId: course.stripeProductId,
-      unitPrice,
-      currency,
-      organizationDiscountPercentage,
-    });
+  const {
+    isPending,
+    subtotal,
+    tax,
+    total,
+    discount,
+    discountType,
+    discountPercentage,
+  } = usePriceBreakdown({
+    quantity: form.watch("quantity") || 1,
+    customerId: customer.id,
+    productId: course.stripeProductId,
+    unitPrice,
+    currency,
+    organizationDiscountPercentage,
+    promoCodeDiscount: validatedPromoDiscount,
+  });
 
   return (
     <>
@@ -154,6 +160,8 @@ export const CreateOrder = (props: Props) => {
                 createOrder={executeAsync}
                 organizationDiscountPercentage={organizationDiscountPercentage}
                 discountType={discountType}
+                customerId={customer.id}
+                onPromoCodeValidated={handlePromoCodeValidated}
               />
             </Form>
           </div>

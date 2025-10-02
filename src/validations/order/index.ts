@@ -10,4 +10,5 @@ export const createOrderActionSchema = z.object({
     })
     .max(100),
   reference: z.string().optional(),
+  promoCode: z.string().optional(),
 });
