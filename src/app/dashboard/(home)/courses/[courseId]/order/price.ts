@@ -2,9 +2,9 @@
 
 import { calculateTaxAction } from "@/actions/order/tax";
 import { useDebounce } from "@/hooks/debounce";
+import { getDiscount } from "@/lib/discount";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { getDiscount } from "./discount";
 
 interface PriceBreakdown {
   subtotal: number;
@@ -18,37 +18,19 @@ interface PriceBreakdown {
   discountedUnitPrice?: number;
 }
 
-export const formatPrice = (amount: number, currency: string): string => {
-  const formatter = new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency,
-    minimumFractionDigits: 2,
-    maximumFractionDigits: 2,
-  });
-
-  const formattedPrice = formatter.format(amount);
-
-  return formattedPrice;
-};
-
-export const usePriceBreakdown = ({
-  quantity,
-  customerId,
-  productId,
-  unitPrice,
-  currency,
-}: {
+export const usePriceBreakdown = (input: {
   quantity: number;
   customerId: string;
   productId: string;
   unitPrice: number;
   currency: string;
 }) => {
-  const { executeAsync, result, status } = useAction(calculateTaxAction);
+  const { quantity, customerId, productId, unitPrice, currency } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
     null,
   );
+  const { executeAsync, result, status } = useAction(calculateTaxAction);
 
   const debouncedQuantity = useDebounce(quantity, 700);
 

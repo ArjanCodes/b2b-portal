@@ -19,8 +19,10 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/lib/crud/seats";
+import { loadMarkdownFile } from "@/lib/markdown";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
 import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
 import { Onboarding } from "./onboarding";
@@ -86,6 +88,8 @@ export default async function Page(props: Props) {
     !seats.length &&
     organization.active;
 
+  const markdownDescription = await loadMarkdownFile(course.slug);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -99,7 +103,9 @@ export default async function Page(props: Props) {
               <BreadcrumbLink href="/dashboard/courses">Courses</BreadcrumbLink>
             </BreadcrumbItem>{" "}
             <BreadcrumbSeparator />
-            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
+            <BreadcrumbItem>{course ? course.name : "Course"}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>{"Seats"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
@@ -112,8 +118,19 @@ export default async function Page(props: Props) {
             {course.name}
           </h1>
           <p className="text-base text-muted-foreground md:text-lg">
-            {course.description}
+            {course.description}{" "}
+            {markdownDescription && (
+              <MarkdownDescriptionDialog
+                description={markdownDescription}
+                trigger={
+                  <span className="cursor-pointer font-medium text-primary underline underline-offset-4">
+                    Read more...
+                  </span>
+                }
+              />
+            )}
           </p>
+
           <div className="flex items-center gap-4" id="seat-step2">
             <div className="flex items-center gap-2 text-primary">
               <UserIcon className="size-5" />

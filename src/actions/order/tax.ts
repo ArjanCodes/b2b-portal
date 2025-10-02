@@ -1,7 +1,6 @@
 "use server";
 
 import { euCountries } from "@/lib/country";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
@@ -19,13 +18,7 @@ const calculateTaxSchema = z.object({
 export const calculateTaxAction = authActionClient
   .schema(calculateTaxSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { user } = ctx;
-
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
+    const { organization } = ctx;
 
     const { stripeCustomerId } = organization;
 

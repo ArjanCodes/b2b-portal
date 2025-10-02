@@ -8,13 +8,49 @@ import {
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
+import { loadMarkdownFile } from "@/lib/markdown";
+import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
+import { cache } from "react";
+import { Stripe } from "stripe";
 import { CreateOrder } from "./create";
-import { StripeProvider } from "./stripe-provider";
 
 type Props = {
   params: { courseId: string };
 };
+
+const getStripeData = cache(async (productId: string) => {
+  const { organization } = await validateBrowserSession();
+
+  if (!organization) {
+    return null;
+  }
+
+  const customer = (await stripe.customers.retrieve(
+    organization.stripeCustomerId!,
+    {
+      expand: ["tax_ids"],
+    },
+  )) as Stripe.Customer;
+
+  if (!customer) {
+    return null;
+  }
+
+  const product = await stripe.products.retrieve(productId, {
+    expand: ["default_price"],
+  });
+
+  if (!product) {
+    return null;
+  }
+
+  // Sanitize since only plain objects can be serialized
+  return {
+    customer: JSON.parse(JSON.stringify(customer)),
+    product: JSON.parse(JSON.stringify(product)),
+  };
+});
 
 export default async function Page(props: Props) {
   const { user, organization, session } = await validateBrowserSession();
@@ -38,6 +74,14 @@ export default async function Page(props: Props) {
     notFound();
   }
 
+  const stripeData = await getStripeData(course.stripeProductId);
+
+  if (!stripeData?.customer || !stripeData?.product) {
+    notFound();
+  }
+
+  const markdownDescription = await loadMarkdownFile(course.slug);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -51,16 +95,17 @@ export default async function Page(props: Props) {
               <BreadcrumbLink href="/dashboard/courses">Courses</BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>{course ? course.name : "Course"}</BreadcrumbPage>
+            <BreadcrumbItem>{course ? course.name : "Course"}</BreadcrumbItem>
+            <BreadcrumbSeparator />
+            <BreadcrumbPage>{"Order details"}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-
-      <StripeProvider productId={course.stripeProductId}>
-        {({ customer, stripeProduct }) => (
-          <CreateOrder stripeProduct={stripeProduct} customer={customer} />
-        )}
-      </StripeProvider>
+      <CreateOrder
+        course={course}
+        customer={stripeData.customer}
+        markdownDescription={markdownDescription}
+      />
     </main>
   );
 }

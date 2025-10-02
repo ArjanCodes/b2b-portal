@@ -1,8 +1,8 @@
 "use server";
 
-import { getDiscount } from "@/app/dashboard/(home)/courses/[courseId]/order/discount";
 import { config } from "@/config";
 import { getOrganizationById } from "@/lib/crud/organizations";
+import { getDiscount } from "@/lib/discount";
 import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
 import { ActionError, authActionClient } from "@/lib/safe-action";

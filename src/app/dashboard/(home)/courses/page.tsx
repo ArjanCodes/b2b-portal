@@ -70,7 +70,7 @@ export default async function Page({
       <Suspense
         key={filterOwned ? "filterOwned" : "showAll"}
         fallback={
-          <div className="grid gap-4 lg:grid-cols-3">
+          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {Array.from({ length: 6 }).map((_, index) => (
               <Skeleton className="h-[450px] w-full rounded-xl" key={index} />
             ))}
