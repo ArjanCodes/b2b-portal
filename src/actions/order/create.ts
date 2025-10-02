@@ -1,32 +1,19 @@
 "use server";
 
 import { config } from "@/config";
-import { getOrganizationById } from "@/lib/crud/organizations";
 import { getDiscount, MIN_DISCOUNT_QUANTITY } from "@/lib/discount";
 import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, activeOrganizationActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
 import { createOrderActionSchema } from "@/validations/order";
 import { revalidatePath } from "next/cache";
 import Stripe from "stripe";
 
-export const createOrderAction = authActionClient
+export const createOrderAction = activeOrganizationActionClient
   .schema(createOrderActionSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { user } = ctx;
-
-    const organization = await getOrganizationById(user.organizationId);
-
-    if (!organization) {
-      throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
-    }
+    const { organization } = ctx;
 
     const { stripeCustomerId } = organization;
 

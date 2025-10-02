@@ -20,6 +20,10 @@ export const actionClient = createSafeActionClient({
   },
 });
 
+/**
+ * Middleware that validates the user is authenticated and email verified
+ * Use this for actions that require a logged-in user
+ * */
 export const authActionClient = actionClient.use(async ({ next }) => {
   const { user, session, organization } = await validateBrowserSession();
 
@@ -46,6 +50,40 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     ctx: { user, session, organization },
   });
 });
+
+/**
+ * Middleware that validates the organization is active
+ * Use this for actions that require an active organization
+ */
+export const activeOrganizationActionClient = authActionClient.use(
+  async ({ ctx, next }) => {
+    const { user, organization } = ctx;
+
+    if (!organization) {
+      logger.error(
+        `Organization not found for user ${user.id} (organizationId: ${user.organizationId})`,
+      );
+      throw new ActionError("Organization not found");
+    }
+
+    if (!organization.active) {
+      logger.warning(
+        `User ${user.id} attempted action with inactive organization ${organization.id}`,
+      );
+      throw new ActionError(
+        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
+      );
+    }
+
+    return next({
+      ctx,
+    });
+  },
+);
+
+/** * Middleware that validates the user is a sys admin
+ * Use this for actions that require sys admin privileges
+ */
 
 export const sysAdminActionClient = authActionClient.use(
   async ({ ctx, next }) => {
