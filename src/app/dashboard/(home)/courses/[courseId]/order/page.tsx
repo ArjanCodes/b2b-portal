@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
+import { loadMarkdownFile } from "@/lib/markdown";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -79,6 +80,8 @@ export default async function Page(props: Props) {
     notFound();
   }
 
+  const markdownDescription = await loadMarkdownFile(course.slug);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -98,7 +101,11 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <CreateOrder course={course} customer={stripeData.customer} />
+      <CreateOrder
+        course={course}
+        customer={stripeData.customer}
+        markdownDescription={markdownDescription}
+      />
     </main>
   );
 }

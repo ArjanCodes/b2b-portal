@@ -34,10 +34,11 @@ import { UnitPrice } from "./unit-price";
 type Props = {
   course: Course;
   customer: Stripe.Customer;
+  markdownDescription?: string;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { course, customer } = props;
+  const { course, customer, markdownDescription } = props;
 
   const router = useRouter();
   const params = useParams();
@@ -103,18 +104,15 @@ export const CreateOrder = (props: Props) => {
                 </h1>
                 <p className="text-base text-muted-foreground md:text-lg">
                   {course.description}{" "}
-                  {course.markdownDescription && (
-                    <span>
-                      For more information,
-                      <MarkdownDescriptionDialog
-                        description={course.markdownDescription}
-                        trigger={
-                          <span className="ml-1 cursor-pointer font-medium text-primary underline underline-offset-4">
-                            click here.
-                          </span>
-                        }
-                      />
-                    </span>
+                  {markdownDescription && (
+                    <MarkdownDescriptionDialog
+                      description={markdownDescription}
+                      trigger={
+                        <span className="cursor-pointer font-medium text-primary underline underline-offset-4">
+                          Read more...
+                        </span>
+                      }
+                    />
                   )}
                 </p>
                 <UnitPrice
