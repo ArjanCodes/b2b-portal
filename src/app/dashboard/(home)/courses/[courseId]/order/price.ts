@@ -2,7 +2,7 @@
 
 import { calculateTaxAction } from "@/actions/order/tax";
 import { useDebounce } from "@/hooks/debounce";
-import { getDiscount } from "@/lib/discount";
+import { getEffectiveDiscount } from "@/lib/discount";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -24,8 +24,16 @@ export const usePriceBreakdown = (input: {
   productId: string;
   unitPrice: number;
   currency: string;
+  organizationDiscountPercentage?: number | null;
 }) => {
-  const { quantity, customerId, productId, unitPrice, currency } = input;
+  const {
+    quantity,
+    customerId,
+    productId,
+    unitPrice,
+    currency,
+    organizationDiscountPercentage,
+  } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
     null,
@@ -36,11 +44,14 @@ export const usePriceBreakdown = (input: {
 
   const discountPercentage = useMemo(() => {
     if (debouncedQuantity < 2) {
-      return 0;
+      return organizationDiscountPercentage || 0;
     }
 
-    return getDiscount(debouncedQuantity) || 0;
-  }, [debouncedQuantity]);
+    return getEffectiveDiscount(
+      debouncedQuantity,
+      organizationDiscountPercentage,
+    );
+  }, [debouncedQuantity, organizationDiscountPercentage]);
 
   const discountedUnitPrice = useMemo(() => {
     return unitPrice * (1 - discountPercentage / 100);

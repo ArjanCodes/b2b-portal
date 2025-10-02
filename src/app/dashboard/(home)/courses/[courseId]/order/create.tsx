@@ -12,7 +12,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { getDiscount } from "@/lib/discount";
+import { getEffectiveDiscount } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Course } from "@prisma/client";
@@ -34,11 +34,17 @@ import { UnitPrice } from "./unit-price";
 type Props = {
   course: Course;
   customer: Stripe.Customer;
+  organizationDiscountPercentage?: number | null;
   markdownDescription?: string;
 };
 
 export const CreateOrder = (props: Props) => {
-  const { course, customer, markdownDescription } = props;
+  const {
+    course,
+    customer,
+    organizationDiscountPercentage,
+    markdownDescription,
+  } = props;
 
   const router = useRouter();
   const params = useParams();
@@ -75,8 +81,12 @@ export const CreateOrder = (props: Props) => {
   });
 
   const discountPercentage = useMemo(
-    () => getDiscount(form.watch("quantity") || 1) || 0,
-    [form.watch("quantity")],
+    () =>
+      getEffectiveDiscount(
+        form.watch("quantity") || 1,
+        organizationDiscountPercentage,
+      ),
+    [form.watch("quantity"), organizationDiscountPercentage],
   );
 
   const { isPending, subtotal, tax, total, discount } = usePriceBreakdown({
@@ -85,6 +95,7 @@ export const CreateOrder = (props: Props) => {
     productId: course.stripeProductId,
     unitPrice,
     currency,
+    organizationDiscountPercentage,
   });
 
   return (

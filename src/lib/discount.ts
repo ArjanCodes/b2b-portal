@@ -37,3 +37,27 @@ export function getDiscount(quantity: number): number | null {
 
   return tier ? tier.discountPercentage : 0;
 }
+
+/**
+ * Get the effective discount percentage by taking the maximum of
+ * bulk discount and custom organization discount
+ *
+ * @param quantity - The number of items being ordered
+ * @param organizationDiscountPercentage - Custom discount percentage for the organization (optional)
+ * @returns The highest applicable discount percentage (0-100)
+ *
+ * @example
+ * getEffectiveDiscount(3, 15)  // returns 15 (custom discount is higher)
+ * getEffectiveDiscount(10, 5)  // returns 15 (bulk discount is higher)
+ * getEffectiveDiscount(25, 18) // returns 20 (bulk discount is higher)
+ * getEffectiveDiscount(2, null) // returns 0 (no discounts apply)
+ */
+export function getEffectiveDiscount(
+  quantity: number,
+  organizationDiscountPercentage?: number | null,
+): number {
+  const bulkDiscount = getDiscount(quantity) || 0;
+  const customDiscount = organizationDiscountPercentage || 0;
+
+  return Math.max(bulkDiscount, customDiscount);
+}
