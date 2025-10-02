@@ -74,10 +74,10 @@ const ResetPasswordMail = (props: ResetPasswordMailProps) => {
               <Text className="m-0 px-10 text-center text-gray-700">
                 If you did not request this change, please contact support at{" "}
                 <Link
-                  href={`mailto:${config.supportEmail}`}
+                  href={`mailto:${config.email.support}`}
                   className="text-primary underline"
                 >
-                  {config.supportEmail}
+                  {config.email.support}
                 </Link>
               </Text>
             </Section>

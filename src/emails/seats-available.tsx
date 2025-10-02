@@ -89,10 +89,10 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
                 If you have any questions or suggestions, feel free to reach out
                 to us by sending an email to{" "}
                 <Link
-                  href={`mailto:${config.supportEmail}`}
+                  href={`mailto:${config.email.support}`}
                   className="text-primary underline"
                 >
-                  {config.supportEmail}
+                  {config.email.support}
                 </Link>
               </Text>
             </Section>

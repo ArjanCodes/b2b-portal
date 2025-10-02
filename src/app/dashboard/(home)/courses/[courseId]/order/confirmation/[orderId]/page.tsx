@@ -174,10 +174,10 @@ export default async function Page(props: Props) {
               the payment instructions. If you have any questions, please
               contact{" "}
               <a
-                href={`mailto:${config.supportEmail}`}
+                href={`mailto:${config.email.support}`}
                 className="text-primary"
               >
-                {config.supportEmail}
+                {config.email.support}
               </a>
             </p>
           </CardFooter>

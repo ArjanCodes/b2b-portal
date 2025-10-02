@@ -85,11 +85,13 @@ export const AvatarMenu = (props: {
               </div>
             </DropdownMenuLabel>
             <DropdownMenuSeparator />
-            <DropdownMenuItem asChild>
-              <Link prefetch={true} href={`mailto:${supportEmail}`}>
-                Support
-              </Link>
-            </DropdownMenuItem>
+            {supportEmail ? (
+              <DropdownMenuItem asChild>
+                <Link prefetch={true} href={`mailto:${supportEmail}`}>
+                  Support
+                </Link>
+              </DropdownMenuItem>
+            ) : null}
             {isSysAdmin ? (
               <DropdownMenuItem asChild>
                 <Link prefetch={true} href="/admin">

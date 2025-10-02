@@ -1,3 +1,4 @@
+import { config } from "@/config";
 import { Tem } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
 import { logger } from "./logger";
@@ -24,7 +25,7 @@ export const sendMail = async (data: Data) => {
   try {
     await transactionalEmailClient.createEmail({
       from: {
-        email: "business@arjancodes.com",
+        email: config.email.main,
         name: "ArjanCodes Business",
       },
       to: [{ email: data.to }],

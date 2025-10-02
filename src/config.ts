@@ -23,7 +23,10 @@ const featureFlags = {
 export const config = {
   ...envConfigs[environment],
   featureFlags,
-  supportEmail: "support@arjancodes.com",
+  email: {
+    main: "business@arjancodes.com",
+    support: "support@arjancodes.com",
+  },
   kitTags: {
     B2B_LEARNER: "4647073",
     B2B_ADMIN: "6108065",
