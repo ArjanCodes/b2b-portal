@@ -18,6 +18,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
+import { toast } from "sonner";
 import { z } from "zod";
 import { InviteMemberForm } from "./form";
 
@@ -35,10 +36,13 @@ export const InviteMemberModal = () => {
 
   const { executeAsync, isExecuting } = useAction(inviteMemberAction, {
     onSuccess: () => {
+      toast.success("Member invited successfully");
       setOpen(false);
       router.back();
     },
-    onError: ({ error }) => {},
+    onError: ({ error }) => {
+      toast.error(error.serverError || "Failed to invite member");
+    },
   });
 
   const handleOpenChange = async () => {

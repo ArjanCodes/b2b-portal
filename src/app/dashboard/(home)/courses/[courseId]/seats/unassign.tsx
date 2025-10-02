@@ -17,6 +17,7 @@ import { useState } from "react";
 import { toast } from "sonner";
 
 import { unassignSeatAction } from "@/actions/seat";
+import { config } from "@/config";
 import { Seat } from "./table";
 
 type Props = {
@@ -30,7 +31,8 @@ export const UnassignSeat = (props: Props) => {
   const params = useParams();
 
   const gracePeriodEnded =
-    seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now();
+    seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
+    Date.now();
 
   const { executeAsync, isExecuting } = useAction(unassignSeatAction, {
     onError: ({ error }) => {

@@ -6,10 +6,10 @@ import { generateInvitation } from "@/lib/auth/invitation";
 import {
   deleteInvitationById,
   getInvitationByEmail,
-  searchInvitations,
 } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
+import { createAndSendInvitation } from "@/lib/invitations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/scaleway-email";
@@ -41,54 +41,13 @@ export const inviteMemberAction = authActionClient
 
     const { email, name, role } = parsedInput;
 
-    const existingUsers = await searchUsers({
-      email,
-    });
-
-    if (existingUsers.length > 0) {
-      logger.error(`User already exists for ${email}`);
-      throw new ActionError("A user with this email already exists.");
-    }
-
-    const existingInvitations = await searchInvitations({
+    const invitation = await createAndSendInvitation({
       organizationId: organization.id,
-      email,
-    });
-
-    if (existingInvitations.length > 0) {
-      logger.error(
-        `Invitation already exists for ${email} in organization ${organization.id}`,
-      );
-      throw new ActionError("Invitation already exists");
-    }
-
-    const invitation = await generateInvitation({
-      organizationId: organization.id,
+      organizationName: organization.name,
       email,
       name,
       role: role || "ADMIN",
     });
-
-    logger.info(
-      `Invitation generated for ${email} in organization ${organization.id}`,
-    );
-
-    const emailHtml = await render(
-      OrganizationInviteMail({
-        organizationName: organization.name,
-        invitationCode: invitation.code,
-        inviteeName: invitation.name || "",
-        invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(invitation.email)}&code=${invitation.code}`,
-      }),
-    );
-
-    await sendMail({
-      to: invitation.email,
-      subject: "Invitation to join organization",
-      html: emailHtml,
-    });
-
-    logger.info(`Invitation sent to ${invitation.email}`);
 
     revalidatePath("/dashboard/organization/members");
 

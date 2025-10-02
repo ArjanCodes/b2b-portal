@@ -1,5 +1,6 @@
 "use server";
 
+import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
 import {
   createLearner,
@@ -11,6 +12,11 @@ import {
 import { getSeatById, searchSeats, updateSeatById } from "@/lib/crud/seats";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
+import {
+  categorizeLearnersByCourse,
+  createAllLearners,
+} from "@/lib/helpers/learner-creation";
+import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import {
   ActionError,
@@ -25,48 +31,8 @@ import {
   unassignSeatFromLearnerSchema,
   updateLearnerDetailsSchema,
 } from "@/validations/learner";
+import { Course } from "@prisma/client";
 import { revalidatePath } from "next/cache";
-import { z } from "zod";
-
-const categorizeLearnersByCourse = (
-  learners: z.infer<typeof createLearnerActionSchema>["learners"],
-) => {
-  return learners.reduce(
-    (acc, learner) => {
-      if (!learner.courseIds.length) {
-        if (!acc["noCourse"]) {
-          acc["noCourse"] = [];
-        }
-
-        acc["noCourse"].push({
-          email: learner.email,
-          name: learner.name,
-        });
-        return acc;
-      }
-
-      learner.courseIds.forEach((courseId) => {
-        if (!acc[courseId]) {
-          acc[courseId] = [];
-        }
-
-        acc[courseId].push({
-          email: learner.email,
-          name: learner.name,
-        });
-      });
-
-      return acc;
-    },
-    {} as Record<
-      string,
-      {
-        email: string;
-        name: string;
-      }[]
-    >,
-  );
-};
 
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)
@@ -97,50 +63,10 @@ export const createLearnerAction = authActionClient
     // Group learners by courseIds
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
 
-    // Create new learners
-    const newLearners = await Promise.all(
-      Object.entries(learnersByCourse).map(async ([courseId, learners]) => {
-        if (courseId === "noCourse") {
-          return await Promise.all(
-            learners.map(async ({ name, email }) => {
-              return await createLearner({
-                name,
-                email,
-                organizationId: ctx.user.organizationId,
-              });
-            }),
-          );
-        }
-
-        const response = await serverSideFetch(
-          `/api/v0/courses/${courseId}/seats`,
-          {
-            method: "POST",
-            body: JSON.stringify(
-              learners.map((learner) => ({
-                name: learner.name,
-                email: learner.email,
-              })),
-            ),
-          },
-        );
-
-        if (!response.ok) {
-          const { error } = await response.json();
-          logger.error(
-            `Failed to assign seat for learners in course: ${courseId}`,
-          );
-          throw new ActionError(
-            error || "Failed to assign seat for learners in course",
-          );
-        }
-
-        return await Promise.all(
-          learners.map(async ({ email }) => {
-            return await getLearnerByEmail(email);
-          }),
-        );
-      }),
+    // Create new learners (unassigned and with seat assignments)
+    const newLearners = await createAllLearners(
+      learnersByCourse,
+      ctx.user.organizationId,
     );
 
     logger.info(
@@ -411,6 +337,21 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
     }
 
     const learner = await getLearnerById(seat.learnerId);
+
+    if (environment === "production") {
+      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+
+      if (!learner) {
+        logger.error(`Learner not found for ${seat.learnerId}`);
+        throw new ActionError(`Learner not found for ${seat.learnerId}`);
+      }
+
+      const course = (await getCourseById(seat.courseId)) as Course;
+
+      await revokeStripeOffer(course, learner);
+
+      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+    }
 
     // Unassign the seat
     const updatedSeat = await updateSeatById(seatId, {

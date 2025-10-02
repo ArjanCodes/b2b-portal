@@ -1,6 +1,6 @@
 import { factory } from "@/api/factory";
 import { assignSeats, updateSeatMetadata } from "@/api/helpers/v0/seats";
-import { environment } from "@/config";
+import { config, environment } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -195,7 +195,7 @@ export const createHandler = factory.createHandlers(
       );
     }
 
-    // const learners = await getOrCreateLearners(input, organization.id);
+    // Get or create learners using upsert for better performance
     const learners = await Promise.all(
       input.map((learner) =>
         db.learner.upsert({
@@ -467,7 +467,11 @@ export const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    if (seat.assignedAt.getTime() + 24 * 60 * 60 * 1000 < Date.now()) {
+    if (
+      seat.assignedAt.getTime() +
+        config.seats.gracePeriodHours * 60 * 60 * 1000 <
+      Date.now()
+    ) {
       logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
       return c.json(
         {
