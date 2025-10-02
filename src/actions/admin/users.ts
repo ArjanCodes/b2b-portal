@@ -1,8 +1,5 @@
 "use server";
 
-import { config } from "@/config";
-import OrganizationInviteMail from "@/emails/organization-invite";
-import { generateInvitation } from "@/lib/auth/invitation";
 import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
@@ -10,11 +7,10 @@ import {
 } from "@/lib/crud/invitations";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { deleteUserById, searchUsers } from "@/lib/crud/users";
+import { createAndSendInvitation } from "@/lib/invitations";
 import { logger } from "@/lib/logger";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
 import { createUserSchema, deleteUserSchema } from "@/validations/admin/users";
-import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 
 export const createUserAction = sysAdminActionClient
@@ -29,56 +25,13 @@ export const createUserAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const existingUsers = await searchUsers({
-      email,
-    });
-
-    if (existingUsers.length > 0) {
-      logger.error(`User already exists for ${email}`);
-      throw new ActionError("A user with this email already exists.");
-    }
-
-    const existingInvitations = await searchInvitations({
+    const invitation = await createAndSendInvitation({
       organizationId,
-      email,
-    });
-
-    if (existingInvitations.length > 0) {
-      logger.error(
-        `Invitation already exists for ${email} in organization ${organizationId}`,
-      );
-      throw new ActionError("Invitation already exists");
-    }
-
-    const invitation = await generateInvitation({
-      organizationId,
+      organizationName: organization.name,
       email,
       name,
       role: role || "ADMIN",
     });
-
-    logger.info(
-      `Invitation generated for ${email} in organization ${organizationId}`,
-    );
-
-    const emailHtml = await render(
-      OrganizationInviteMail({
-        organizationName: organization.name,
-        invitationCode: invitation.code,
-        inviteeName: invitation.name || "",
-        invitationUrl: `${config.url}/auth/accept-invitation?email=${encodeURIComponent(
-          invitation.email,
-        )}&code=${invitation.code}`,
-      }),
-    );
-
-    await sendMail({
-      to: invitation.email,
-      subject: "Invitation to join organization",
-      html: emailHtml,
-    });
-
-    logger.info(`Invitation sent to ${invitation.email}`);
 
     revalidatePath("/dashboard/organization/members");
 
