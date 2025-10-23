@@ -123,7 +123,7 @@ export default async function Page(props: Props) {
               <MarkdownDescriptionDialog
                 description={markdownDescription}
                 trigger={
-                  <span className="cursor-pointer font-medium text-primary underline underline-offset-4">
+                  <span className="cursor-pointer font-medium text-primary">
                     Read more...
                   </span>
                 }
