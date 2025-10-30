@@ -7,6 +7,7 @@ export const Video = () => {
       allowFullScreen
       className="h-full w-full rounded-lg"
       loading="lazy"
+      referrerPolicy="strict-origin-when-cross-origin"
     ></iframe>
   );
 };
