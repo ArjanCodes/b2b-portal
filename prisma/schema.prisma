@@ -126,6 +126,7 @@ model Organization {
   invoiceFinalizationPolicy InvoiceFinalizationPolicy @default(MANUAL)
   paymentTermDays           Int                       @default(30)
   billingAddress            BillingAddress
+  billingEmail              String?
   taxId                     String?
   discountPercentage        Float?
   active                    Boolean                   @default(false)
