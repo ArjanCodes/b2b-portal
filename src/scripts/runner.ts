@@ -1,5 +1,5 @@
 import { loadEnvConfig } from "@next/env";
-import { fixStripeMetadataTypos } from "./seats";
+import { populateBillingEmails } from "./populate-billing-email";
 // import { addCreatedAtToOrganizations } from "./organizations";
 // import { addCreatedAtToUsers } from "./users";
 // import { syncProducts } from "./products";
@@ -10,7 +10,8 @@ loadEnvConfig(process.cwd());
   // await addCreatedAtToUsers();
   // await syncProducts();
   // await addCreatedAtToOrganizations();
-  await fixStripeMetadataTypos(false);
+  // await fixStripeMetadataTypos(false);
+  await populateBillingEmails(true);
 
   process.exit(0);
 })().catch((err) => {
