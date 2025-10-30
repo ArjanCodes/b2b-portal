@@ -36,7 +36,7 @@ import { revalidatePath } from "next/cache";
 export const createOrganizationAction = sysAdminActionClient
   .schema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {
-    const { name, contactPerson } = parsedInput;
+    const { name, contactPerson, billingEmail } = parsedInput;
 
     if (parsedInput.stripeCustomerId) {
       const existingOrganizations = await searchOrganizations({
@@ -58,7 +58,7 @@ export const createOrganizationAction = sysAdminActionClient
 
     if (!stripeCustomerId) {
       const stripeCustomer = await stripe.customers.create({
-        email: contactPerson.email,
+        email: billingEmail || contactPerson.email,
         name,
       });
 
@@ -80,6 +80,7 @@ export const createOrganizationAction = sysAdminActionClient
       name,
       appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
       stripeCustomerId,
+      billingEmail: billingEmail || contactPerson.email,
       billingAddress: {
         line1: "",
         line2: "",
@@ -122,6 +123,7 @@ export const updateOrganizationAction = sysAdminActionClient
     const {
       organizationId,
       name,
+      billingEmail,
       stripeCustomerId,
       seatAccessPolicy,
       invoiceFinalizationPolicy,
@@ -154,6 +156,7 @@ export const updateOrganizationAction = sysAdminActionClient
     logger.info(`Updating organization ${organizationId}`);
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
+      billingEmail,
       stripeCustomerId,
       seatAccessPolicy,
       invoiceFinalizationPolicy,
@@ -172,7 +175,18 @@ export const updateOrganizationAction = sysAdminActionClient
     }
 
     // Update Stripe customer information
-    await updateStripeCustomer(organization, name, billingAddress, taxId);
+    await updateStripeCustomer(
+      {
+        stripeCustomerId,
+        taxId: organization.taxId,
+      },
+      {
+        name,
+        billingEmail,
+        billingAddress,
+        taxId,
+      },
+    );
 
     logger.info(`Organization updated ${organizationId}`);
 

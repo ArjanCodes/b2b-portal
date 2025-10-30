@@ -56,6 +56,7 @@ export const UpdateOrganization = (props: Props) => {
       organizationId: organization.id,
       active: organization.active,
       name: organization.name,
+      billingEmail: organization.billingEmail || "",
       stripeCustomerId: organization?.stripeCustomerId || "",
       seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
       invoiceFinalizationPolicy:
@@ -106,6 +107,24 @@ export const UpdateOrganization = (props: Props) => {
               <FormLabel>Organization name</FormLabel>
               <FormControl>
                 <Input placeholder="Acme Inc." {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+
+        <FormField
+          control={form.control}
+          name="billingEmail"
+          render={({ field }) => (
+            <FormItem>
+              <FormLabel>Billing email</FormLabel>
+              <FormControl>
+                <Input
+                  type="email"
+                  placeholder="billing@company.com"
+                  {...field}
+                />
               </FormControl>
               <FormMessage />
             </FormItem>
