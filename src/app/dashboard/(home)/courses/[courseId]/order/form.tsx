@@ -1,8 +1,5 @@
 "use client";
 import { validatePromoCodeAction } from "@/actions/order/validate-promo-code";
-import { config } from "@/config";
-import { createOrderActionSchema } from "@/validations/order";
-
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -13,6 +10,8 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { config } from "@/config";
+import { createOrderActionSchema } from "@/validations/order";
 import { CheckCircle2, Loader2, Minus, Plus, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import {

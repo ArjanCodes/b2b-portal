@@ -33,11 +33,10 @@ const envConfigs: Record<Environment, { url: string }> = {
 
 const featureFlags = {
   signUpEnabled: true,
-  // This feature will only be enabled after the initial phase
   automaticAccountApproval: false,
   automaticallyFinalizeInvoice: true,
   onboardingEnabled: true,
-  promoCodeEnabled: true,
+  promoCodeEnabled: false,
 };
 
 const SUPPORTED_PAYMENT_METHODS = [
