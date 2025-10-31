@@ -48,7 +48,7 @@ export class DatabaseAdapter implements Adapter {
       });
     } catch {
       // ignore if session id is invalid
-      logger.warn("Could not delete session");
+      logger.warning("Could not delete session");
     }
   }
   async deleteUserSessions(userId: UserId): Promise<void> {

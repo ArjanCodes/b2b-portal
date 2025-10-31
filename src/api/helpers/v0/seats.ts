@@ -63,7 +63,7 @@ export const validateMetadata = (metadata: any): Record<string, any> => {
   try {
     return JSON.parse(metadata);
   } catch {
-    logger.warn("Could not parse metadata:", metadata);
+    logger.warning("Could not parse metadata:", metadata);
     return {};
   }
 };
