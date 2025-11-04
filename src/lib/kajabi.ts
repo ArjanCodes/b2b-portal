@@ -1,6 +1,4 @@
-import { config } from "@/config";
 import { Course, Learner } from "@prisma/client";
-import { subscribeToTag, unsubscribeFromTag } from "./kit";
 import { logger } from "./logger";
 import stripe from "./stripe";
 
@@ -60,16 +58,11 @@ export async function grantStripeOffer(
     throw new Error(`Stripe product not found for ${course.stripeProductId}`);
   }
 
-  const { activation_id, offer_id, kit_tag_id } = stripeProduct.metadata;
+  const { activation_id, offer_id } = stripeProduct.metadata;
   if (!activation_id || !offer_id) {
     throw new Error(
       `Activation or offer not found for ${course.stripeProductId}`,
     );
-  }
-
-  if (kit_tag_id) {
-    await subscribeToTag(kit_tag_id, learner.email);
-    await subscribeToTag(config.kitTags.B2B_LEARNER, learner.email);
   }
 
   const result = await grantOffer(offer_id, activation_id, {
@@ -128,15 +121,11 @@ export async function revokeStripeOffer(
     throw new Error(`Stripe product not found for ${course.stripeProductId}`);
   }
 
-  const { activation_id, offer_id, kit_tag_id } = stripeProduct.metadata;
+  const { activation_id, offer_id } = stripeProduct.metadata;
   if (!activation_id || !offer_id) {
     throw new Error(
       `Activation or offer not found for ${course.stripeProductId}`,
     );
-  }
-
-  if (kit_tag_id) {
-    await unsubscribeFromTag(kit_tag_id, learner.email);
   }
 
   const result = await revokeOffer(offer_id, activation_id, {
