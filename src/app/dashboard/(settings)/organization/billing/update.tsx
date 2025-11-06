@@ -68,7 +68,7 @@ export const UpdateBillingForm = (props: Props) => {
         line2: organization.billingAddress?.line2 as string,
         city: organization.billingAddress?.city as string,
         state: (organization.billingAddress?.state as string) || "",
-        postalCode: organization.billingAddress?.postalCode as string,
+        postal_code: organization.billingAddress?.postalCode as string,
         country: organization.billingAddress?.country as string,
       },
     },
@@ -217,7 +217,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="address.postalCode"
+            name="address.postal_code"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Postal Code</FormLabel>

@@ -8,12 +8,6 @@ import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
 import { render } from "@react-email/components";
 
-/**
- * Finds and validates the admin user for an organization.
- * Ensures at least one admin user exists for the organization.
- *
- * @throws {ActionError} If no admin user is found
- */
 export async function getAndValidateAdminUser(organizationId: string) {
   const users = await searchUsers({
     organizationId,
@@ -28,10 +22,6 @@ export async function getAndValidateAdminUser(organizationId: string) {
   return adminUser;
 }
 
-/**
- * Sends an account approval email to the admin user when an organization
- * transitions from inactive to active status.
- */
 export async function sendAccountApprovalEmailIfNeeded(
   wasInactive: boolean,
   isNowActive: boolean,
@@ -57,9 +47,6 @@ export async function sendAccountApprovalEmailIfNeeded(
   });
 }
 
-/**
- * Updates the Stripe customer information including name and billing address.
- */
 export async function updateStripeCustomerInfo(
   stripeCustomerId: string,
   {
@@ -93,9 +80,6 @@ export async function updateStripeCustomerInfo(
   });
 }
 
-/**
- * Removes all existing tax IDs for a Stripe customer.
- */
 async function removeExistingTaxIds(stripeCustomerId: string) {
   const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
 
@@ -107,12 +91,6 @@ async function removeExistingTaxIds(stripeCustomerId: string) {
   }
 }
 
-/**
- * Attempts to create a tax ID for a Stripe customer.
- * Tries multiple tax ID types based on the country until one succeeds.
- *
- * @throws {ActionError} If all tax ID types fail or country is not supported
- */
 async function createTaxIdForCustomer(
   stripeCustomerId: string,
   country: string,
@@ -158,12 +136,6 @@ async function createTaxIdForCustomer(
   }
 }
 
-/**
- * Updates or removes tax ID for a Stripe customer if it has changed.
- *
- * @param customer - The Stripe customer information
- * @param newTaxId - The new tax ID to set
- */
 export async function updateTaxIdIfChanged(
   customer: {
     id: string;
@@ -182,11 +154,6 @@ export async function updateTaxIdIfChanged(
   await createTaxIdForCustomer(stripeCustomerId, country, newTaxId);
 }
 
-/**
- * Updates Stripe customer information including address and tax ID.
- * Wraps all Stripe operations in a try-catch to prevent failures from
- * breaking the organization update.
- */
 export async function updateStripeCustomer(
   organization: {
     stripeCustomerId: string;
@@ -225,6 +192,5 @@ export async function updateStripeCustomer(
     );
   } catch (error) {
     logger.error(`Failed to update Stripe customer: ${error}`);
-    // Don't throw - allow organization update to succeed even if Stripe update fails
   }
 }

@@ -19,10 +19,6 @@ interface PriceBreakdown {
   discountType: "none" | "organization" | "volume" | "promo";
 }
 
-/**
- * Helper function to determine discount type based on quantity, organization discount, and promo code
- * Used for both immediate UI feedback and debounced calculations
- */
 function getDiscountInfo(
   quantity: number,
   organizationDiscountPercentage?: number | null,

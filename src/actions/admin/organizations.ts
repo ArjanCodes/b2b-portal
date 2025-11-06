@@ -32,7 +32,6 @@ import { revalidatePath } from "next/cache";
 /**
  * This action allows a sys admin to create a new organization.
  */
-
 export const createOrganizationAction = sysAdminActionClient
   .schema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {

@@ -16,7 +16,7 @@ export const updateBillingInformationSchema = z.object({
       message: "City is required",
     }),
     state: z.string().optional(),
-    postalCode: z.string().min(1, {
+    postal_code: z.string().min(1, {
       message: "Postal code is required",
     }),
     country: z.string().min(1, {

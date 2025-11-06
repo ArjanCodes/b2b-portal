@@ -20,10 +20,6 @@ export const actionClient = createSafeActionClient({
   },
 });
 
-/**
- * Middleware that validates the user is authenticated and email verified
- * Use this for actions that require a logged-in user
- * */
 export const authActionClient = actionClient.use(async ({ next }) => {
   const { user, session, organization } = await validateBrowserSession();
 
@@ -51,10 +47,6 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   });
 });
 
-/**
- * Middleware that validates the organization is active
- * Use this for actions that require an active organization
- */
 export const activeOrganizationActionClient = authActionClient.use(
   async ({ ctx, next }) => {
     const { user, organization } = ctx;
@@ -80,10 +72,6 @@ export const activeOrganizationActionClient = authActionClient.use(
     });
   },
 );
-
-/** * Middleware that validates the user is a sys admin
- * Use this for actions that require sys admin privileges
- */
 
 export const sysAdminActionClient = authActionClient.use(
   async ({ ctx, next }) => {

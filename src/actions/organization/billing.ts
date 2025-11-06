@@ -33,7 +33,7 @@ export const updateBillingInformationAction = authActionClient
         expand: ["tax_ids"],
       });
 
-      if (taxId) {
+      if (taxId && taxId !== organization?.taxId) {
         const { success, message } = await updateTaxIdForCustomer(
           stripeCustomerId,
           taxId,

@@ -1,10 +1,6 @@
 const ENVIRONMENTS = ["development", "devserver", "production"] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
 
-/**
- * Validates and returns the application environment from APP_ENV
- * @throws {Error} if APP_ENV is not a valid environment
- */
 function getValidatedEnvironment(): Environment {
   const envValue = process?.env?.APP_ENV || "development";
 
