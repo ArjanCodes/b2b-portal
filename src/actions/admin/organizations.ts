@@ -153,16 +153,15 @@ export const updateOrganizationAction = sysAdminActionClient
     );
 
     // Update organization in database
+    // Billing email, address and tax ID are updated via Stripe customer update webhook
+    // to keep data in sync
     logger.info(`Updating organization ${organizationId}`);
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
-      billingEmail,
       stripeCustomerId,
       seatAccessPolicy,
       invoiceFinalizationPolicy,
       paymentTermDays,
-      taxId,
-      billingAddress,
       active,
       discountPercentage,
       notes,
