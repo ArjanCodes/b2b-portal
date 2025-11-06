@@ -36,6 +36,10 @@ export const populateBillingEmails = async (dryRun: boolean = true) => {
             organizationId: organization.id,
             role: "ADMIN",
           },
+          // Order by creation date to get the earliest admin
+          orderBy: {
+            createdAt: "asc",
+          },
         });
 
         if (!adminUser) {
