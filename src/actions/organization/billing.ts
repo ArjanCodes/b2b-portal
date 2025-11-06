@@ -1,10 +1,10 @@
 "use server";
 
-import { countryTaxIdMap } from "@/lib/country";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
+import { updateTaxIdForCustomer } from "@/lib/stripe/tax";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { revalidatePath } from "next/cache";
 
@@ -12,7 +12,7 @@ export const updateBillingInformationAction = authActionClient
   .schema(updateBillingInformationSchema)
   .action(
     async ({
-      parsedInput: { address, name, email, stripeCustomerId, tax_id },
+      parsedInput: { address, name, billingEmail, stripeCustomerId, taxId },
       ctx: {
         user: { organizationId },
       },
@@ -25,7 +25,7 @@ export const updateBillingInformationAction = authActionClient
 
       const updatedCustomer = await stripe.customers.update(stripeCustomerId, {
         name,
-        email,
+        email: billingEmail,
         address,
         tax: {
           validate_location: "immediately",
@@ -33,74 +33,30 @@ export const updateBillingInformationAction = authActionClient
         expand: ["tax_ids"],
       });
 
-      if (tax_id === "" && updatedCustomer?.tax_ids?.data[0]?.id) {
-        logger.info(`Removing tax id for customer ${stripeCustomerId}`);
-        await stripe.customers.deleteTaxId(
+      if (taxId) {
+        const { success, message } = await updateTaxIdForCustomer(
           stripeCustomerId,
-          updatedCustomer?.tax_ids?.data[0]?.id,
+          taxId,
+          address.country,
         );
+
+        if (!success) {
+          throw new ActionError(message);
+        }
 
         logger.info(
-          `Successfully removed tax id for customer ${stripeCustomerId}`,
+          `Successfully updated tax id for customer ${stripeCustomerId}`,
         );
-      }
-
-      if (tax_id) {
-        const taxIdTypes = countryTaxIdMap.get(address.country);
-
-        if (!taxIdTypes || !taxIdTypes.length) {
-          logger.error(
-            `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: country not supported`,
-          );
-          throw new ActionError(
-            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
-          );
-        }
-
-        const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
-
-        if (taxIds.data.length) {
-          logger.info(
-            `Removing existing tax ids for customer ${stripeCustomerId}`,
-          );
-          for (const taxId of taxIds.data) {
-            await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
-          }
-        }
-
-        for (const taxIdType of taxIdTypes) {
-          try {
-            await stripe.customers.createTaxId(stripeCustomerId, {
-              type: taxIdType,
-              value: tax_id,
-            });
-
-            logger.info(
-              `Successfully updated tax id ${tax_id} for customer ${stripeCustomerId}`,
-            );
-            break;
-          } catch (error) {
-            // If this is the last tax id type, throw the error
-            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
-              logger.error(
-                `Failed to update tax id ${tax_id} for customer ${stripeCustomerId} with error: ${error}`,
-              );
-              throw new ActionError(
-                "Failed to update tax id. Please check the tax id and try again.",
-              );
-            } else {
-              logger.info(
-                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
-              );
-            }
-          }
-        }
       }
 
       revalidatePath("/dashboard/organization");
 
       return {
         updatedAddress: updatedCustomer.address,
+        updatedBillingEmail: updatedCustomer.email,
+        updatedName: updatedCustomer.name,
+        taxIdVerificationStatus:
+          updatedCustomer.tax_ids?.data[0]?.verification?.status || null,
       };
     },
   );

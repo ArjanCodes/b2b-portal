@@ -16,27 +16,24 @@ import {
 import { validateBrowserSession } from "@/lib/auth/session";
 import stripe from "@/lib/stripe";
 import { redirect } from "next/navigation";
-import Stripe from "stripe";
+import { Stripe } from "stripe";
 import { Onboarding } from "./onboarding";
 import { UpdateBillingForm } from "./update";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();
 
-  if (!user || !session) {
+  if (!user || !session || !organization.stripeCustomerId) {
     redirect("/auth/login");
   }
 
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const customer = JSON.parse(
-    JSON.stringify(
-      await stripe.customers.retrieve(organization?.stripeCustomerId || "", {
-        expand: ["tax_ids", "address"],
-      }),
-    ),
-  ) as Stripe.Customer | null;
+  const customer = (await stripe.customers.retrieve(
+    organization.stripeCustomerId,
+    { expand: ["tax_ids"] },
+  )) as Stripe.Customer;
 
   const showOnboarding =
     !session.impersonatedBy &&
@@ -60,22 +57,25 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      {organization.stripeCustomerId && customer ? (
-        <div>
-          <Card>
-            <CardHeader id="billing-step1">
-              <CardTitle>Billing information</CardTitle>
-              <CardDescription>
-                Manage your organization&apos;s billing information. This will
-                be used when generating invoices.
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="grid gap-4">
-              <UpdateBillingForm customer={customer} />
-            </CardContent>
-          </Card>
-        </div>
-      ) : null}
+      <div>
+        <Card>
+          <CardHeader id="billing-step1">
+            <CardTitle>Billing information</CardTitle>
+            <CardDescription>
+              Manage your organization&apos;s billing information. This will be
+              used when generating invoices.
+            </CardDescription>
+          </CardHeader>
+          <CardContent className="grid gap-4">
+            <UpdateBillingForm
+              organization={organization}
+              taxIdVerificationStatus={
+                customer.tax_ids?.data[0]?.verification?.status || null
+              }
+            />
+          </CardContent>
+        </Card>
+      </div>
       {showOnboarding ? <Onboarding /> : null}
     </main>
   );
