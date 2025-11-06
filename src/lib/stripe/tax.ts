@@ -67,9 +67,6 @@ export const updateTaxIdForCustomer = async (
         value: taxId,
       });
 
-      logger.info(
-        `Successfully updated tax id ${taxId} for customer ${customerId}`,
-      );
       break;
     } catch (error) {
       // If this is the last tax id type, throw the error

@@ -92,7 +92,7 @@ export const signupAction = actionClient
             });
 
             logger.info(
-              `Successfully updated tax id ${taxId} for customer ${stripeCustomer.id}`,
+              `Successfully updated tax id for customer ${stripeCustomer.id}`,
             );
             break;
           } catch (error) {

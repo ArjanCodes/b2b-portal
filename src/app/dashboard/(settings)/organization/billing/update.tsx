@@ -82,10 +82,10 @@ export const UpdateBillingForm = (props: Props) => {
 
   useEffect(() => {
     // When the user starts typing in the taxId field, we want to reset the verification status to null
-    if (form.formState.dirtyFields.taxId) {
+    if (form.watch("taxId") !== organization.taxId) {
       setTaxIdVerified(null);
     }
-  }, [form.formState.dirtyFields]);
+  }, [form.watch("taxId"), organization.taxId]);
 
   return (
     <Form {...form}>

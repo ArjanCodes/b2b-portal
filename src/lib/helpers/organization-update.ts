@@ -115,7 +115,7 @@ async function createTaxIdForCustomer(
       });
 
       logger.info(
-        `Successfully updated tax id ${taxId} for customer ${stripeCustomerId}`,
+        `Successfully updated tax id for customer ${stripeCustomerId}`,
       );
       return; // Success, exit early
     } catch (error) {
