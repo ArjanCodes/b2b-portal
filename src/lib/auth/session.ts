@@ -45,7 +45,7 @@ export const validateBrowserSession = cache(
         );
       }
     } catch {
-      logger.warn("Could not set session cookie");
+      logger.warning("Could not set session cookie");
     }
 
     if (!result.user || !result.session) {

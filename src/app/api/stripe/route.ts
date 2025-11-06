@@ -1,4 +1,3 @@
-import { handleCustomerCreated } from "@/api/handlers/stripe/customer";
 import {
   handleInvoiceFinalized,
   handleInvoicePaid,
@@ -14,13 +13,11 @@ type WebhookHandler<T extends Stripe.Event> = (
 ) => Promise<NextResponse | null>;
 
 type EventHandlerMap = {
-  "customer.created": WebhookHandler<Stripe.CustomerCreatedEvent>;
   "invoice.finalized": WebhookHandler<Stripe.InvoiceFinalizedEvent>;
   "invoice.paid": WebhookHandler<Stripe.InvoicePaidEvent>;
 };
 
 const eventHandlers: EventHandlerMap = {
-  "customer.created": handleCustomerCreated,
   "invoice.finalized": handleInvoiceFinalized,
   "invoice.paid": handleInvoicePaid,
 };

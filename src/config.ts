@@ -59,10 +59,6 @@ export const config = {
     main: "business@arjancodes.com",
     support: "support@arjancodes.com",
   },
-  kitTags: {
-    B2B_LEARNER: "4647073",
-    B2B_ADMIN: "6108065",
-  },
   stripe: {
     supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
     paymentTermsDays: 30,
