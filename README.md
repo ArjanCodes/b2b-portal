@@ -58,7 +58,7 @@ This is a list of features that are implemented and planned to be implemented in
 - [ ] Users
   - [x] Settings
   - [ ] RBAC
-- [x]Learners
+- [x] Learners
   - [x] List
   - [x] Add
   - [x] Edit
@@ -151,3 +151,15 @@ You can view all members of the organization, and you can add new members to the
 - Registration is disabled for the moment. Once we implement the course ordering feature, we will enable registration.
 
 - The xlsx package on npm is deprecated. We use the xlsx package from the [official website](https://cdn.sheetjs.com/) instead.
+
+## Useful Commands
+
+- `pnpm dev`: Run the development server.
+- `pnpm build`: Build the application for production.
+- `pnpm start`: Start the production server.
+- `pnpm db:generate`: Generate prisma types.
+- `pnpm db:studio`: Open prisma studio.
+- `pnpm dev:scripts`: Run development scripts.
+- `pnpm dev:email`: Run React Email development server.
+- `pnpm dev:knip`: Run Knip to find unused files and dependencies.
+- `UNSET DATABASE_URL`: Clear the `DATABASE_URL` environment variable from the current shell. Useful for resetting Prisma to use the `.env` file.
