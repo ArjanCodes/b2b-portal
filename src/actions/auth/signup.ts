@@ -119,6 +119,7 @@ export const signupAction = actionClient
         name: organizationName,
         appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
         stripeCustomerId: stripeCustomer.id,
+        billingEmail: email.toLowerCase(),
         taxId: taxId,
         billingAddress: billingAddress,
         active: config.featureFlags.automaticAccountApproval,

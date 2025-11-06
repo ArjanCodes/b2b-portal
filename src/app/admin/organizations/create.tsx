@@ -21,6 +21,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import { addOrganizationSchema } from "@/validations/admin/organizations";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon } from "lucide-react";
@@ -72,7 +73,7 @@ export const CreateOrganization = () => {
           Create organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-lg">
+      <DialogContent className="sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add an organization</DialogTitle>
           <DialogDescription>
@@ -82,59 +83,97 @@ export const CreateOrganization = () => {
         <Form {...form}>
           <form
             onSubmit={form.handleSubmit(onSubmit)}
-            className="space-y-4"
+            className="space-y-6"
             id="add-org"
           >
-            <FormField
-              control={form.control}
-              name="name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Organization name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Acme Inc." {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="contactPerson.name"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Contact person name</FormLabel>
-                  <FormControl>
-                    <Input placeholder="John Doe" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="contactPerson.email"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Contact person email</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="info@example.com"
-                      type="email"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {/* Organization Section */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">Organization Details</h3>
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Organization name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="Acme Inc." {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="billingEmail"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Billing email</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="billing@example.com"
+                        type="email"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Email address for invoicing
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <Separator />
+
+            {/* Contact Person Section */}
+            <div className="space-y-4">
+              <h3 className="text-sm font-semibold">Contact Person</h3>
+              <FormField
+                control={form.control}
+                name="contactPerson.name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John Doe" {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="contactPerson.email"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Email</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="john@example.com"
+                        type="email"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      Will be used as the admin account for this organization
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
+            <Separator />
+
+            {/* Optional Section */}
 
             <FormField
               control={form.control}
               name="stripeCustomerId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Stripe customer ID (optional)</FormLabel>
+                  <FormLabel>Stripe customer ID</FormLabel>
                   <FormControl>
                     <Input
                       placeholder="cus_xxxxxxxxxxxxxx"

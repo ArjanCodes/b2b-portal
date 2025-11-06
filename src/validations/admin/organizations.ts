@@ -19,6 +19,9 @@ export const addOrganizationSchema = z.object({
       message: "Invalid Stripe customer ID",
     })
     .optional(),
+  billingEmail: z.string().email({
+    message: "Invalid email address",
+  }),
 });
 
 export const deleteOrganizationSchema = z.object({
@@ -35,6 +38,12 @@ export const updateOrganizationSchema = z.object({
   name: z.string().min(2, {
     message: "Organization name must be at least 2 characters.",
   }),
+  billingEmail: z
+    .string()
+    .email({
+      message: "Invalid email address",
+    })
+    .optional(),
   // Stripe customer id always starts with cus_
   stripeCustomerId: z.string().regex(/^cus_[a-zA-Z0-9]{14,}$/, {
     message: "Invalid Stripe customer ID",

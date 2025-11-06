@@ -1,4 +1,10 @@
 import {
+  handleCustomerTaxIdCreated,
+  handleCustomerTaxIdDeleted,
+  handleCustomerTaxIdUpdated,
+  handleCustomerUpdated,
+} from "@/api/handlers/stripe/customer";
+import {
   handleInvoiceFinalized,
   handleInvoicePaid,
 } from "@/api/handlers/stripe/invoice";
@@ -15,11 +21,19 @@ type WebhookHandler<T extends Stripe.Event> = (
 type EventHandlerMap = {
   "invoice.finalized": WebhookHandler<Stripe.InvoiceFinalizedEvent>;
   "invoice.paid": WebhookHandler<Stripe.InvoicePaidEvent>;
+  "customer.updated": WebhookHandler<Stripe.CustomerUpdatedEvent>;
+  "customer.tax_id.created": WebhookHandler<Stripe.CustomerTaxIdCreatedEvent>;
+  "customer.tax_id.updated": WebhookHandler<Stripe.CustomerTaxIdUpdatedEvent>;
+  "customer.tax_id.deleted": WebhookHandler<Stripe.CustomerTaxIdDeletedEvent>;
 };
 
 const eventHandlers: EventHandlerMap = {
   "invoice.finalized": handleInvoiceFinalized,
   "invoice.paid": handleInvoicePaid,
+  "customer.updated": handleCustomerUpdated,
+  "customer.tax_id.created": handleCustomerTaxIdCreated,
+  "customer.tax_id.updated": handleCustomerTaxIdUpdated,
+  "customer.tax_id.deleted": handleCustomerTaxIdDeleted,
 };
 
 export const POST = async (request: Request) => {

@@ -16,6 +16,7 @@ import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { updateBillingInformationSchema } from "@/validations/organization/billing";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect, useState } from "react";
@@ -26,16 +27,16 @@ import { z } from "zod";
 import { StatusIcon } from "./status-icon";
 
 type Props = {
-  customer: Stripe.Customer | null;
+  organization: Organization;
+  taxIdVerificationStatus?: Stripe.TaxId.Verification.Status | null;
 };
 
 export const UpdateBillingForm = (props: Props) => {
-  const { customer } = props;
+  const { organization, taxIdVerificationStatus } = props;
 
-  const [taxIdVerificationStatus, setTaxIdVerificationStatus] =
-    useState<Stripe.TaxId.Verification.Status | null>(
-      customer?.tax_ids?.data[0]?.verification?.status || null,
-    );
+  const [taxIdVerified, setTaxIdVerified] = useState(
+    taxIdVerificationStatus || null,
+  );
 
   const { executeAsync, isExecuting } = useAction(
     updateBillingInformationAction,
@@ -58,17 +59,17 @@ export const UpdateBillingForm = (props: Props) => {
     resolver: zodResolver(updateBillingInformationSchema),
     mode: "onChange",
     defaultValues: {
-      stripeCustomerId: customer?.id as string,
-      name: customer?.name as string,
-      email: customer?.email as string,
-      tax_id: customer?.tax_ids?.data[0]?.value as string,
+      stripeCustomerId: organization.stripeCustomerId as string,
+      name: organization.name as string,
+      billingEmail: organization.billingEmail as string,
+      taxId: organization.taxId as string,
       address: {
-        line1: customer?.address?.line1 as string,
-        line2: customer?.address?.line2 as string,
-        city: customer?.address?.city as string,
-        state: (customer?.address?.state as string) || "",
-        postal_code: customer?.address?.postal_code as string,
-        country: customer?.address?.country as string,
+        line1: organization.billingAddress?.line1 as string,
+        line2: organization.billingAddress?.line2 as string,
+        city: organization.billingAddress?.city as string,
+        state: (organization.billingAddress?.state as string) || "",
+        postalCode: organization.billingAddress?.postalCode as string,
+        country: organization.billingAddress?.country as string,
       },
     },
   });
@@ -80,9 +81,9 @@ export const UpdateBillingForm = (props: Props) => {
   }
 
   useEffect(() => {
-    // When the user starts typing in the tax_id field, we want to reset the verification status to null
-    if (form.formState.dirtyFields.tax_id) {
-      setTaxIdVerificationStatus(null);
+    // When the user starts typing in the taxId field, we want to reset the verification status to null
+    if (form.formState.dirtyFields.taxId) {
+      setTaxIdVerified(null);
     }
   }, [form.formState.dirtyFields]);
 
@@ -106,7 +107,7 @@ export const UpdateBillingForm = (props: Props) => {
             />
             <FormField
               control={form.control}
-              name="email"
+              name="billingEmail"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>Billing email</FormLabel>
@@ -123,27 +124,26 @@ export const UpdateBillingForm = (props: Props) => {
           </div>
           <FormField
             control={form.control}
-            name="tax_id"
+            name="taxId"
             render={({ field }) => (
               <FormItem id="billing-step3">
                 <FormLabel>Tax ID</FormLabel>
                 <FormControl>
                   <div className="relative">
                     <Input placeholder="Tax ID" {...field} />
-                    <StatusIcon status={taxIdVerificationStatus} />
+                    <StatusIcon status={taxIdVerified} />
                   </div>
                 </FormControl>
 
                 <FormDescription
                   className={cn(
-                    taxIdVerificationStatus === "verified" && "text-green-600",
-                    taxIdVerificationStatus === "unverified" &&
-                      "text-destructive",
+                    taxIdVerified === "verified" && "text-green-600",
+                    taxIdVerified === "unverified" && "text-destructive",
                   )}
                 >
-                  {taxIdVerificationStatus === "unverified" &&
+                  {taxIdVerified === "unverified" &&
                     "Tax ID could not be verified. Please double-check the number."}
-                  {taxIdVerificationStatus === "pending" &&
+                  {taxIdVerified === "pending" &&
                     "Tax ID verification is pending."}
                 </FormDescription>
               </FormItem>
@@ -217,7 +217,7 @@ export const UpdateBillingForm = (props: Props) => {
           />
           <FormField
             control={form.control}
-            name="address.postal_code"
+            name="address.postalCode"
             render={({ field }) => (
               <FormItem>
                 <FormLabel>Postal Code</FormLabel>

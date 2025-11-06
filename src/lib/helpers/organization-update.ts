@@ -6,7 +6,6 @@ import { logger } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/scaleway-email";
 import stripe from "@/lib/stripe";
-import { Organization } from "@prisma/client";
 import { render } from "@react-email/components";
 
 /**
@@ -63,18 +62,26 @@ export async function sendAccountApprovalEmailIfNeeded(
  */
 export async function updateStripeCustomerInfo(
   stripeCustomerId: string,
-  name: string,
-  billingAddress: {
-    line1: string;
-    line2?: string | null;
-    city: string;
-    state?: string | null;
-    postalCode: string;
-    country: string;
+  {
+    name,
+    billingAddress,
+    billingEmail,
+  }: {
+    name: string;
+    billingAddress: {
+      line1: string;
+      line2?: string | null;
+      city: string;
+      state?: string | null;
+      postalCode: string;
+      country: string;
+    };
+    billingEmail?: string;
   },
 ) {
   return await stripe.customers.update(stripeCustomerId, {
     name,
+    email: billingEmail || undefined,
     address: {
       line1: billingAddress.line1,
       line2: billingAddress.line2 || undefined,
@@ -154,17 +161,18 @@ async function createTaxIdForCustomer(
 /**
  * Updates or removes tax ID for a Stripe customer if it has changed.
  *
- * @param stripeCustomerId - The Stripe customer ID
- * @param country - The billing country for tax ID validation
- * @param newTaxId - The new tax ID value (or null/empty to remove)
- * @param currentTaxId - The current tax ID value in the database
+ * @param customer - The Stripe customer information
+ * @param newTaxId - The new tax ID to set
  */
 export async function updateTaxIdIfChanged(
-  stripeCustomerId: string,
-  country: string,
+  customer: {
+    id: string;
+    currentTaxId: string | null | undefined;
+    country: string;
+  },
   newTaxId: string | null | undefined,
-  currentTaxId: string | null | undefined,
 ) {
+  const { id: stripeCustomerId, currentTaxId, country } = customer;
   // Only update if tax ID has changed
   if (!newTaxId || newTaxId === currentTaxId) {
     return;
@@ -180,30 +188,40 @@ export async function updateTaxIdIfChanged(
  * breaking the organization update.
  */
 export async function updateStripeCustomer(
-  organization: Organization,
-  name: string,
-  billingAddress: {
-    line1: string;
-    line2?: string | null;
-    city: string;
-    state?: string | null;
-    postalCode: string;
-    country: string;
+  organization: {
+    stripeCustomerId: string;
+    taxId: string | null | undefined;
   },
-  taxId: string | null | undefined,
+  input: {
+    name: string;
+    billingAddress: {
+      line1: string;
+      line2?: string | null;
+      city: string;
+      state?: string | null;
+      postalCode: string;
+      country: string;
+    };
+    taxId: string | null | undefined;
+    billingEmail?: string;
+  },
 ) {
   try {
-    const stripeCustomer = await updateStripeCustomerInfo(
-      organization.stripeCustomerId || "",
+    const { stripeCustomerId, taxId } = organization;
+    const { name, billingAddress, taxId: newTaxId, billingEmail } = input;
+    const stripeCustomer = await updateStripeCustomerInfo(stripeCustomerId, {
       name,
       billingAddress,
-    );
+      billingEmail,
+    });
 
     await updateTaxIdIfChanged(
-      organization.stripeCustomerId || "",
-      stripeCustomer.address!.country!,
-      taxId,
-      organization.taxId,
+      {
+        id: stripeCustomerId,
+        currentTaxId: taxId,
+        country: stripeCustomer.address!.country!,
+      },
+      newTaxId,
     );
   } catch (error) {
     logger.error(`Failed to update Stripe customer: ${error}`);
