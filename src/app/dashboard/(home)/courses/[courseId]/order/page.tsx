@@ -104,7 +104,7 @@ export default async function Page(props: Props) {
       <CreateOrder
         course={course}
         customer={stripeData.customer}
-        organizationDiscountPercentage={organization.discountPercentage}
+        organizationDiscount={organization.discountPercentage || 0}
         markdownDescription={markdownDescription}
       />
     </main>

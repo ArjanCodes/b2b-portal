@@ -23,20 +23,20 @@ interface PriceBreakdown {
 
 function getDiscountInfo(
   quantity: number,
-  organizationDiscountPercentage?: number | null,
-  promoCodeDiscount?: number | null,
+  organizationDiscount: number = 0,
+  promoCodeDiscount: number = 0,
 ) {
-  const promoDiscount = promoCodeDiscount || 0;
-
   if (quantity < 2) {
-    const orgDiscount = organizationDiscountPercentage || 0;
-    const maxDiscount = Math.max(orgDiscount, promoDiscount);
+    const maxDiscount = Math.max(organizationDiscount, promoCodeDiscount);
 
     let type: DiscountType = "none";
     if (maxDiscount > 0) {
-      if (promoDiscount === maxDiscount && promoDiscount > 0) {
+      if (promoCodeDiscount === maxDiscount && promoCodeDiscount > 0) {
         type = "promo";
-      } else if (orgDiscount === maxDiscount && orgDiscount > 0) {
+      } else if (
+        organizationDiscount === maxDiscount &&
+        organizationDiscount > 0
+      ) {
         type = "organization";
       }
     }
@@ -47,11 +47,10 @@ function getDiscountInfo(
     };
   }
 
-  // Use the new helper that considers all discount types
   return getEffectiveDiscountWithPromo(
     quantity,
-    organizationDiscountPercentage,
-    promoDiscount,
+    organizationDiscount,
+    promoCodeDiscount,
   );
 }
 
@@ -61,8 +60,8 @@ export const usePriceBreakdown = (input: {
   productId: string;
   unitPrice: number;
   currency: string;
-  organizationDiscountPercentage?: number | null;
-  promoCodeDiscount?: number | null;
+  organizationDiscount: number;
+  promoCodeDiscount: number;
 }) => {
   const {
     quantity,
@@ -70,8 +69,8 @@ export const usePriceBreakdown = (input: {
     productId,
     unitPrice,
     currency,
-    organizationDiscountPercentage,
-    promoCodeDiscount,
+    organizationDiscount = 0,
+    promoCodeDiscount = 0,
   } = input;
 
   const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
@@ -86,10 +85,10 @@ export const usePriceBreakdown = (input: {
     () =>
       getDiscountInfo(
         debouncedQuantity,
-        organizationDiscountPercentage,
+        organizationDiscount,
         promoCodeDiscount,
       ),
-    [debouncedQuantity, organizationDiscountPercentage, promoCodeDiscount],
+    [debouncedQuantity, organizationDiscount, promoCodeDiscount],
   );
 
   const discountedUnitPrice = useMemo(() => {

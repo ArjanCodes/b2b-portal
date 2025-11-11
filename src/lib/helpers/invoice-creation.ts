@@ -1,5 +1,5 @@
 import { config } from "@/config";
-import { getDiscount } from "@/lib/discount";
+import { getVolumeDiscount } from "@/lib/discount";
 import { logger } from "@/lib/logger";
 import { handleOrderPlacedEvent } from "@/lib/ms-teams";
 import stripe from "@/lib/stripe";
@@ -15,8 +15,8 @@ export async function findApplicableCoupon(
   quantity: number,
 ): Promise<Stripe.Coupon | undefined> {
   const organizationDiscount = organization.discountPercentage || 0;
-  const bulkDiscount = getDiscount(quantity) || 0;
-  const maxDiscount = Math.max(organizationDiscount, bulkDiscount);
+  const volumeDiscount = getVolumeDiscount(quantity) || 0;
+  const maxDiscount = Math.max(organizationDiscount, volumeDiscount);
 
   if (maxDiscount === 0) {
     return undefined;

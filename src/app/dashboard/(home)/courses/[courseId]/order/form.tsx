@@ -29,16 +29,16 @@ type OrderFormInput = z.infer<typeof createOrderActionSchema>;
 type Props = {
   stripeProductId: string;
   createOrder: (input: OrderFormInput) => Promise<unknown>;
-  organizationDiscountPercentage?: number | null;
+  organizationDiscount?: number | null;
   discountType?: DiscountType;
   customerId: string;
-  onPromoCodeValidated: (discount: number | null) => void;
+  onPromoCodeValidated: (discount: number) => void;
 };
 
 export const OrderForm = (props: Props) => {
   const {
     createOrder,
-    organizationDiscountPercentage,
+    organizationDiscount,
     discountType,
     customerId,
     onPromoCodeValidated,
@@ -143,9 +143,7 @@ export const OrderForm = (props: Props) => {
               </div>
               <div className="text-[0.8rem] text-muted-foreground">
                 <DiscountHoverCard
-                  organizationDiscountPercentage={
-                    organizationDiscountPercentage
-                  }
+                  organizationDiscount={organizationDiscount}
                   currentDiscountType={discountType}
                 />
               </div>

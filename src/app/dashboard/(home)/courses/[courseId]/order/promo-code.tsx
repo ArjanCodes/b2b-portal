@@ -20,7 +20,7 @@ import { z } from "zod";
 export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
 type Props = {
   customerId: string;
-  onPromoCodeValidated: (discount: number | null) => void;
+  onPromoCodeValidated: (discount: number) => void;
 };
 
 export const PromoCode = (props: Props) => {
@@ -40,7 +40,7 @@ export const PromoCode = (props: Props) => {
       onSuccess: ({ data }) => {
         setPromoCodeStatus("valid");
         setPromoCodeError(null);
-        onPromoCodeValidated(data?.discountPercentage || null);
+        onPromoCodeValidated(data?.discountPercentage || 0);
       },
       onExecute: () => {
         setPromoCodeStatus("validating");
@@ -49,7 +49,7 @@ export const PromoCode = (props: Props) => {
       onSettled: ({ result: { data } }) => {
         if (!data || !data.discountPercentage) {
           setPromoCodeStatus("idle");
-          onPromoCodeValidated(null);
+          onPromoCodeValidated(0);
         }
       },
     });

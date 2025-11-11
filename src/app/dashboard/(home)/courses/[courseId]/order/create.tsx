@@ -32,7 +32,7 @@ import { UnitPrice } from "./unit-price";
 type Props = {
   course: Course;
   customer: Stripe.Customer;
-  organizationDiscountPercentage?: number | null;
+  organizationDiscount?: number;
   markdownDescription?: string;
 };
 
@@ -40,16 +40,15 @@ export const CreateOrder = (props: Props) => {
   const {
     course,
     customer,
-    organizationDiscountPercentage,
+    organizationDiscount = 0,
     markdownDescription,
   } = props;
 
   const router = useRouter();
   const params = useParams();
   const searchParams = useSearchParams();
-  const [validatedPromoDiscount, setValidatedPromoDiscount] = useState<
-    number | null
-  >(null);
+  const [validatedPromoDiscount, setValidatedPromoDiscount] =
+    useState<number>(0);
 
   const { executeAsync, isExecuting } = useAction(createOrderAction, {
     onSuccess: ({ data }) => {
@@ -82,7 +81,7 @@ export const CreateOrder = (props: Props) => {
     },
   });
 
-  const handlePromoCodeValidated = useCallback((discount: number | null) => {
+  const handlePromoCodeValidated = useCallback((discount: number) => {
     setValidatedPromoDiscount(discount);
   }, []);
 
@@ -100,7 +99,7 @@ export const CreateOrder = (props: Props) => {
     productId: course.stripeProductId,
     unitPrice,
     currency,
-    organizationDiscountPercentage,
+    organizationDiscount,
     promoCodeDiscount: validatedPromoDiscount,
   });
 
@@ -153,7 +152,7 @@ export const CreateOrder = (props: Props) => {
               <OrderForm
                 stripeProductId={course.stripeProductId}
                 createOrder={executeAsync}
-                organizationDiscountPercentage={organizationDiscountPercentage}
+                organizationDiscount={organizationDiscount}
                 discountType={discountType}
                 customerId={customer.id}
                 onPromoCodeValidated={handlePromoCodeValidated}

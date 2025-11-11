@@ -4,7 +4,6 @@ export const VOLUME_DISCOUNT_TIERS = [
   { minQuantity: 25, discountPercentage: 20 },
   { minQuantity: 10, discountPercentage: 15 },
   { minQuantity: 5, discountPercentage: 10 },
-  { minQuantity: 0, discountPercentage: 0 },
 ] as const;
 
 export function getVolumeDiscount(quantity: number): number | null {
@@ -22,26 +21,28 @@ export function getVolumeDiscount(quantity: number): number | null {
 
 export function getEffectiveDiscountWithPromo(
   quantity: number,
-  organizationDiscountPercentage: number | null | undefined,
-  promoCodeDiscount: number | null | undefined,
+  organizationDiscount: number = 0,
+  promoCodeDiscount: number = 0,
 ): {
   discountPercentage: number;
   discountType: DiscountType;
 } {
-  const orgDiscount = organizationDiscountPercentage || 0;
   const volumeDiscount = getVolumeDiscount(quantity) || 0;
-  const promoDiscount = promoCodeDiscount || 0;
 
   // Find the maximum discount
-  const maxDiscount = Math.max(orgDiscount, volumeDiscount, promoDiscount);
+  const maxDiscount = Math.max(
+    organizationDiscount,
+    volumeDiscount,
+    promoCodeDiscount,
+  );
 
   // Determine which discount type is being applied
   let type: DiscountType = "none";
 
   if (maxDiscount > 0) {
-    if (promoDiscount === maxDiscount) {
+    if (promoCodeDiscount === maxDiscount) {
       type = "promo";
-    } else if (orgDiscount === maxDiscount) {
+    } else if (organizationDiscount === maxDiscount) {
       type = "organization";
     } else if (volumeDiscount === maxDiscount) {
       type = "volume";
