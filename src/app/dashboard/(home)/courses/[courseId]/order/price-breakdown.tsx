@@ -1,4 +1,5 @@
 "use client";
+import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { getDiscountLabel } from "@/lib/discount";
 import { formatPrice } from "@/lib/string";
@@ -45,13 +46,14 @@ export const PriceBreakdown = (props: Props) => {
     >
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
-        <span className="text-muted-foreground">Subtotal</span>
-        <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
-      </li>
-      <li className="flex items-center justify-between">
-        <span className="text-muted-foreground">Tax</span>
+        <span className="text-muted-foreground">
+          Item x {form.watch("quantity") || 1}
+        </span>
         <span>
-          {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
+          {formatPrice(
+            (unitPrice / 100) * (form.watch("quantity") || 1),
+            config.stripe.baseCurrency,
+          )}
         </span>
       </li>
       <li className="flex items-center justify-between">
@@ -63,6 +65,18 @@ export const PriceBreakdown = (props: Props) => {
         </span>
         <span>-{formatPrice(discount || 0, config.stripe.baseCurrency)}</span>
       </li>
+      <Separator />
+      <li className="flex items-center justify-between">
+        <span className="text-muted-foreground">Subtotal</span>
+        <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
+      </li>
+      <li className="flex items-center justify-between">
+        <span className="text-muted-foreground">Tax</span>
+        <span>
+          {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
+        </span>
+      </li>
+      <Separator />
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
         <span>{formatPrice(total || 0, config.stripe.baseCurrency)}</span>

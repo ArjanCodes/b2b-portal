@@ -127,8 +127,8 @@ export const usePriceBreakdown = (input: {
   const priceBreakdown = useMemo(() => {
     if (!tax) return null;
 
-    const subtotal = (unitPrice * quantity) / 100;
     const discount = (unitPrice * quantity * discountPercentage) / 10000;
+    const subtotal = (unitPrice * quantity) / 100 - discount;
 
     return {
       subtotal,
