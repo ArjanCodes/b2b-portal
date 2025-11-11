@@ -1,4 +1,5 @@
 import { Skeleton } from "@/components/ui/skeleton";
+import { DiscountType } from "@/lib/discount";
 import { formatPrice } from "@/lib/string";
 import { useParams } from "next/navigation";
 
@@ -8,15 +9,12 @@ type Props = {
   tax: number;
   discount: number;
   discountPercentage: number;
-  discountType?: "none" | "organization" | "volume" | "promo";
+  discountType?: DiscountType;
   total: number;
   currency: string;
 };
 
-const getDiscountLabel = (
-  type: "none" | "organization" | "volume" | "promo" | undefined,
-  percentage: number,
-) => {
+const getDiscountLabel = (type: DiscountType, percentage: number) => {
   if (!percentage || percentage === 0 || !type || type === "none") {
     return "Discount";
   }
@@ -40,7 +38,7 @@ export const PriceBreakdown = (props: Props) => {
     tax,
     discount,
     discountPercentage,
-    discountType,
+    discountType = "none",
     total,
     currency,
   } = props;

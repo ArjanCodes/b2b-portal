@@ -17,7 +17,7 @@ import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 
-type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
+export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
 type Props = {
   customerId: string;
   onPromoCodeValidated: (discount: number | null) => void;

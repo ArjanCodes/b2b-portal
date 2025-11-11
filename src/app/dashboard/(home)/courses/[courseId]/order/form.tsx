@@ -10,6 +10,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
+import { DiscountType } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { Minus, Plus } from "lucide-react";
 import {
@@ -23,7 +24,6 @@ import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
 import { PromoCode } from "./promo-code";
 
-type DiscountType = "none" | "organization" | "volume" | "promo";
 type OrderFormInput = z.infer<typeof createOrderActionSchema>;
 
 type Props = {

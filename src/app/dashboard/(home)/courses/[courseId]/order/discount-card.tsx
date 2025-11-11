@@ -4,7 +4,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { DISCOUNT_TIERS } from "@/lib/discount";
+import { VOLUME_DISCOUNT_TIERS } from "@/lib/discount";
 
 interface DiscountHoverCardProps {
   organizationDiscountPercentage?: number | null;
@@ -66,7 +66,9 @@ export function DiscountHoverCard({
               Save more when you purchase more seats:
             </p>
             <ul className="mt-2 space-y-1 text-sm">
-              {DISCOUNT_TIERS.filter((tier) => tier.discountPercentage > 0)
+              {VOLUME_DISCOUNT_TIERS.filter(
+                (tier) => tier.discountPercentage > 0,
+              )
                 .sort((a, b) => a.minQuantity - b.minQuantity)
                 .map((tier) => (
                   <li key={tier.minQuantity} className="flex justify-between">

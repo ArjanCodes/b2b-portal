@@ -2,21 +2,23 @@
 
 import { calculateTaxAction } from "@/actions/order/tax";
 import { useDebounce } from "@/hooks/debounce";
-import { getEffectiveDiscountWithPromo } from "@/lib/discount";
+import { DiscountType, getEffectiveDiscountWithPromo } from "@/lib/discount";
 import { useAction } from "next-safe-action/hooks";
 import { useCallback, useEffect, useMemo, useState } from "react";
+
+type TaxType = "exclusive" | "reverse-charge" | "zero-rated";
 
 interface PriceBreakdown {
   subtotal: number;
   tax: {
     amount: number;
-    type: "exclusive" | "reverse-charge" | "zero-rated";
+    type: TaxType;
   };
   total: number;
   discount: number;
   discountPercentage: number;
   discountedUnitPrice?: number;
-  discountType: "none" | "organization" | "volume" | "promo";
+  discountType: DiscountType;
 }
 
 function getDiscountInfo(
@@ -30,7 +32,7 @@ function getDiscountInfo(
     const orgDiscount = organizationDiscountPercentage || 0;
     const maxDiscount = Math.max(orgDiscount, promoDiscount);
 
-    let type: "none" | "organization" | "volume" | "promo" = "none";
+    let type: DiscountType = "none";
     if (maxDiscount > 0) {
       if (promoDiscount === maxDiscount && promoDiscount > 0) {
         type = "promo";
@@ -78,20 +80,6 @@ export const usePriceBreakdown = (input: {
   const { executeAsync, result, status } = useAction(calculateTaxAction);
 
   const debouncedQuantity = useDebounce(quantity, 700);
-
-  // Calculate discount info from actual quantity for immediate UI feedback
-  const {
-    discountPercentage: immediateDiscountPercentage,
-    discountType: immediateDiscountType,
-  } = useMemo(
-    () =>
-      getDiscountInfo(
-        quantity,
-        organizationDiscountPercentage,
-        promoCodeDiscount,
-      ),
-    [quantity, organizationDiscountPercentage, promoCodeDiscount],
-  );
 
   // Calculate discount info from debounced quantity for price calculation
   const { discountPercentage, discountType } = useMemo(
@@ -145,8 +133,8 @@ export const usePriceBreakdown = (input: {
   return {
     ...priceBreakdown,
     // Override with immediate values for UI feedback
-    discountPercentage: immediateDiscountPercentage,
-    discountType: immediateDiscountType,
+    discountPercentage,
+    discountType,
     isPending: priceBreakdown === null || status === "executing",
     error: status === "hasErrored" ? result.serverError : undefined,
   };
