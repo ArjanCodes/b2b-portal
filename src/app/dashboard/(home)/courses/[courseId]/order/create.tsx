@@ -7,7 +7,6 @@ import {
   CardContent,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
@@ -108,11 +107,7 @@ export const CreateOrder = (props: Props) => {
   return (
     <>
       <Card className="overflow-hidden">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            Order details
-          </CardTitle>
-        </CardHeader>
+        <CardHeader />
         <CardContent>
           <div className="grid items-center gap-8 pb-6 xl:grid-cols-2">
             <div className="order-2 w-full space-y-4 xl:order-1">

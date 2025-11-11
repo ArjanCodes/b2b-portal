@@ -51,7 +51,21 @@ export const OrderForm = (props: Props) => {
   const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
 
   const { executeAsync: validatePromoCode, isExecuting: isValidatingPromo } =
-    useAction(validatePromoCodeAction);
+    useAction(validatePromoCodeAction, {
+      onError: () => {
+        setPromoCodeStatus("invalid");
+        setPromoCodeError("The promotion code is invalid.");
+      },
+      onSuccess: ({ data }) => {
+        setPromoCodeStatus("valid");
+        setPromoCodeError(null);
+        onPromoCodeValidated(data?.discountPercentage || null);
+      },
+      onExecute: () => {
+        setPromoCodeStatus("validating");
+        setPromoCodeError(null);
+      },
+    });
 
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
   const router = useRouter();
@@ -79,30 +93,10 @@ export const OrderForm = (props: Props) => {
   };
 
   const handleValidatePromoCode = async (code: string) => {
-    if (!code || code.trim() === "") {
-      setPromoCodeStatus("idle");
-      setPromoCodeError(null);
-      onPromoCodeValidated(null);
-      return;
-    }
-
-    setPromoCodeStatus("validating");
-    setPromoCodeError(null);
-
-    const result = await validatePromoCode({
+    await validatePromoCode({
       promoCode: code.trim(),
       customerId,
     });
-
-    if (result?.data) {
-      setPromoCodeStatus("valid");
-      setPromoCodeError(null);
-      onPromoCodeValidated(result.data.discountPercentage);
-    } else if (result?.serverError) {
-      setPromoCodeStatus("invalid");
-      setPromoCodeError(result.serverError);
-      onPromoCodeValidated(null);
-    }
   };
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
