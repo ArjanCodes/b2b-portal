@@ -1,5 +1,4 @@
 "use client";
-import { Button } from "@/components/ui/button";
 import {
   FormControl,
   FormDescription,
@@ -12,7 +11,6 @@ import { Input } from "@/components/ui/input";
 import { config } from "@/config";
 import { DiscountType } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
-import { Minus, Plus } from "lucide-react";
 import {
   useParams,
   usePathname,
@@ -21,7 +19,7 @@ import {
 } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import { DiscountHoverCard } from "./discount-card";
+import { OrderQuantity } from "./order-quantity";
 import { PromoCode } from "./promo-code";
 
 type OrderFormInput = z.infer<typeof createOrderActionSchema>;
@@ -50,20 +48,6 @@ export const OrderForm = (props: Props) => {
   const params = useParams();
   const searchParams = useSearchParams();
 
-  const handleQuantityChange = (value: number) => {
-    form.setValue("quantity", value);
-  };
-
-  const incrementQuantity = () => {
-    const currentValue = form.getValues("quantity");
-    form.setValue("quantity", Math.min(currentValue + 1, 100));
-  };
-
-  const decrementQuantity = () => {
-    const currentValue = form.getValues("quantity");
-    form.setValue("quantity", Math.max(currentValue - 1, 1));
-  };
-
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
     await createOrder(values);
   }
@@ -83,73 +67,9 @@ export const OrderForm = (props: Props) => {
       className="grid gap-8"
     >
       <div className="grid gap-4">
-        <FormField
-          control={form.control}
-          name="quantity"
-          render={({ field }) => (
-            <FormItem
-              id={
-                params.courseId === "66951fb942a33dd06c85e346"
-                  ? "order-step4"
-                  : `purchase_${params.courseId}`
-              }
-              className="w-fit"
-            >
-              <FormLabel>Quantity</FormLabel>
-              <div className="flex w-fit items-center space-x-2">
-                {[2, 5, 10, 25, 50].map((value) => (
-                  <Button
-                    key={value}
-                    type="button"
-                    size="icon"
-                    className="size-7 text-xs"
-                    variant={field.value === value ? "default" : "secondary"}
-                    onClick={() => handleQuantityChange(value)}
-                  >
-                    {value}
-                  </Button>
-                ))}
-              </div>
-              <div className="mt-2 flex items-center">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={decrementQuantity}
-                  className="mr-2"
-                >
-                  <Minus className="size-4" />
-                </Button>
-                <FormControl>
-                  <Input
-                    placeholder="Quantity"
-                    type="number"
-                    min={1}
-                    max={100}
-                    className="w-[130px] text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                    {...field}
-                  />
-                </FormControl>
-
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="icon"
-                  onClick={incrementQuantity}
-                  className="ml-2"
-                >
-                  <Plus className="size-4" />
-                </Button>
-              </div>
-              <div className="text-[0.8rem] text-muted-foreground">
-                <DiscountHoverCard
-                  organizationDiscount={organizationDiscount}
-                  currentDiscountType={discountType}
-                />
-              </div>
-              <FormMessage />
-            </FormItem>
-          )}
+        <OrderQuantity
+          organizationDiscount={organizationDiscount || 0}
+          discountType={discountType || "none"}
         />
         {config.featureFlags.promoCodeEnabled ? (
           <PromoCode
