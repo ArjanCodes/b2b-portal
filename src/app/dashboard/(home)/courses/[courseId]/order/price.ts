@@ -1,12 +1,10 @@
 "use client";
 
-import { calculateTaxAction } from "@/actions/order/tax";
-import { useDebounce } from "@/hooks/debounce";
+import { euCountries } from "@/lib/country";
 import { DiscountType, getEffectiveDiscountWithPromo } from "@/lib/discount";
-import { useAction } from "next-safe-action/hooks";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 
-type TaxType = "exclusive" | "reverse-charge" | "zero-rated";
+export type TaxType = "exclusive" | "reverse-charge" | "zero-rated";
 
 interface PriceBreakdown {
   subtotal: number;
@@ -21,120 +19,139 @@ interface PriceBreakdown {
   discountType: DiscountType;
 }
 
-function getDiscountInfo(
-  quantity: number,
-  organizationDiscount: number = 0,
-  promoCodeDiscount: number = 0,
-) {
-  if (quantity < 2) {
-    const maxDiscount = Math.max(organizationDiscount, promoCodeDiscount);
-
-    let type: DiscountType = "none";
-    if (maxDiscount > 0) {
-      if (promoCodeDiscount === maxDiscount && promoCodeDiscount > 0) {
-        type = "promo";
-      } else if (
-        organizationDiscount === maxDiscount &&
-        organizationDiscount > 0
-      ) {
-        type = "organization";
-      }
-    }
-
-    return {
-      discountPercentage: maxDiscount,
-      discountType: type,
-    };
-  }
-
-  return getEffectiveDiscountWithPromo(
-    quantity,
-    organizationDiscount,
-    promoCodeDiscount,
-  );
-}
-
-export const usePriceBreakdown = (input: {
+export const useDiscount = (input: {
   quantity: number;
-  customerId: string;
-  productId: string;
-  unitPrice: number;
-  currency: string;
   organizationDiscount: number;
   promoCodeDiscount: number;
+  unitPrice: number;
 }) => {
   const {
     quantity,
-    customerId,
-    productId,
-    unitPrice,
-    currency,
     organizationDiscount = 0,
     promoCodeDiscount = 0,
+    unitPrice,
   } = input;
 
-  const [priceBreakdown, setPriceBreakdown] = useState<PriceBreakdown | null>(
-    null,
-  );
-  const { executeAsync, result, status } = useAction(calculateTaxAction);
-
-  const debouncedQuantity = useDebounce(quantity, 700);
-
-  // Calculate discount info from debounced quantity for price calculation
   const { discountPercentage, discountType } = useMemo(
     () =>
-      getDiscountInfo(
-        debouncedQuantity,
+      getEffectiveDiscountWithPromo(
+        quantity,
         organizationDiscount,
         promoCodeDiscount,
       ),
-    [debouncedQuantity, organizationDiscount, promoCodeDiscount],
+    [quantity, organizationDiscount, promoCodeDiscount],
   );
 
   const discountedUnitPrice = useMemo(() => {
     return unitPrice * (1 - discountPercentage / 100);
   }, [unitPrice, discountPercentage]);
 
-  const calculatePriceBreakdown = useCallback(async () => {
+  return {
+    discountPercentage,
+    discountType,
+    discountedUnitPrice,
+  };
+};
+
+export const useTax = (input: {
+  quantity: number;
+  unitPrice: number;
+  discountPercentage: number;
+  country: string;
+}) => {
+  const { quantity, unitPrice, discountPercentage, country } = input;
+
+  const tax = useMemo(() => {
     const discountedAmount = Math.round(
-      unitPrice * debouncedQuantity * (1 - discountPercentage / 100),
+      unitPrice * quantity * (1 - discountPercentage / 100),
     );
 
-    const result = await executeAsync({
-      customerId,
-      productId,
-      quantity: debouncedQuantity,
-      amount: discountedAmount,
-      currency,
-    });
+    if (country === "NL") {
+      const taxRate = 0.21;
+      const taxAmount = Math.round(discountedAmount * taxRate);
 
-    if (!result) {
-      return;
+      return {
+        tax: {
+          amount: taxAmount,
+          type: "exclusive" as const,
+        },
+        amountTotal: discountedAmount + taxAmount,
+      };
+    } else if (euCountries.includes(country)) {
+      return {
+        tax: { amount: 0, type: "reverse-charge" as const },
+        amountTotal: discountedAmount,
+      };
+    } else {
+      return {
+        tax: { amount: 0, type: "zero-rated" as const },
+        amountTotal: discountedAmount,
+      };
     }
+  }, [quantity, unitPrice, discountPercentage, country]);
 
-    if (result.data) {
-      setPriceBreakdown({
-        subtotal: (unitPrice * debouncedQuantity) / 100,
-        tax: result.data.tax,
-        total: result.data.amountTotal / 100,
-        discount: (unitPrice * debouncedQuantity * discountPercentage) / 10000,
-        discountPercentage,
-        discountedUnitPrice,
-        discountType,
-      });
-    }
-  }, [debouncedQuantity, customerId, unitPrice, discountPercentage]);
+  return tax;
+};
 
-  useEffect(() => {
-    calculatePriceBreakdown();
-  }, [calculatePriceBreakdown, discountType]);
+export const usePriceBreakdown = (input: {
+  quantity: number;
+  unitPrice: number;
+  organizationDiscount: number;
+  promoCodeDiscount: number;
+  country: string;
+}) => {
+  const {
+    quantity,
+    unitPrice,
+    organizationDiscount = 0,
+    promoCodeDiscount = 0,
+    country,
+  } = input;
+
+  const { discountPercentage, discountType, discountedUnitPrice } = useDiscount(
+    {
+      quantity,
+      organizationDiscount,
+      promoCodeDiscount,
+      unitPrice,
+    },
+  );
+
+  const { tax, amountTotal } = useTax({
+    quantity,
+    unitPrice,
+    discountPercentage,
+    country,
+  });
+
+  const priceBreakdown = useMemo(() => {
+    if (!tax) return null;
+
+    const subtotal = (unitPrice * quantity) / 100;
+    const discount = (unitPrice * quantity * discountPercentage) / 10000;
+
+    return {
+      subtotal,
+      tax,
+      total: amountTotal / 100,
+      discount,
+      discountPercentage,
+      discountedUnitPrice,
+      discountType,
+    } as PriceBreakdown;
+  }, [
+    tax,
+    amountTotal,
+    unitPrice,
+    quantity,
+    discountPercentage,
+    discountedUnitPrice,
+    discountType,
+  ]);
 
   return {
     ...priceBreakdown,
-    // Override with immediate values for UI feedback
     discountPercentage,
     discountType,
-    isPending: priceBreakdown === null || status === "executing",
-    error: status === "hasErrored" ? result.serverError : undefined,
   };
 };

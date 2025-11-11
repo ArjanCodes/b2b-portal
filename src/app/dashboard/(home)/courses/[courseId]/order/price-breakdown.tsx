@@ -1,5 +1,4 @@
 "use client";
-import { Skeleton } from "@/components/ui/skeleton";
 import { config } from "@/config";
 import { getDiscountLabel } from "@/lib/discount";
 import { formatPrice } from "@/lib/string";
@@ -10,41 +9,30 @@ import { z } from "zod";
 import { usePriceBreakdown } from "./price";
 
 type Props = {
-  customerId: string;
-  productId: string;
   unitPrice: number;
   organizationDiscount: number;
   promoCodeDiscount: number;
+  country: string;
 };
 
 export const PriceBreakdown = (props: Props) => {
   const {
-    customerId,
-    productId,
     unitPrice,
     organizationDiscount = 0,
     promoCodeDiscount = 0,
+    country,
   } = props;
   const params = useParams();
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
 
-  const {
-    isPending,
-    subtotal,
-    tax,
-    total,
-    discount,
-    discountType,
-    discountPercentage,
-  } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 1,
-    customerId,
-    productId,
-    unitPrice,
-    currency: config.stripe.baseCurrency,
-    organizationDiscount,
-    promoCodeDiscount,
-  });
+  const { subtotal, tax, total, discount, discountType, discountPercentage } =
+    usePriceBreakdown({
+      quantity: form.watch("quantity") || 1,
+      unitPrice,
+      organizationDiscount,
+      promoCodeDiscount,
+      country,
+    });
 
   return (
     <ul
@@ -58,21 +46,13 @@ export const PriceBreakdown = (props: Props) => {
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>
-        {isPending ? (
-          <Skeleton className="h-4 w-16" />
-        ) : (
-          <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
-        )}
+        <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Tax</span>
-        {isPending ? (
-          <Skeleton className="h-4 w-16" />
-        ) : (
-          <span>
-            {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
-          </span>
-        )}
+        <span>
+          {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
+        </span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
@@ -81,19 +61,11 @@ export const PriceBreakdown = (props: Props) => {
             ? `(${discountPercentage}%)`
             : ""}
         </span>
-        {isPending ? (
-          <Skeleton className="h-4 w-16" />
-        ) : (
-          <span>-{formatPrice(discount || 0, config.stripe.baseCurrency)}</span>
-        )}
+        <span>-{formatPrice(discount || 0, config.stripe.baseCurrency)}</span>
       </li>
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
-        {isPending ? (
-          <Skeleton className="h-4 w-16" />
-        ) : (
-          <span>{formatPrice(total || 0, config.stripe.baseCurrency)}</span>
-        )}
+        <span>{formatPrice(total || 0, config.stripe.baseCurrency)}</span>
       </li>
     </ul>
   );

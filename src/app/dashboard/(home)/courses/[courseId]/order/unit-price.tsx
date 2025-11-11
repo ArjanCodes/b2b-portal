@@ -1,3 +1,4 @@
+"use client";
 import { config } from "@/config";
 import { formatPrice } from "@/lib/string";
 import { cn } from "@/lib/utils";

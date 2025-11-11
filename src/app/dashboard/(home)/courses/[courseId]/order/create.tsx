@@ -26,7 +26,7 @@ import { z } from "zod";
 import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
 import { OrderForm } from "./form";
 import { OrganizationDetails } from "./organization-details";
-import { usePriceBreakdown } from "./price";
+import { useDiscount } from "./price";
 import { PriceBreakdown } from "./price-breakdown";
 import { UnitPrice } from "./unit-price";
 
@@ -88,14 +88,11 @@ export const CreateOrder = (props: Props) => {
     setValidatedPromoDiscount(discount);
   }, []);
 
-  const { discountType, discountPercentage } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 1,
-    customerId: customer.id,
-    productId: course.stripeProductId,
-    unitPrice,
-    currency: config.stripe.baseCurrency,
+  const { discountType, discountPercentage } = useDiscount({
+    quantity: form.getValues("quantity"),
     organizationDiscount,
     promoCodeDiscount: validatedPromoDiscount,
+    unitPrice,
   });
 
   return (
@@ -155,11 +152,10 @@ export const CreateOrder = (props: Props) => {
           <div className="grid gap-6">
             <Separator className="my-2" />
             <PriceBreakdown
-              customerId={customer.id}
-              productId={course.stripeProductId}
               unitPrice={unitPrice}
               organizationDiscount={organizationDiscount}
               promoCodeDiscount={validatedPromoDiscount}
+              country={customer.address?.country || "NL"}
             />
           </div>
           <Separator className="my-4" />
