@@ -11,6 +11,7 @@ import {
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
+import { config } from "@/config";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Course } from "@prisma/client";
@@ -66,9 +67,8 @@ export const CreateOrder = (props: Props) => {
   });
 
   const unitPrice =
-    course.prices.find((p) => p.currency === "eur")?.amount || 0;
-  const currency =
-    course.prices.find((p) => p.currency === "eur")?.currency || "usd";
+    course.prices.find((p) => p.currency === config.stripe.baseCurrency)
+      ?.amount || 0;
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
     resolver: zodResolver(createOrderActionSchema),
@@ -98,7 +98,7 @@ export const CreateOrder = (props: Props) => {
     customerId: customer.id,
     productId: course.stripeProductId,
     unitPrice,
-    currency,
+    currency: config.stripe.baseCurrency,
     organizationDiscount,
     promoCodeDiscount: validatedPromoDiscount,
   });
@@ -132,7 +132,7 @@ export const CreateOrder = (props: Props) => {
                   discountedUnitPrice={
                     unitPrice * (1 - discountPercentage * 0.01)
                   }
-                  currency={currency}
+                  currency={config.stripe.baseCurrency}
                 />
               </div>
             </div>
@@ -170,7 +170,7 @@ export const CreateOrder = (props: Props) => {
               discountType={discountType}
               discount={discount || 0}
               total={total || 0}
-              currency={currency}
+              currency={config.stripe.baseCurrency}
             />
           </div>
           <Separator className="my-4" />

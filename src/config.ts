@@ -58,6 +58,7 @@ export const config = {
   stripe: {
     supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
     paymentTermsDays: 30,
+    baseCurrency: "eur",
   },
   seats: {
     gracePeriodHours: 24,
