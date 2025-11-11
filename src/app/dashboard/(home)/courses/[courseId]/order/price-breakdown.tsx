@@ -1,48 +1,51 @@
+"use client";
 import { Skeleton } from "@/components/ui/skeleton";
-import { DiscountType } from "@/lib/discount";
+import { config } from "@/config";
+import { getDiscountLabel } from "@/lib/discount";
 import { formatPrice } from "@/lib/string";
+import { createOrderActionSchema } from "@/validations/order";
 import { useParams } from "next/navigation";
+import { useFormContext } from "react-hook-form";
+import { z } from "zod";
+import { usePriceBreakdown } from "./price";
 
 type Props = {
-  isPending: boolean;
-  subtotal: number;
-  tax: number;
-  discount: number;
-  discountPercentage: number;
-  discountType?: DiscountType;
-  total: number;
-  currency: string;
-};
-
-const getDiscountLabel = (type: DiscountType, percentage: number) => {
-  if (!percentage || percentage === 0 || !type || type === "none") {
-    return "Discount";
-  }
-
-  switch (type) {
-    case "organization":
-      return "Organization Discount";
-    case "volume":
-      return "Volume Discount";
-    case "promo":
-      return "Promo Code";
-    default:
-      return "Discount";
-  }
+  customerId: string;
+  productId: string;
+  unitPrice: number;
+  organizationDiscount: number;
+  promoCodeDiscount: number;
 };
 
 export const PriceBreakdown = (props: Props) => {
   const {
+    customerId,
+    productId,
+    unitPrice,
+    organizationDiscount = 0,
+    promoCodeDiscount = 0,
+  } = props;
+  const params = useParams();
+  const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
+
+  const {
     isPending,
     subtotal,
     tax,
-    discount,
-    discountPercentage,
-    discountType = "none",
     total,
-    currency,
-  } = props;
-  const params = useParams();
+    discount,
+    discountType,
+    discountPercentage,
+  } = usePriceBreakdown({
+    quantity: form.watch("quantity") || 1,
+    customerId,
+    productId,
+    unitPrice,
+    currency: config.stripe.baseCurrency,
+    organizationDiscount,
+    promoCodeDiscount,
+  });
+
   return (
     <ul
       className="grid gap-3 text-sm"
@@ -58,7 +61,7 @@ export const PriceBreakdown = (props: Props) => {
         {isPending ? (
           <Skeleton className="h-4 w-16" />
         ) : (
-          <span>{formatPrice(subtotal || 0, currency)}</span>
+          <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
         )}
       </li>
       <li className="flex items-center justify-between">
@@ -66,7 +69,9 @@ export const PriceBreakdown = (props: Props) => {
         {isPending ? (
           <Skeleton className="h-4 w-16" />
         ) : (
-          <span>{formatPrice((tax || 0) / 100, currency)}</span>
+          <span>
+            {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
+          </span>
         )}
       </li>
       <li className="flex items-center justify-between">
@@ -79,7 +84,7 @@ export const PriceBreakdown = (props: Props) => {
         {isPending ? (
           <Skeleton className="h-4 w-16" />
         ) : (
-          <span>-{formatPrice(discount || 0, currency)}</span>
+          <span>-{formatPrice(discount || 0, config.stripe.baseCurrency)}</span>
         )}
       </li>
       <li className="flex items-center justify-between font-semibold">
@@ -87,7 +92,7 @@ export const PriceBreakdown = (props: Props) => {
         {isPending ? (
           <Skeleton className="h-4 w-16" />
         ) : (
-          <span>{formatPrice(total || 0, currency)}</span>
+          <span>{formatPrice(total || 0, config.stripe.baseCurrency)}</span>
         )}
       </li>
     </ul>

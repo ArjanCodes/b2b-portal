@@ -85,15 +85,7 @@ export const CreateOrder = (props: Props) => {
     setValidatedPromoDiscount(discount);
   }, []);
 
-  const {
-    isPending,
-    subtotal,
-    tax,
-    total,
-    discount,
-    discountType,
-    discountPercentage,
-  } = usePriceBreakdown({
+  const { discountType, discountPercentage } = usePriceBreakdown({
     quantity: form.watch("quantity") || 1,
     customerId: customer.id,
     productId: course.stripeProductId,
@@ -104,7 +96,7 @@ export const CreateOrder = (props: Props) => {
   });
 
   return (
-    <>
+    <Form {...form}>
       <Card className="overflow-hidden">
         <CardHeader />
         <CardContent>
@@ -148,29 +140,24 @@ export const CreateOrder = (props: Props) => {
             </div>
           </div>
           <div>
-            <Form {...form}>
-              <OrderForm
-                stripeProductId={course.stripeProductId}
-                createOrder={executeAsync}
-                organizationDiscount={organizationDiscount}
-                discountType={discountType}
-                customerId={customer.id}
-                onPromoCodeValidated={handlePromoCodeValidated}
-              />
-            </Form>
+            <OrderForm
+              stripeProductId={course.stripeProductId}
+              handleCreateOrder={executeAsync}
+              organizationDiscount={organizationDiscount}
+              discountType={discountType}
+              customerId={customer.id}
+              onPromoCodeValidated={handlePromoCodeValidated}
+            />
           </div>
 
           <div className="grid gap-6">
             <Separator className="my-2" />
             <PriceBreakdown
-              isPending={isPending}
-              subtotal={subtotal || 0}
-              tax={tax?.amount || 0}
-              discountPercentage={discountPercentage || 0}
-              discountType={discountType}
-              discount={discount || 0}
-              total={total || 0}
-              currency={config.stripe.baseCurrency}
+              customerId={customer.id}
+              productId={course.stripeProductId}
+              unitPrice={unitPrice}
+              organizationDiscount={organizationDiscount}
+              promoCodeDiscount={validatedPromoDiscount}
             />
           </div>
           <Separator className="my-4" />
@@ -202,6 +189,6 @@ export const CreateOrder = (props: Props) => {
           </Button>
         </CardFooter>
       </Card>
-    </>
+    </Form>
   );
 };

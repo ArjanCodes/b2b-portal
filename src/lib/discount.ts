@@ -54,3 +54,20 @@ export function getEffectiveDiscountWithPromo(
     discountType: type,
   };
 }
+
+export const getDiscountLabel = (type: DiscountType, percentage: number) => {
+  if (!percentage || percentage === 0 || !type || type === "none") {
+    return "Discount";
+  }
+
+  switch (type) {
+    case "organization":
+      return "Organization Discount";
+    case "volume":
+      return "Volume Discount";
+    case "promo":
+      return "Promo Code";
+    default:
+      return "Discount";
+  }
+};

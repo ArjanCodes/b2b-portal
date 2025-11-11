@@ -26,7 +26,7 @@ type OrderFormInput = z.infer<typeof createOrderActionSchema>;
 
 type Props = {
   stripeProductId: string;
-  createOrder: (input: OrderFormInput) => Promise<unknown>;
+  handleCreateOrder: (input: OrderFormInput) => Promise<unknown>;
   organizationDiscount?: number | null;
   discountType?: DiscountType;
   customerId: string;
@@ -35,7 +35,7 @@ type Props = {
 
 export const OrderForm = (props: Props) => {
   const {
-    createOrder,
+    handleCreateOrder,
     organizationDiscount,
     discountType,
     customerId,
@@ -49,7 +49,7 @@ export const OrderForm = (props: Props) => {
   const searchParams = useSearchParams();
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
-    await createOrder(values);
+    await handleCreateOrder(values);
   }
 
   async function onChange(values: z.infer<typeof createOrderActionSchema>) {
