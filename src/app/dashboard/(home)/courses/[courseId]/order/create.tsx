@@ -51,20 +51,23 @@ export const CreateOrder = (props: Props) => {
   const [validatedPromoDiscount, setValidatedPromoDiscount] =
     useState<number>(0);
 
-  const { executeAsync, isExecuting } = useAction(createOrderAction, {
-    onSuccess: ({ data }) => {
-      toast.success("Order created successfully");
-      router.push(
-        `/dashboard/courses/${params.courseId}/order/confirmation/${data?.invoice?.id.replace(
-          "in_",
-          "",
-        )}`,
-      );
+  const { executeAsync: handleCreateOrder, isExecuting } = useAction(
+    createOrderAction,
+    {
+      onSuccess: ({ data }) => {
+        toast.success("Order created successfully");
+        router.push(
+          `/dashboard/courses/${params.courseId}/order/confirmation/${data?.invoice?.id.replace(
+            "in_",
+            "",
+          )}`,
+        );
+      },
+      onError: ({ error }) => {
+        toast.error(error.serverError || "Failed to create order");
+      },
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create order");
-    },
-  });
+  );
 
   const unitPrice =
     course.prices.find((p) => p.currency === config.stripe.baseCurrency)
@@ -124,7 +127,6 @@ export const CreateOrder = (props: Props) => {
                   discountedUnitPrice={
                     unitPrice * (1 - discountPercentage * 0.01)
                   }
-                  currency={config.stripe.baseCurrency}
                 />
               </div>
             </div>
@@ -142,7 +144,7 @@ export const CreateOrder = (props: Props) => {
           <div>
             <OrderForm
               stripeProductId={course.stripeProductId}
-              handleCreateOrder={executeAsync}
+              handleCreateOrder={handleCreateOrder}
               organizationDiscount={organizationDiscount}
               discountType={discountType}
               customerId={customer.id}

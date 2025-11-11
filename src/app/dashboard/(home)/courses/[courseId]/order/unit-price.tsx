@@ -1,14 +1,14 @@
+import { config } from "@/config";
 import { formatPrice } from "@/lib/string";
 import { cn } from "@/lib/utils";
 
 type Props = {
   unitPrice: number;
   discountedUnitPrice: number;
-  currency: string;
 };
 
 export const UnitPrice = (props: Props) => {
-  const { unitPrice, discountedUnitPrice, currency } = props;
+  const { unitPrice, discountedUnitPrice } = props;
 
   return (
     <div>
@@ -23,18 +23,21 @@ export const UnitPrice = (props: Props) => {
             : "",
         )}
       >
-        {formatPrice(unitPrice / 100, currency)}
+        {formatPrice(unitPrice / 100, config.stripe.baseCurrency)}
       </span>
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
         <span className="ml-2 text-2xl font-semibold text-primary dark:font-normal">
-          {formatPrice(discountedUnitPrice / 100, currency)}
+          {formatPrice(discountedUnitPrice / 100, config.stripe.baseCurrency)}
         </span>
       ) : null}
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
         <div className="mt-1 text-base font-semibold text-primary dark:font-normal">
           You save{" "}
-          {formatPrice((unitPrice - discountedUnitPrice) / 100, currency)} per
-          unit!
+          {formatPrice(
+            (unitPrice - discountedUnitPrice) / 100,
+            config.stripe.baseCurrency,
+          )}{" "}
+          per unit!
         </div>
       ) : null}
     </div>
