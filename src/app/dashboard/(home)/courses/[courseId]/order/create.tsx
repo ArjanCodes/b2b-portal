@@ -10,7 +10,6 @@ import {
 } from "@/components/ui/card";
 import { Form } from "@/components/ui/form";
 import { LoadingImage } from "@/components/ui/loading-image";
-import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -138,7 +137,7 @@ export const CreateOrder = (props: Props) => {
               />
             </div>
           </div>
-          <div>
+          <div className="mb-8">
             <OrderForm
               stripeProductId={course.stripeProductId}
               handleCreateOrder={handleCreateOrder}
@@ -149,22 +148,22 @@ export const CreateOrder = (props: Props) => {
             />
           </div>
 
-          <div className="grid gap-6">
-            <Separator className="my-2" />
-            <PriceBreakdown
-              unitPrice={unitPrice}
-              organizationDiscount={organizationDiscount}
-              promoCodeDiscount={validatedPromoDiscount}
-              country={customer.address?.country || "NL"}
+          <PriceBreakdown
+            productName={course.name}
+            unitPrice={unitPrice}
+            organizationDiscount={organizationDiscount}
+            promoCodeDiscount={validatedPromoDiscount}
+            country={customer.address?.country || "NL"}
+          />
+
+          <div className="mt-8">
+            <OrganizationDetails
+              name={customer.name}
+              email={customer.email}
+              address={customer.address}
+              taxId={customer.tax_ids?.data[0]?.value}
             />
           </div>
-          <Separator className="my-4" />
-          <OrganizationDetails
-            name={customer.name}
-            email={customer.email}
-            address={customer.address}
-            taxId={customer.tax_ids?.data[0]?.value}
-          />
         </CardContent>
         <CardFooter>
           <Button

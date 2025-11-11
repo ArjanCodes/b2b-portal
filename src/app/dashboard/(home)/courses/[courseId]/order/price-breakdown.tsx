@@ -10,6 +10,7 @@ import { z } from "zod";
 import { usePriceBreakdown } from "./price";
 
 type Props = {
+  productName: string;
   unitPrice: number;
   organizationDiscount: number;
   promoCodeDiscount: number;
@@ -18,6 +19,7 @@ type Props = {
 
 export const PriceBreakdown = (props: Props) => {
   const {
+    productName,
     unitPrice,
     organizationDiscount = 0,
     promoCodeDiscount = 0,
@@ -47,7 +49,7 @@ export const PriceBreakdown = (props: Props) => {
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          Item x {form.watch("quantity") || 1}
+          {productName} x {form.watch("quantity") || 1}
         </span>
         <span>
           {formatPrice(
