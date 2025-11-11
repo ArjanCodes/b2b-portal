@@ -96,7 +96,7 @@ export const OrderForm = (props: Props) => {
               className="w-fit"
             >
               <FormLabel>Quantity</FormLabel>
-              <div className="flex items-center space-x-2">
+              <div className="flex w-fit items-center space-x-2">
                 {[2, 5, 10, 25, 50].map((value) => (
                   <Button
                     key={value}
@@ -126,7 +126,7 @@ export const OrderForm = (props: Props) => {
                     type="number"
                     min={1}
                     max={100}
-                    className="w-24 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="w-[130px] text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                     {...field}
                   />
                 </FormControl>

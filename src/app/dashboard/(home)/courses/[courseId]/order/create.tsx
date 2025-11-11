@@ -76,7 +76,7 @@ export const CreateOrder = (props: Props) => {
     mode: "onChange",
     defaultValues: {
       stripeProductId: course.stripeProductId,
-      quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
+      quantity: Number(searchParams.get("qty")) || 2,
       reference: "",
       promoCode: "",
     },
