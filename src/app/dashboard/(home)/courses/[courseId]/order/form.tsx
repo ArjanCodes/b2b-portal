@@ -1,5 +1,4 @@
 "use client";
-import { validatePromoCodeAction } from "@/actions/order/validate-promo-code";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -12,8 +11,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
 import { createOrderActionSchema } from "@/validations/order";
-import { CheckCircle2, Loader2, Minus, Plus, XCircle } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
+import { Minus, Plus } from "lucide-react";
 import {
   useParams,
   usePathname,
@@ -24,6 +22,7 @@ import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
+import { PromoCode } from "./promo-code";
 
 type OrderFormInput = z.infer<typeof createOrderActionSchema>;
 
@@ -45,27 +44,6 @@ export const OrderForm = (props: Props) => {
     onPromoCodeValidated,
   } = props;
   const [isCustom, setIsCustom] = useState(false);
-  const [promoCodeStatus, setPromoCodeStatus] = useState<
-    "idle" | "validating" | "valid" | "invalid"
-  >("idle");
-  const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
-
-  const { executeAsync: validatePromoCode, isExecuting: isValidatingPromo } =
-    useAction(validatePromoCodeAction, {
-      onError: () => {
-        setPromoCodeStatus("invalid");
-        setPromoCodeError("The promotion code is invalid.");
-      },
-      onSuccess: ({ data }) => {
-        setPromoCodeStatus("valid");
-        setPromoCodeError(null);
-        onPromoCodeValidated(data?.discountPercentage || null);
-      },
-      onExecute: () => {
-        setPromoCodeStatus("validating");
-        setPromoCodeError(null);
-      },
-    });
 
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
   const router = useRouter();
@@ -90,13 +68,6 @@ export const OrderForm = (props: Props) => {
   const decrementQuantity = () => {
     const currentValue = form.getValues("quantity");
     form.setValue("quantity", Math.max(currentValue - 1, 1));
-  };
-
-  const handleValidatePromoCode = async (code: string) => {
-    await validatePromoCode({
-      promoCode: code.trim(),
-      customerId,
-    });
   };
 
   async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
@@ -200,63 +171,9 @@ export const OrderForm = (props: Props) => {
           )}
         />
         {config.featureFlags.promoCodeEnabled ? (
-          <FormField
-            control={form.control}
-            name="promoCode"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Promotion Code</FormLabel>
-                <div className="flex gap-2">
-                  <FormControl>
-                    <Input
-                      placeholder="Enter promo code"
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        setPromoCodeStatus("idle");
-                        setPromoCodeError(null);
-                      }}
-                      className="flex-1"
-                    />
-                  </FormControl>
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() => handleValidatePromoCode(field.value || "")}
-                    disabled={
-                      !field.value ||
-                      field.value.trim() === "" ||
-                      isValidatingPromo
-                    }
-                  >
-                    {isValidatingPromo ? (
-                      <>
-                        <Loader2 className="mr-2 size-4 animate-spin" />
-                        Validating
-                      </>
-                    ) : (
-                      "Apply"
-                    )}
-                  </Button>
-                </div>
-                {promoCodeStatus === "valid" && (
-                  <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
-                    <CheckCircle2 className="size-4" />
-                    <span>Promotion code applied successfully</span>
-                  </div>
-                )}
-                {promoCodeStatus === "invalid" && (
-                  <div className="flex items-center gap-2 text-sm text-destructive">
-                    <XCircle className="size-4" />
-                    <span>{promoCodeError || "Invalid promotion code"}</span>
-                  </div>
-                )}
-                <FormDescription>
-                  Enter a valid promotion code to receive additional discount.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            )}
+          <PromoCode
+            customerId={customerId}
+            onPromoCodeValidated={onPromoCodeValidated}
           />
         ) : null}
         <FormField
