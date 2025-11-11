@@ -18,19 +18,19 @@ import {
   useRouter,
   useSearchParams,
 } from "next/navigation";
-import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
 import { DiscountHoverCard } from "./discount-card";
 import { PromoCode } from "./promo-code";
 
+type DiscountType = "none" | "organization" | "volume" | "promo";
 type OrderFormInput = z.infer<typeof createOrderActionSchema>;
 
 type Props = {
   stripeProductId: string;
   createOrder: (input: OrderFormInput) => Promise<unknown>;
   organizationDiscountPercentage?: number | null;
-  discountType?: "none" | "organization" | "volume" | "promo";
+  discountType?: DiscountType;
   customerId: string;
   onPromoCodeValidated: (discount: number | null) => void;
 };
@@ -43,7 +43,6 @@ export const OrderForm = (props: Props) => {
     customerId,
     onPromoCodeValidated,
   } = props;
-  const [isCustom, setIsCustom] = useState(false);
 
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
   const router = useRouter();
@@ -53,11 +52,6 @@ export const OrderForm = (props: Props) => {
 
   const handleQuantityChange = (value: number) => {
     form.setValue("quantity", value);
-    setIsCustom(false);
-  };
-
-  const handleCustomQuantity = () => {
-    setIsCustom(true);
   };
 
   const incrementQuantity = () => {
@@ -108,56 +102,45 @@ export const OrderForm = (props: Props) => {
                     key={value}
                     type="button"
                     size="icon"
-                    variant={
-                      !isCustom && field.value === value ? "default" : "outline"
-                    }
+                    className="size-7 text-xs"
+                    variant={field.value === value ? "default" : "secondary"}
                     onClick={() => handleQuantityChange(value)}
                   >
                     {value}
                   </Button>
                 ))}
+              </div>
+              <div className="mt-2 flex items-center">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="icon"
+                  onClick={decrementQuantity}
+                  className="mr-2"
+                >
+                  <Minus className="size-4" />
+                </Button>
+                <FormControl>
+                  <Input
+                    placeholder="Quantity"
+                    type="number"
+                    min={1}
+                    max={100}
+                    className="w-24 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    {...field}
+                  />
+                </FormControl>
 
                 <Button
                   type="button"
-                  variant={isCustom ? "default" : "outline"}
-                  onClick={handleCustomQuantity}
+                  variant="outline"
+                  size="icon"
+                  onClick={incrementQuantity}
+                  className="ml-2"
                 >
-                  Custom
+                  <Plus className="size-4" />
                 </Button>
               </div>
-              {isCustom ? (
-                <div className="mt-2 flex items-center">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={decrementQuantity}
-                    className="mr-2"
-                  >
-                    <Minus className="size-4" />
-                  </Button>
-                  <FormControl>
-                    <Input
-                      placeholder="Quantity"
-                      type="number"
-                      min={1}
-                      max={100}
-                      className="w-36 text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                      {...field}
-                    />
-                  </FormControl>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="icon"
-                    onClick={incrementQuantity}
-                    className="ml-2"
-                  >
-                    <Plus className="size-4" />
-                  </Button>
-                </div>
-              ) : null}
               <div className="text-[0.8rem] text-muted-foreground">
                 <DiscountHoverCard
                   organizationDiscountPercentage={

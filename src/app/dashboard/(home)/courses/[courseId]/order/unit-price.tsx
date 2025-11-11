@@ -26,12 +26,12 @@ export const UnitPrice = (props: Props) => {
         {formatPrice(unitPrice / 100, currency)}
       </span>
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-        <span className="ml-2 text-2xl text-primary">
+        <span className="ml-2 text-2xl font-semibold text-primary dark:font-normal">
           {formatPrice(discountedUnitPrice / 100, currency)}
         </span>
       ) : null}
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
-        <div className="mt-1 text-base text-primary">
+        <div className="mt-1 text-base font-semibold text-primary dark:font-normal">
           You save{" "}
           {formatPrice((unitPrice - discountedUnitPrice) / 100, currency)} per
           unit!
