@@ -88,12 +88,19 @@ export const OrderQuantity = (props: Props) => {
             </Button>
             <FormControl>
               <Input
+                {...field}
                 placeholder="Quantity"
                 type="number"
                 min={1}
                 max={100}
                 className="w-[130px] text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
-                {...field}
+                onChange={(e) => {
+                  const value = Math.max(
+                    1,
+                    Math.min(100, Number(e.target.value)),
+                  );
+                  return field.onChange(value);
+                }}
               />
             </FormControl>
 

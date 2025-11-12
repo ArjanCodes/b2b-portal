@@ -43,25 +43,21 @@ export const PriceBreakdown = (props: Props) => {
             ? `(${discount.percentage}%)`
             : ""}
         </span>
-        <span>
-          -{formatPrice(discount.amount || 0, config.stripe.baseCurrency)}
-        </span>
+        <span>-{formatPrice(discount.amount, config.stripe.baseCurrency)}</span>
       </li>
       <Separator />
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>
-        <span>{formatPrice(subtotal || 0, config.stripe.baseCurrency)}</span>
+        <span>{formatPrice(subtotal, config.stripe.baseCurrency)}</span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Tax</span>
-        <span>
-          {formatPrice((tax?.amount || 0) / 100, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatPrice(tax.amount, config.stripe.baseCurrency)}</span>
       </li>
       <Separator />
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
-        <span>{formatPrice(total || 0, config.stripe.baseCurrency)}</span>
+        <span>{formatPrice(total, config.stripe.baseCurrency)}</span>
       </li>
     </ul>
   );

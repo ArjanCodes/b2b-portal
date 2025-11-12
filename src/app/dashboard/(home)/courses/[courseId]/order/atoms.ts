@@ -11,6 +11,7 @@ interface PriceBreakdown {
   subtotal: number;
   tax: {
     amount: number;
+    percentage: number;
     type: TaxType;
   };
   total: number;
@@ -40,17 +41,17 @@ export const taxInfoAtom = atom((get) => {
   const country = get(countryAtom);
   if (country === "NL") {
     return {
-      rate: 0.21,
+      percentage: 21,
       type: "exclusive" as TaxType,
     };
   } else if (euCountries.includes(country)) {
     return {
-      rate: 0,
+      percentage: 0,
       type: "reverse-charge" as TaxType,
     };
   } else {
     return {
-      rate: 0,
+      percentage: 0,
       type: "zero-rated" as TaxType,
     };
   }
@@ -81,27 +82,24 @@ export const priceBreakdownAtom = atom((get) => {
   const quantity = get(quantityAtom);
   const unitPrice = get(unitPriceAtom);
   const { discountPercentage, discountType } = get(discountInfoAtom);
-
-  const discountedAmount = Math.round(
-    unitPrice * quantity * (1 - discountPercentage / 100),
-  );
-
   const taxInfo = get(taxInfoAtom);
 
-  const discountAmount = (unitPrice * quantity * discountPercentage) / 10000;
-  const subtotal = (unitPrice * quantity) / 100 - discountAmount;
-  const total = (discountAmount * (1 + taxInfo.rate)) / 100;
+  const lineItemAmount = (unitPrice * quantity) / 100;
+  const subtotal = lineItemAmount * (1 - discountPercentage / 100);
+  const discountAmount = lineItemAmount - subtotal;
+  const total = subtotal * (1 + taxInfo.percentage / 100);
 
   return {
-    subtotalBeforeDiscount: (unitPrice * quantity) / 100,
-    subtotal,
+    subtotalBeforeDiscount: lineItemAmount || 0,
+    subtotal: subtotal || 0,
     tax: {
-      amount: discountedAmount * taxInfo.rate,
+      amount: total - subtotal || 0,
+      percentage: taxInfo.percentage,
       type: taxInfo.type,
     },
     total,
     discount: {
-      amount: discountAmount,
+      amount: discountAmount || 0,
       percentage: discountPercentage,
       type: discountType,
     },
