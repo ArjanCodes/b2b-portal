@@ -15,7 +15,7 @@ export const PriceBreakdown = (props: Props) => {
   const { productName } = props;
   const params = useParams();
   const quantity = useAtomValue(quantityAtom);
-  const { subtotalBeforeDiscount, subtotal, tax, total, discount } =
+  const { lineItemAmount, subtotal, tax, total, discount } =
     useAtomValue(priceBreakdownAtom);
 
   return (
@@ -32,9 +32,7 @@ export const PriceBreakdown = (props: Props) => {
         <span className="text-muted-foreground">
           {productName} x {quantity}
         </span>
-        <span>
-          {formatPrice(subtotalBeforeDiscount, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatPrice(lineItemAmount, config.stripe.baseCurrency)}</span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">

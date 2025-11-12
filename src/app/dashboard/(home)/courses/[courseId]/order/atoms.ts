@@ -7,7 +7,7 @@ export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
 export type OrderFormStatus = "idle" | "submitting" | "error";
 
 interface PriceBreakdown {
-  subtotalBeforeDiscount: number;
+  lineItemAmount: number;
   subtotal: number;
   tax: {
     amount: number;
@@ -90,7 +90,7 @@ export const priceBreakdownAtom = atom((get) => {
   const total = subtotal * (1 + taxInfo.percentage / 100);
 
   return {
-    subtotalBeforeDiscount: lineItemAmount || 0,
+    lineItemAmount: lineItemAmount || 0,
     subtotal: subtotal || 0,
     tax: {
       amount: total - subtotal || 0,
