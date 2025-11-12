@@ -32,17 +32,12 @@ import { UnitPrice } from "./unit-price";
 type Props = {
   course: Course;
   customer: Stripe.Customer;
-  organizationDiscount?: number;
+  organizationDiscount: number;
   markdownDescription?: string;
 };
 
 export const CreateOrder = (props: Props) => {
-  const {
-    course,
-    customer,
-    organizationDiscount = 0,
-    markdownDescription,
-  } = props;
+  const { course, customer, organizationDiscount, markdownDescription } = props;
 
   const router = useRouter();
   const params = useParams();

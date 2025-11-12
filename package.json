@@ -59,6 +59,7 @@
     "framer-motion": "^11.18.2",
     "hono": "^4.7.9",
     "input-otp": "^1.4.2",
+    "jotai": "^2.15.1",
     "lodash.clonedeep": "^4.5.0",
     "lodash.isempty": "^4.4.0",
     "lru-cache": "^11.1.0",
