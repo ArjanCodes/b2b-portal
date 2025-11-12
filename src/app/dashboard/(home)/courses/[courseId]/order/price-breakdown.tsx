@@ -3,39 +3,20 @@ import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { getDiscountLabel } from "@/lib/discount";
 import { formatPrice } from "@/lib/string";
-import { createOrderActionSchema } from "@/validations/order";
+import { useAtomValue } from "jotai";
 import { useParams } from "next/navigation";
-import { useFormContext } from "react-hook-form";
-import { z } from "zod";
-import { usePriceBreakdown } from "./price";
+import { priceBreakdownAtom, quantityAtom } from "./atoms";
 
 type Props = {
   productName: string;
-  unitPrice: number;
-  organizationDiscount: number;
-  promoCodeDiscount: number;
-  country: string;
 };
 
 export const PriceBreakdown = (props: Props) => {
-  const {
-    productName,
-    unitPrice,
-    organizationDiscount = 0,
-    promoCodeDiscount = 0,
-    country,
-  } = props;
+  const { productName } = props;
   const params = useParams();
-  const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
-
-  const { subtotal, tax, total, discount, discountType, discountPercentage } =
-    usePriceBreakdown({
-      quantity: form.watch("quantity") || 1,
-      unitPrice,
-      organizationDiscount,
-      promoCodeDiscount,
-      country,
-    });
+  const quantity = useAtomValue(quantityAtom);
+  const { subtotalBeforeDiscount, subtotal, tax, total, discount } =
+    useAtomValue(priceBreakdownAtom);
 
   return (
     <ul
@@ -49,23 +30,22 @@ export const PriceBreakdown = (props: Props) => {
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          {productName} x {form.watch("quantity") || 1}
+          {productName} x {quantity}
         </span>
         <span>
-          {formatPrice(
-            (unitPrice / 100) * (form.watch("quantity") || 1),
-            config.stripe.baseCurrency,
-          )}
+          {formatPrice(subtotalBeforeDiscount, config.stripe.baseCurrency)}
         </span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          {getDiscountLabel(discountType, discountPercentage)}{" "}
-          {discountPercentage && discountPercentage > 0
-            ? `(${discountPercentage}%)`
+          {getDiscountLabel(discount.type, discount.percentage)}{" "}
+          {discount.percentage && discount.percentage > 0
+            ? `(${discount.percentage}%)`
             : ""}
         </span>
-        <span>-{formatPrice(discount || 0, config.stripe.baseCurrency)}</span>
+        <span>
+          -{formatPrice(discount.amount || 0, config.stripe.baseCurrency)}
+        </span>
       </li>
       <Separator />
       <li className="flex items-center justify-between">

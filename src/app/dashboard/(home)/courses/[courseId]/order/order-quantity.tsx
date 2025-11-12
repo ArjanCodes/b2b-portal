@@ -10,34 +10,43 @@ import {
 import { Input } from "@/components/ui/input";
 import { DiscountType } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
+import { useAtomValue, useSetAtom } from "jotai";
 import { Minus, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
+import { organizationDiscountAtom, quantityAtom } from "./atoms";
 import { DiscountHoverCard } from "./discount-card";
 
 type Props = {
-  organizationDiscount: number;
   discountType: DiscountType;
 };
 
 export const OrderQuantity = (props: Props) => {
-  const { organizationDiscount, discountType } = props;
+  const { discountType } = props;
   const params = useParams();
 
+  const setQuantity = useSetAtom(quantityAtom);
+
+  const organizationDiscount = useAtomValue(organizationDiscountAtom);
+
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
+
   const handleQuantityChange = (value: number) => {
     form.setValue("quantity", value);
+    setQuantity(value);
   };
 
   const incrementQuantity = () => {
     const currentValue = form.getValues("quantity");
     form.setValue("quantity", Math.min(currentValue + 1, 100));
+    setQuantity(Math.min(currentValue + 1, 100));
   };
 
   const decrementQuantity = () => {
     const currentValue = form.getValues("quantity");
     form.setValue("quantity", Math.max(currentValue - 1, 1));
+    setQuantity(Math.max(currentValue - 1, 1));
   };
   return (
     <FormField

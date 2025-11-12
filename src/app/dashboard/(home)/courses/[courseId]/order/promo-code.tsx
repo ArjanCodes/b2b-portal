@@ -11,45 +11,52 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { createOrderActionSchema } from "@/validations/order";
+import { useAtom } from "jotai";
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
+import { promoCodeDiscountAtom } from "./atoms";
 
-export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
 type Props = {
   customerId: string;
-  onPromoCodeValidated: (discount: number) => void;
 };
 
 export const PromoCode = (props: Props) => {
-  const { customerId, onPromoCodeValidated } = props;
+  const { customerId } = props;
   const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
-
-  const [promoCodeStatus, setPromoCodeStatus] =
-    useState<PromoCodeStatus>("idle");
-  const [promoCodeError, setPromoCodeError] = useState<string | null>(null);
+  const [promoCodeDiscount, setPromoCodeDiscount] = useAtom(
+    promoCodeDiscountAtom,
+  );
 
   const { executeAsync: validatePromoCode, isExecuting: isValidatingPromo } =
     useAction(validatePromoCodeAction, {
       onError: () => {
-        setPromoCodeStatus("invalid");
-        setPromoCodeError("The promotion code is invalid.");
+        setPromoCodeDiscount({
+          status: "invalid",
+          discountPercentage: 0,
+          errorMessage: "The promotion code is invalid.",
+        });
       },
       onSuccess: ({ data }) => {
-        setPromoCodeStatus("valid");
-        setPromoCodeError(null);
-        onPromoCodeValidated(data?.discountPercentage || 0);
+        setPromoCodeDiscount({
+          status: "valid",
+          discountPercentage: data?.discountPercentage || 0,
+        });
       },
       onExecute: () => {
-        setPromoCodeStatus("validating");
-        setPromoCodeError(null);
+        setPromoCodeDiscount({
+          status: "validating",
+          discountPercentage: 0,
+        });
       },
       onSettled: ({ result: { data } }) => {
         if (!data || !data.discountPercentage) {
-          setPromoCodeStatus("idle");
-          onPromoCodeValidated(0);
+          setPromoCodeDiscount({
+            status: "invalid",
+            discountPercentage: 0,
+            errorMessage: "The promotion code is invalid.",
+          });
         }
       },
     });
@@ -74,8 +81,10 @@ export const PromoCode = (props: Props) => {
                 {...field}
                 onChange={(e) => {
                   field.onChange(e);
-                  setPromoCodeStatus("idle");
-                  setPromoCodeError(null);
+                  setPromoCodeDiscount({
+                    status: "idle",
+                    discountPercentage: 0,
+                  });
                 }}
                 className="flex-1"
               />
@@ -98,16 +107,18 @@ export const PromoCode = (props: Props) => {
               )}
             </Button>
           </div>
-          {promoCodeStatus === "valid" && (
+          {promoCodeDiscount.status === "valid" && (
             <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
               <CheckCircle2 className="size-4" />
               <span>Promotion code applied successfully</span>
             </div>
           )}
-          {promoCodeStatus === "invalid" && (
+          {promoCodeDiscount.status === "invalid" && (
             <div className="flex items-center gap-2 text-sm text-destructive">
               <XCircle className="size-4" />
-              <span>{promoCodeError || "Invalid promotion code"}</span>
+              <span>
+                {promoCodeDiscount.errorMessage || "Invalid promotion code"}
+              </span>
             </div>
           )}
           <FormDescription>

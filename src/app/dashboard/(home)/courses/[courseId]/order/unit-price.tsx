@@ -2,14 +2,16 @@
 import { config } from "@/config";
 import { formatPrice } from "@/lib/string";
 import { cn } from "@/lib/utils";
+import { useAtomValue } from "jotai";
+import { discountInfoAtom, unitPriceAtom } from "./atoms";
 
-type Props = {
-  unitPrice: number;
-  discountedUnitPrice: number;
-};
+export const UnitPrice = () => {
+  const unitPrice = useAtomValue(unitPriceAtom);
+  const discountInfo = useAtomValue(discountInfoAtom);
 
-export const UnitPrice = (props: Props) => {
-  const { unitPrice, discountedUnitPrice } = props;
+  const discountedUnitPrice = discountInfo
+    ? Math.round(unitPrice * (1 - discountInfo.discountPercentage / 100))
+    : undefined;
 
   return (
     <div>
