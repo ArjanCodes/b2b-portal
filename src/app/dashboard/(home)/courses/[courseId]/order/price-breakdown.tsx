@@ -30,7 +30,8 @@ export const PriceBreakdown = (props: Props) => {
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          {productName} x {quantity}
+          {productName} x {quantity}{" "}
+          {tax.type === "exclusive" ? "(excl. tax)" : ""}
         </span>
         <span>{formatPrice(lineItemAmount, config.stripe.baseCurrency)}</span>
       </li>
@@ -49,7 +50,7 @@ export const PriceBreakdown = (props: Props) => {
         <span>{formatPrice(subtotal, config.stripe.baseCurrency)}</span>
       </li>
       <li className="flex items-center justify-between">
-        <span className="text-muted-foreground">Tax</span>
+        <span className="text-muted-foreground">Tax ({tax.percentage}%)</span>
         <span>{formatPrice(tax.amount, config.stripe.baseCurrency)}</span>
       </li>
       <Separator />

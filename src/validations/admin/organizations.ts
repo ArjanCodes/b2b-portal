@@ -63,14 +63,14 @@ export const updateOrganizationSchema = z.object({
     line1: z.string().min(1, {
       message: "Address line 1 is required",
     }),
-    line2: z.string().optional(),
+    line2: z.string().nullable(),
     city: z.string().min(1, {
       message: "City is required",
     }),
     postalCode: z.string().min(1, {
       message: "Postal code is required",
     }),
-    state: z.string().optional(),
+    state: z.string().nullable(),
     country: z.string().min(1, {
       message: "Country is required",
     }),
