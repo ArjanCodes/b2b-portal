@@ -50,15 +50,6 @@ export const PromoCode = (props: Props) => {
           discountPercentage: 0,
         });
       },
-      onSettled: ({ result: { data } }) => {
-        if (!data || !data.discountPercentage) {
-          setPromoCodeDiscount({
-            status: "invalid",
-            discountPercentage: 0,
-            errorMessage: "The promotion code is invalid.",
-          });
-        }
-      },
     });
 
   const handleValidatePromoCode = async (code: string) => {

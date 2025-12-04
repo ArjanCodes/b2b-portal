@@ -99,6 +99,7 @@ export const OrderQuantity = (props: Props) => {
                     1,
                     Math.min(100, Number(e.target.value)),
                   );
+                  setQuantity(value);
                   return field.onChange(value);
                 }}
               />

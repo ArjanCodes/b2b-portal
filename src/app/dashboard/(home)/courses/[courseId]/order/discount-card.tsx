@@ -32,7 +32,7 @@ export function DiscountHoverCard({
 
       <HoverCardContent className="w-80">
         <div className="space-y-3">
-          {organizationDiscount && organizationDiscount > 0 && (
+          {organizationDiscount && organizationDiscount > 0 ? (
             <div className="border-b pb-3">
               <div className="mb-1 flex items-center justify-between">
                 <h4 className="text-sm font-semibold">Organization Discount</h4>
@@ -49,7 +49,7 @@ export function DiscountHoverCard({
                 {organizationDiscount}% off all purchases
               </div>
             </div>
-          )}
+          ) : null}
           <div>
             <div className="mb-1 flex items-center justify-between">
               <h4 className="text-sm font-semibold">Volume Discounts</h4>
@@ -77,11 +77,11 @@ export function DiscountHoverCard({
                 ))}
             </ul>
           </div>
-          {organizationDiscount && organizationDiscount > 0 && (
+          {organizationDiscount && organizationDiscount > 0 ? (
             <p className="border-t pt-2 text-xs text-muted-foreground">
               The best available discount is automatically applied.
             </p>
-          )}
+          ) : null}
         </div>
       </HoverCardContent>
     </HoverCard>
