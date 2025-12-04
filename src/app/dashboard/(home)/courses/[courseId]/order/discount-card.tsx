@@ -4,15 +4,15 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { DISCOUNT_TIERS } from "@/lib/discount";
+import { VOLUME_DISCOUNT_TIERS } from "@/lib/discount";
 
 interface DiscountHoverCardProps {
-  organizationDiscountPercentage?: number | null;
+  organizationDiscount?: number | null;
   currentDiscountType?: "none" | "organization" | "volume" | "promo";
 }
 
 export function DiscountHoverCard({
-  organizationDiscountPercentage,
+  organizationDiscount,
   currentDiscountType,
 }: DiscountHoverCardProps) {
   return (
@@ -32,27 +32,24 @@ export function DiscountHoverCard({
 
       <HoverCardContent className="w-80">
         <div className="space-y-3">
-          {organizationDiscountPercentage &&
-            organizationDiscountPercentage > 0 && (
-              <div className="border-b pb-3">
-                <div className="mb-1 flex items-center justify-between">
-                  <h4 className="text-sm font-semibold">
-                    Organization Discount
-                  </h4>
-                  {currentDiscountType === "organization" && (
-                    <Badge variant="default" className="text-xs">
-                      Active
-                    </Badge>
-                  )}
-                </div>
-                <p className="text-sm text-muted-foreground">
-                  Your organization receives a custom discount:
-                </p>
-                <div className="mt-2 text-sm font-medium">
-                  {organizationDiscountPercentage}% off all purchases
-                </div>
+          {organizationDiscount && organizationDiscount > 0 ? (
+            <div className="border-b pb-3">
+              <div className="mb-1 flex items-center justify-between">
+                <h4 className="text-sm font-semibold">Organization Discount</h4>
+                {currentDiscountType === "organization" && (
+                  <Badge variant="default" className="text-xs">
+                    Active
+                  </Badge>
+                )}
               </div>
-            )}
+              <p className="text-sm text-muted-foreground">
+                Your organization receives a custom discount:
+              </p>
+              <div className="mt-2 text-sm font-medium">
+                {organizationDiscount}% off all purchases
+              </div>
+            </div>
+          ) : null}
           <div>
             <div className="mb-1 flex items-center justify-between">
               <h4 className="text-sm font-semibold">Volume Discounts</h4>
@@ -66,7 +63,9 @@ export function DiscountHoverCard({
               Save more when you purchase more seats:
             </p>
             <ul className="mt-2 space-y-1 text-sm">
-              {DISCOUNT_TIERS.filter((tier) => tier.discountPercentage > 0)
+              {VOLUME_DISCOUNT_TIERS.filter(
+                (tier) => tier.discountPercentage > 0,
+              )
                 .sort((a, b) => a.minQuantity - b.minQuantity)
                 .map((tier) => (
                   <li key={tier.minQuantity} className="flex justify-between">
@@ -78,12 +77,11 @@ export function DiscountHoverCard({
                 ))}
             </ul>
           </div>
-          {organizationDiscountPercentage &&
-            organizationDiscountPercentage > 0 && (
-              <p className="border-t pt-2 text-xs text-muted-foreground">
-                The best available discount is automatically applied.
-              </p>
-            )}
+          {organizationDiscount && organizationDiscount > 0 ? (
+            <p className="border-t pt-2 text-xs text-muted-foreground">
+              The best available discount is automatically applied.
+            </p>
+          ) : null}
         </div>
       </HoverCardContent>
     </HoverCard>

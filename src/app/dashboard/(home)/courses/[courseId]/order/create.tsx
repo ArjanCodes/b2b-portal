@@ -1,59 +1,53 @@
 "use client";
 
 import { createOrderAction } from "@/actions/order/create";
-import { Button } from "@/components/ui/button";
 import {
-  Card,
-  CardContent,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Form } from "@/components/ui/form";
-import { LoadingImage } from "@/components/ui/loading-image";
-import { Separator } from "@/components/ui/separator";
+  Form,
+  FormControl,
+  FormDescription,
+  FormField,
+  FormItem,
+  FormLabel,
+  FormMessage,
+} from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import { config } from "@/config";
 import { createOrderActionSchema } from "@/validations/order";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { Course } from "@prisma/client";
-import { Loader2Icon, ShoppingCart } from "lucide-react";
+import { useAtomValue, useSetAtom } from "jotai";
 import { useAction } from "next-safe-action/hooks";
-import { useParams, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import Stripe from "stripe";
 import { z } from "zod";
-import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
-import { OrderForm } from "./form";
-import { OrganizationDetails } from "./organization-details";
-import { usePriceBreakdown } from "./price";
-import { PriceBreakdown } from "./price-breakdown";
-import { UnitPrice } from "./unit-price";
+import { discountInfoAtom, orderFormStatusAtom, quantityAtom } from "./atoms";
+import { OrderQuantity } from "./order-quantity";
+import { PromoCode } from "./promo-code";
 
 type Props = {
-  course: Course;
-  customer: Stripe.Customer;
-  organizationDiscountPercentage?: number | null;
-  markdownDescription?: string;
+  stripeProductId: string;
+  customerId: string;
 };
 
-export const CreateOrder = (props: Props) => {
-  const {
-    course,
-    customer,
-    organizationDiscountPercentage,
-    markdownDescription,
-  } = props;
+export const CreateOrderForm = (props: Props) => {
+  const { stripeProductId, customerId } = props;
 
+  const quantity = useAtomValue(quantityAtom);
   const router = useRouter();
   const params = useParams();
-  const searchParams = useSearchParams();
-  const [validatedPromoDiscount, setValidatedPromoDiscount] = useState<
-    number | null
-  >(null);
 
-  const { executeAsync, isExecuting } = useAction(createOrderAction, {
+  const { discountType } = useAtomValue(discountInfoAtom);
+  const setOrderFormStatus = useSetAtom(orderFormStatusAtom);
+
+  const { executeAsync: handleCreateOrder } = useAction(createOrderAction, {
+    onExecute: () => {
+      setOrderFormStatus("submitting");
+    },
+    onSettled: () => {
+      setOrderFormStatus("idle");
+    },
     onSuccess: ({ data }) => {
+      setOrderFormStatus("idle");
       toast.success("Order created successfully");
       router.push(
         `/dashboard/courses/${params.courseId}/order/confirmation/${data?.invoice?.id.replace(
@@ -62,152 +56,71 @@ export const CreateOrder = (props: Props) => {
         )}`,
       );
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create order");
+    onError: () => {
+      toast.error("Failed to create order");
+      setOrderFormStatus("error");
     },
   });
-
-  const unitPrice =
-    course.prices.find((p) => p.currency === "eur")?.amount || 0;
-  const currency =
-    course.prices.find((p) => p.currency === "eur")?.currency || "usd";
 
   const form = useForm<z.infer<typeof createOrderActionSchema>>({
     resolver: zodResolver(createOrderActionSchema),
     mode: "onChange",
     defaultValues: {
-      stripeProductId: course.stripeProductId,
-      quantity: Math.max(Number(searchParams.get("qty")) || 2, 2),
+      stripeProductId,
+      quantity,
       reference: "",
       promoCode: "",
     },
   });
 
-  const handlePromoCodeValidated = useCallback((discount: number | null) => {
-    setValidatedPromoDiscount(discount);
-  }, []);
-
-  const {
-    isPending,
-    subtotal,
-    tax,
-    total,
-    discount,
-    discountType,
-    discountPercentage,
-  } = usePriceBreakdown({
-    quantity: form.watch("quantity") || 1,
-    customerId: customer.id,
-    productId: course.stripeProductId,
-    unitPrice,
-    currency,
-    organizationDiscountPercentage,
-    promoCodeDiscount: validatedPromoDiscount,
-  });
+  async function onSubmit(values: z.infer<typeof createOrderActionSchema>) {
+    await handleCreateOrder(values);
+  }
 
   return (
     <>
-      <Card className="overflow-hidden">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            Order details
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid items-center gap-8 pb-6 xl:grid-cols-2">
-            <div className="order-2 w-full space-y-4 xl:order-1">
-              <div className="space-y-4">
-                <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
-                  {course.name}
-                </h1>
-                <p className="text-base text-muted-foreground md:text-lg">
-                  {course.description}{" "}
-                  {markdownDescription && (
-                    <MarkdownDescriptionDialog
-                      description={markdownDescription}
-                      trigger={
-                        <span className="cursor-pointer font-medium text-primary">
-                          Read more...
-                        </span>
-                      }
-                    />
-                  )}
-                </p>
-                <UnitPrice
-                  unitPrice={unitPrice}
-                  discountedUnitPrice={
-                    unitPrice * (1 - discountPercentage * 0.01)
-                  }
-                  currency={currency}
-                />
-              </div>
-            </div>
-
-            <div className="order-1 w-full max-w-xl xl:order-2">
-              <LoadingImage
-                src={course.imageUrl!}
-                width={1280}
-                height={720}
-                alt={course.name}
-                className="rounded-xl"
-              />
-            </div>
-          </div>
-          <div>
-            <Form {...form}>
-              <OrderForm
-                stripeProductId={course.stripeProductId}
-                createOrder={executeAsync}
-                organizationDiscountPercentage={organizationDiscountPercentage}
-                discountType={discountType}
-                customerId={customer.id}
-                onPromoCodeValidated={handlePromoCodeValidated}
-              />
-            </Form>
-          </div>
-
-          <div className="grid gap-6">
-            <Separator className="my-2" />
-            <PriceBreakdown
-              isPending={isPending}
-              subtotal={subtotal || 0}
-              tax={tax?.amount || 0}
-              discountPercentage={discountPercentage || 0}
-              discountType={discountType}
-              discount={discount || 0}
-              total={total || 0}
-              currency={currency}
-            />
-          </div>
-          <Separator className="my-4" />
-          <OrganizationDetails
-            name={customer.name}
-            email={customer.email}
-            address={customer.address}
-            taxId={customer.tax_ids?.data[0]?.value}
-          />
-        </CardContent>
-        <CardFooter>
-          <Button
-            className="ml-auto"
-            type="submit"
-            disabled={isExecuting || !customer.address}
-            form="create-order-form"
-            id={
-              params.courseId === "66951fb942a33dd06c85e346"
-                ? "order-step7"
-                : `purchase_${params.courseId}`
-            }
+      <Form {...form}>
+        <div className="mb-8">
+          <form
+            id="create-order-form"
+            onSubmit={form.handleSubmit(onSubmit)}
+            className="grid gap-8"
           >
-            {isExecuting ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
-            ) : (
-              <ShoppingCart className="mr-2 size-4" />
-            )}
-            Place Order
-          </Button>
-        </CardFooter>
-      </Card>
+            <div className="grid gap-4">
+              <OrderQuantity discountType={discountType || "none"} />
+              {config.featureFlags.promoCodeEnabled ? (
+                <PromoCode customerId={customerId} />
+              ) : null}
+              <FormField
+                control={form.control}
+                name="reference"
+                render={({ field }) => (
+                  <FormItem
+                    id={
+                      params.courseId === config.onboarding.courseId
+                        ? "order-step5"
+                        : `purchase_${params.courseId}`
+                    }
+                  >
+                    <FormLabel>Reference</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="A reference or PO number"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormDescription>
+                      The reference will appear on your invoice. You can leave
+                      this blank.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+          </form>
+        </div>
+      </Form>
     </>
   );
 };

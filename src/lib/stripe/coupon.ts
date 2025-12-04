@@ -7,10 +7,12 @@ export const createCouponForPercentage = async (percentage: number) => {
   });
 
   const existingCoupon = coupons.data.find(
-    (coupon) => coupon.percent_off === percentage,
+    (coupon) =>
+      coupon.percent_off === percentage && coupon.name?.includes("off"),
   );
 
   if (existingCoupon) {
+    logger.info(`Reusing existing coupon for ${percentage}% off`);
     return existingCoupon;
   }
 
@@ -19,7 +21,7 @@ export const createCouponForPercentage = async (percentage: number) => {
   const coupon = await stripe.coupons.create({
     percent_off: percentage,
     duration: "forever",
-    name: `Discount ${percentage}%`,
+    name: `${percentage}% off`,
   });
 
   logger.info(`Coupon created for ${percentage}% off: ${coupon.id}`);

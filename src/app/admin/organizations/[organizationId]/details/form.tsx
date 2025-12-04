@@ -62,12 +62,12 @@ export const UpdateOrganization = (props: Props) => {
       invoiceFinalizationPolicy:
         organization.invoiceFinalizationPolicy || "MANUAL",
       paymentTermDays: organization.paymentTermDays || 30,
-      billingAddress: (organization.billingAddress as any) || {
+      billingAddress: organization.billingAddress || {
         line1: "",
         line2: "",
         city: "",
-        state: "",
         postalCode: "",
+        state: "",
         country: "",
       },
       taxId: organization?.taxId || "",
@@ -340,7 +340,11 @@ export const UpdateOrganization = (props: Props) => {
               <FormItem>
                 <FormLabel>State</FormLabel>
                 <FormControl>
-                  <Input placeholder="State" {...field} />
+                  <Input
+                    placeholder="State"
+                    {...field}
+                    value={field.value || ""}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -359,7 +363,7 @@ export const UpdateOrganization = (props: Props) => {
                 <FormMessage />
               </FormItem>
             )}
-          />{" "}
+          />
           <FormField
             control={form.control}
             name="billingAddress.postalCode"
@@ -396,9 +400,12 @@ export const UpdateOrganization = (props: Props) => {
                 <FormItem>
                   <FormLabel>Address Line 2</FormLabel>
                   <FormControl>
-                    <Input placeholder="Address line 2" {...field} />
+                    <Input
+                      placeholder="Address line 2"
+                      {...field}
+                      value={field.value || ""}
+                    />
                   </FormControl>
-
                   <FormMessage />
                 </FormItem>
               )}

@@ -7,6 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
+import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { searchSeats } from "@/lib/crud/seats";
@@ -59,7 +60,7 @@ export const CourseCard = async (props: Props) => {
   return (
     <Card
       className="flex h-full flex-col"
-      id={id === "66951fb942a33dd06c85e346" ? "order-step2" : `card_${id}`}
+      id={id === config.onboarding.courseId ? "order-step2" : `card_${id}`}
     >
       <CardContent className="flex flex-col gap-4">
         <div className="w-full shrink-0 pt-6">
@@ -121,7 +122,7 @@ export const CourseCard = async (props: Props) => {
             organization.active ? "" : "pointer-events-none opacity-50",
           )}
           id={
-            id === "66951fb942a33dd06c85e346" ? "order-step3" : `purchase_${id}`
+            id === config.onboarding.courseId ? "order-step3" : `purchase_${id}`
           }
         >
           <ShoppingCart className="mr-2 size-4" />

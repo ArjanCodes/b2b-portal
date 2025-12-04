@@ -58,8 +58,12 @@ export const config = {
   stripe: {
     supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
     paymentTermsDays: 30,
+    baseCurrency: "eur",
   },
   seats: {
     gracePeriodHours: 24,
+  },
+  onboarding: {
+    courseId: "66951fb942a33dd06c85e346",
   },
 };

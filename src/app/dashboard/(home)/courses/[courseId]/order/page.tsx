@@ -6,6 +6,13 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import {
+  Card,
+  CardContent,
+  CardFooter,
+  CardHeader,
+} from "@/components/ui/card";
+import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { loadMarkdownFile } from "@/lib/markdown";
@@ -13,7 +20,12 @@ import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { Stripe } from "stripe";
-import { CreateOrder } from "./create";
+import { CourseInfo } from "./course-info";
+import { CreateOrderForm } from "./create";
+import { OrderHydration } from "./order-hydration";
+import { OrganizationDetails } from "./organization-details";
+import { PriceBreakdown } from "./price-breakdown";
+import { SubmitButton } from "./submit";
 
 type Props = {
   params: { courseId: string };
@@ -62,7 +74,10 @@ export default async function Page(props: Props) {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  if (!organization.active) redirect("/dashboard/courses");
+  if (!organization.active) redirect("/dashboard/");
+
+  if (!organization.stripeCustomerId)
+    redirect("/dashboard/organization/billing");
 
   const {
     params: { courseId },
@@ -101,12 +116,42 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <CreateOrder
-        course={course}
-        customer={stripeData.customer}
-        organizationDiscountPercentage={organization.discountPercentage}
-        markdownDescription={markdownDescription}
-      />
+      <OrderHydration
+        unitPrice={
+          course.prices.find((p) => p.currency === config.stripe.baseCurrency)
+            ?.amount
+        }
+        country={stripeData.customer.address?.country}
+        organizationDiscount={organization.discountPercentage || 0}
+      >
+        <Card className="overflow-hidden">
+          <CardHeader />
+          <CardContent>
+            <CourseInfo
+              name={course.name}
+              description={course.description || ""}
+              imageUrl={course.imageUrl}
+              markdownDescription={markdownDescription}
+            />
+            <CreateOrderForm
+              stripeProductId={course.stripeProductId}
+              customerId={organization.stripeCustomerId}
+            />
+            <PriceBreakdown productName={course.name} />
+            <div className="mt-8">
+              <OrganizationDetails
+                name={stripeData.customer.name}
+                email={stripeData.customer.email}
+                address={stripeData.customer.address}
+                taxId={stripeData.customer.tax_ids?.data[0]?.value}
+              />
+            </div>
+          </CardContent>
+          <CardFooter>
+            <SubmitButton />
+          </CardFooter>
+        </Card>
+      </OrderHydration>
     </main>
   );
 }
