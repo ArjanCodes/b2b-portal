@@ -22,7 +22,7 @@ export const PriceBreakdown = (props: Props) => {
     <ul
       className="grid gap-3 text-sm"
       id={
-        params.courseId === "66951fb942a33dd06c85e346"
+        params.courseId === config.onboarding.courseId
           ? "order-step6"
           : `purchase_${params.courseId}`
       }

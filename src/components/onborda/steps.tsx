@@ -1,3 +1,4 @@
+import { config } from "@/config";
 import { OnboardingTour } from "@prisma/client";
 import { Step } from ".";
 
@@ -124,7 +125,7 @@ export const steps: {
         showControls: true,
         pointerPadding: 30,
         pointerRadius: 11,
-        nextRoute: "/dashboard/courses/66951fb942a33dd06c85e346/order",
+        nextRoute: `/dashboard/courses/${config.onboarding.courseId}/order`,
       },
       {
         icon: <></>,

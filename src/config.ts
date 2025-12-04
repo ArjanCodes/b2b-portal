@@ -63,4 +63,7 @@ export const config = {
   seats: {
     gracePeriodHours: 24,
   },
+  onboarding: {
+    courseId: "66951fb942a33dd06c85e346",
+  },
 };

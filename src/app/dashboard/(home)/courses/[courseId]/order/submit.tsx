@@ -1,5 +1,6 @@
 "use client";
 import { Button } from "@/components/ui/button";
+import { config } from "@/config";
 import { useAtomValue } from "jotai";
 import { Loader2, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
@@ -18,7 +19,7 @@ export const SubmitButton = (props: Props) => {
       disabled={orderFormStatus === "submitting"}
       form="create-order-form"
       id={
-        params.courseId === "66951fb942a33dd06c85e346"
+        params.courseId === config.onboarding.courseId
           ? "order-step7"
           : `purchase_${params.courseId}`
       }

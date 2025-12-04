@@ -54,7 +54,7 @@ export const OrderForm = (props: Props) => {
           render={({ field }) => (
             <FormItem
               id={
-                params.courseId === "66951fb942a33dd06c85e346"
+                params.courseId === config.onboarding.courseId
                   ? "order-step5"
                   : `purchase_${params.courseId}`
               }

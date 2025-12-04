@@ -8,6 +8,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { config } from "@/config";
 import { DiscountType } from "@/lib/discount";
 import { createOrderActionSchema } from "@/validations/order";
 import { useAtomValue, useSetAtom } from "jotai";
@@ -55,7 +56,7 @@ export const OrderQuantity = (props: Props) => {
       render={({ field }) => (
         <FormItem
           id={
-            params.courseId === "66951fb942a33dd06c85e346"
+            params.courseId === config.onboarding.courseId
               ? "order-step4"
               : `purchase_${params.courseId}`
           }
