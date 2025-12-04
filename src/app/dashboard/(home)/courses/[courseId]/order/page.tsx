@@ -74,7 +74,10 @@ export default async function Page(props: Props) {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  if (!organization.active) redirect("/dashboard/courses");
+  if (!organization.active) redirect("/dashboard/");
+
+  if (!organization.stripeCustomerId)
+    redirect("/dashboard/organization/billing");
 
   const {
     params: { courseId },
@@ -132,7 +135,7 @@ export default async function Page(props: Props) {
             />
             <CreateOrderForm
               stripeProductId={course.stripeProductId}
-              customerId={organization.stripeCustomerId!}
+              customerId={organization.stripeCustomerId}
             />
             <PriceBreakdown productName={course.name} />
             <div className="mt-8">

@@ -6,9 +6,7 @@ import { Loader2, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
 import { orderFormStatusAtom } from "./atoms";
 
-type Props = {};
-
-export const SubmitButton = (props: Props) => {
+export const SubmitButton = () => {
   const params = useParams();
   const orderFormStatus = useAtomValue(orderFormStatusAtom);
 
