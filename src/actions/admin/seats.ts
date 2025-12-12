@@ -143,7 +143,7 @@ export const deleteSeatsAction = sysAdminActionClient
             email: learner.email,
           });
 
-          logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+          logger.info(`Seat for ${learner.id} revoked in Kajabi`);
         }),
       );
     }
@@ -230,7 +230,7 @@ export const assignSeatAction = sysAdminActionClient
         email: learner.email,
       });
 
-      logger.info(`Seat for ${learner.email} assigned in Kajabi`);
+      logger.info(`Seat for ${learner.id} assigned in Kajabi`);
     }
 
     // Assign seat
@@ -239,7 +239,7 @@ export const assignSeatAction = sysAdminActionClient
       assignedAt: new Date(),
     });
 
-    logger.info(`Seat ${seatId} assigned to ${email}`);
+    logger.info(`Seat ${seatId} assigned to ${learner.id}`);
 
     return {
       assignedSeat,

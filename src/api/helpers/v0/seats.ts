@@ -24,7 +24,23 @@ export async function assignSeats({
       if (!learner) return null;
 
       if (environment === "production") {
-        await grantStripeOffer(course, learner);
+        logger.info(
+          `Granting Stripe offer for course ${course.id} to learner ${learner.id}`,
+        );
+        const result = await grantStripeOffer(course, learner);
+
+        if (!result.success) {
+          logger.error(
+            `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}`,
+          );
+          throw new Error(
+            `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}`,
+          );
+        }
+
+        logger.info(
+          `Successfully granted Stripe offer for course ${course.id} to learner ${learner.id}`,
+        );
       }
 
       const seat = await db.seat.update({

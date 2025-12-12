@@ -16,7 +16,7 @@ import {
   categorizeLearnersByCourse,
   createAllLearners,
 } from "@/lib/helpers/learner-creation";
-import { revokeStripeOffer } from "@/lib/kajabi";
+import { grantStripeOffer, revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import {
   ActionError,
@@ -308,8 +308,30 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       assignedAt: new Date(),
     });
 
+    if (environment === "production") {
+      logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
+
+      const result = await grantStripeOffer(course, learner);
+
+      if (!result.success) {
+        logger.error(
+          `Failed to assign seat for ${learner.id} in Kajabi, rolling back seat assignment`,
+        );
+        // Rollback seat assignment
+        await updateSeatById(unassignedSeat.id, {
+          learnerId: null,
+          assignedAt: null,
+        });
+        throw new ActionError(
+          `Failed to assign seat for ${learner.id} in Kajabi`,
+        );
+      }
+
+      logger.info(`Seat for ${learner.id} assigned in Kajabi`);
+    }
+
     logger.info(
-      `Assigned seat ${updatedSeat.id} to learner: ${learner.email} for course: ${course.name}`,
+      `Assigned seat ${updatedSeat.id} to learner: ${learner.id} for course: ${course.name}`,
     );
 
     revalidatePath("/dashboard");
@@ -350,7 +372,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
 
       await revokeStripeOffer(course, learner);
 
-      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+      logger.info(`Seat for ${learner.id} revoked in Kajabi`);
     }
 
     // Unassign the seat
@@ -359,7 +381,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
       assignedAt: null,
     });
 
-    logger.info(`Unassigned seat ${seatId} from learner: ${learner?.email}`);
+    logger.info(`Unassigned seat ${seatId} from learner: ${learner?.id}`);
 
     revalidatePath("/dashboard");
     revalidatePath(`/dashboard/learners/${seat.learnerId}`);
