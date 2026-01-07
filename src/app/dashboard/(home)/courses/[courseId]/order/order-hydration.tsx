@@ -11,6 +11,7 @@ import {
 } from "./atoms";
 
 interface OrderHydrationProps {
+  stripeProductId: string;
   children: ReactNode;
   organizationDiscount?: number;
   country?: string;
@@ -24,7 +25,9 @@ function HydrateAtoms({
   country,
   organizationDiscount,
   quantity,
-}: Omit<OrderHydrationProps, "children"> & { children: ReactNode }) {
+}: Omit<OrderHydrationProps, "children" | "stripeProductId"> & {
+  children: ReactNode;
+}) {
   useHydrateAtoms([
     [organizationDiscountAtom, organizationDiscount ?? 0],
     [unitPriceAtom, unitPrice ?? 0],
@@ -36,6 +39,7 @@ function HydrateAtoms({
 }
 
 export function OrderHydration({
+  stripeProductId,
   children,
   unitPrice = 0,
   country = "NL",
@@ -44,7 +48,7 @@ export function OrderHydration({
 }: OrderHydrationProps) {
   const store = useMemo(
     () => createStore(),
-    [unitPrice, country, organizationDiscount, quantity],
+    [stripeProductId, country, organizationDiscount, quantity],
   );
 
   return (
