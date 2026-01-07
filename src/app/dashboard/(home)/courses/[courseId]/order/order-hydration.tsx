@@ -42,8 +42,10 @@ export function OrderHydration({
   organizationDiscount = 0,
   quantity = 2,
 }: OrderHydrationProps) {
-  // Create a new store when unitPrice changes (i.e., different course)
-  const store = useMemo(() => createStore(), [unitPrice]);
+  const store = useMemo(
+    () => createStore(),
+    [unitPrice, country, organizationDiscount, quantity],
+  );
 
   return (
     <Provider store={store}>
