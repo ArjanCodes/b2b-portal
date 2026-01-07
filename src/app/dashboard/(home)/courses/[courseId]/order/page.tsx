@@ -117,6 +117,8 @@ export default async function Page(props: Props) {
         </Breadcrumb>
       </div>
       <OrderHydration
+        key={course.stripeProductId}
+        stripeProductId={course.stripeProductId}
         unitPrice={
           course.prices.find((p) => p.currency === config.stripe.baseCurrency)
             ?.amount
