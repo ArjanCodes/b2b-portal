@@ -166,8 +166,17 @@ export async function finalizeAndSendInvoiceIfNeeded(
  * Sends a notification to MS Teams about the order placement.
  */
 export async function notifyOrderPlaced(
-  organization: Organization,
-  invoice: Stripe.Invoice,
+  organizationName: string,
+  invoiceFinalizationPolicy: string,
+  invoiceId: string,
+  quantity: number,
+  productName: string,
 ) {
-  await handleOrderPlacedEvent(organization, invoice);
+  await handleOrderPlacedEvent(
+    organizationName,
+    invoiceFinalizationPolicy,
+    invoiceId,
+    quantity,
+    productName,
+  );
 }

@@ -1,6 +1,6 @@
-import { environment } from "@/config";
+import { config, environment } from "@/config";
+import stripe from "@/lib/stripe";
 import { Organization, User } from "@prisma/client";
-import Stripe from "stripe";
 import { sendMail } from "./scaleway-email";
 
 const channels = {
@@ -31,11 +31,35 @@ export async function handleAccountCreatedEvent(organization: Organization) {
 }
 
 export async function handleOrderPlacedEvent(
-  organization: Organization,
-  invoice: Stripe.Invoice,
+  organizationName: string,
+  invoiceFinalizationPolicy: string,
+  invoiceId: string,
+  quantity: number,
+  productName: string,
 ) {
-  const subject = "New order placed";
-  const content = `Organization ${organization.name} has placed a new order with invoice ${invoice.id}. Visit Stripe to view and finalize the invoice.`;
+  const invoice = await stripe.invoices.retrieve(invoiceId);
+
+  const shouldAutoFinalize =
+    config.featureFlags.automaticallyFinalizeInvoice &&
+    invoiceFinalizationPolicy === "AUTOMATIC";
+
+  const isManual = !shouldAutoFinalize;
+
+  const totalAmount = new Intl.NumberFormat("nl-NL", {
+    style: "currency",
+    currency: invoice.currency,
+  }).format(invoice.total / 100);
+
+  const invoiceLink = `https://dashboard.stripe.com/invoices/${invoice.id}`;
+
+  const subject = `New order placed for ${organizationName} ${invoiceFinalizationPolicy === "MANUAL" ? "(Approval Needed)" : ""}`;
+  let content = `Organization ${organizationName} has placed an order for ${quantity} seats of ${productName} (total: ${totalAmount}).`;
+
+  if (isManual) {
+    content += ` <a href="${invoiceLink}">Finalize the invoice here</a>`;
+  } else {
+    content += ` <a href="${invoiceLink}">View invoice</a>`;
+  }
 
   await sendTeamsMessage(subject, content);
 }

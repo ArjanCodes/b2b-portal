@@ -53,7 +53,13 @@ export const createOrderAction = activeOrganizationActionClient
     );
 
     // Send Teams notification
-    await notifyOrderPlaced(organization, invoice);
+    await notifyOrderPlaced(
+      organization.name,
+      organization.invoiceFinalizationPolicy,
+      invoice.id,
+      quantity,
+      stripeProduct.name,
+    );
 
     // Finalize and send invoice if automatic finalization is enabled
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
