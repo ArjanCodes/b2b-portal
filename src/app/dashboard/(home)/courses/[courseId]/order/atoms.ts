@@ -84,6 +84,31 @@ export const priceBreakdownAtom = atom((get) => {
   const { discountPercentage, discountType } = get(discountInfoAtom);
   const taxInfo = get(taxInfoAtom);
 
+  if (taxInfo.type === "exclusive") {
+    const lineItemAmount = (unitPrice * quantity) / 100;
+    const discountAmount = (lineItemAmount * discountPercentage) / 100;
+    const subtotal = lineItemAmount - discountAmount;
+    const taxAmount = subtotal * (taxInfo.percentage / 100);
+
+    const total = subtotal + taxAmount;
+
+    return {
+      lineItemAmount: lineItemAmount || 0,
+      subtotal: subtotal || 0,
+      tax: {
+        amount: taxAmount || 0,
+        percentage: taxInfo.percentage,
+        type: taxInfo.type,
+      },
+      total,
+      discount: {
+        amount: discountAmount || 0,
+        percentage: discountPercentage,
+        type: discountType,
+      },
+    };
+  }
+
   const total = ((unitPrice * quantity) / 100) * (1 - discountPercentage / 100);
   const subtotal = total / (1 + taxInfo.percentage / 100);
   const taxAmount = total - subtotal;
