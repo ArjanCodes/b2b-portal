@@ -6,8 +6,6 @@ const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID!;
 const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET!;
 const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID!;
 
-// --- OAuth Token Management ---
-
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 
 async function getAccessToken(): Promise<string> {
@@ -56,8 +54,6 @@ async function kajabiRequest(
     },
   });
 }
-
-// --- Contact Lookup/Creation ---
 
 async function findContactByEmail(email: string): Promise<string | null> {
   const params = new URLSearchParams({
@@ -131,8 +127,6 @@ async function findOrCreateContact(
   logger.info(`Creating Kajabi contact for ${email}`);
   return createContact(name, email);
 }
-
-// --- Grant/Revoke Offers ---
 
 export async function grantOffer(
   contactId: string,

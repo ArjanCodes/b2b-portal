@@ -110,7 +110,6 @@ export const columns: ColumnDef<Seat>[] = [
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => {
       const original = row.original;
-      console.log(original);
       if (original.assignedAt || original.name) {
         return (
           <div className="text-right">

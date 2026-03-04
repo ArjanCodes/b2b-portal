@@ -1,6 +1,5 @@
 "use server";
 
-import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
 import {
   createLearner,
@@ -90,7 +89,7 @@ export const deleteSeatsAction = sysAdminActionClient
     const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
 
     // If there are assigned seats, revoke the product in Kajabi
-    if (environment === "production" && assignedSeats.length > 0) {
+    if (assignedSeats.length > 0) {
       logger.info(`Revoking seats for ${assignedSeats.map((seat) => seat.id)}`);
 
       await Promise.all(
@@ -172,14 +171,12 @@ export const revokeSeatAction = sysAdminActionClient
       throw new ActionError("Course not found");
     }
 
-    if (environment === "production") {
-      await revokeStripeOffer({
-        stripeProductId: course.stripeProductId,
-        email: learner.email,
-      });
+    await revokeStripeOffer({
+      stripeProductId: course.stripeProductId,
+      email: learner.email,
+    });
 
-      logger.info(`Seat for ${learner.id} revoked in Kajabi`);
-    }
+    logger.info(`Seat for ${learner.id} revoked in Kajabi`);
 
     const updatedSeat = await updateSeatById(seatId, {
       learnerId: null,
@@ -228,15 +225,12 @@ export const assignSeatAction = sysAdminActionClient
       logger.info(`Created learner ${learner.id} for ${email}`);
     }
 
-    // First assign the seat in Kajabi
-    // if (environment === "production") {
     await grantStripeOffer({
       stripeProductId: course.stripeProductId,
       name: learner.name,
       email: learner.email,
     });
     logger.info(`Seat for ${learner.id} assigned in Kajabi`);
-    // }
 
     // Assign seat
     const assignedSeat = await updateSeatById(seatId, {
