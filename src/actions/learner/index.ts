@@ -1,6 +1,5 @@
 "use server";
 
-import { environment } from "@/config";
 import { getCourseById } from "@/lib/crud/courses";
 import {
   createLearner,
@@ -308,27 +307,29 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       assignedAt: new Date(),
     });
 
-    if (environment === "production") {
-      logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
+    logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
 
-      const result = await grantStripeOffer(course, learner);
+    const result = await grantStripeOffer({
+      stripeProductId: course.stripeProductId,
+      name: learner.name,
+      email: learner.email,
+    });
 
-      if (!result.success) {
-        logger.error(
-          `Failed to assign seat for ${learner.id} in Kajabi, rolling back seat assignment`,
-        );
-        // Rollback seat assignment
-        await updateSeatById(unassignedSeat.id, {
-          learnerId: null,
-          assignedAt: null,
-        });
-        throw new ActionError(
-          `Failed to assign seat for ${learner.id} in Kajabi`,
-        );
-      }
-
-      logger.info(`Seat for ${learner.id} assigned in Kajabi`);
+    if (!result.success) {
+      logger.error(
+        `Failed to assign seat for ${learner.id} in Kajabi, rolling back seat assignment`,
+      );
+      // Rollback seat assignment
+      await updateSeatById(unassignedSeat.id, {
+        learnerId: null,
+        assignedAt: null,
+      });
+      throw new ActionError(
+        `Failed to assign seat for ${learner.id} in Kajabi`,
+      );
     }
+
+    logger.info(`Seat for ${learner.id} assigned in Kajabi`);
 
     logger.info(
       `Assigned seat ${updatedSeat.id} to learner: ${learner.id} for course: ${course.name}`,
@@ -360,20 +361,21 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
 
     const learner = await getLearnerById(seat.learnerId);
 
-    if (environment === "production") {
-      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
-      if (!learner) {
-        logger.error(`Learner not found for ${seat.learnerId}`);
-        throw new ActionError(`Learner not found for ${seat.learnerId}`);
-      }
-
-      const course = (await getCourseById(seat.courseId)) as Course;
-
-      await revokeStripeOffer(course, learner);
-
-      logger.info(`Seat for ${learner.id} revoked in Kajabi`);
+    if (!learner) {
+      logger.error(`Learner not found for ${seat.learnerId}`);
+      throw new ActionError(`Learner not found for ${seat.learnerId}`);
     }
+
+    const course = (await getCourseById(seat.courseId)) as Course;
+
+    await revokeStripeOffer({
+      stripeProductId: course.stripeProductId,
+      email: learner.email,
+    });
+
+    logger.info(`Seat for ${learner.id} revoked in Kajabi`);
 
     // Unassign the seat
     const updatedSeat = await updateSeatById(seatId, {

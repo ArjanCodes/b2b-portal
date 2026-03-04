@@ -35,6 +35,7 @@ const nextConfig = {
       "bson",
       "winston",
     ],
+    optimizePackageImports: ["lucide-react"],
   },
   poweredByHeader: false,
   async headers() {

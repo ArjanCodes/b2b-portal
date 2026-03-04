@@ -1,0 +1,48 @@
+name: B2B Portal - Devserver Deployment
+
+on:
+  push:
+    branches:
+      - main
+
+env:
+  SCW_NAMESPACE: b2b-portal
+  SCW_CONTAINER_NAME: devserver
+  SCW_REGION: nl-ams
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      IMAGE_NAME: ${{ steps.docker-publish.outputs.image_name }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Publish to Scaleway Registry
+        id: docker-publish
+        uses: ./.github/actions/scw-docker-publish
+        with:
+          region: ${{ env.SCW_REGION }}
+          namespace: ${{ env.SCW_NAMESPACE }}
+          container_name: ${{ env.SCW_CONTAINER_NAME }}
+          secret_key: ${{ secrets.SCW_SECRET_KEY }}
+
+  release:
+    runs-on: ubuntu-latest
+    needs: build
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Deploy to Scaleway Containers
+        uses: ./.github/actions/scw-container-deploy
+        with:
+          region: ${{ env.SCW_REGION }}
+          project_id: ${{ secrets.SCW_PROJECT_ID }}
+          container_id: ${{ secrets.SCW_DEVSERVER_CONTAINER_ID }}
+          access_key: ${{ secrets.SCW_ACCESS_KEY }}
+          secret_key: ${{ secrets.SCW_SECRET_KEY }}
+          image_name: ${{ needs.build.outputs.IMAGE_NAME }}:latest

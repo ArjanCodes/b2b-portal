@@ -1,6 +1,6 @@
 import { factory } from "@/api/factory";
 import { assignSeats, updateSeatMetadata } from "@/api/helpers/v0/seats";
-import { config, environment } from "@/config";
+import { config } from "@/config";
 import db from "@/lib/db";
 import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
@@ -481,29 +481,30 @@ export const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    if (environment === "production") {
-      logger.info(`Revoking seat for ${seat.id} in Kajabi`);
+    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
-      const learner = await db.learner.findUnique({
-        where: {
-          id: seat.learnerId,
+    const learner = await db.learner.findUnique({
+      where: {
+        id: seat.learnerId,
+      },
+    });
+
+    if (!learner) {
+      logger.error(`Learner not found for ${seat.learnerId}`);
+      return c.json(
+        {
+          message: `Learner with id ${seat.learnerId} not found`,
         },
-      });
-
-      if (!learner) {
-        logger.error(`Learner not found for ${seat.learnerId}`);
-        return c.json(
-          {
-            message: `Learner with id ${seat.learnerId} not found`,
-          },
-          404,
-        );
-      }
-
-      await revokeStripeOffer(course, learner);
-
-      logger.info(`Seat for ${learner.email} revoked in Kajabi`);
+        404,
+      );
     }
+
+    await revokeStripeOffer({
+      stripeProductId: course.stripeProductId,
+      email: learner.email,
+    });
+
+    logger.info(`Seat for ${learner.email} revoked in Kajabi`);
 
     logger.info(`Unassigning seat for ${seat.id}`);
 
