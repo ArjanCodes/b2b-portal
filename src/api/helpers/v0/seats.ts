@@ -27,7 +27,7 @@ export async function assignSeats({
         logger.info(
           `Granting Stripe offer for course ${course.id} to learner ${learner.id}`,
         );
-        const result = await grantStripeOffer(course, learner);
+        const result = await grantStripeOffer({ stripeProductId: course.stripeProductId, name: learner.name, email: learner.email });
 
         if (!result.success) {
           logger.error(

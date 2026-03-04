@@ -3,6 +3,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { AssignSeat } from "./assign";
+import { RevokeSeat } from "./revoke";
 import { Seat } from "./table";
 
 export const columns: ColumnDef<Seat>[] = [
@@ -109,9 +110,16 @@ export const columns: ColumnDef<Seat>[] = [
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => {
       const original = row.original;
-
+      console.log(original);
       if (original.assignedAt || original.name) {
-        return <div></div>;
+        return (
+          <div className="text-right">
+            <RevokeSeat
+              seatId={original.id}
+              courseName={original.course?.name || "Unknown Course"}
+            />
+          </div>
+        );
       }
 
       return (

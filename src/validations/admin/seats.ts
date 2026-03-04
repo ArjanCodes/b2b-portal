@@ -29,6 +29,12 @@ export const assignSeatSchema = z.object({
   email: z.string().email({ message: "Please provide a valid email address" }),
 });
 
+export const revokeSeatSchema = z.object({
+  seatId: z.string().min(1, {
+    message: "Seat ID is required",
+  }),
+});
+
 export const deleteSeatsSchema = z.object({
   organizationId: z.string().min(1, {
     message: "Organization ID is required",

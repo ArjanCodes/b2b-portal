@@ -311,7 +311,7 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
     if (environment === "production") {
       logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
 
-      const result = await grantStripeOffer(course, learner);
+      const result = await grantStripeOffer({ stripeProductId: course.stripeProductId, name: learner.name, email: learner.email });
 
       if (!result.success) {
         logger.error(
@@ -370,7 +370,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
 
       const course = (await getCourseById(seat.courseId)) as Course;
 
-      await revokeStripeOffer(course, learner);
+      await revokeStripeOffer({ stripeProductId: course.stripeProductId, email: learner.email });
 
       logger.info(`Seat for ${learner.id} revoked in Kajabi`);
     }

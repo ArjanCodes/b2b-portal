@@ -500,7 +500,7 @@ export const deleteOneHandler = factory.createHandlers(
         );
       }
 
-      await revokeStripeOffer(course, learner);
+      await revokeStripeOffer({ stripeProductId: course.stripeProductId, email: learner.email });
 
       logger.info(`Seat for ${learner.email} revoked in Kajabi`);
     }
