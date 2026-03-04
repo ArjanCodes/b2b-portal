@@ -37,7 +37,7 @@ const redactSensitiveInfo = winston.format((info) => {
 
   traverse(infoCopy).forEach(function (value) {
     if (this.isLeaf && typeof value === "string") {
-      this.update(redactStripeCustomerData(redactEmail(redactJwt(value))));
+      this.update(redactStripeCustomerData(redactJwt(redactEmail(value))));
     }
   });
 
@@ -45,7 +45,7 @@ const redactSensitiveInfo = winston.format((info) => {
   if (infoCopy.meta) {
     traverse(infoCopy.meta).forEach(function (value) {
       if (this.isLeaf && typeof value === "string") {
-        this.update(redactStripeCustomerData(redactEmail(redactJwt(value))));
+        this.update(redactStripeCustomerData(redactJwt(redactEmail(value))));
       }
     });
   }
@@ -58,7 +58,7 @@ const loggerFormat =
 
 const logger = winston.createLogger({
   levels: winston.config.syslog.levels,
-  format: combine(timestamp(), loggerFormat, redactSensitiveInfo()),
+  format: combine(timestamp(), redactSensitiveInfo(), loggerFormat),
   transports: [new winston.transports.Console()],
 });
 
