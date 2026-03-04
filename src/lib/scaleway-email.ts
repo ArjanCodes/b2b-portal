@@ -3,16 +3,23 @@ import { Tem } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
 import { logger } from "./logger";
 
-const client = createClient({
-  accessKey: process.env.SCALEWAY_ACCESS_KEY,
-  secretKey: process.env.SCALEWAY_SECRET_KEY,
-  defaultOrganizationId: process.env.SCALEWAY_ORGANIZATION_ID,
-  defaultProjectId: process.env.SCALEWAY_PROJECT_ID,
-  defaultRegion: "fr-par",
-  defaultZone: "fr-par-1",
-});
+let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
+  null;
 
-const transactionalEmailClient = new Tem.v1alpha1.API(client);
+const getClient = () => {
+  if (!transactionalEmailClient) {
+    const client = createClient({
+      accessKey: process.env.SCALEWAY_ACCESS_KEY,
+      secretKey: process.env.SCALEWAY_SECRET_KEY,
+      defaultOrganizationId: process.env.SCALEWAY_ORGANIZATION_ID,
+      defaultProjectId: process.env.SCALEWAY_PROJECT_ID,
+      defaultRegion: "fr-par",
+      defaultZone: "fr-par-1",
+    });
+    transactionalEmailClient = new Tem.v1alpha1.API(client);
+  }
+  return transactionalEmailClient;
+};
 
 type Data = {
   to: string;
@@ -23,7 +30,8 @@ type Data = {
 
 export const sendMail = async (data: Data) => {
   try {
-    await transactionalEmailClient.createEmail({
+    const client = getClient();
+    await client.createEmail({
       from: {
         email: config.email.main,
         name: "ArjanCodes Business",
