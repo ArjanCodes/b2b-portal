@@ -25,7 +25,11 @@ export default async function Page() {
     notFound();
   }
 
-  const data = await searchCourses({});
+  const data = await searchCourses({
+    orderBy: {
+      name: "asc",
+    },
+  });
   return (
     <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
