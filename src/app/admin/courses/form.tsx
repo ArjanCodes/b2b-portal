@@ -74,6 +74,7 @@ export function CoursesForm(props: Props) {
           <div className="space-y-4">
             {courses.map((course, index) => (
               <FormField
+                key={course.id}
                 control={form.control}
                 name={`courses.${index}.visible`}
                 render={({ field }) => (
