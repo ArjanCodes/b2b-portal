@@ -94,6 +94,7 @@ async function createContact(name: string, email: string): Promise<string> {
         attributes: {
           name,
           email,
+          subscribed: true,
         },
         relationships: {
           site: {
@@ -141,7 +142,7 @@ export async function grantOffer(
         method: "POST",
         body: JSON.stringify({
           data: [{ type: "offers", id: offerId }],
-          meta: { send_customer_welcome_email: false },
+          meta: { send_customer_welcome_email: true },
         }),
       },
     );
