@@ -85,7 +85,7 @@ export default async function Page(props: Props) {
 
   const course = await getCourseById(courseId);
 
-  if (!course) {
+  if (!course || course.archived) {
     notFound();
   }
 

@@ -63,6 +63,7 @@ export default async function Page() {
                   name={course.name}
                   imageUrl={course.imageUrl!}
                   description={course.description!}
+                  archived={course.archived}
                 />
               );
             })}

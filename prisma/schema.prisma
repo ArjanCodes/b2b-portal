@@ -160,6 +160,7 @@ model Course {
   description     String?
   imageUrl        String?
   metadata        Json?
+  archived        Boolean @default(false)
   prices          Price[]
   seats           Seat[]
 
