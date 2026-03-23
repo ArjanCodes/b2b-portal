@@ -30,6 +30,9 @@ export const CoursesList = async (props: Props) => {
         in: filterOwned ? [...courseIds] : undefined,
       },
       seats: {},
+      archived: {
+        not: filterOwned ? undefined : true,
+      },
     },
     select: {
       id: true,
@@ -41,6 +44,7 @@ export const CoursesList = async (props: Props) => {
           organizationId: user.organizationId,
         },
       },
+      archived: true,
     },
     orderBy: {
       // Order by seat count in descending order
@@ -66,6 +70,7 @@ export const CoursesList = async (props: Props) => {
           imageUrl={course.imageUrl!}
           name={course.name}
           description={course.description!}
+          archived={course.archived}
         />
       ))}
     </div>

@@ -22,10 +22,11 @@ type Props = {
   imageUrl: string;
   name: string;
   description: string;
+  archived?: boolean;
 };
 
 export const CourseCard = async (props: Props) => {
-  const { id, imageUrl, name, description } = props;
+  const { id, imageUrl, name, description, archived } = props;
 
   const { user } = await validateBrowserSession();
 
@@ -114,20 +115,24 @@ export const CourseCard = async (props: Props) => {
           </Button>
         ) : null}
 
-        <Link
-          href={`/dashboard/courses/${id}/order`}
-          className={cn(
-            buttonVariants({ variant: "outline", size: "lg" }),
-            "w-full",
-            organization.active ? "" : "pointer-events-none opacity-50",
-          )}
-          id={
-            id === config.onboarding.courseId ? "order-step3" : `purchase_${id}`
-          }
-        >
-          <ShoppingCart className="mr-2 size-4" />
-          {seats.length ? "Purchase more seats" : "Purchase seats"}
-        </Link>
+        {!archived && (
+          <Link
+            href={`/dashboard/courses/${id}/order`}
+            className={cn(
+              buttonVariants({ variant: "outline", size: "lg" }),
+              "w-full",
+              organization.active ? "" : "pointer-events-none opacity-50",
+            )}
+            id={
+              id === config.onboarding.courseId
+                ? "order-step3"
+                : `purchase_${id}`
+            }
+          >
+            <ShoppingCart className="mr-2 size-4" />
+            {seats.length ? "Purchase more seats" : "Purchase seats"}
+          </Link>
+        )}
       </CardFooter>
     </Card>
   );
