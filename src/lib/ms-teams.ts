@@ -50,7 +50,7 @@ export async function handleOrderPlacedEvent(
     currency: invoice.currency,
   }).format(invoice.total / 100);
 
-  const invoiceLink = `https://dashboard.stripe.com/invoices/${invoice.id}`;
+  const invoiceLink = `https://dashboard.stripe.com/${process.env.STRIPE_ACCOUNT_ID}/invoices/${invoice.id}`;
 
   const subject = `New order placed for ${organizationName} ${invoiceFinalizationPolicy === "MANUAL" ? "(Approval Needed)" : ""}`;
   let content = `Organization ${organizationName} has placed an order for ${quantity} seats of ${productName} (total: ${totalAmount}).`;

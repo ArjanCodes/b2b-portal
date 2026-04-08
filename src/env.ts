@@ -12,6 +12,7 @@ const envSchema = z.object({
   SCALEWAY_ORGANIZATION_ID: z.string().trim().min(1),
   STRIPE_SECRET_KEY: z.string().trim().min(1),
   STRIPE_WEBHOOK_SECRET: z.string().trim().min(1),
+  STRIPE_ACCOUNT_ID: z.string().trim().min(1),
 });
 
 const vars = envSchema.safeParse(process.env);
