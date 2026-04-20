@@ -2,65 +2,78 @@ name: B2B Portal - Production Deployment
 
 on:
   release:
-    types: [published]
+    types: [ published ]
 
 env:
-  GCP_PROJECT_ID: arjancodes-gcp
-  GCP_SERVICE_NAME: b2b-portal
-  GCP_ZONE: europe-west1
+  PROJECT_ID: arjancodes-gcp
+  SERVICE_NAME: b2b-portal
+  REGION: europe-west1
   APP_ENV: production
+  IMAGE_TAG: ${{ github.sha }}
 
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout code
-        uses: actions/checkout@v3
+        uses: actions/checkout@v6
 
-      # Authenticate with Google Cloud
       - name: Authenticate with Google Cloud
-        uses: google-github-actions/auth@v1
+        uses: google-github-actions/auth@v3
         with:
           credentials_json: ${{ secrets.GCP_SA_KEY }}
 
-      # Configure Docker to use the gcloud command-line tool as a credential
-      # helper for authentication
-      - run: |-
-          gcloud --quiet auth configure-docker ${{ env.GCP_ZONE}}-docker.pkg.dev --project=${{ env.GCP_PROJECT_ID }}
+      - uses: google-github-actions/setup-gcloud@v3
 
-      - name: Validate Repository Existence
+      - name: Get Access Token
+        id: get-access-token
         run: |
-          gcloud artifacts repositories describe ${{ env.GCP_SERVICE_NAME }} --location=${{ env.GCP_ZONE }} --project=${{ env.GCP_PROJECT_ID }} || gcloud artifacts repositories create ${{ env.GCP_SERVICE_NAME }} --location=${{ env.GCP_ZONE }} --project=${{ env.GCP_PROJECT_ID }}
+          token="$(gcloud auth print-access-token)"
+          echo "::add-mask::$token"
+          echo "access-token=$token" >> "$GITHUB_OUTPUT"
 
-      # Prepare the environment
-      - name: Prepare
-        run: |
-          gcloud secrets versions access "latest" --secret=B2B_PORTAL_PRODUCTION_ENV --project=${{ env.GCP_PROJECT_ID }} > .env
-          export IMAGE_NAME=${{env.GCP_ZONE}}-docker.pkg.dev/${{ env.GCP_PROJECT_ID }}/${{ env.GCP_SERVICE_NAME }}/${{ env.APP_ENV }}
-          export IMAGE_NAME_DEPLOY=$IMAGE_NAME.$GITHUB_SHA.$(date +%s)
-          echo "IMAGE_NAME=$IMAGE_NAME" >> $GITHUB_ENV
-          echo "IMAGE_NAME_DEPLOY=$IMAGE_NAME_DEPLOY" >> $GITHUB_ENV
+      - name: Docker Auth
+        uses: docker/login-action@v4
+        with:
+          username: oauth2accesstoken
+          password: ${{ steps.get-access-token.outputs.access-token }}
+          registry: ${{ env.REGION }}-docker.pkg.dev
 
-      # Build the artifact
-      - name: Build
+      - name: Build and Push Container
         run: |
-          docker build -f Dockerfile -t $IMAGE_NAME:latest -t $IMAGE_NAME_DEPLOY .
+          IMAGE_NAME="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{ env.APP_ENV }}"
+          docker build -t "$IMAGE_NAME:latest" -t "$IMAGE_NAME:$IMAGE_TAG" .
+          docker push "$IMAGE_NAME:latest"
+          docker push "$IMAGE_NAME:$IMAGE_TAG"
 
-      # Publish the artifact
-      - name: Publish
-        run: |
-          docker push $IMAGE_NAME_DEPLOY
-          docker push $IMAGE_NAME:latest
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Authenticate with Google Cloud
+        uses: google-github-actions/auth@v3
+        with:
+          credentials_json: ${{ secrets.GCP_SA_KEY }}
 
       - name: Deploy to Cloud Run
-        run: |
-          gcloud run deploy ${{env.GCP_SERVICE_NAME}} \
-              --image=$IMAGE_NAME:latest \
-              --platform=managed \
-              --region=${{ env.GCP_ZONE }} \
-              --project=${{ env.GCP_PROJECT_ID }}
-      - name: Clean up environment
-        run: |
-          docker rmi $IMAGE_NAME:latest
-          docker rmi $IMAGE_NAME_DEPLOY
-          rm .env
+        uses: google-github-actions/deploy-cloudrun@v3
+        with:
+          service: ${{ env.SERVICE_NAME }}
+          region: ${{ env.REGION }}
+          image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{
+            env.SERVICE_NAME }}/${{ env.APP_ENV }}:latest
+          env_vars: |
+            APP_ENV=${{ env.APP_ENV }}
+            PORT=80
+          secrets: |
+            DATABASE_URL=projects/${{ env.PROJECT_ID }}/secrets/B2B_PORTAL_MONGODB_URI:latest
+            SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_ACCESS_KEY:latest
+            SCALEWAY_SECRET_KEY=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_SECRET_KEY:latest
+            SCALEWAY_PROJECT_ID=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_PROJECT_ID:latest
+            SCALEWAY_ORGANIZATION_ID=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_ORGANIZATION_ID:latest
+            STRIPE_SECRET_KEY=projects/${{ env.PROJECT_ID }}/secrets/B2B_STRIPE_API_KEY:latest
+            STRIPE_WEBHOOK_SECRET=projects/${{ env.PROJECT_ID }}/secrets/B2B_PORTAL_STRIPE_WEBHOOK_SECRET:latest
+            STRIPE_ACCOUNT_ID=projects/${{ env.PROJECT_ID }}/secrets/B2B_STRIPE_ACCOUNT_ID:latest
+            KAJABI_CLIENT_ID=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_CLIENT_ID:latest
+            KAJABI_CLIENT_SECRET=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_CLIENT_SECRET:latest
+            KAJABI_SITE_ID=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_SITE_ID:latest

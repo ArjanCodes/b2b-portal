@@ -21,6 +21,20 @@ COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
 
+# Dummy values so src/env.ts Zod validation passes during `next build`.
+# Real values are injected at runtime by Cloud Run via Secret Manager.
+ENV DATABASE_URL="test"
+ENV SCALEWAY_ACCESS_KEY="test"
+ENV SCALEWAY_SECRET_KEY="test"
+ENV SCALEWAY_PROJECT_ID="test"
+ENV SCALEWAY_ORGANIZATION_ID="test"
+ENV STRIPE_SECRET_KEY="test"
+ENV STRIPE_WEBHOOK_SECRET="test"
+ENV STRIPE_ACCOUNT_ID="test"
+ENV KAJABI_CLIENT_ID="test"
+ENV KAJABI_CLIENT_SECRET="test"
+ENV KAJABI_SITE_ID="test"
+
 RUN npm install -g pnpm
 RUN pnpm run db:generate
 RUN pnpm build
