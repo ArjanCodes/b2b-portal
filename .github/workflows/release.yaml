@@ -6,6 +6,7 @@ on:
 
 env:
   PROJECT_ID: arjancodes-gcp
+  PROJECT_NUMBER: 440082000484
   SERVICE_NAME: b2b-portal
   REGION: europe-west1
   APP_ENV: production
@@ -66,14 +67,14 @@ jobs:
             APP_ENV=${{ env.APP_ENV }}
             PORT=80
           secrets: |
-            DATABASE_URL=projects/${{ env.PROJECT_ID }}/secrets/B2B_PORTAL_MONGODB_URI:latest
-            SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_ACCESS_KEY:latest
-            SCALEWAY_SECRET_KEY=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_SECRET_KEY:latest
-            SCALEWAY_PROJECT_ID=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_PROJECT_ID:latest
-            SCALEWAY_ORGANIZATION_ID=projects/${{ env.PROJECT_ID }}/secrets/SCALEWAY_ORGANIZATION_ID:latest
-            STRIPE_SECRET_KEY=projects/${{ env.PROJECT_ID }}/secrets/B2B_STRIPE_API_KEY:latest
-            STRIPE_WEBHOOK_SECRET=projects/${{ env.PROJECT_ID }}/secrets/B2B_PORTAL_STRIPE_WEBHOOK_SECRET:latest
-            STRIPE_ACCOUNT_ID=projects/${{ env.PROJECT_ID }}/secrets/B2B_STRIPE_ACCOUNT_ID:latest
-            KAJABI_CLIENT_ID=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_CLIENT_ID:latest
-            KAJABI_CLIENT_SECRET=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_CLIENT_SECRET:latest
-            KAJABI_SITE_ID=projects/${{ env.PROJECT_ID }}/secrets/ACS_KAJABI_SITE_ID:latest
+            DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_PORTAL_MONGODB_URI:latest
+            SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ACCESS_KEY:latest
+            SCALEWAY_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_SECRET_KEY:latest
+            SCALEWAY_PROJECT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_PROJECT_ID:latest
+            SCALEWAY_ORGANIZATION_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ORGANIZATION_ID:latest
+            STRIPE_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_STRIPE_API_KEY:latest
+            STRIPE_WEBHOOK_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_PORTAL_STRIPE_WEBHOOK_SECRET:latest
+            STRIPE_ACCOUNT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_STRIPE_ACCOUNT_ID:latest
+            KAJABI_CLIENT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_ID:latest
+            KAJABI_CLIENT_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_SECRET:latest
+            KAJABI_SITE_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_SITE_ID:latest
