@@ -65,7 +65,6 @@ jobs:
             env.SERVICE_NAME }}/${{ env.APP_ENV }}:latest
           env_vars: |
             APP_ENV=${{ env.APP_ENV }}
-            PORT=80
           secrets: |
             DATABASE_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_PORTAL_MONGODB_URI:latest
             SCALEWAY_ACCESS_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ACCESS_KEY:latest
