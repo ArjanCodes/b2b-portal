@@ -40,3 +40,4 @@ next-env.d.ts
 
 # Code review and analysis files
 CODE_REVIEW.md
+/.claude
