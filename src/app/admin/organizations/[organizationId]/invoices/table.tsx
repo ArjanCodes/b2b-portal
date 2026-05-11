@@ -112,7 +112,7 @@ export function Invoices({ data }: { data: TableInvoice[] }) {
                     }
 
                     window.open(
-                      `https://dashboard.stripe.com/invoices/${row.id}`,
+                      `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/invoices/${row.id}`,
                       "_blank",
                     );
                   }}

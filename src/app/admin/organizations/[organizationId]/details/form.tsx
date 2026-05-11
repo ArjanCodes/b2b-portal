@@ -217,7 +217,7 @@ export const UpdateOrganization = (props: Props) => {
             <FormItem>
               <FormLabel className="inline-flex items-center">
                 <Link
-                  href={`https://dashboard.stripe.com/customers/${field.value}`}
+                  href={`https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/customers/${field.value}`}
                   className="hover:underline"
                   target="_blank"
                 >
