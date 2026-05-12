@@ -29,6 +29,7 @@ const securityHeaders = [
 
 const nextConfig = {
   experimental: {
+    instrumentationHook: true,
     serverComponentsExternalPackages: [
       "@node-rs/argon2",
       "@node-rs/bcrypt",

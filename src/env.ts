@@ -18,11 +18,7 @@ const envSchema = z.object({
   KAJABI_SITE_ID: z.string().trim().min(1),
 });
 
-const vars = envSchema.safeParse(process.env);
-
-if (!vars.success) {
-  throw new Error("Invalid environment variables: " + vars.error.message);
-}
+export const validateEnv = () => envSchema.safeParse(process.env);
 
 type EnvSchemaType = z.infer<typeof envSchema>;
 
