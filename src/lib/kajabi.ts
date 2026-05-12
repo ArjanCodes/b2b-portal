@@ -2,9 +2,9 @@ import { logger } from "./logger";
 import stripe from "./stripe";
 
 const KAJABI_API_BASE = "https://api.kajabi.com/v1";
-const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID!;
-const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET!;
-const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID!;
+const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;
+const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET;
+const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID;
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 
