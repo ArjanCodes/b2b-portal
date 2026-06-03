@@ -3,7 +3,7 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { validateBrowserSession } from "./auth/session";
-import { logger } from "./logger";
+import { logger } from "@/lib/helpers/logger";
 
 export class ActionError extends Error {}
 

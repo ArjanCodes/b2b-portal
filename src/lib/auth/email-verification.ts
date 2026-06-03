@@ -4,8 +4,8 @@ import {
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
 } from "@/features/auth/db";
-import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
-import { alphabet } from "@/lib/random";
+import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/helpers/date";
+import { alphabet } from "@/lib/helpers/random";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { type User } from "./core";
 import { random } from "./crypto";

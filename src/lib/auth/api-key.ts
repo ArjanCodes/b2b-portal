@@ -1,6 +1,6 @@
 import { updateOrganizationById } from "@/features/organizations/db";
-import { logger } from "@/lib/logger";
-import { alphabet } from "@/lib/random";
+import { logger } from "@/lib/helpers/logger";
+import { alphabet } from "@/lib/helpers/random";
 import { hash, verify } from "@node-rs/argon2";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { random } from "./crypto";
