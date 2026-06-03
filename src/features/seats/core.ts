@@ -1,5 +1,5 @@
+import { updateSeatById } from "@/features/seats/db";
 import { grantStripeOffer } from "@/features/seats/kajabi";
-import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 import { Course, Learner, Seat } from "@prisma/client";
 
@@ -44,24 +44,26 @@ export async function assignSeats({
         `Successfully granted Stripe offer for course ${course.id} to learner ${learner.id}`,
       );
 
-      const seat = await db.seat.update({
-        where: { id: availableSeat.id },
-        data: {
+      const seat = await updateSeatById(
+        availableSeat.id,
+        {
           learnerId,
           assignedAt: new Date(),
         },
-        select: {
-          id: true,
-          learner: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
+        {
+          select: {
+            id: true,
+            learner: {
+              select: {
+                id: true,
+                name: true,
+                email: true,
+              },
             },
+            assignedAt: true,
           },
-          assignedAt: true,
         },
-      });
+      );
 
       logger.info(`Assigned seat ${seat.id} to learner ${learnerId}`);
 

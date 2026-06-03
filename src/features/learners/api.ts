@@ -1,6 +1,13 @@
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
-import db from "@/lib/db";
+import {
+  createLearner,
+  deleteLearnerById,
+  getLearner,
+  getLearnerById,
+  searchLearners,
+  updateLearnerById,
+} from "@/features/learners/db";
 import { logger } from "@/lib/helpers/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
@@ -12,32 +19,34 @@ const getOrCreateLearners = async (
   input: { name: string; email: string }[],
   organizationId: string,
 ) => {
-  const learners = await db.learner.findMany({
-    where: {
+  const learners = await searchLearners(
+    {
       organizationId: organizationId,
       email: {
         in: input.map((seat) => seat.email),
       },
     },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      seats: {
-        select: {
-          id: true,
-          course: {
-            select: {
-              id: true,
-              name: true,
+    {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
+            assignedAt: true,
           },
-          assignedAt: true,
         },
+        metadata: true,
       },
-      metadata: true,
     },
-  });
+  );
 
   if (learners.length < input.length) {
     // Create learners that do not exist
@@ -47,31 +56,33 @@ const getOrCreateLearners = async (
     );
 
     for (const learner of newLearners) {
-      const newLearner = await db.learner.create({
-        data: {
+      const newLearner = await createLearner(
+        {
           organizationId: organizationId,
           email: learner.email,
           name: learner.name,
         },
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          seats: {
-            select: {
-              id: true,
-              course: {
-                select: {
-                  id: true,
-                  name: true,
+        {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+            seats: {
+              select: {
+                id: true,
+                course: {
+                  select: {
+                    id: true,
+                    name: true,
+                  },
                 },
+                assignedAt: true,
               },
-              assignedAt: true,
             },
+            metadata: true,
           },
-          metadata: true,
         },
-      });
+      );
       logger.info(`Created learner ${newLearner.id} for ${organizationId}`);
       learners.push(newLearner);
     }
@@ -118,9 +129,7 @@ const updateLearner = async (
   >,
 ) => {
   // Get current learner
-  const learner = await db.learner.findUnique({
-    where: { id: id },
-  });
+  const learner = await getLearnerById(id);
 
   if (!learner) {
     throw new Error(`Learner with id ${id} not found`);
@@ -143,60 +152,64 @@ const updateLearner = async (
   }
 
   // Update learner with new metadata
-  return await db.learner.update({
-    where: { id: id },
-    data: {
+  return await updateLearnerById(
+    id,
+    {
       name: data.name ?? learner.name,
       email: data.email ?? learner.email,
       metadata: updatedMetadata as Prisma.InputJsonValue,
     },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      metadata: true,
-      seats: {
-        select: {
-          id: true,
-          course: {
-            select: {
-              id: true,
-              name: true,
+    {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        metadata: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
+            assignedAt: true,
           },
-          assignedAt: true,
         },
       },
     },
-  });
+  );
 };
 
 // --- handlers (was api/handlers/v0/learners.ts) ---
 
 const listHandler = factory.createHandlers(async (c) => {
-  const learners = await db.learner.findMany({
-    where: {
+  const learners = await searchLearners(
+    {
       organizationId: c.get("organization").id,
     },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      seats: {
-        select: {
-          id: true,
-          course: {
-            select: {
-              id: true,
-              name: true,
+    {
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        seats: {
+          select: {
+            id: true,
+            course: {
+              select: {
+                id: true,
+                name: true,
+              },
             },
+            assignedAt: true,
           },
-          assignedAt: true,
         },
+        metadata: true,
       },
-      metadata: true,
     },
-  });
+  );
 
   return c.json(learners ?? []);
 });
@@ -231,7 +244,7 @@ const createHandler = factory.createHandlers(
   async (c) => {
     const { name, email } = c.req.valid("json");
 
-    const existingLearner = await db.learner.findUnique({
+    const existingLearner = await getLearner({
       where: {
         email,
         organizationId: c.get("organization").id,
@@ -247,31 +260,33 @@ const createHandler = factory.createHandlers(
       );
     }
 
-    const learner = await db.learner.create({
-      data: {
+    const learner = await createLearner(
+      {
         name,
         email,
         organizationId: c.get("organization").id,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
+      {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          seats: {
+            select: {
+              id: true,
+              course: {
+                select: {
+                  id: true,
+                  name: true,
+                },
               },
+              assignedAt: true,
             },
-            assignedAt: true,
           },
+          metadata: true,
         },
-        metadata: true,
       },
-    });
+    );
 
     return c.json(learner, 200);
   },
@@ -320,7 +335,7 @@ const updateHandler = factory.createHandlers(
     const { id } = c.req.valid("param");
     const { name, email, metadata } = c.req.valid("json");
 
-    const learner = await db.learner.findFirst({
+    const learner = await getLearner({
       where: {
         id,
         organizationId: c.get("organization").id,
@@ -379,7 +394,7 @@ const getOneHandler = factory.createHandlers(
   async (c) => {
     const { id } = c.req.valid("param");
 
-    const learner = await db.learner.findFirst({
+    const learner = await getLearner({
       where: {
         id,
         organizationId: c.get("organization").id,
@@ -432,7 +447,7 @@ const deleteOneHandler = factory.createHandlers(
   async (c) => {
     const { id } = c.req.valid("param");
 
-    const learner = await db.learner.findFirst({
+    const learner = await getLearner({
       where: {
         id,
         organizationId: c.get("organization").id,
@@ -475,11 +490,7 @@ const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    await db.learner.delete({
-      where: {
-        id,
-      },
-    });
+    await deleteLearnerById(id);
 
     return c.json(learner, 200);
   },

@@ -1,9 +1,16 @@
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
+import { getCourseById } from "@/features/courses/db";
+import { getLearnerById, upsertLearner } from "@/features/learners/db";
 import { assignSeats } from "@/features/seats/core";
+import {
+  getSeat,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
 import { revokeStripeOffer } from "@/features/seats/kajabi";
 import { config } from "@/config";
-import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
@@ -30,9 +37,7 @@ const updateSeatMetadata = async (
   },
 ) => {
   // Get current learner
-  const seat = await db.seat.findUnique({
-    where: { id },
-  });
+  const seat = await getSeatById(id);
 
   if (!seat) {
     throw new Error(`Seat with id ${id} not found`);
@@ -55,28 +60,30 @@ const updateSeatMetadata = async (
   }
 
   // Update learner with new metadata
-  return await db.seat.update({
-    where: { id },
-    data: { metadata: updatedMetadata },
-    select: {
-      id: true,
-      metadata: true,
-      learner: {
-        select: {
-          id: true,
-          name: true,
-          email: true,
+  return await updateSeatById(
+    id,
+    { metadata: updatedMetadata },
+    {
+      select: {
+        id: true,
+        metadata: true,
+        learner: {
+          select: {
+            id: true,
+            name: true,
+            email: true,
+          },
         },
-      },
-      course: {
-        select: {
-          id: true,
-          name: true,
+        course: {
+          select: {
+            id: true,
+            name: true,
+          },
         },
+        assignedAt: true,
       },
-      assignedAt: true,
     },
-  });
+  );
 };
 
 const listHandler = factory.createHandlers(
@@ -94,11 +101,7 @@ const listHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId } = c.req.valid("param");
 
-    const course = await db.course.findUnique({
-      where: {
-        id: courseId,
-      },
-    });
+    const course = await getCourseById(courseId);
 
     if (!course) {
       return c.json(
@@ -109,13 +112,13 @@ const listHandler = factory.createHandlers(
       );
     }
 
-    const dbSeats = await db.seat.findMany({
-      where: {
+    const dbSeats = await searchSeats(
+      {
         organizationId: c.get("organization").id,
         courseId: courseId,
       },
-      select: { id: true, learnerId: true, assignedAt: true },
-    });
+      { select: { id: true, learnerId: true, assignedAt: true } },
+    );
 
     const seats = await Promise.all(
       dbSeats.map(async (seat) => {
@@ -127,11 +130,7 @@ const listHandler = factory.createHandlers(
           };
         }
 
-        const learner = await db.learner.findUnique({
-          where: {
-            id: seat.learnerId,
-          },
-        });
+        const learner = await getLearnerById(seat.learnerId);
 
         return {
           id: seat.id,
@@ -222,11 +221,7 @@ const createHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId } = c.req.valid("param");
 
-    const course = await db.course.findUnique({
-      where: {
-        id: courseId,
-      },
-    });
+    const course = await getCourseById(courseId);
     if (!course) {
       return c.json(
         {
@@ -242,11 +237,9 @@ const createHandler = factory.createHandlers(
 
     const organization = c.get("organization");
     // Get all organization seats
-    const dbSeats = await db.seat.findMany({
-      where: {
-        organizationId: organization.id,
-        courseId: courseId,
-      },
+    const dbSeats = await searchSeats({
+      organizationId: organization.id,
+      courseId: courseId,
     });
 
     // Check if there are any available seats
@@ -270,7 +263,7 @@ const createHandler = factory.createHandlers(
     // Get or create learners using upsert for better performance
     const learners = await Promise.all(
       input.map((learner) =>
-        db.learner.upsert({
+        upsertLearner({
           where: {
             email: learner.email,
             organizationId: organization.id,
@@ -340,11 +333,7 @@ const getOneHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
-    const course = await db.course.findUnique({
-      where: {
-        id: courseId,
-      },
-    });
+    const course = await getCourseById(courseId);
 
     if (!course) {
       return c.json(
@@ -355,12 +344,10 @@ const getOneHandler = factory.createHandlers(
       );
     }
 
-    const seat = await db.seat.findFirst({
-      where: {
-        id: seatId,
-        courseId,
-        organizationId: c.get("organization").id,
-      },
+    const seat = await getSeat({
+      id: seatId,
+      courseId,
+      organizationId: c.get("organization").id,
     });
 
     if (!seat) {
@@ -380,11 +367,7 @@ const getOneHandler = factory.createHandlers(
       });
     }
 
-    const learner = await db.learner.findUnique({
-      where: {
-        id: seat.learnerId,
-      },
-    });
+    const learner = await getLearnerById(seat.learnerId);
 
     return c.json(
       {
@@ -440,11 +423,7 @@ const updateOneHandler = factory.createHandlers(
     const { id } = c.req.valid("param");
     const { metadata } = c.req.valid("json");
 
-    const course = await db.course.findUnique({
-      where: {
-        id,
-      },
-    });
+    const course = await getCourseById(id);
 
     if (!course) {
       return c.json(
@@ -455,12 +434,10 @@ const updateOneHandler = factory.createHandlers(
       );
     }
 
-    const seat = await db.seat.findUnique({
-      where: {
-        id: c.req.valid("param").seatId,
-        courseId: id,
-        organizationId: c.get("organization").id,
-      },
+    const seat = await getSeat({
+      id: c.req.valid("param").seatId,
+      courseId: id,
+      organizationId: c.get("organization").id,
     });
 
     if (!seat) {
@@ -496,11 +473,7 @@ const deleteOneHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
-    const course = await db.course.findUnique({
-      where: {
-        id: courseId,
-      },
-    });
+    const course = await getCourseById(courseId);
 
     if (!course) {
       return c.json(
@@ -511,12 +484,10 @@ const deleteOneHandler = factory.createHandlers(
       );
     }
 
-    const seat = await db.seat.findFirst({
-      where: {
-        id: seatId,
-        courseId,
-        organizationId: c.get("organization").id,
-      },
+    const seat = await getSeat({
+      id: seatId,
+      courseId,
+      organizationId: c.get("organization").id,
     });
 
     if (!seat) {
@@ -555,11 +526,7 @@ const deleteOneHandler = factory.createHandlers(
 
     logger.info(`Revoking seat for ${seat.id} in Kajabi`);
 
-    const learner = await db.learner.findUnique({
-      where: {
-        id: seat.learnerId,
-      },
-    });
+    const learner = await getLearnerById(seat.learnerId);
 
     if (!learner) {
       logger.error(`Learner not found for ${seat.learnerId}`);
@@ -580,33 +547,33 @@ const deleteOneHandler = factory.createHandlers(
 
     logger.info(`Unassigning seat for ${seat.id}`);
 
-    const unassignedSeat = await db.seat.update({
-      where: {
-        id: seat.id,
-      },
-      data: {
+    const unassignedSeat = await updateSeatById(
+      seat.id,
+      {
         learnerId: null,
         assignedAt: null,
       },
-      select: {
-        id: true,
-        learner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
+      {
+        select: {
+          id: true,
+          learner: {
+            select: {
+              id: true,
+              name: true,
+              email: true,
+            },
           },
-        },
-        course: {
-          select: {
-            id: true,
-            name: true,
+          course: {
+            select: {
+              id: true,
+              name: true,
+            },
           },
+          assignedAt: true,
+          metadata: true,
         },
-        assignedAt: true,
-        metadata: true,
       },
-    });
+    );
 
     logger.info(`Seat unassigned for ${seat.id}`);
 

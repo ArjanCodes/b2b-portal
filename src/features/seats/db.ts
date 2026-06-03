@@ -18,9 +18,25 @@ export const searchSeats = async (
   return seats;
 };
 
-export const getSeatById = async (id: string) => {
+export const getSeatById = async (
+  id: string,
+  options?: { select?: Prisma.SeatSelect },
+) => {
   const seat = await db.seat.findUnique({
     where: { id },
+    ...options,
+  });
+
+  return seat;
+};
+
+export const getSeat = async (
+  where: Prisma.SeatWhereInput,
+  options?: { select?: Prisma.SeatSelect },
+) => {
+  const seat = await db.seat.findFirst({
+    where,
+    ...options,
   });
 
   return seat;
@@ -29,10 +45,12 @@ export const getSeatById = async (id: string) => {
 export const updateSeatById = async (
   id: string,
   data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
+  options?: { select?: Prisma.SeatSelect },
 ) => {
   const seat = await db.seat.update({
     where: { id },
     data,
+    ...options,
   });
 
   return seat;

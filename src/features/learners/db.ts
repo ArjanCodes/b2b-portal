@@ -18,10 +18,22 @@ export const searchLearners = async (
   return learners;
 };
 
-export const getLearnerById = async (id: string) => {
+export const getLearnerById = async (
+  id: string,
+  options?: { select?: Prisma.LearnerSelect },
+) => {
   const learner = await db.learner.findUnique({
     where: { id },
+    ...options,
   });
+
+  return learner;
+};
+
+export const getLearner = async <T extends Prisma.LearnerFindFirstArgs>(
+  args: Prisma.SelectSubset<T, Prisma.LearnerFindFirstArgs>,
+) => {
+  const learner = await db.learner.findFirst(args);
 
   return learner;
 };
@@ -39,11 +51,19 @@ export const updateLearnerById = async (
     Prisma.LearnerUpdateInput,
     Prisma.LearnerUncheckedUpdateInput
   >,
+  options?: { select?: Prisma.LearnerSelect },
 ) => {
   const learner = await db.learner.update({
     where: { id },
     data,
+    ...options,
   });
+
+  return learner;
+};
+
+export const upsertLearner = async (args: Prisma.LearnerUpsertArgs) => {
+  const learner = await db.learner.upsert(args);
 
   return learner;
 };
@@ -69,9 +89,11 @@ export const createLearner = async (
     Prisma.LearnerCreateInput,
     Prisma.LearnerUncheckedCreateInput
   >,
+  options?: { select?: Prisma.LearnerSelect },
 ) => {
   const learner = await db.learner.create({
     data,
+    ...options,
   });
 
   return learner;
