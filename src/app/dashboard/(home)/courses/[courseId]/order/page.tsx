@@ -14,7 +14,7 @@ import {
 } from "@/components/ui/card";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getCourseById } from "@/lib/crud/courses";
+import { getCourseById } from "@/features/courses/db";
 import { loadMarkdownFile } from "@/lib/markdown";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";

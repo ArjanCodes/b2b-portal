@@ -83,7 +83,7 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 
 > `git mv` each file to preserve history. Merge multiple sources into the target file noted.
 
-### seats  *(pilot — most scattered)*
+### seats  *(pilot — most scattered)*  ✅ DONE (logic slice; components/email deferred)
 - `lib/crud/seats.ts` → `features/seats/db.ts`
 - `actions/seat/index.ts` + `actions/admin/seats.ts` → `features/seats/actions.ts`
 - `validations/seat/index.ts` + `validations/admin/seats.ts` → `features/seats/schema.ts`
@@ -102,13 +102,13 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `lib/helpers/learner-creation.ts` → `features/learners/core.ts` *(moved as-is, HTTP self-call intact)*
 - `app/dashboard/(home)/learners/*` (table, columns, create) → `features/learners/components/`
 
-### courses
-- `lib/crud/courses.ts` → `features/courses/db.ts`
-- `actions/admin/courses.ts` → `features/courses/actions.ts`
-- `validations/admin/courses.ts` → `features/courses/schema.ts`
-- `api/routers/v0/courses.ts` (+ handler if present) → `features/courses/api.ts`
-- `content/courses/*` → `features/courses/content/`
-- `app/admin/courses/*`, course-catalog parts of `app/dashboard/(home)/courses/*` → `features/courses/components/`
+### courses  ✅ DONE (logic slice; components/content deferred)
+- [x] `lib/crud/courses.ts` → `features/courses/db.ts`
+- [x] `actions/admin/courses.ts` → `features/courses/actions.ts`
+- [x] `validations/admin/courses.ts` → `features/courses/schema.ts`
+- [x] `api/handlers/v0/courses.ts` + `api/routers/v0/courses.ts` → `features/courses/api.ts` *(handlers de-exported, `courseRouter` co-located; routes `/:id/seats` → `@/features/seats/api`)*
+- [ ] `content/courses/*` → `features/courses/content/` *(deferred)*
+- [ ] `app/admin/courses/*`, course-catalog parts of `app/dashboard/(home)/courses/*` → `features/courses/components/` *(deferred)*
 
 ### organizations  *(includes members & invitations)*
 - `lib/crud/organizations.ts` + `lib/crud/invitations.ts` → `features/organizations/db.ts`

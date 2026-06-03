@@ -7,7 +7,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";

@@ -1,7 +1,7 @@
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
 import { searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/features/seats/db";
 import { OnboardingTour } from "@prisma/client";

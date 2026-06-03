@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
 import { getLearnerById } from "@/lib/crud/learners";
 import { searchSeats } from "@/features/seats/db";
 import { CreateEmptySeats } from "./create";

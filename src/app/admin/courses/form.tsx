@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
 
-import { updateCoursesVisibilityAction } from "@/actions/admin/courses";
+import { updateCoursesVisibilityAction } from "@/features/courses/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,

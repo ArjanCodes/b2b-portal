@@ -18,7 +18,7 @@ import {
   revokeSeatSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
-import { getCourseById } from "@/lib/crud/courses";
+import { getCourseById } from "@/features/courses/db";
 import {
   createLearner,
   getLearnerByEmail,

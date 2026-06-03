@@ -1,6 +1,6 @@
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
-import { getCourseByStripeId } from "@/lib/crud/courses";
+import { getCourseByStripeId } from "@/features/courses/db";
 import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";

@@ -16,7 +16,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getCourseById } from "@/lib/crud/courses";
+import { getCourseById } from "@/features/courses/db";
 import { getLearnerById, searchLearners } from "@/lib/crud/learners";
 import { searchSeats } from "@/features/seats/db";
 import { loadMarkdownFile } from "@/lib/markdown";

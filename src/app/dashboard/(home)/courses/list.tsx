@@ -1,5 +1,5 @@
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import { redirect } from "next/navigation";
 import { CourseCard } from "./card";

@@ -1,8 +1,8 @@
 "use server";
 
-import { updateCourseById } from "@/lib/crud/courses";
+import { updateCourseById } from "@/features/courses/db";
 import { sysAdminActionClient } from "@/lib/safe-action";
-import { updateCoursesSchema } from "@/validations/admin/courses";
+import { updateCoursesSchema } from "@/features/courses/schema";
 
 export const updateCoursesVisibilityAction = sysAdminActionClient
   .schema(updateCoursesSchema)

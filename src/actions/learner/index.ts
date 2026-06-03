@@ -1,6 +1,6 @@
 "use server";
 
-import { getCourseById } from "@/lib/crud/courses";
+import { getCourseById } from "@/features/courses/db";
 import {
   createLearner,
   deleteLearnerById,

@@ -1,9 +1,10 @@
 import { factory } from "@/api/factory";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
+import { seatsRouter } from "@/features/seats/api";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
 
-export const listHandler = factory.createHandlers(async (c) => {
+const listHandler = factory.createHandlers(async (c) => {
   const courses = await searchCourses({
     select: {
       id: true,
@@ -25,7 +26,7 @@ export const listHandler = factory.createHandlers(async (c) => {
   return c.json(courses || [], 200);
 });
 
-export const getOneHandler = factory.createHandlers(
+const getOneHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -75,3 +76,11 @@ export const getOneHandler = factory.createHandlers(
     return c.json(course, 200);
   },
 );
+
+const courseRouter = factory
+  .createApp()
+  .get("/", ...listHandler)
+  .get("/:id", ...getOneHandler)
+  .route("/:id/seats", seatsRouter);
+
+export { courseRouter };
