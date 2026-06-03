@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getOrganizationById } from "@/features/organizations/db";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { Invoices } from "./table";
 
 type Props = {

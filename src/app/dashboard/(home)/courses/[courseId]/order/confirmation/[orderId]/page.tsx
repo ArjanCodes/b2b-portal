@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import Stripe from "stripe";

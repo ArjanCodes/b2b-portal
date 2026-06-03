@@ -1,4 +1,4 @@
-import { euCountries } from "@/lib/country";
+import { euCountries } from "@/lib/helpers/country";
 import { DiscountType, getEffectiveDiscountWithPromo } from "@/features/billing/discount";
 import { atom } from "jotai";
 
