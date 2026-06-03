@@ -11,7 +11,7 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
 import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";

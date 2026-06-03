@@ -4,52 +4,12 @@ import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
-import { verifyTwoFactorCode } from "@/lib/auth/2fa";
-import { random } from "@/lib/auth/crypto";
-import {
-  generateEmailVerificationCode,
-  verifyEmailVerificationCode,
-} from "@/lib/auth/email-verification";
-import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { generatePasswordResetToken } from "@/lib/auth/password-reset";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { auth } from "@/lib/authenticator";
-import { countryTaxIdMap } from "@/lib/country";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
   findPasswordResetToken,
   searchEmailVerificationCodes,
 } from "@/features/auth/db";
-import { updateSessionById } from "@/lib/crud/sessions";
-import {
-  createUser,
-  getUserByEmail,
-  getUserById,
-  updateUserById,
-} from "@/lib/crud/users";
-import {
-  createOrganization,
-  deleteInvitationById,
-  getInvitationByCode,
-  getOrganizationById,
-  updateOrganizationById,
-} from "@/features/organizations/db";
-import { isWithinExpirationDate } from "@/lib/date";
-import { logger } from "@/lib/logger";
-import {
-  handleAccountCreatedEvent,
-  handleActivateAccountEvent,
-} from "@/lib/ms-teams";
-import { alphabet } from "@/lib/random";
-import {
-  ActionError,
-  actionClient,
-  authActionClient,
-  sysAdminActionClient,
-} from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
-import stripe from "@/lib/stripe";
 import {
   acceptInvitationSchema,
   changePasswordSchema,
@@ -60,6 +20,46 @@ import {
   verifyEmailSchema,
   verifyTotpSchema,
 } from "@/features/auth/schema";
+import {
+  createOrganization,
+  deleteInvitationById,
+  getInvitationByCode,
+  getOrganizationById,
+  updateOrganizationById,
+} from "@/features/organizations/db";
+import { verifyTwoFactorCode } from "@/lib/auth/2fa";
+import { random } from "@/lib/auth/crypto";
+import {
+  generateEmailVerificationCode,
+  verifyEmailVerificationCode,
+} from "@/lib/auth/email-verification";
+import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { generatePasswordResetToken } from "@/lib/auth/password-reset";
+import { validateBrowserSession } from "@/lib/auth/session";
+import { auth } from "@/lib/authenticator";
+import { countryTaxIdMap } from "@/lib/helpers/country";
+import { updateSessionById } from "@/features/auth/db";
+import {
+  createUser,
+  getUserByEmail,
+  getUserById,
+  updateUserById,
+} from "@/features/auth/db";
+import { isWithinExpirationDate } from "@/lib/helpers/date";
+import { logger } from "@/lib/helpers/logger";
+import { alphabet } from "@/lib/helpers/random";
+import {
+  ActionError,
+  actionClient,
+  authActionClient,
+  sysAdminActionClient,
+} from "@/lib/safe-action";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
+import {
+  handleAccountCreatedEvent,
+  handleActivateAccountEvent,
+} from "@/lib/integrations/teams";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";

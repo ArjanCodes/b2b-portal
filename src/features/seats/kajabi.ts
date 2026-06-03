@@ -3,9 +3,9 @@ import {
   findOrCreateContact,
   grantOffer,
   revokeOffer,
-} from "@/lib/kajabi";
-import { logger } from "@/lib/logger";
-import stripe from "@/lib/stripe";
+} from "@/lib/integrations/kajabi";
+import { logger } from "@/lib/helpers/logger";
+import stripe from "@/lib/integrations/stripe";
 
 export async function grantStripeOffer({
   stripeProductId,

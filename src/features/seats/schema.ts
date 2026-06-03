@@ -1,4 +1,4 @@
-import { formData } from "@/lib/formData";
+import { formData } from "@/lib/helpers/form-data";
 import { z } from "zod";
 
 // --- dashboard (was validations/seat/index.ts) ---

@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
-import { DiscountType } from "@/lib/discount";
+import { DiscountType } from "@/features/billing/discount";
 import { createOrderActionSchema } from "@/features/orders/schema";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Minus, Plus } from "lucide-react";

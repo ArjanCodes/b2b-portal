@@ -4,8 +4,8 @@ import {
   getInvitationByEmail,
   getInvitationById,
 } from "@/features/organizations/db";
-import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
-import { alphabet } from "@/lib/random";
+import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/helpers/date";
+import { alphabet } from "@/lib/helpers/random";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { Invitation } from "@prisma/client";
 import { random } from "./crypto";

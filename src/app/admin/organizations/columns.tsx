@@ -6,7 +6,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { ellipsis } from "@/lib/string";
+import { ellipsis } from "@/lib/helpers/string";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { TableOrganization } from "./data-table";

@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { redirect } from "next/navigation";
 import { InvoicesTable } from "./table";
 

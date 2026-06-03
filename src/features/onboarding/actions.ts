@@ -1,8 +1,8 @@
 "use server";
 
 import { validateBrowserSession } from "@/lib/auth/session";
-import { updateUserById } from "@/lib/crud/users";
-import { logger } from "@/lib/logger";
+import { updateUserById } from "@/features/auth/db";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   completeOnboardingSchema,

@@ -1,5 +1,5 @@
 import { type User } from "@/lib/auth/core";
-import { getUserById, updateUserById } from "@/lib/crud/users";
+import { getUserById, updateUserById } from "@/features/auth/db";
 import { decodeHex, encodeHexLowerCase } from "@oslojs/encoding";
 import { createTOTPKeyURI, verifyTOTPWithGracePeriod } from "@oslojs/otp";
 

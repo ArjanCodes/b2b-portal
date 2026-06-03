@@ -1,5 +1,5 @@
 import { generateIdFromEntropySize } from "@/lib/auth/crypto";
-import { TimeSpan, createDate } from "@/lib/date";
+import { TimeSpan, createDate } from "@/lib/helpers/date";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import {

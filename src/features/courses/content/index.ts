@@ -1,5 +1,5 @@
 import path from "path";
-import { loadMarkdownFile } from "@/lib/markdown";
+import { loadMarkdownFile } from "@/lib/helpers/markdown";
 
 export async function loadCourseContent(slug: string) {
   return loadMarkdownFile(

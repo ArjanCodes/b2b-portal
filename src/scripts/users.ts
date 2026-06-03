@@ -1,4 +1,4 @@
-import { searchUsers, updateUserById } from "@/lib/crud/users";
+import { searchUsers, updateUserById } from "@/features/auth/db";
 import { ObjectId } from "bson";
 
 export const addCreatedAtToUsers = async () => {

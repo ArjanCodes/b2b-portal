@@ -1,11 +1,11 @@
 import { config } from "@/config";
 import OrganizationInviteMail from "@/emails/organization-invite";
-import { generateInvitation } from "@/lib/auth/invitation";
 import { searchInvitations } from "@/features/organizations/db";
-import { searchUsers } from "@/lib/crud/users";
-import { logger } from "@/lib/logger";
+import { generateInvitation } from "@/lib/auth/invitation";
+import { searchUsers } from "@/features/auth/db";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
+import { sendMail } from "@/lib/integrations/scaleway";
 import { render } from "@react-email/components";
 
 export interface CreateInvitationParams {

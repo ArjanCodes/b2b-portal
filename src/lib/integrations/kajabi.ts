@@ -1,4 +1,4 @@
-import { logger } from "./logger";
+import { logger } from "@/lib/helpers/logger";
 
 const KAJABI_API_BASE = "https://api.kajabi.com/v1";
 const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;

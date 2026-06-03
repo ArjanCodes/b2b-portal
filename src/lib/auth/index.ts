@@ -1,4 +1,4 @@
-export { TimeSpan } from "../date";
+export { TimeSpan } from "@/lib/helpers/date";
 export { DatabaseAdapter } from "./adapter";
 export type { Adapter, DatabaseSession, DatabaseUser } from "./adapter";
 export { Cookie, type CookieAttributes } from "./cookie";

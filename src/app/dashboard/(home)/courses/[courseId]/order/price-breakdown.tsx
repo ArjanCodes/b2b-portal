@@ -1,8 +1,8 @@
 "use client";
 import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
-import { getDiscountLabel } from "@/lib/discount";
-import { formatPrice } from "@/lib/string";
+import { getDiscountLabel } from "@/features/billing/discount";
+import { formatPrice } from "@/lib/helpers/string";
 import { useAtomValue } from "jotai";
 import { useParams } from "next/navigation";
 import { priceBreakdownAtom, quantityAtom } from "./atoms";

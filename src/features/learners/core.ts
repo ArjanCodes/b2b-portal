@@ -1,6 +1,6 @@
 import { createLearner, getLearnerByEmail } from "@/features/learners/db";
-import { serverSideFetch } from "@/lib/fetch";
-import { logger } from "@/lib/logger";
+import { serverSideFetch } from "@/lib/helpers/fetch";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError } from "@/lib/safe-action";
 import { createLearnerActionSchema } from "@/features/learners/schema";
 import { Learner } from "@prisma/client";

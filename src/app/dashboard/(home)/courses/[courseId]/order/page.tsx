@@ -16,7 +16,7 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { loadCourseContent } from "@/features/courses/content";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { Stripe } from "stripe";

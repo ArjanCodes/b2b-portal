@@ -6,8 +6,8 @@ import {
   handleInvoiceFinalized,
   handleInvoicePaid,
 } from "@/features/billing/api";
-import { logger } from "@/lib/logger";
-import stripe from "@/lib/stripe";
+import { logger } from "@/lib/helpers/logger";
+import stripe from "@/lib/integrations/stripe";
 import { headers } from "next/headers";
 import { NextResponse } from "next/server";
 import Stripe from "stripe";

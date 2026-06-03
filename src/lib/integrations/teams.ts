@@ -1,7 +1,7 @@
 import { config, environment } from "@/config";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { Organization, User } from "@prisma/client";
-import { sendMail } from "./scaleway-email";
+import { sendMail } from "./scaleway";
 
 const channels = {
   b2b: "46c99415.arjancodes.com@emea.teams.ms",

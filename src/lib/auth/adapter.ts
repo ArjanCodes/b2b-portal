@@ -1,4 +1,4 @@
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { PrismaClient } from "@prisma/client";
 import {
   RegisteredDatabaseSessionAttributes,

@@ -1,8 +1,8 @@
 import { config } from "@/config";
-import { getVolumeDiscount } from "@/lib/discount";
-import { logger } from "@/lib/logger";
-import { handleOrderPlacedEvent } from "@/lib/ms-teams";
-import stripe from "@/lib/stripe";
+import { getVolumeDiscount } from "@/features/billing/discount";
+import { logger } from "@/lib/helpers/logger";
+import stripe from "@/lib/integrations/stripe";
+import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
 import { Organization } from "@prisma/client";
 import Stripe from "stripe";
 

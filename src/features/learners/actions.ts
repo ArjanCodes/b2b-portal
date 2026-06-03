@@ -12,14 +12,14 @@ import {
 import { getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/fetch";
-import { parseCsv, parseXlsx } from "@/lib/file-parsers";
+import { serverSideFetch } from "@/lib/helpers/fetch";
+import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
 import {
   categorizeLearnersByCourse,
   createAllLearners,
 } from "@/features/learners/core";
 import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,

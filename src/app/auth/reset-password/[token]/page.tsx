@@ -1,6 +1,6 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import { findPasswordResetToken } from "@/features/auth/db";
-import { isWithinExpirationDate } from "@/lib/date";
+import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";

@@ -1,18 +1,18 @@
 "use server";
 
-import { euCountries } from "@/lib/country";
+import { euCountries } from "@/lib/helpers/country";
 import {
   constructInvoice,
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
 } from "@/features/billing/core";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,
   authActionClient,
 } from "@/lib/safe-action";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { createOrderActionSchema } from "@/features/orders/schema";
 import Stripe from "stripe";
 import { z } from "zod";

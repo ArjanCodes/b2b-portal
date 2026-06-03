@@ -8,7 +8,7 @@ import { Organization } from "@prisma/client";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
-import { logger } from "../logger";
+import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
 
 export const validateBrowserSession = cache(
