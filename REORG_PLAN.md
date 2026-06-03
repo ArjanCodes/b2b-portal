@@ -1,0 +1,254 @@
+# Feature-Driven Reorganization Plan
+
+A pure **structural** migration from layer-first folders (`actions/`, `api/`, `lib/crud/`,
+`validations/`) to feature-first folders (`features/<domain>/`). This document covers folder
+organization only.
+
+## Goal & non-goals
+
+**Goal:** one folder per domain concept, so changing a feature touches one place instead of
+8 directories.
+
+**Non-goals (explicitly out of scope here):**
+- No logic deduplication, no merging of duplicated functions.
+- No behavior changes. Every move is `git mv` + import rewiring only.
+- No type fixes, no transaction additions, no component extraction.
+- No fixing the server-action-calls-its-own-HTTP-API pattern (relocate as-is).
+
+Keeping it move-only makes every step reviewable as a no-op diff and trivially reversible.
+
+---
+
+## Target structure
+
+```
+src/
+  app/                       # Next routing ONLY (unchanged) — pages import from features
+  api/                       # Hono root app + middleware + reference/spec; mounts feature routers
+  features/                  # <-- the ONLY new top-level folder
+    auth/                    # login/signup/reset/verify/2fa flows
+    account/                 # profile, change email/password, 2fa settings
+    organizations/           # org profile/settings, api keys, members & invitations
+    courses/                 # catalog + content
+    learners/
+    seats/                   # entitlements + Kajabi grant/revoke
+    orders/                  # checkout: tax, promo, pay (Stripe-only)
+    billing/                 # Stripe customer, invoices, history, tax ids
+    onboarding/              # product tours
+
+  # --- conventional top-level infra, KEPT IN PLACE (shadcn/Next aliases pin these) ---
+  components/
+    ui/                      # shadcn primitives — pinned by components.json, untouched
+    providers/               # app-global providers (theme, etc.)
+  lib/
+    auth/                    # session/cookie/adapter primitives + identity (User/Session) db
+    integrations/            # stripe client init, low-level kajabi client (or keep stripe/, kajabi.ts)
+    db.ts  logger.ts  config.ts  fetch.ts  utils.ts  safe-action.ts
+  hooks/                     # pinned by components.json
+  emails/                    # email render infra + templates
+```
+
+**No `shared/` folder.** `components.json` pins `components` → `@/components`, `ui` →
+`@/components/ui`, `lib` → `@/lib`, `utils` → `@/lib/utils`, `hooks` → `@/hooks`. Wrapping those
+in `shared/` fights the shadcn CLI and forces a 135-file import rewrite for no gain. Cross-cutting
+infra **stays in its conventional homes**; `features/` is the only structural addition.
+
+`app/`, `api/`, `components/`, `lib/`, `hooks/`, `emails/` keep their current shape. Only
+feature-owned code (actions, validations, crud, feature components, v0 handlers) moves into
+`features/`. The dependency direction is `features → lib/components/hooks`, never the reverse.
+
+---
+
+## What lives in a feature
+
+Concrete, technology-honest filenames. **Files are emergent — create only what has content.**
+
+| File | Holds |
+|---|---|
+| `db.ts` | Prisma access for the owned entity (was `lib/crud/<x>.ts`) |
+| `actions.ts` | next-safe-action mutations — dashboard + admin merged (`"use server"`) |
+| `api.ts` *(or `api/`)* | Hono handler + helpers + router for the public v0 surface |
+| `core.ts` | **surface-agnostic** business operations & rules shared across actions/api/scripts. Only when there's real orchestration or a rule. No `revalidatePath`/`cookies()`/`c.json`. |
+| `stripe.ts` / `kajabi.ts` | this feature's calls to that provider (using the `lib/` client) |
+| `schema.ts` | zod validation (was `validations/<x>/*`) |
+| `components/` | dialogs, tables, forms (was scattered in `app/` and `components/`) |
+| `types.ts` | shared feature types, if any |
+
+**No `index.ts` barrel.** Import the file you need directly (`@/features/seats/core`). Enforce
+cross-feature boundaries with lint if desired, not a hand-maintained re-export file.
+
+---
+
+## Feature → current files (move map)
+
+> `git mv` each file to preserve history. Merge multiple sources into the target file noted.
+
+### seats  *(pilot — most scattered)*
+- `lib/crud/seats.ts` → `features/seats/db.ts`
+- `actions/seat/index.ts` + `actions/admin/seats.ts` → `features/seats/actions.ts`
+- `validations/seat/index.ts` + `validations/admin/seats.ts` → `features/seats/schema.ts`
+- `api/handlers/v0/seats.ts` + `api/helpers/v0/seats.ts` + `api/routers/v0/seats.ts` → `features/seats/api.ts`
+- `assignSeats` + grace-period check (from `api/helpers/v0/seats.ts`) → `features/seats/core.ts`
+- `grantStripeOffer`/`revokeStripeOffer` (from `lib/kajabi.ts`) → `features/seats/kajabi.ts`
+- `app/dashboard/(home)/learners/[id]/{assign,unassign,seats-table,seats-management}.tsx` + `app/dashboard/(home)/courses/[courseId]/seats/*` → `features/seats/components/`
+- `emails/seats-available.tsx` → `features/seats/components/` (or keep in `shared/emails`)
+- `scripts/seats.ts` → stays in `src/scripts/`, imports updated
+
+### learners
+- `lib/crud/learners.ts` → `features/learners/db.ts`
+- `actions/learner/index.ts` + `actions/admin/learners.ts` → `features/learners/actions.ts`
+- `validations/learner/index.ts` + `validations/admin/learners.ts` → `features/learners/schema.ts`
+- `api/handlers/v0/learners.ts` + `api/helpers/v0/learners.ts` + `api/routers/v0/learners.ts` → `features/learners/api.ts`
+- `lib/helpers/learner-creation.ts` → `features/learners/core.ts` *(moved as-is, HTTP self-call intact)*
+- `app/dashboard/(home)/learners/*` (table, columns, create) → `features/learners/components/`
+
+### courses
+- `lib/crud/courses.ts` → `features/courses/db.ts`
+- `actions/admin/courses.ts` → `features/courses/actions.ts`
+- `validations/admin/courses.ts` → `features/courses/schema.ts`
+- `api/routers/v0/courses.ts` (+ handler if present) → `features/courses/api.ts`
+- `content/courses/*` → `features/courses/content/`
+- `app/admin/courses/*`, course-catalog parts of `app/dashboard/(home)/courses/*` → `features/courses/components/`
+
+### organizations  *(includes members & invitations)*
+- `lib/crud/organizations.ts` + `lib/crud/invitations.ts` → `features/organizations/db.ts`
+- `actions/organization/{api-key,members,update}.ts` + `actions/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/actions.ts`
+- `validations/organization/*` + `validations/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/schema.ts`
+- `lib/helpers/organization-update.ts` → `features/organizations/core.ts`
+- `app/admin/organizations/*`, `app/dashboard/(settings)/organization/members/*` → `features/organizations/components/`
+
+### billing
+- `actions/organization/billing.ts` → `features/billing/actions.ts`
+- `validations/organization/billing.ts` → `features/billing/schema.ts`
+- `api/handlers/stripe/{customer,invoice}.ts` + `api/helpers/stripe/invoice.ts` → `features/billing/api.ts` (+ `stripe.ts`)
+- `lib/helpers/invoice-creation.ts` + tax-id parts of `lib/stripe/tax.ts` → `features/billing/core.ts` / `stripe.ts`
+- `app/dashboard/(settings)/organization/{billing,billing-history}/*` → `features/billing/components/`
+
+### orders
+- `actions/order/{create,tax,validate-promo-code}.ts` → `features/orders/actions.ts`
+- `validations/order/index.ts` → `features/orders/schema.ts`
+- `lib/stripe/{coupon,tax}.ts` (order-side usage) → `features/orders/stripe.ts`
+- pricing/tax computation → `features/orders/core.ts`
+- `app/dashboard/(home)/courses/[courseId]/order/*` → `features/orders/components/`
+
+### auth
+- `actions/auth/{login,logout,signup,accept-invitation,change-password,reset-password,verify-email,verify-totp}.ts` → `features/auth/actions.ts`
+- `validations/auth/*` → `features/auth/schema.ts`
+- `lib/crud/{email-verification-codes,password-reset-tokens}.ts` → `features/auth/db.ts`
+- session-creation / signup orchestration → `features/auth/core.ts`
+- `app/auth/*` forms → `features/auth/components/`
+- *(session validation, adapter, cookie primitives stay in `shared/auth` — see below)*
+
+### account
+- `actions/user/{change-email,change-password,two-factor-auth,update}.ts` → `features/account/actions.ts`
+- `validations/user/*` → `features/account/schema.ts`
+- `app/dashboard/(settings)/profile/*` → `features/account/components/`
+
+### onboarding
+- `actions/onboarding/{index,update-settings}.ts` → `features/onboarding/actions.ts`
+- `validations/onboarding/*` → `features/onboarding/schema.ts`
+- `components/onborda/*` → `features/onboarding/components/`
+- *(likely no `core.ts` — tour state is a field flip)*
+
+---
+
+## Entity-ownership rule
+
+Each Prisma model has **one owning feature** for its `db.ts`; other features import across the
+boundary (e.g. `seats/core.ts` imports `@/features/learners/db`).
+
+| Model | Owner |
+|---|---|
+| Organization, Invitation | `features/organizations/db.ts` |
+| Course | `features/courses/db.ts` |
+| Learner | `features/learners/db.ts` |
+| Seat | `features/seats/db.ts` |
+| EmailVerificationCode, PasswordResetToken | `features/auth/db.ts` |
+| **User, Session** | **`lib/auth/`** (see below) |
+
+**User/Session are the one genuinely cross-cutting case.** Every feature's middleware calls
+`validateBrowserSession`, which reads User + Session + Organization. That plumbing belongs in the
+infra layer (`lib/auth/`), which features import from — not in a feature, which would force
+`lib → features` (the wrong direction). So:
+
+- `lib/auth/` owns session validation, the cookie/adapter primitives (`lib/auth/*`,
+  `lib/middleware/*`), and the **User/Session data access** they require. *(Stays in place — no move.)*
+- `features/auth/` owns the user-facing **flows** (login/signup/reset actions, components) and
+  imports `lib/auth` primitives.
+
+Infra that **stays put** (no move — only imports may be touched as features migrate):
+- `components/ui/*`, `components/providers/*`
+- `lib/auth/*`, `lib/middleware/*`, `lib/{db,logger,config,fetch,utils,safe-action}.ts`
+- `lib/kajabi.ts` (low-level client) and `lib/stripe/` client init — optionally regrouped under
+  `lib/integrations/`, but not required
+- `hooks/*`, `emails/*` infra
+
+---
+
+## Migration phases
+
+### Phase 0 — scaffolding (no moves)
+- [ ] Create `src/features/`.
+- [ ] Add the `@/features/*` path alias to `tsconfig.json`. (`@/components`, `@/lib`, `@/hooks`
+      already exist and are untouched.)
+- [ ] (Optional) add the eslint `no-restricted-imports` boundary rule, disabled until Phase 2.
+
+> No "shared-first" phase. Infra (`components/ui`, `lib/*`, `hooks/`, `emails/`) **stays in place**,
+> so there is nothing to move before features. `lib/crud/*` is distributed into features as each
+> one's `db.ts` during Phase 1.
+
+### Phase 1 — features, one vertical slice at a time
+Recommended order (pilot first, then low → high coupling):
+
+`seats` (pilot) → `courses` → `learners` → `onboarding` → `orders` → `billing` →
+`account` → `organizations` → `auth` (most central, last)
+
+Per feature, follow the recipe below. Verify green before starting the next.
+
+### Phase 2 — cleanup
+- [ ] Delete all re-export shims.
+- [ ] Remove now-empty `actions/`, `lib/crud/`, `validations/`, `api/handlers/`, `api/helpers/`, `components/{admin,dashboard,onborda}`.
+- [ ] Enable the eslint boundary rule.
+- [ ] Run `pnpm dev:knip` to catch orphaned exports.
+- [ ] Update `README.md` / `CLAUDE.md` with the new structure.
+
+---
+
+## Per-feature migration recipe (repeatable)
+
+1. Create `features/<x>/` with the concrete files it needs.
+2. `git mv` each source file in; merge admin+dashboard actions → `actions.ts`, validations →
+   `schema.ts`, crud → `db.ts`, api layers → `api.ts`, orchestration → `core.ts`.
+3. Move any `"use client"` / `"use server"` directives **with** the code (top of file).
+4. Rewire imports inside the moved files: feature code → `@/features/*`; infra stays
+   `@/components/*`, `@/lib/*`, `@/hooks/*` (unchanged).
+5. Leave a thin **re-export shim** at every old path:
+   `export * from "@/features/<x>/<file>";`
+6. Update `app/` pages and the `api/` root router to import from the feature.
+7. Verify: `pnpm tsc --noEmit && pnpm lint && pnpm build`.
+8. Once all importers point at the new paths, delete that feature's shims.
+
+---
+
+## Verification & rollback
+
+**Per step:** `pnpm tsc --noEmit`, `next lint`, `next build`. Because moves are behavior-neutral,
+a green typecheck + build is strong evidence of correctness.
+
+**Catch leftovers:** `pnpm dev:knip` flags unused shims/exports after each feature.
+
+**Rollback:** each feature is its own PR; shims keep old paths working, so a revert is isolated
+to one feature and never leaves the tree half-broken.
+
+---
+
+## Risks & mitigations
+
+| Risk | Mitigation |
+|---|---|
+| `lib → features` import sneaks in (esp. via User/Session) | Ownership rule above; lint boundary rule in Phase 2 |
+| Cross-feature circular imports (auth ↔ organizations) | Keep `core.ts` surface-agnostic; cross-feature via `db.ts` reads only |
+| `"use client"`/`"use server"` lost in a move | Step 3 of the recipe; grep for directives post-move |
+| Tree-shaking regressions from shims | Shims are temporary — all removed in Phase 3 |
+| Path aliases missed by tooling | Update `tsconfig` (and any test/jest config) in Phase 0 |
+| Prisma singleton duplicated | Single `shared/db.ts`; everything imports it |
