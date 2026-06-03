@@ -1,6 +1,6 @@
 "use client";
 
-import { createOrderAction } from "@/actions/order/create";
+import { createOrderAction } from "@/features/orders/actions";
 import {
   Form,
   FormControl,
@@ -12,7 +12,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
-import { createOrderActionSchema } from "@/validations/order";
+import { createOrderActionSchema } from "@/features/orders/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useAction } from "next-safe-action/hooks";

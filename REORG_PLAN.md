@@ -124,12 +124,12 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `lib/helpers/invoice-creation.ts` + tax-id parts of `lib/stripe/tax.ts` → `features/billing/core.ts` / `stripe.ts`
 - `app/dashboard/(settings)/organization/{billing,billing-history}/*` → `features/billing/components/`
 
-### orders
-- `actions/order/{create,tax,validate-promo-code}.ts` → `features/orders/actions.ts`
-- `validations/order/index.ts` → `features/orders/schema.ts`
-- `lib/stripe/{coupon,tax}.ts` (order-side usage) → `features/orders/stripe.ts`
-- pricing/tax computation → `features/orders/core.ts`
-- `app/dashboard/(home)/courses/[courseId]/order/*` → `features/orders/components/`
+### orders ✅ DONE (logic slice; components deferred)
+- [x] `actions/order/{create,tax,validate-promo-code}.ts` → `features/orders/actions.ts` (3 files merged; inline `calculateTaxSchema`/`validatePromoCodeSchema` kept inline as they were never in `validations/`; `calculateTaxAction` is pre-existing dead code — zero importers before & after)
+- [x] `validations/order/index.ts` → `features/orders/schema.ts` (just `createOrderActionSchema`)
+- [ ] ~~`lib/stripe/{coupon,tax}.ts` → `features/orders/stripe.ts`~~ **CORRECTION: not order-side.** `coupon.ts` (`createCouponForPercentage`) is used only by `actions/admin/organizations.ts` → belongs to **organizations**; `tax.ts` (`updateTaxIdForCustomer`/`removeTaxIdFromCustomer`) is tax-ID mgmt used only by `actions/organization/billing.ts` → belongs to **billing**. Left in `lib/stripe/` for those verticals. Moving here would create organizations→orders / billing→orders back-deps.
+- [ ] ~~pricing/tax computation → `features/orders/core.ts`~~ no separate core: order-side tax math is inline in `actions.ts`; invoice construction (`lib/helpers/invoice-creation.ts`) + stripe invoice handlers are **billing** per billing section, not orders.
+- [ ] DEFERRED: `app/dashboard/(home)/courses/[courseId]/order/*` → `features/orders/components/`
 
 ### auth
 - `actions/auth/{login,logout,signup,accept-invitation,change-password,reset-password,verify-email,verify-totp}.ts` → `features/auth/actions.ts`
@@ -144,11 +144,11 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `validations/user/*` → `features/account/schema.ts`
 - `app/dashboard/(settings)/profile/*` → `features/account/components/`
 
-### onboarding
-- `actions/onboarding/{index,update-settings}.ts` → `features/onboarding/actions.ts`
-- `validations/onboarding/*` → `features/onboarding/schema.ts`
-- `components/onborda/*` → `features/onboarding/components/`
-- *(likely no `core.ts` — tour state is a field flip)*
+### onboarding  ✅ DONE (logic slice; components deferred)
+- [x] `actions/onboarding/{index,update-settings}.ts` → `features/onboarding/actions.ts`
+- [x] `validations/onboarding/*` → `features/onboarding/schema.ts`
+- [ ] `components/onborda/*` → `features/onboarding/components/` *(deferred — incl. generic-tour-lib vs onboarding-domain boundary call for `Onborda`/`OnbordaContext`/`types` vs `card`/`steps`)*
+- [x] *(no `core.ts` / no `db.ts` — tour state is a field flip on `User`, owned by `lib/auth/`; actions call `updateUserById` from `@/lib/crud/users`)*
 
 ---
 
