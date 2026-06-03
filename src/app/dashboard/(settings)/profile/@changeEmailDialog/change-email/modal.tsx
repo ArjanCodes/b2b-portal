@@ -1,6 +1,6 @@
 "use client";
 
-import { changeEmailAction } from "@/actions/user/change-email";
+import { changeEmailAction } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { changeEmailSchema } from "@/validations/user/change-email";
+import { changeEmailSchema } from "@/features/account/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

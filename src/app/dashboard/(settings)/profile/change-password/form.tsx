@@ -1,5 +1,5 @@
 "use client";
-import { changePasswordAction } from "@/actions/user/change-password";
+import { changePasswordAction } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { changePasswordSchema } from "@/validations/user/change-password";
+import { changePasswordSchema } from "@/features/account/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

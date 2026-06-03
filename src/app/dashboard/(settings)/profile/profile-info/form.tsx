@@ -1,6 +1,6 @@
 "use client";
 
-import { updateUserAction } from "@/actions/user/update";
+import { updateUserAction } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -18,7 +18,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { updateUserSchema } from "@/validations/user/update";
+import { updateUserSchema } from "@/features/account/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Edit2Icon, Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

@@ -139,10 +139,10 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `app/auth/*` forms → `features/auth/components/`
 - *(session validation, adapter, cookie primitives stay in `shared/auth` — see below)*
 
-### account
-- `actions/user/{change-email,change-password,two-factor-auth,update}.ts` → `features/account/actions.ts`
-- `validations/user/*` → `features/account/schema.ts`
-- `app/dashboard/(settings)/profile/*` → `features/account/components/`
+### account  ✅ DONE (logic slice; components deferred)
+- [x] `actions/user/{change-email,change-password,two-factor-auth,update}.ts` → `features/account/actions.ts` *(4 files merged; 6 actions exported; no name collisions)*
+- [x] `validations/user/*` → `features/account/schema.ts` *(4 files merged; change-email's internal `baseEmailSchema`/`passwordSchema`/`codeSchema` kept as locals)*
+- [ ] `app/dashboard/(settings)/profile/*` → `features/account/components/` *(deferred; 6 profile importers rewired to `@/features/account/{actions,schema}`)*
 
 ### onboarding  ✅ DONE (logic slice; components deferred)
 - [x] `actions/onboarding/{index,update-settings}.ts` → `features/onboarding/actions.ts`

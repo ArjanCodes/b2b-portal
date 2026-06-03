@@ -1,6 +1,6 @@
 "use client";
 
-import { twoFactorEnableAction } from "@/actions/user/two-factor-auth";
+import { twoFactorEnableAction } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

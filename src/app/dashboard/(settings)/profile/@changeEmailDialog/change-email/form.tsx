@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { changeEmailSchema } from "@/validations/user/change-email";
+import { changeEmailSchema } from "@/features/account/schema";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
