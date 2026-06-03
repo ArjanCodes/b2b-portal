@@ -48,12 +48,11 @@ import {
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
+import { sendMail } from "@/lib/scaleway";
 import stripe from "@/lib/stripe";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
-
 
 export const generateApiKeyAction = authActionClient.action(async ({ ctx }) => {
   const { user } = ctx;
@@ -153,7 +152,6 @@ export const deleteApiKeyAction = authActionClient.action(async ({ ctx }) => {
 
   return {};
 });
-
 
 export const inviteMemberAction = authActionClient
   .schema(inviteMemberSchema)
@@ -345,7 +343,6 @@ export const reinviteOrganizationMemberAction = authActionClient
     return { newInvitation };
   });
 
-
 export const updateOrganizationAction = authActionClient
   .schema(updateOrganizationSchema)
   .action(async ({ parsedInput: { organizationName }, ctx: { user } }) => {
@@ -372,7 +369,6 @@ export const updateOrganizationAction = authActionClient
       },
     };
   });
-
 
 /**
  * This action allows a sys admin to create a new organization.
@@ -586,7 +582,6 @@ export const deleteOrganizationAction = sysAdminActionClient
     };
   });
 
-
 export const createUserAction = sysAdminActionClient
   .schema(createUserSchema)
   .action(async ({ parsedInput }) => {
@@ -681,7 +676,6 @@ export const deleteUserAction = sysAdminActionClient
     revalidatePath("/dashboard");
     return {};
   });
-
 
 export const sendPasswordResetAction = sysAdminActionClient
   .schema(sendPasswordResetSchema)

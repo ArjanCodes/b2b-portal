@@ -1,14 +1,14 @@
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
 import { getCourseByStripeId } from "@/features/courses/db";
-import { createEmptySeatsForCourse } from "@/features/seats/db";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
+import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
-import { sendMail } from "@/lib/scaleway-email";
+import { sendMail } from "@/lib/scaleway";
 import stripe from "@/lib/stripe";
 import { Course, Organization, Prisma } from "@prisma/client";
 import { render } from "@react-email/components";

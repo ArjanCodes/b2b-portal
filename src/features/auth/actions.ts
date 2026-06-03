@@ -4,6 +4,29 @@ import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
+import {
+  deleteEmailVerificationCodesByUserId,
+  deletePasswordResetToken,
+  findPasswordResetToken,
+  searchEmailVerificationCodes,
+} from "@/features/auth/db";
+import {
+  acceptInvitationSchema,
+  changePasswordSchema,
+  impersonateUserSchema,
+  loginSchema,
+  requestResetPasswordSchema,
+  signupSchema,
+  verifyEmailSchema,
+  verifyTotpSchema,
+} from "@/features/auth/schema";
+import {
+  createOrganization,
+  deleteInvitationById,
+  getInvitationByCode,
+  getOrganizationById,
+  updateOrganizationById,
+} from "@/features/organizations/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { random } from "@/lib/auth/crypto";
 import {
@@ -15,12 +38,6 @@ import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { countryTaxIdMap } from "@/lib/country";
-import {
-  deleteEmailVerificationCodesByUserId,
-  deletePasswordResetToken,
-  findPasswordResetToken,
-  searchEmailVerificationCodes,
-} from "@/features/auth/db";
 import { updateSessionById } from "@/lib/crud/sessions";
 import {
   createUser,
@@ -28,19 +45,8 @@ import {
   getUserById,
   updateUserById,
 } from "@/lib/crud/users";
-import {
-  createOrganization,
-  deleteInvitationById,
-  getInvitationByCode,
-  getOrganizationById,
-  updateOrganizationById,
-} from "@/features/organizations/db";
 import { isWithinExpirationDate } from "@/lib/date";
 import { logger } from "@/lib/logger";
-import {
-  handleAccountCreatedEvent,
-  handleActivateAccountEvent,
-} from "@/lib/ms-teams";
 import { alphabet } from "@/lib/random";
 import {
   ActionError,
@@ -48,18 +54,12 @@ import {
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway-email";
+import { sendMail } from "@/lib/scaleway";
 import stripe from "@/lib/stripe";
 import {
-  acceptInvitationSchema,
-  changePasswordSchema,
-  impersonateUserSchema,
-  loginSchema,
-  requestResetPasswordSchema,
-  signupSchema,
-  verifyEmailSchema,
-  verifyTotpSchema,
-} from "@/features/auth/schema";
+  handleAccountCreatedEvent,
+  handleActivateAccountEvent,
+} from "@/lib/teams";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
