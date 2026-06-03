@@ -1,6 +1,6 @@
 "use client";
 
-import { updateLearnerDetailsAction } from "@/actions/learner";
+import { updateLearnerDetailsAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,7 +18,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { updateLearnerDetailsSchema } from "@/validations/learner";
+import { updateLearnerDetailsSchema } from "@/features/learners/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

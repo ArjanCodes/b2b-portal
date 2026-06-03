@@ -1,6 +1,6 @@
 "use client";
 
-import { createLearnerAction } from "@/actions/admin/learners";
+import { adminCreateLearnerAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createLearnerSchema } from "@/validations/admin/learners";
+import { createLearnerSchema } from "@/features/learners/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -46,7 +46,7 @@ export const CreateLearner = () => {
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(createLearnerAction, {
+  const { executeAsync, isExecuting } = useAction(adminCreateLearnerAction, {
     onSuccess: () => {
       toast.success("Learner created successfully");
       setIsOpen(false);

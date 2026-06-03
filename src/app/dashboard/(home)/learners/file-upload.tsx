@@ -1,6 +1,6 @@
 "use client";
 
-import { bulkCreateLearnersAction } from "@/actions/learner";
+import { bulkCreateLearnersAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,

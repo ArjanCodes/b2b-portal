@@ -1,8 +1,8 @@
-import { createLearner, getLearnerByEmail } from "@/lib/crud/learners";
+import { createLearner, getLearnerByEmail } from "@/features/learners/db";
 import { serverSideFetch } from "@/lib/fetch";
 import { logger } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";
-import { createLearnerActionSchema } from "@/validations/learner";
+import { createLearnerActionSchema } from "@/features/learners/schema";
 import { Learner } from "@prisma/client";
 import { z } from "zod";
 

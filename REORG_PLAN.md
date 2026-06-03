@@ -94,13 +94,13 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `emails/seats-available.tsx` → `features/seats/components/` (or keep in `shared/emails`)
 - `scripts/seats.ts` → stays in `src/scripts/`, imports updated
 
-### learners
-- `lib/crud/learners.ts` → `features/learners/db.ts`
-- `actions/learner/index.ts` + `actions/admin/learners.ts` → `features/learners/actions.ts`
-- `validations/learner/index.ts` + `validations/admin/learners.ts` → `features/learners/schema.ts`
-- `api/handlers/v0/learners.ts` + `api/helpers/v0/learners.ts` + `api/routers/v0/learners.ts` → `features/learners/api.ts`
-- `lib/helpers/learner-creation.ts` → `features/learners/core.ts` *(moved as-is, HTTP self-call intact)*
-- `app/dashboard/(home)/learners/*` (table, columns, create) → `features/learners/components/`
+### learners  ✅ DONE (logic slice; components deferred)
+- [x] `lib/crud/learners.ts` → `features/learners/db.ts`
+- [x] `actions/learner/index.ts` + `actions/admin/learners.ts` → `features/learners/actions.ts` *(admin `createLearnerAction`/`deleteLearnerAction` renamed → `adminCreateLearnerAction`/`adminDeleteLearnerAction` to avoid collision with dashboard variants; 2 importers updated)*
+- [x] `validations/learner/index.ts` + `validations/admin/learners.ts` → `features/learners/schema.ts` *(no name collisions)*
+- [x] `api/handlers/v0/learners.ts` + `api/helpers/v0/learners.ts` + `api/routers/v0/learners.ts` → `features/learners/api.ts` *(handlers de-exported, helpers inlined as locals, `learnersRouter` co-located)*
+- [x] `lib/helpers/learner-creation.ts` → `features/learners/core.ts` *(moved as-is, HTTP self-call intact)*
+- [ ] `app/dashboard/(home)/learners/*` (table, columns, create) → `features/learners/components/` *(deferred)*
 
 ### courses  ✅ DONE (logic slice; components/content deferred)
 - [x] `lib/crud/courses.ts` → `features/courses/db.ts`

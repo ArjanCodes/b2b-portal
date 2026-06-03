@@ -23,7 +23,7 @@ import {
   createLearner,
   getLearnerByEmail,
   getLearnerById,
-} from "@/lib/crud/learners";
+} from "@/features/learners/db";
 import { getOrganizationById } from "@/lib/crud/organizations";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
