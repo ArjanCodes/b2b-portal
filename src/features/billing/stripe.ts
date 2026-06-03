@@ -1,6 +1,6 @@
-import { countryTaxIdMap } from "../country";
-import { logger } from "../logger";
-import stripe from "../stripe";
+import { countryTaxIdMap } from "@/lib/country";
+import { logger } from "@/lib/logger";
+import stripe from "@/lib/stripe";
 
 export const removeTaxIdFromCustomer = async (
   customerId: string,

@@ -4,8 +4,8 @@ import { getOrganizationById } from "@/lib/crud/organizations";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import stripe from "@/lib/stripe";
-import { updateTaxIdForCustomer } from "@/lib/stripe/tax";
-import { updateBillingInformationSchema } from "@/validations/organization/billing";
+import { updateTaxIdForCustomer } from "@/features/billing/stripe";
+import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { revalidatePath } from "next/cache";
 
 export const updateBillingInformationAction = authActionClient

@@ -5,7 +5,7 @@ import {
   constructInvoice,
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
-} from "@/lib/helpers/invoice-creation";
+} from "@/features/billing/core";
 import { logger } from "@/lib/logger";
 import {
   ActionError,

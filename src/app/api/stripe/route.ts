@@ -3,11 +3,9 @@ import {
   handleCustomerTaxIdDeleted,
   handleCustomerTaxIdUpdated,
   handleCustomerUpdated,
-} from "@/api/handlers/stripe/customer";
-import {
   handleInvoiceFinalized,
   handleInvoicePaid,
-} from "@/api/handlers/stripe/invoice";
+} from "@/features/billing/api";
 import { logger } from "@/lib/logger";
 import stripe from "@/lib/stripe";
 import { headers } from "next/headers";

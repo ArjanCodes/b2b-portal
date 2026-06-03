@@ -117,12 +117,12 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - `lib/helpers/organization-update.ts` → `features/organizations/core.ts`
 - `app/admin/organizations/*`, `app/dashboard/(settings)/organization/members/*` → `features/organizations/components/`
 
-### billing
-- `actions/organization/billing.ts` → `features/billing/actions.ts`
-- `validations/organization/billing.ts` → `features/billing/schema.ts`
-- `api/handlers/stripe/{customer,invoice}.ts` + `api/helpers/stripe/invoice.ts` → `features/billing/api.ts` (+ `stripe.ts`)
-- `lib/helpers/invoice-creation.ts` + tax-id parts of `lib/stripe/tax.ts` → `features/billing/core.ts` / `stripe.ts`
-- `app/dashboard/(settings)/organization/{billing,billing-history}/*` → `features/billing/components/`
+### billing  ✅ DONE (logic slice; components deferred)
+- [x] `actions/organization/billing.ts` → `features/billing/actions.ts`
+- [x] `validations/organization/billing.ts` → `features/billing/schema.ts`
+- [x] `api/handlers/stripe/{customer,invoice}.ts` + `api/helpers/stripe/invoice.ts` → `features/billing/api.ts` *(6 webhook handlers exported; `fulfillSeats`/`sendSeatsAvailableEmail` inlined as locals; `app/api/stripe/route.ts` updated to import all 6 from `@/features/billing/api`)*
+- [x] `lib/helpers/invoice-creation.ts` → `features/billing/core.ts` *(moved as-is; `features/orders/actions.ts` importer updated)*; whole `lib/stripe/tax.ts` (`updateTaxIdForCustomer`/`removeTaxIdFromCustomer`, both tax-id mgmt) → `features/billing/stripe.ts` *(relative `../` imports rewritten to `@/lib/*`)*
+- [ ] `app/dashboard/(settings)/organization/{billing,billing-history}/*` → `features/billing/components/` *(deferred)*
 
 ### orders ✅ DONE (logic slice; components deferred)
 - [x] `actions/order/{create,tax,validate-promo-code}.ts` → `features/orders/actions.ts` (3 files merged; inline `calculateTaxSchema`/`validatePromoCodeSchema` kept inline as they were never in `validations/`; `calculateTaxAction` is pre-existing dead code — zero importers before & after)
