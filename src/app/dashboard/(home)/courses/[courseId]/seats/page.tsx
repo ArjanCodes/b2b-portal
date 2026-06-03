@@ -19,7 +19,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { getLearnerById, searchLearners } from "@/features/learners/db";
 import { searchSeats } from "@/features/seats/db";
-import { loadMarkdownFile } from "@/lib/markdown";
+import { loadCourseContent } from "@/features/courses/content";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
@@ -88,7 +88,7 @@ export default async function Page(props: Props) {
     !seats.length &&
     organization.active;
 
-  const markdownDescription = await loadMarkdownFile(course.slug);
+  const markdownDescription = await loadCourseContent(course.slug);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
