@@ -6,7 +6,7 @@ import {
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { createEmptySeatsForCourse } from "@/features/seats/db";
-import { searchUsers } from "@/lib/crud/users";
+import { searchUsers } from "@/features/auth/db";
 import { logger } from "@/lib/logger";
 import { sendMail } from "@/lib/scaleway";
 import stripe from "@/lib/stripe";

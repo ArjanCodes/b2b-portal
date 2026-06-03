@@ -7,7 +7,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { searchInvitations } from "@/features/organizations/db";
-import { searchUsers } from "@/lib/crud/users";
+import { searchUsers } from "@/features/auth/db";
 import { CreateUser } from "./create";
 import { Users } from "./table";
 

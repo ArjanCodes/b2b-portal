@@ -4,7 +4,7 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { VOLUME_DISCOUNT_TIERS } from "@/lib/discount";
+import { VOLUME_DISCOUNT_TIERS } from "@/features/billing/discount";
 
 interface DiscountHoverCardProps {
   organizationDiscount?: number | null;

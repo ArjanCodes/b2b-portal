@@ -14,7 +14,7 @@ import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
-import { getUserByEmail, getUserById, updateUserById } from "@/lib/crud/users";
+import { getUserByEmail, getUserById, updateUserById } from "@/features/auth/db";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/scaleway";
 import { render } from "@react-email/components";

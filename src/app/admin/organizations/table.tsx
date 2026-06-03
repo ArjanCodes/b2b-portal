@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/table";
 import { searchOrganizations } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
-import { searchUsers } from "@/lib/crud/users";
+import { searchUsers } from "@/features/auth/db";
 import Link from "next/link";
 import { DeleteOrganization } from "./delete";
 import { SendInviteToAdmin } from "./send-invite";

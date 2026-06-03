@@ -39,8 +39,8 @@ import { generateInvitation } from "@/lib/auth/invitation";
 import { hashPassword } from "@/lib/auth/password";
 import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
 import { auth } from "@/lib/authenticator";
-import { createUser, deleteUserById, searchUsers } from "@/lib/crud/users";
-import { createAndSendInvitation } from "@/lib/invitations";
+import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
+import { createAndSendInvitation } from "@/features/organizations/invitations";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";
 import {

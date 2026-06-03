@@ -38,13 +38,13 @@ import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { countryTaxIdMap } from "@/lib/country";
-import { updateSessionById } from "@/lib/crud/sessions";
+import { updateSessionById } from "@/features/auth/db";
 import {
   createUser,
   getUserByEmail,
   getUserById,
   updateUserById,
-} from "@/lib/crud/users";
+} from "@/features/auth/db";
 import { isWithinExpirationDate } from "@/lib/date";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";

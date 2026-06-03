@@ -1,7 +1,7 @@
 "use server";
 
 import { validateBrowserSession } from "@/lib/auth/session";
-import { updateUserById } from "@/lib/crud/users";
+import { updateUserById } from "@/features/auth/db";
 import { logger } from "@/lib/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import {

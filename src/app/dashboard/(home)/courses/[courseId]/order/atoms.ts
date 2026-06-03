@@ -1,5 +1,5 @@
 import { euCountries } from "@/lib/country";
-import { DiscountType, getEffectiveDiscountWithPromo } from "@/lib/discount";
+import { DiscountType, getEffectiveDiscountWithPromo } from "@/features/billing/discount";
 import { atom } from "jotai";
 
 export type TaxType = "exclusive" | "reverse-charge" | "zero-rated";

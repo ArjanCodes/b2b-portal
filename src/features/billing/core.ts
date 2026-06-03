@@ -1,5 +1,5 @@
 import { config } from "@/config";
-import { getVolumeDiscount } from "@/lib/discount";
+import { getVolumeDiscount } from "@/features/billing/discount";
 import { logger } from "@/lib/logger";
 import stripe from "@/lib/stripe";
 import { handleOrderPlacedEvent } from "@/lib/teams";

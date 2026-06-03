@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
 import { countryTaxIdMap } from "@/lib/country";
-import { searchUsers } from "@/lib/crud/users";
+import { searchUsers } from "@/features/auth/db";
 import { logger } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/scaleway";
