@@ -18,7 +18,7 @@ export async function register() {
   const message = `Invalid or missing environment variables: ${missing}`;
 
   try {
-    const { sendTeamsMessage } = await import("@/lib/teams");
+    const { sendTeamsMessage } = await import("@/lib/integrations/teams");
     await sendTeamsMessage(
       "B2B portal: missing environment variables",
       `The application failed to start because of invalid environment variables: <b>${missing}</b>`,
