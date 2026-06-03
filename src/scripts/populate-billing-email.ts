@@ -1,5 +1,5 @@
 import db from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 
 export const populateBillingEmails = async (dryRun: boolean = true) => {
   logger.info("Starting to populate billing emails for existing organizations");

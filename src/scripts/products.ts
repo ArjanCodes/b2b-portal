@@ -1,6 +1,6 @@
 import db from "@/lib/db";
-import { logger } from "@/lib/logger";
-import stripe from "@/lib/stripe";
+import { logger } from "@/lib/helpers/logger";
+import stripe from "@/lib/integrations/stripe";
 import { Prisma } from "@prisma/client";
 import Stripe from "stripe";
 
