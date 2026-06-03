@@ -1,6 +1,6 @@
 "use client";
 
-import { updateOrganizationAction } from "@/actions/admin/organizations";
+import { adminUpdateOrganizationAction } from "@/features/organizations/actions";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -29,7 +29,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { updateOrganizationSchema } from "@/validations/admin/organizations";
+import { adminUpdateOrganizationSchema } from "@/features/organizations/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   InvoiceFinalizationPolicy,
@@ -50,8 +50,8 @@ type Props = {
 export const UpdateOrganization = (props: Props) => {
   const { organization } = props;
 
-  const form = useForm<z.infer<typeof updateOrganizationSchema>>({
-    resolver: zodResolver(updateOrganizationSchema),
+  const form = useForm<z.infer<typeof adminUpdateOrganizationSchema>>({
+    resolver: zodResolver(adminUpdateOrganizationSchema),
     defaultValues: {
       organizationId: organization.id,
       active: organization.active,
@@ -76,7 +76,7 @@ export const UpdateOrganization = (props: Props) => {
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(updateOrganizationAction, {
+  const { executeAsync, isExecuting } = useAction(adminUpdateOrganizationAction, {
     onSuccess: () => {
       toast.success("Organization updated successfully");
     },
@@ -88,7 +88,7 @@ export const UpdateOrganization = (props: Props) => {
     },
   });
 
-  async function onSubmit(values: z.infer<typeof updateOrganizationSchema>) {
+  async function onSubmit(values: z.infer<typeof adminUpdateOrganizationSchema>) {
     await executeAsync(values);
   }
 

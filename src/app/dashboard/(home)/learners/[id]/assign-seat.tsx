@@ -1,6 +1,6 @@
 "use client";
 
-import { assignSeatToLearnerAction } from "@/actions/learner";
+import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,7 +17,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { assignSeatToLearnerSchema } from "@/validations/learner";
+import { assignSeatToLearnerSchema } from "@/features/learners/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2 } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

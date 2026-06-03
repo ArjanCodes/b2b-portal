@@ -1,6 +1,6 @@
 "use client";
 
-import { inviteMemberAction } from "@/actions/organization/members";
+import { inviteMemberAction } from "@/features/organizations/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,7 +11,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { inviteMemberSchema } from "@/validations/organization/members";
+import { inviteMemberSchema } from "@/features/organizations/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

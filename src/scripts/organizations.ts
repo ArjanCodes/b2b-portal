@@ -1,7 +1,7 @@
 import {
   searchOrganizations,
   updateOrganizationById,
-} from "@/lib/crud/organizations";
+} from "@/features/organizations/db";
 import { ObjectId } from "bson";
 
 export const addCreatedAtToOrganizations = async () => {

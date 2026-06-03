@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/lib/crud/courses";
+import { searchCourses } from "@/features/courses/db";
 import { notFound } from "next/navigation";
 import { CoursesForm } from "./form";
 

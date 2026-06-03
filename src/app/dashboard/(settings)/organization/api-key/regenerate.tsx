@@ -23,7 +23,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { regenerateApiKeyAction } from "@/actions/organization/api-key";
+import { regenerateApiKeyAction } from "@/features/organizations/actions";
 import ApiCredentialsDialog from "./dialog";
 
 export const RegenerateApiKey = () => {

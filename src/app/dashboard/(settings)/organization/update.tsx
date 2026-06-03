@@ -1,5 +1,5 @@
 "use client";
-import { updateOrganizationAction } from "@/actions/organization/update";
+import { updateOrganizationAction } from "@/features/organizations/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,7 +10,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { updateOrganizationSchema } from "@/validations/organization/update";
+import { updateOrganizationSchema } from "@/features/organizations/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

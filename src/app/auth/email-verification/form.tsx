@@ -1,6 +1,6 @@
 "use client";
 
-import { verifyEmailAction } from "@/actions/auth/verify-email";
+import { verifyEmailAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -15,7 +15,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { verifyEmailSchema } from "@/validations/auth/verify-email";
+import { verifyEmailSchema } from "@/features/auth/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

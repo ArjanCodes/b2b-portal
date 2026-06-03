@@ -1,5 +1,5 @@
 "use client";
-import { signupAction } from "@/actions/auth/signup";
+import { signupAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { euCountries } from "@/lib/country";
-import { signupSchema } from "@/validations/auth/signup";
+import { signupSchema } from "@/features/auth/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

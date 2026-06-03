@@ -1,6 +1,6 @@
 "use client";
 
-import { twoFactorVerifyAction } from "@/actions/user/two-factor-auth";
+import { twoFactorVerifyAction } from "@/features/account/actions";
 import { Button } from "@/components/ui/button";
 import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import {
@@ -13,7 +13,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { QRCodeViewer } from "@/components/ui/qr-code";
-import { twoFactorVerifySchema } from "@/validations/user/two-factor-auth";
+import { twoFactorVerifySchema } from "@/features/account/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

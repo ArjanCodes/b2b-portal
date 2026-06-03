@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
+import { getOrganizationById } from "@/features/organizations/db";
 import { notFound } from "next/navigation";
 import { OrganizationDetails } from "./details";
 import { OrganizationInvoices } from "./invoices";

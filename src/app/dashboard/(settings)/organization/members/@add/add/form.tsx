@@ -9,7 +9,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { inviteMemberSchema } from "@/validations/organization/members";
+import { inviteMemberSchema } from "@/features/organizations/schema";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 

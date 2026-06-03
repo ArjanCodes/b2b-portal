@@ -12,8 +12,8 @@ import {
 import { Switch } from "@/components/ui/switch";
 import { toast } from "sonner";
 
-import { updateOnboardingSettingsAction } from "@/actions/onboarding/update-settings";
-import { onboardingSettingsSchema } from "@/validations/onboarding/update-settings";
+import { updateOnboardingSettingsAction } from "@/features/onboarding/actions";
+import { onboardingSettingsSchema } from "@/features/onboarding/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { OnboardingTour } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";

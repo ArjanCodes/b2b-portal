@@ -1,0 +1,99 @@
+"use server";
+
+import { validateBrowserSession } from "@/lib/auth/session";
+import { updateUserById } from "@/lib/crud/users";
+import { logger } from "@/lib/logger";
+import { ActionError, authActionClient } from "@/lib/safe-action";
+import {
+  completeOnboardingSchema,
+  onboardingSettingsSchema,
+  restartOnboardingSchema,
+} from "@/features/onboarding/schema";
+import { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
+
+export const restartOnboardingAction = authActionClient
+  .schema(restartOnboardingSchema)
+  .action(async ({ ctx, parsedInput }) => {
+    const { user } = ctx;
+
+    if (!user.isOnboardingEnabled) {
+      return { success: false };
+    }
+    // Remove completed onboarding tour from input
+    const { tourName } = parsedInput;
+
+    if (!user.completedOnboardingTours.includes(tourName)) {
+      return { success: false };
+    }
+
+    await updateUserById(user.id, {
+      completedOnboardingTours: {
+        set: user.completedOnboardingTours.filter((tour) => tour !== tourName),
+      },
+    });
+
+    logger.info(`User ${user.id} restarted onboarding`);
+
+    revalidatePath("/dashboard");
+
+    return { success: true };
+  });
+
+export const completeOnboardingAction = authActionClient
+  .schema(completeOnboardingSchema)
+  .action(async ({ parsedInput, ctx }) => {
+    const { user } = ctx;
+
+    if (!user.isOnboardingEnabled) {
+      return { success: false };
+    }
+
+    const { tourName } = parsedInput;
+
+    await updateUserById(user.id, {
+      completedOnboardingTours: {
+        push: tourName,
+      },
+    });
+
+    logger.info(`User ${user.id} completed onboarding tour ${tourName}`);
+
+    revalidatePath("/dashboard");
+
+    return { success: true };
+  });
+
+// --- settings (was actions/onboarding/update-settings.ts) ---
+
+export const updateOnboardingSettingsAction = authActionClient
+  .schema(onboardingSettingsSchema)
+  .action(
+    async ({
+      parsedInput: { isOnboardingEnabled, completedOnboardingTours },
+    }) => {
+      const { user, session } = await validateBrowserSession();
+      if (!session || !user) {
+        throw new ActionError("Unauthorized");
+      }
+
+      const data: Prisma.XOR<
+        Prisma.UserUpdateInput,
+        Prisma.UserUncheckedUpdateInput
+      > = {
+        isOnboardingEnabled,
+        completedOnboardingTours,
+      };
+
+      if (isOnboardingEnabled && !user.isOnboardingEnabled) {
+        data.completedOnboardingTours = [];
+      }
+
+      const updatedUser = await updateUserById(user.id, data);
+
+      revalidatePath("/dashboard");
+      return {
+        success: true,
+      };
+    },
+  );

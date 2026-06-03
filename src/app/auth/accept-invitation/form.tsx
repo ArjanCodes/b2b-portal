@@ -1,6 +1,6 @@
 "use client";
 
-import { acceptInvitationAction } from "@/actions/auth/accept-invitation";
+import { acceptInvitationAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,7 +11,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { acceptInvitationSchema } from "@/validations/auth/accept-invitation";
+import { acceptInvitationSchema } from "@/features/auth/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

@@ -1,5 +1,4 @@
 import { logger } from "./logger";
-import stripe from "./stripe";
 
 const KAJABI_API_BASE = "https://api.kajabi.com/v1";
 const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;
@@ -55,7 +54,9 @@ async function kajabiRequest(
   });
 }
 
-async function findContactByEmail(email: string): Promise<string | null> {
+export async function findContactByEmail(
+  email: string,
+): Promise<string | null> {
   const params = new URLSearchParams({
     "filter[site_id]": KAJABI_SITE_ID,
     "filter[email_contains]": email,
@@ -116,7 +117,7 @@ async function createContact(name: string, email: string): Promise<string> {
   return data.data.id;
 }
 
-async function findOrCreateContact(
+export async function findOrCreateContact(
   name: string,
   email: string,
 ): Promise<string> {
@@ -196,53 +197,4 @@ export async function revokeOffer(
     );
     return { success: false };
   }
-}
-
-export async function grantStripeOffer({
-  stripeProductId,
-  name,
-  email,
-}: {
-  stripeProductId: string;
-  name: string;
-  email: string;
-}): Promise<{ success: boolean }> {
-  const stripeProduct = await stripe.products.retrieve(stripeProductId);
-  if (!stripeProduct) {
-    throw new Error(`Stripe product not found for ${stripeProductId}`);
-  }
-
-  const { offer_id } = stripeProduct.metadata;
-  if (!offer_id) {
-    throw new Error(`Offer ID not found for ${stripeProductId}`);
-  }
-
-  const contactId = await findOrCreateContact(name, email);
-  return grantOffer(contactId, offer_id);
-}
-
-export async function revokeStripeOffer({
-  stripeProductId,
-  email,
-}: {
-  stripeProductId: string;
-  email: string;
-}): Promise<{ success: boolean }> {
-  const stripeProduct = await stripe.products.retrieve(stripeProductId);
-  if (!stripeProduct) {
-    throw new Error(`Stripe product not found for ${stripeProductId}`);
-  }
-
-  const { offer_id } = stripeProduct.metadata;
-  if (!offer_id) {
-    throw new Error(`Offer ID not found for ${stripeProductId}`);
-  }
-
-  const contactId = await findContactByEmail(email);
-  if (!contactId) {
-    logger.error(`Kajabi contact not found for ${email}, cannot revoke offer`);
-    return { success: false };
-  }
-
-  return revokeOffer(contactId, offer_id);
 }

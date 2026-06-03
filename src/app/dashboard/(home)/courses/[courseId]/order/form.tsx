@@ -9,7 +9,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
-import { createOrderActionSchema } from "@/validations/order";
+import { createOrderActionSchema } from "@/features/orders/schema";
 import { useAtomValue } from "jotai";
 import { useParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";

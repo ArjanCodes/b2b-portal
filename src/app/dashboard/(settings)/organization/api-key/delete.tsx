@@ -1,5 +1,5 @@
 "use client";
-import { deleteApiKeyAction } from "@/actions/organization/api-key";
+import { deleteApiKeyAction } from "@/features/organizations/actions";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

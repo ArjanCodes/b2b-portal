@@ -1,6 +1,6 @@
 "use client";
 
-import { completeOnboardingAction } from "@/actions/onboarding";
+import { completeOnboardingAction } from "@/features/onboarding/actions";
 import { type CardComponentProps, useOnborda } from "@/components/onborda";
 import { Button } from "@/components/ui/button";
 import {

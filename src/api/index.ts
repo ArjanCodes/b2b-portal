@@ -1,8 +1,8 @@
-import { courseRouter } from "@/api/routers/v0/courses";
+import { courseRouter } from "@/features/courses/api";
 import { referenceRouter } from "@/api/routers/v0/reference";
 import { cors } from "hono/cors";
 import { factory } from "./factory";
-import { learnersRouter } from "./routers/v0/learners";
+import { learnersRouter } from "@/features/learners/api";
 
 const app = factory
   .createApp()

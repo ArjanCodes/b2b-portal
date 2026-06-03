@@ -3,7 +3,7 @@ import {
   deleteEmailVerificationCodeById,
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
-} from "@/lib/crud/email-verification-codes";
+} from "@/features/auth/db";
 import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
 import { alphabet } from "@/lib/random";
 import { generateRandomString } from "@oslojs/crypto/random";

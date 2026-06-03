@@ -1,6 +1,6 @@
 "use client";
 
-import { resendEmailVerificationAction } from "@/actions/auth/verify-email";
+import { resendEmailVerificationAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

@@ -5,7 +5,7 @@ import { encodeHexLowerCase } from "@oslojs/encoding";
 import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
-} from "../crud/password-reset-tokens";
+} from "@/features/auth/db";
 
 export async function generatePasswordResetToken(
   userId: string,

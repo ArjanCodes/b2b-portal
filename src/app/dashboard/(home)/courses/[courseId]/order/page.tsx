@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/card";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getCourseById } from "@/lib/crud/courses";
-import { loadMarkdownFile } from "@/lib/markdown";
+import { getCourseById } from "@/features/courses/db";
+import { loadCourseContent } from "@/features/courses/content";
 import stripe from "@/lib/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
@@ -95,7 +95,7 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const markdownDescription = await loadMarkdownFile(course.slug);
+  const markdownDescription = await loadCourseContent(course.slug);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

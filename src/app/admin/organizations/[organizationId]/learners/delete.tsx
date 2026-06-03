@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteLearnerAction } from "@/actions/admin/learners";
+import { adminDeleteLearnerAction } from "@/features/learners/actions";
 import {
   AlertDialog,
   AlertDialogCancel,
@@ -30,7 +30,7 @@ export const DeleteLearner = (props: Props) => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const { executeAsync, isExecuting } = useAction(deleteLearnerAction, {
+  const { executeAsync, isExecuting } = useAction(adminDeleteLearnerAction, {
     onSuccess: () => {
       toast.success("Learner deleted successfully");
       setIsOpen(false);

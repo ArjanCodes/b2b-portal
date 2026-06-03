@@ -14,8 +14,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchOrganizations } from "@/lib/crud/organizations";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchOrganizations } from "@/features/organizations/db";
+import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import { notFound } from "next/navigation";
 import { CreateOrganization } from "./organizations/create";

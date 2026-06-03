@@ -1,6 +1,6 @@
 "use client";
 
-import { assignSeatAction } from "@/actions/admin/seats";
+import { adminAssignSeatAction } from "@/features/seats/actions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,7 +20,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { assignSeatSchema } from "@/validations/admin/seats";
+import { assignSeatSchema } from "@/features/seats/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, UserPlus2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
@@ -49,7 +49,7 @@ export const AssignSeat = (props: Props) => {
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(assignSeatAction, {
+  const { executeAsync, isExecuting } = useAction(adminAssignSeatAction, {
     onSuccess: () => {
       toast.success("Seat assigned successfully");
       setIsOpen(false);

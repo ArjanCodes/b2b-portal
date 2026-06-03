@@ -10,7 +10,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
 import { DiscountType } from "@/lib/discount";
-import { createOrderActionSchema } from "@/validations/order";
+import { createOrderActionSchema } from "@/features/orders/schema";
 import { useAtomValue, useSetAtom } from "jotai";
 import { Minus, Plus } from "lucide-react";
 import { useParams } from "next/navigation";

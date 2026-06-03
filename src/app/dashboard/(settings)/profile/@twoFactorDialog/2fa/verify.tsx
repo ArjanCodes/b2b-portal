@@ -9,7 +9,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { twoFactorVerifySchema } from "@/validations/user/two-factor-auth";
+import { twoFactorVerifySchema } from "@/features/account/schema";
 import { SafeActionResult } from "next-safe-action";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";

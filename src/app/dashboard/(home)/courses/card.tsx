@@ -9,8 +9,8 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
-import { searchSeats } from "@/lib/crud/seats";
+import { getOrganizationById } from "@/features/organizations/db";
+import { searchSeats } from "@/features/seats/db";
 import stripe from "@/lib/stripe";
 import { cn } from "@/lib/utils";
 import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";

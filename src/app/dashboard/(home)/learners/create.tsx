@@ -1,9 +1,9 @@
 "use client";
-import { createLearnerAction } from "@/actions/learner";
+import { createLearnerAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createLearnerActionSchema } from "@/validations/learner";
+import { createLearnerActionSchema } from "@/features/learners/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

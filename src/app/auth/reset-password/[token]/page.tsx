@@ -1,5 +1,5 @@
 import { validateBrowserSession } from "@/lib/auth/session";
-import { findPasswordResetToken } from "@/lib/crud/password-reset-tokens";
+import { findPasswordResetToken } from "@/features/auth/db";
 import { isWithinExpirationDate } from "@/lib/date";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";

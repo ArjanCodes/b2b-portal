@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteSeatsAction } from "@/actions/admin/seats";
+import { deleteSeatsAction } from "@/features/seats/actions";
 import {
   AlertDialog,
   AlertDialogCancel,

@@ -1,6 +1,6 @@
 "use client";
 
-import { unassignSeatFromLearnerAction } from "@/actions/learner";
+import { unassignSeatFromLearnerAction } from "@/features/learners/actions";
 import {
   AlertDialog,
   AlertDialogAction,

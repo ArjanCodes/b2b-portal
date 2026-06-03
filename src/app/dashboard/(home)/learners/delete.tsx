@@ -15,7 +15,7 @@ import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { deleteLearnerAction } from "@/actions/learner";
+import { deleteLearnerAction } from "@/features/learners/actions";
 import { Learner } from "./table";
 
 type Props = {

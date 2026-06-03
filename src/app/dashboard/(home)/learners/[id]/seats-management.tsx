@@ -1,6 +1,6 @@
 "use client";
 
-import { assignSeatToLearnerAction } from "@/actions/learner";
+import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import {
   Card,
   CardContent,
@@ -9,7 +9,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { assignSeatToLearnerSchema } from "@/validations/learner";
+import { assignSeatToLearnerSchema } from "@/features/learners/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { BookOpen } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
