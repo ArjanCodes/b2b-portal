@@ -3,8 +3,6 @@
 Feature-first verticals. One folder per domain concept; changing a feature touches
 one place instead of scattered `actions/`, `api/`, `lib/crud/`, `validations/` dirs.
 
-See `/REORG_PLAN.md` for the full migration plan.
-
 ## What lives in a feature
 
 Files are **emergent** — create only what has content.
@@ -24,6 +22,12 @@ Files are **emergent** — create only what has content.
 
 ## Rules
 
-- Dependency direction is `features → lib/components/hooks`, never the reverse.
-- Each Prisma model has **one owning feature** for its `db.ts`; other features import
-  across the boundary. (User/Session are the exception — owned by `lib/auth/`.)
+- The real constraint is **no import cycles**, not a blanket "`lib` must never import a
+  feature." `features → lib/components/hooks` is the norm, but a `lib → features` edge is
+  fine when the target is a graph **leaf** — e.g. infra (`lib/auth/*`, `api/middleware/*`)
+  imports `@/features/organizations/db` and `@/features/auth/db`. Those `db.ts` modules
+  import only Prisma, so they can't form a cycle. A feature owning its data is the goal;
+  the leaf rule is what makes that safe.
+- Each Prisma model has **one owning feature** for its `db.ts`; other features (and leaf-safe
+  infra) import across the boundary. (User/Session are the exception — owned by `lib/auth/`,
+  still living in `lib/crud/{users,sessions}.ts`.)
