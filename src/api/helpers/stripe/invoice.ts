@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
 import { getCourseByStripeId } from "@/lib/crud/courses";
-import { createEmptySeatsForCourse } from "@/lib/crud/seats";
+import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { sendMail } from "@/lib/scaleway-email";

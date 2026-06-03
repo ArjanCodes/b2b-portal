@@ -9,7 +9,7 @@ import {
   searchOrganizations,
   updateOrganizationById,
 } from "@/lib/crud/organizations";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { createUser } from "@/lib/crud/users";
 import {
   getAndValidateAdminUser,

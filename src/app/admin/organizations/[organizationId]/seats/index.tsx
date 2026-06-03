@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/card";
 import { searchCourses } from "@/lib/crud/courses";
 import { getLearnerById } from "@/lib/crud/learners";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { CreateEmptySeats } from "./create";
 import { SeatsTable } from "./table";
 

@@ -1,13 +1,85 @@
 import { factory } from "@/api/factory";
-import { assignSeats, updateSeatMetadata } from "@/api/helpers/v0/seats";
+import { authMiddleware } from "@/api/middleware/v0/auth";
+import { assignSeats } from "@/features/seats/core";
+import { revokeStripeOffer } from "@/features/seats/kajabi";
 import { config } from "@/config";
 import db from "@/lib/db";
-import { revokeStripeOffer } from "@/lib/kajabi";
 import { logger } from "@/lib/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
 
-export const listHandler = factory.createHandlers(
+const validateMetadata = (metadata: any): Record<string, any> => {
+  if (!metadata) {
+    return {};
+  }
+  if (typeof metadata === "object" && metadata !== null) {
+    return metadata;
+  }
+  try {
+    return JSON.parse(metadata);
+  } catch {
+    logger.warning("Could not parse metadata:", metadata);
+    return {};
+  }
+};
+
+const updateSeatMetadata = async (
+  id: string,
+  data: {
+    metadata?: Record<string, any>;
+  },
+) => {
+  // Get current learner
+  const seat = await db.seat.findUnique({
+    where: { id },
+  });
+
+  if (!seat) {
+    throw new Error(`Seat with id ${id} not found`);
+  }
+
+  let updatedMetadata: Record<string, any> = {};
+  if (data.metadata) {
+    // Parse current metadata
+    const currentMetadata = validateMetadata(seat.metadata);
+
+    // Update metadata: unset keys with value null, update the rest
+    updatedMetadata = { ...currentMetadata };
+    for (const [key, value] of Object.entries(data.metadata)) {
+      if (value === null || value === undefined) {
+        delete updatedMetadata[key];
+      } else {
+        updatedMetadata[key] = value;
+      }
+    }
+  }
+
+  // Update learner with new metadata
+  return await db.seat.update({
+    where: { id },
+    data: { metadata: updatedMetadata },
+    select: {
+      id: true,
+      metadata: true,
+      learner: {
+        select: {
+          id: true,
+          name: true,
+          email: true,
+        },
+      },
+      course: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      assignedAt: true,
+    },
+  });
+};
+
+const listHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -77,7 +149,7 @@ export const listHandler = factory.createHandlers(
   },
 );
 
-export const createHandler = factory.createHandlers(
+const createHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -252,7 +324,7 @@ export const createHandler = factory.createHandlers(
   },
 );
 
-export const getOneHandler = factory.createHandlers(
+const getOneHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -329,7 +401,7 @@ export const getOneHandler = factory.createHandlers(
   },
 );
 
-export const updateOneHandler = factory.createHandlers(
+const updateOneHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -408,7 +480,7 @@ export const updateOneHandler = factory.createHandlers(
   },
 );
 
-export const deleteOneHandler = factory.createHandlers(
+const deleteOneHandler = factory.createHandlers(
   validator(
     "param",
     z.object({
@@ -554,3 +626,14 @@ export const deleteOneHandler = factory.createHandlers(
     return c.json(unassignedSeat, 200);
   },
 );
+
+const seatsRouter = factory
+  .createApp()
+  .use(authMiddleware)
+  .get("/", ...listHandler)
+  .post("/", ...createHandler)
+  .get("/:seatId", ...getOneHandler)
+  .put("/:seatId", ...updateOneHandler)
+  .delete("/:seatId", ...deleteOneHandler);
+
+export { seatsRouter };

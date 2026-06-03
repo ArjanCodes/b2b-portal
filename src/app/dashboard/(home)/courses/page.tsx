@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";

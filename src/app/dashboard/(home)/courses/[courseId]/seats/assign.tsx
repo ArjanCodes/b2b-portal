@@ -1,8 +1,8 @@
 "use client";
-import { assignSeatAction } from "@/actions/seat";
+import { assignSeatAction } from "@/features/seats/actions";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
-import { assignSeatActionSchema } from "@/validations/seat";
+import { assignSeatActionSchema } from "@/features/seats/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Learner } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";

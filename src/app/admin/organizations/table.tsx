@@ -7,7 +7,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { searchOrganizations } from "@/lib/crud/organizations";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import Link from "next/link";
 import { DeleteOrganization } from "./delete";

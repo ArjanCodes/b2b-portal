@@ -8,14 +8,14 @@ import {
   getLearnerById,
   updateLearnerById,
 } from "@/lib/crud/learners";
-import { getSeatById, searchSeats, updateSeatById } from "@/lib/crud/seats";
+import { getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import {
   categorizeLearnersByCourse,
   createAllLearners,
 } from "@/lib/helpers/learner-creation";
-import { grantStripeOffer, revokeStripeOffer } from "@/lib/kajabi";
+import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
 import { logger } from "@/lib/logger";
 import {
   ActionError,

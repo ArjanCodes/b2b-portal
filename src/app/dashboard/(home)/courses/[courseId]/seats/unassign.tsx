@@ -16,7 +16,7 @@ import { useParams } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { unassignSeatAction } from "@/actions/seat";
+import { unassignSeatAction } from "@/features/seats/actions";
 import { config } from "@/config";
 import { Seat } from "./table";
 

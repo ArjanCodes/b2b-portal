@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";
 import { SeatsManagement } from "./seats-management";

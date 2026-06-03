@@ -3,7 +3,7 @@ import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/lib/crud/courses";
 import { searchLearners } from "@/lib/crud/learners";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { Video } from "../video";

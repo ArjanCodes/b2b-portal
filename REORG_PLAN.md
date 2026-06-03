@@ -188,10 +188,11 @@ Infra that **stays put** (no move — only imports may be touched as features mi
 ## Migration phases
 
 ### Phase 0 — scaffolding (no moves)
-- [ ] Create `src/features/`.
-- [ ] Add the `@/features/*` path alias to `tsconfig.json`. (`@/components`, `@/lib`, `@/hooks`
-      already exist and are untouched.)
+- [x] Create `src/features/`. *(seeded with `README.md` documenting the per-feature convention)*
+- [x] Add the `@/features/*` path alias to `tsconfig.json`. *(already covered by the existing
+      `@/*` → `./src/*` wildcard under `moduleResolution: "bundler"` — no change needed.)*
 - [ ] (Optional) add the eslint `no-restricted-imports` boundary rule, disabled until Phase 2.
+      *(deferred to Phase 2)*
 
 > No "shared-first" phase. Infra (`components/ui`, `lib/*`, `hooks/`, `emails/`) **stays in place**,
 > so there is nothing to move before features. `lib/crud/*` is distributed into features as each

@@ -1,5 +1,23 @@
 "use server";
 
+import { config } from "@/config";
+import {
+  createSeats,
+  deleteSeats,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
+import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
+import {
+  assignSeatActionSchema,
+  assignSeatSchema,
+  bulkSeatAssignmentSchema,
+  createEmptySeatsSchema,
+  deleteSeatsSchema,
+  revokeSeatSchema,
+  unassignSeatActionSchema,
+} from "@/features/seats/schema";
 import { getCourseById } from "@/lib/crud/courses";
 import {
   createLearner,
@@ -7,23 +25,142 @@ import {
   getLearnerById,
 } from "@/lib/crud/learners";
 import { getOrganizationById } from "@/lib/crud/organizations";
-import {
-  createSeats,
-  deleteSeats,
-  getSeatById,
-  searchSeats,
-  updateSeatById,
-} from "@/lib/crud/seats";
-import { grantStripeOffer, revokeStripeOffer } from "@/lib/kajabi";
+import { serverSideFetch } from "@/lib/fetch";
+import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { logger } from "@/lib/logger";
-import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import {
-  assignSeatSchema,
-  createEmptySeatsSchema,
-  deleteSeatsSchema,
-  revokeSeatSchema,
-} from "@/validations/admin/seats";
+  ActionError,
+  activeOrganizationActionClient,
+  sysAdminActionClient,
+} from "@/lib/safe-action";
+import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";
+
+// --- dashboard (was actions/seat/index.ts) ---
+
+export const assignSeatAction = activeOrganizationActionClient
+  .schema(assignSeatActionSchema)
+  .action(async ({ parsedInput: { seats, courseId } }) => {
+    const response = await serverSideFetch(
+      `/api/v0/courses/${courseId}/seats`,
+      {
+        method: "POST",
+        body: JSON.stringify(seats),
+      },
+    );
+
+    if (!response.ok) {
+      const { error } = (await response.json()) as {
+        error?: string;
+      };
+
+      throw new ActionError(error || "Failed to assign seat(s)");
+    }
+
+    const assignedSeats = (await response.json()) as Seat[];
+
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
+
+    return {
+      data: assignedSeats,
+    };
+  });
+
+export const bulkSeatAssignmentAction = activeOrganizationActionClient
+  .schema(bulkSeatAssignmentSchema)
+  .action(async ({ parsedInput: { bulkUpload, courseId } }) => {
+    const file = bulkUpload;
+
+    // Check if file is csv or xlsx
+    const isCSV = file.type === "text/csv";
+    const isXLSX =
+      file.type ===
+      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+    let seats: Record<string, string>[] = [];
+
+    if (isCSV) {
+      seats = await parseCsv(file, {
+        selectedColumns: ["name", "email"],
+        delimiter: ",",
+      });
+    } else if (isXLSX) {
+      seats = await parseXlsx(file, {
+        selectedColumns: ["name", "email"],
+      });
+    } else {
+      throw new ActionError("File type not supported");
+    }
+
+    if (seats.length === 0) {
+      throw new ActionError("No seats found in file");
+    }
+
+    const response = await serverSideFetch(
+      `/api/v0/courses/${courseId}/seats`,
+      {
+        method: "POST",
+        body: JSON.stringify(seats),
+      },
+    );
+
+    if (!response.ok) {
+      const { error } = (await response.json()) as { error?: string };
+
+      throw new ActionError(error || "Failed to assign seat(s)");
+    }
+
+    const newSeats = (await response.json()) as Seat[];
+
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
+
+    return {
+      data: newSeats,
+    };
+  });
+
+export const unassignSeatAction = activeOrganizationActionClient
+  .schema(unassignSeatActionSchema)
+  .action(async ({ parsedInput: { seatId, courseId } }) => {
+    // Check if seat is assigned
+    const seat = await getSeatById(seatId);
+
+    if (!seat) {
+      throw new ActionError("Seat not found");
+    }
+
+    if (!seat.assignedAt) {
+      throw new ActionError("Seat is not assigned");
+    }
+
+    // Check if grace period has ended
+    if (
+      seat.assignedAt.getTime() +
+        config.seats.gracePeriodHours * 60 * 60 * 1000 <
+      Date.now()
+    ) {
+      throw new ActionError("Grace period has ended");
+    }
+
+    const response = await serverSideFetch(
+      `/api/v0/courses/${courseId}/seats/${seatId}`,
+      {
+        method: "DELETE",
+      },
+    );
+
+    if (!response.ok) {
+      throw new ActionError("Failed to unassign seat");
+    }
+
+    revalidatePath(`/dashboard/courses/${courseId}/seats`);
+
+    return {
+      data: seatId,
+    };
+  });
+
+// --- admin (was actions/admin/seats.ts) ---
 
 export const createEmptySeatsAction = sysAdminActionClient
   .schema(createEmptySeatsSchema)
@@ -190,7 +327,7 @@ export const revokeSeatAction = sysAdminActionClient
     return { seat: updatedSeat };
   });
 
-export const assignSeatAction = sysAdminActionClient
+export const adminAssignSeatAction = sysAdminActionClient
   .schema(assignSeatSchema)
   .action(async ({ parsedInput }) => {
     const { seatId, name, email, courseId } = parsedInput;

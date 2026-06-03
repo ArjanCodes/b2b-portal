@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/lib/crud/courses";
 import { getLearnerById, searchLearners } from "@/lib/crud/learners";
-import { searchSeats } from "@/lib/crud/seats";
+import { searchSeats } from "@/features/seats/db";
 import { loadMarkdownFile } from "@/lib/markdown";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
