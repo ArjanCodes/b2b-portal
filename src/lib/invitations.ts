@@ -1,7 +1,7 @@
 import { config } from "@/config";
 import OrganizationInviteMail from "@/emails/organization-invite";
 import { generateInvitation } from "@/lib/auth/invitation";
-import { searchInvitations } from "@/lib/crud/invitations";
+import { searchInvitations } from "@/features/organizations/db";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { ActionError } from "@/lib/safe-action";

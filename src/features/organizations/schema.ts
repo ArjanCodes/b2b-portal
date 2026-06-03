@@ -1,5 +1,29 @@
 import { z } from "zod";
 
+export const inviteMemberSchema = z.object({
+  name: z.string().min(1, { message: "Name is required" }),
+  email: z.string().email({ message: "Please provide a valid email address" }),
+  role: z.enum(["ADMIN", "USER"]).default("ADMIN").optional(),
+});
+
+export const reinviteOrganizationMemberSchema = z.object({
+  email: z.string().email({ message: "Please provide a valid email address" }),
+});
+
+export const uninviteOrganizationMemberSchema = z.object({
+  email: z.string().email({ message: "Please provide a valid email address" }),
+});
+
+export const removeOrganizationMemberSchema = z.object({
+  memberUserId: z.string().min(1, { message: "Member user ID is required" }),
+});
+
+export const updateOrganizationSchema = z.object({
+  organizationName: z.string().min(2, {
+    message: "Organization name is required",
+  }),
+});
+
 export const addOrganizationSchema = z.object({
   name: z.string().min(2, {
     message: "Organization name must be at least 2 characters.",
@@ -30,7 +54,7 @@ export const deleteOrganizationSchema = z.object({
   }),
 });
 
-export const updateOrganizationSchema = z.object({
+export const adminUpdateOrganizationSchema = z.object({
   organizationId: z.string().min(1, {
     message: "Organization ID is required",
   }),
@@ -82,4 +106,31 @@ export const updateOrganizationSchema = z.object({
     .max(100, { message: "Discount percentage cannot exceed 100%" })
     .optional(),
   notes: z.string().optional(),
+});
+
+export const createUserSchema = z.object({
+  organizationId: z.string().min(1, {
+    message: "Organization ID is required",
+  }),
+  email: z.string().email({ message: "Please provide a valid email address" }),
+  name: z.string().min(2, {
+    message: "Name is required and must be at least 2 characters",
+  }),
+  role: z.enum(["ADMIN", "USER"]).default("ADMIN"),
+});
+
+export const deleteUserSchema = z.object({
+  organizationId: z.string().min(1, {
+    message: "Organization ID is required",
+  }),
+  email: z.string().email({ message: "Please provide a valid email address" }),
+});
+
+export const sendPasswordResetSchema = z.object({
+  users: z.array(
+    z.object({
+      organizationId: z.string(),
+      adminEmail: z.string().email(),
+    }),
+  ),
 });

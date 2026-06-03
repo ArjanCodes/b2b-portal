@@ -6,7 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { searchOrganizations } from "@/lib/crud/organizations";
+import { searchOrganizations } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/lib/crud/users";
 import Link from "next/link";

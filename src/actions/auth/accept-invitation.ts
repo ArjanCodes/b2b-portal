@@ -5,7 +5,7 @@ import { auth } from "@/lib/authenticator";
 import {
   deleteInvitationById,
   getInvitationByCode,
-} from "@/lib/crud/invitations";
+} from "@/features/organizations/db";
 import { createUser } from "@/lib/crud/users";
 import { actionClient, ActionError } from "@/lib/safe-action";
 import { acceptInvitationSchema } from "@/validations/auth/accept-invitation";

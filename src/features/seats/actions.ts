@@ -24,7 +24,7 @@ import {
   getLearnerByEmail,
   getLearnerById,
 } from "@/features/learners/db";
-import { getOrganizationById } from "@/lib/crud/organizations";
+import { getOrganizationById } from "@/features/organizations/db";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import { logger } from "@/lib/logger";

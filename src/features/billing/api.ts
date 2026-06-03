@@ -5,7 +5,7 @@ import { createEmptySeatsForCourse } from "@/features/seats/db";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
-} from "@/lib/crud/organizations";
+} from "@/features/organizations/db";
 import { searchUsers } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { sendMail } from "@/lib/scaleway-email";

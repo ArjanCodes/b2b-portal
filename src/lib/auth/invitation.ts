@@ -3,7 +3,7 @@ import {
   deleteInvitationById,
   getInvitationByEmail,
   getInvitationById,
-} from "@/lib/crud/invitations";
+} from "@/features/organizations/db";
 import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/date";
 import { alphabet } from "@/lib/random";
 import { generateRandomString } from "@oslojs/crypto/random";

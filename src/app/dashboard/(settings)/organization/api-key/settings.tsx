@@ -11,7 +11,7 @@ import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
+import { getOrganizationById } from "@/features/organizations/db";
 import { MoveRightIcon } from "lucide-react";
 import Link from "next/link";
 import { DeleteApiKey } from "./delete";

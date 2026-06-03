@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchInvitations } from "@/lib/crud/invitations";
+import { searchInvitations } from "@/features/organizations/db";
 import { searchUsers } from "@/lib/crud/users";
 import { CreateUser } from "./create";
 import { Users } from "./table";

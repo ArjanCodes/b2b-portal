@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { toast } from "sonner";
 
-import { generateApiKeyAction } from "@/actions/organization/api-key";
+import { generateApiKeyAction } from "@/features/organizations/actions";
 import ApiCredentialsDialog from "./dialog";
 
 export const GenerateApiKey = () => {

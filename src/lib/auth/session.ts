@@ -3,7 +3,7 @@ import { auth } from "@/lib/authenticator";
 import {
   getOrganizationByAppId,
   getOrganizationById,
-} from "@/lib/crud/organizations";
+} from "@/features/organizations/db";
 import { Organization } from "@prisma/client";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";

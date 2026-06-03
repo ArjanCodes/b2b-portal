@@ -1,5 +1,5 @@
 import stripe from "@/lib/stripe";
-import { logger } from "../logger";
+import { logger } from "@/lib/logger";
 
 export const createCouponForPercentage = async (percentage: number) => {
   const coupons = await stripe.coupons.list({

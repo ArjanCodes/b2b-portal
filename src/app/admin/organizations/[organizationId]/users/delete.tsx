@@ -1,6 +1,6 @@
 "use client";
 
-import { deleteUserAction } from "@/actions/admin/users";
+import { deleteUserAction } from "@/features/organizations/actions";
 import {
   AlertDialog,
   AlertDialogCancel,

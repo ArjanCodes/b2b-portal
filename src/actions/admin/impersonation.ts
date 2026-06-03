@@ -4,7 +4,7 @@ import { auth } from "@/lib/authenticator";
 import {
   getOrganizationById,
   updateOrganizationById,
-} from "@/lib/crud/organizations";
+} from "@/features/organizations/db";
 import { getUserById } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import {

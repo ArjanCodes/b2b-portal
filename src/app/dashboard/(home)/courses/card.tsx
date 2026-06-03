@@ -9,7 +9,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/lib/crud/organizations";
+import { getOrganizationById } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
 import stripe from "@/lib/stripe";
 import { cn } from "@/lib/utils";

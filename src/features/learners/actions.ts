@@ -11,7 +11,7 @@ import {
 } from "@/features/learners/db";
 import { getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
-import { getOrganizationById } from "@/lib/crud/organizations";
+import { getOrganizationById } from "@/features/organizations/db";
 import { serverSideFetch } from "@/lib/fetch";
 import { parseCsv, parseXlsx } from "@/lib/file-parsers";
 import {

@@ -9,7 +9,7 @@ import { hashPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { countryTaxIdMap } from "@/lib/country";
-import { createOrganization } from "@/lib/crud/organizations";
+import { createOrganization } from "@/features/organizations/db";
 import { createUser, getUserByEmail } from "@/lib/crud/users";
 import { logger } from "@/lib/logger";
 import { handleAccountCreatedEvent } from "@/lib/ms-teams";

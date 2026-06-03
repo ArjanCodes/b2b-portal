@@ -16,7 +16,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchInvitations } from "@/lib/crud/invitations";
+import { searchInvitations } from "@/features/organizations/db";
 import { searchUsers } from "@/lib/crud/users";
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";

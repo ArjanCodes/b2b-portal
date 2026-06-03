@@ -110,12 +110,13 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - [ ] `content/courses/*` → `features/courses/content/` *(deferred)*
 - [ ] `app/admin/courses/*`, course-catalog parts of `app/dashboard/(home)/courses/*` → `features/courses/components/` *(deferred)*
 
-### organizations  *(includes members & invitations)*
-- `lib/crud/organizations.ts` + `lib/crud/invitations.ts` → `features/organizations/db.ts`
-- `actions/organization/{api-key,members,update}.ts` + `actions/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/actions.ts`
-- `validations/organization/*` + `validations/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/schema.ts`
-- `lib/helpers/organization-update.ts` → `features/organizations/core.ts`
-- `app/admin/organizations/*`, `app/dashboard/(settings)/organization/members/*` → `features/organizations/components/`
+### organizations  *(includes members & invitations)*  ✅ DONE (logic slice; components deferred)
+- [x] `lib/crud/organizations.ts` + `lib/crud/invitations.ts` → `features/organizations/db.ts` *(both are pure Prisma-only leaf modules; relative `../db` → `@/lib/db`. **Dependency-direction decision:** moving these into the feature means `lib/auth/session.ts`, `lib/auth/api-key.ts`, and `api/middleware/v0/auth.ts` now import `@/features/organizations/db`. This crosses the `lib → features` line the plan warned about, but is safe: `db.ts` imports only the Prisma client, so it's a graph leaf and cannot form a cycle. The real constraint is "no import cycles," not "no lib→feature edge ever." All 20+ external importers rewired.)*
+- [x] `actions/organization/{api-key,members,update}.ts` + `actions/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/actions.ts` *(6 files merged, 14 actions; admin `updateOrganizationAction` → `adminUpdateOrganizationAction` to avoid collision with the dashboard variant; admin importer `app/admin/organizations/[organizationId]/details/form.tsx` updated)*
+- [x] `validations/organization/{members,update}.ts` + `validations/admin/{organizations,users,send-password-reset}.ts` → `features/organizations/schema.ts` *(admin `updateOrganizationSchema` → `adminUpdateOrganizationSchema`; same importer updated)*
+- [x] `lib/helpers/organization-update.ts` → `features/organizations/core.ts` *(uses `@/lib/*` absolute imports — no rewrites needed)*
+- [x] `lib/stripe/coupon.ts` → `features/organizations/stripe.ts` *(per the orders-section correction: `createCouponForPercentage` is used only by the admin org action; `../logger` → `@/lib/logger`. `lib/stripe/` dir now empty & removed)*
+- [ ] `app/admin/organizations/*`, `app/dashboard/(settings)/organization/members/*` → `features/organizations/components/` *(deferred)*
 
 ### billing  ✅ DONE (logic slice; components deferred)
 - [x] `actions/organization/billing.ts` → `features/billing/actions.ts`

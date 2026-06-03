@@ -1,4 +1,4 @@
-import { updateOrganizationById } from "@/lib/crud/organizations";
+import { updateOrganizationById } from "@/features/organizations/db";
 import { logger } from "@/lib/logger";
 import { alphabet } from "@/lib/random";
 import { hash, verify } from "@node-rs/argon2";
