@@ -4,7 +4,7 @@ import { assignSeats } from "@/features/seats/core";
 import { revokeStripeOffer } from "@/features/seats/kajabi";
 import { config } from "@/config";
 import db from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { z } from "zod";
 

@@ -2,7 +2,7 @@
 
 import { validateBrowserSession } from "@/lib/auth/session";
 import { updateUserById } from "@/features/auth/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   completeOnboardingSchema,

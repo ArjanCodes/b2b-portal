@@ -25,9 +25,9 @@ import {
   getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/fetch";
-import { parseCsv, parseXlsx } from "@/lib/file-parsers";
-import { logger } from "@/lib/logger";
+import { serverSideFetch } from "@/lib/helpers/fetch";
+import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
+import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,

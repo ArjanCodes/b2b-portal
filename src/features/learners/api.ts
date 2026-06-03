@@ -1,7 +1,7 @@
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import db from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";

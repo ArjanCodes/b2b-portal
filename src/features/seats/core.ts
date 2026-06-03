@@ -1,6 +1,6 @@
 import { grantStripeOffer } from "@/features/seats/kajabi";
 import db from "@/lib/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { Course, Learner, Seat } from "@prisma/client";
 
 export async function assignSeats({

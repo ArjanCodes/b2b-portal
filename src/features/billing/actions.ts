@@ -1,9 +1,9 @@
 "use server";
 
 import { getOrganizationById } from "@/features/organizations/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import stripe from "@/lib/stripe";
+import stripe from "@/lib/integrations/stripe";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { revalidatePath } from "next/cache";

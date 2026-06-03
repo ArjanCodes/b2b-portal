@@ -16,7 +16,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { getUserByEmail, getUserById, updateUserById } from "@/features/auth/db";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway";
+import { sendMail } from "@/lib/integrations/scaleway";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";

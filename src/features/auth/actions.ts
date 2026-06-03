@@ -37,7 +37,7 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
-import { countryTaxIdMap } from "@/lib/country";
+import { countryTaxIdMap } from "@/lib/helpers/country";
 import { updateSessionById } from "@/features/auth/db";
 import {
   createUser,
@@ -45,21 +45,21 @@ import {
   getUserById,
   updateUserById,
 } from "@/features/auth/db";
-import { isWithinExpirationDate } from "@/lib/date";
-import { logger } from "@/lib/logger";
-import { alphabet } from "@/lib/random";
+import { isWithinExpirationDate } from "@/lib/helpers/date";
+import { logger } from "@/lib/helpers/logger";
+import { alphabet } from "@/lib/helpers/random";
 import {
   ActionError,
   actionClient,
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway";
-import stripe from "@/lib/stripe";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
 import {
   handleAccountCreatedEvent,
   handleActivateAccountEvent,
-} from "@/lib/teams";
+} from "@/lib/integrations/teams";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";

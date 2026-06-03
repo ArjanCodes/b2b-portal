@@ -41,15 +41,15 @@ import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
 import { auth } from "@/lib/authenticator";
 import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
-import { logger } from "@/lib/logger";
-import { alphabet } from "@/lib/random";
+import { logger } from "@/lib/helpers/logger";
+import { alphabet } from "@/lib/helpers/random";
 import {
   ActionError,
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway";
-import stripe from "@/lib/stripe";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";

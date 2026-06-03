@@ -3,9 +3,9 @@ import OrganizationInviteMail from "@/emails/organization-invite";
 import { searchInvitations } from "@/features/organizations/db";
 import { generateInvitation } from "@/lib/auth/invitation";
 import { searchUsers } from "@/features/auth/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway";
+import { sendMail } from "@/lib/integrations/scaleway";
 import { render } from "@react-email/components";
 
 export interface CreateInvitationParams {

@@ -1,11 +1,11 @@
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
-import { countryTaxIdMap } from "@/lib/country";
+import { countryTaxIdMap } from "@/lib/helpers/country";
 import { searchUsers } from "@/features/auth/db";
-import { logger } from "@/lib/logger";
+import { logger } from "@/lib/helpers/logger";
 import { ActionError } from "@/lib/safe-action";
-import { sendMail } from "@/lib/scaleway";
-import stripe from "@/lib/stripe";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
 import { render } from "@react-email/components";
 
 export async function getAndValidateAdminUser(organizationId: string) {

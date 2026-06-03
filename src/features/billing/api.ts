@@ -7,9 +7,9 @@ import {
 } from "@/features/organizations/db";
 import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { searchUsers } from "@/features/auth/db";
-import { logger } from "@/lib/logger";
-import { sendMail } from "@/lib/scaleway";
-import stripe from "@/lib/stripe";
+import { logger } from "@/lib/helpers/logger";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
 import { Course, Organization, Prisma } from "@prisma/client";
 import { render } from "@react-email/components";
 import { NextResponse } from "next/server";
