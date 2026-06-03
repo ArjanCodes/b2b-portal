@@ -1,5 +1,5 @@
 "use client";
-import { verifyTotpAction } from "@/actions/auth/verify-totp";
+import { verifyTotpAction } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -13,7 +13,7 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
-import { verifyTotpSchema } from "@/validations/auth/verify-totp";
+import { verifyTotpSchema } from "@/features/auth/schema";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

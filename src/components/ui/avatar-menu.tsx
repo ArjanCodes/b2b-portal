@@ -1,6 +1,6 @@
 "use client";
 
-import { logoutAction } from "@/actions/auth/logout";
+import { logoutAction } from "@/features/auth/actions";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {

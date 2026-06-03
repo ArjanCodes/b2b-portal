@@ -132,13 +132,14 @@ cross-feature boundaries with lint if desired, not a hand-maintained re-export f
 - [ ] ~~pricing/tax computation → `features/orders/core.ts`~~ no separate core: order-side tax math is inline in `actions.ts`; invoice construction (`lib/helpers/invoice-creation.ts`) + stripe invoice handlers are **billing** per billing section, not orders.
 - [ ] DEFERRED: `app/dashboard/(home)/courses/[courseId]/order/*` → `features/orders/components/`
 
-### auth
-- `actions/auth/{login,logout,signup,accept-invitation,change-password,reset-password,verify-email,verify-totp}.ts` → `features/auth/actions.ts`
-- `validations/auth/*` → `features/auth/schema.ts`
-- `lib/crud/{email-verification-codes,password-reset-tokens}.ts` → `features/auth/db.ts`
-- session-creation / signup orchestration → `features/auth/core.ts`
-- `app/auth/*` forms → `features/auth/components/`
-- *(session validation, adapter, cookie primitives stay in `shared/auth` — see below)*
+### auth  ✅ DONE (logic slice; components deferred)
+- [x] `actions/auth/{login,logout,signup,accept-invitation,change-password,reset-password,verify-email,verify-totp}.ts` → `features/auth/actions.ts` *(8 files merged; 10 actions exported — verify-email contributes both `verifyEmailAction` and `resendEmailVerificationAction`; no name collisions)*
+- [x] `actions/admin/impersonation.ts` → `features/auth/actions.ts` *(decision: impersonation is fundamentally a session-creation/logout flow — `createSession`/`createSessionCookie`/`invalidateSession`/redirect to `/auth/login` — so it lives with the auth flows rather than getting its own admin feature. Adds `impersonateUser` + `endImpersonation`. `validations/admin/impersonation.ts` → `features/auth/schema.ts`.)*
+- [x] `validations/auth/*` → `features/auth/schema.ts` *(7 files merged; all schemas distinct, only `import { z }` needed)*
+- [x] `lib/crud/{email-verification-codes,password-reset-tokens}.ts` → `features/auth/db.ts` *(both Prisma leaves; `../db` → `@/lib/db`)*
+- [x] **no `core.ts`** — signup/session-creation orchestration is inline in the actions; consistent with account/onboarding, no standalone orchestration file existed to move and we don't extract logic during a structural migration.
+- [ ] DEFERRED: `app/auth/*` forms → `features/auth/components/`
+- *(session validation, adapter, cookie primitives stay in `lib/auth` — see below. Accepted leaf `lib → features` edges: `lib/auth/email-verification.ts` and `lib/auth/password-reset.ts` now import `@/features/auth/db` — safe, `db.ts` is a Prisma-only graph leaf, same rationale as `organizations/db.ts`.)*
 
 ### account  ✅ DONE (logic slice; components deferred)
 - [x] `actions/user/{change-email,change-password,two-factor-auth,update}.ts` → `features/account/actions.ts` *(4 files merged; 6 actions exported; no name collisions)*

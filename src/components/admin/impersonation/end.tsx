@@ -1,6 +1,6 @@
 "use client";
 
-import { endImpersonation } from "@/actions/admin/impersonation";
+import { endImpersonation } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

@@ -1,6 +1,6 @@
 "use client";
 
-import { impersonateUser } from "@/actions/admin/impersonation";
+import { impersonateUser } from "@/features/auth/actions";
 import { Button } from "@/components/ui/button";
 import {
   Card,
