@@ -125,7 +125,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
         key={field.id}
         id={index === 0 ? "learner-step3" : undefined}
       >
-        <div className="grid flex-grow grid-cols-3 gap-4">
+        <div className="grid grow grid-cols-3 gap-4">
           <FormField
             control={form.control}
             name={`learners.${index}.name`}

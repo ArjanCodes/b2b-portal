@@ -66,9 +66,9 @@ export const TaskCard = (props: Props) => {
               <CardHeader className="flex w-full flex-row items-center gap-4">
                 <DynamicIcon
                   name={icon}
-                  className="size-6 flex-shrink-0 text-primary"
+                  className="size-6 shrink-0 text-primary"
                   fallback={() => (
-                    <div className="size-6 flex-shrink-0 text-primary" />
+                    <div className="size-6 shrink-0 text-primary" />
                   )}
                 />
                 <div className="space-y-1">

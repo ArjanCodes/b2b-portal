@@ -271,7 +271,7 @@ const Tour: React.FC<TourProps> = ({
       {/* Tour Overlay Step Content */}
       {showTour && pointerPosition && isVisible && CardComponent && (
         <Portal>
-          {!interact && <div className="fixed inset-0 z-[900]" />}
+          {!interact && <div className="fixed inset-0 z-900" />}
           <motion.div
             data-name="tour-overlay"
             className="absolute inset-0"
@@ -282,7 +282,7 @@ const Tour: React.FC<TourProps> = ({
           >
             <motion.div
               data-name="tour-pointer"
-              className="relative z-[900]"
+              className="relative z-900"
               style={{
                 boxShadow: `0 0 200vw 200vh rgba(${shadowRgb}, ${shadowOpacity})`,
                 borderRadius: `${pointerRadius}px ${pointerRadius}px ${pointerRadius}px ${pointerRadius}px`,
@@ -311,7 +311,7 @@ const Tour: React.FC<TourProps> = ({
             >
               {/* Card */}
               <div
-                className="pointer-events-auto absolute z-[950] flex min-w-min max-w-[100%] flex-col transition-all"
+                className="pointer-events-auto absolute z-950 flex min-w-min max-w-full flex-col transition-all"
                 data-name="tour-card"
                 style={getCardStyle(currentStepData?.side)}
               >

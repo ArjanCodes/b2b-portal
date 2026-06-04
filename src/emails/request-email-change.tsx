@@ -50,7 +50,7 @@ const RequestEmailChangeMail = (props: RequestEmailChangeMailProps) => {
           instructions below.
         </Preview>
         <Body className="text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-sm">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-xs">
             <Section>
               <Img
                 src={`${config.url}/logo-light.png`}
