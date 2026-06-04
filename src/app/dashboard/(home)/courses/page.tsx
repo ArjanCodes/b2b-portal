@@ -9,6 +9,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchSeats } from "@/features/seats/db";
+import { shouldShowTour } from "@/features/onboarding/core";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
@@ -40,9 +41,7 @@ export default async function Page({
   const seats = await searchSeats({ organizationId: user.organizationId });
 
   const showOnboarding =
-    !session.impersonatedBy &&
-    user.isOnboardingEnabled &&
-    !user.completedOnboardingTours?.includes("ORDER") &&
+    shouldShowTour(user, session, "ORDER") &&
     !seats.length &&
     organization.active;
 

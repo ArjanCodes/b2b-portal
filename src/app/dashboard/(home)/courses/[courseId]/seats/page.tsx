@@ -20,6 +20,7 @@ import { getCourseById } from "@/features/courses/db";
 import { getLearnerById, searchLearners } from "@/features/learners/db";
 import { searchSeats } from "@/features/seats/db";
 import { loadCourseContent } from "@/features/courses/content";
+import { shouldShowTour } from "@/features/onboarding/core";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
@@ -82,9 +83,7 @@ export default async function Page(props: Props) {
   });
 
   const showOnboarding =
-    !session.impersonatedBy &&
-    user.isOnboardingEnabled &&
-    !(user?.completedOnboardingTours || []).includes("SEAT") &&
+    shouldShowTour(user, session, "SEAT") &&
     !seats.length &&
     organization.active;
 

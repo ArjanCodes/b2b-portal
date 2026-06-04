@@ -17,6 +17,7 @@ import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getLearnersWithSeats } from "@/features/learners/db";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
+import { shouldShowTour } from "@/features/onboarding/core";
 import { redirect } from "next/navigation";
 import {
   AddLearnersManual,
@@ -47,9 +48,7 @@ export default async function Page() {
   const courses = await getCoursesWithAvailableSeats(user.organizationId);
 
   const showOnboarding =
-    !session.impersonatedBy &&
-    user.isOnboardingEnabled &&
-    !(user?.completedOnboardingTours || []).includes("LEARNER") &&
+    shouldShowTour(user, session, "LEARNER") &&
     !learners.length &&
     organization.active;
 

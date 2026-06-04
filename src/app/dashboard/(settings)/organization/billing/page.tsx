@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
+import { shouldShowTour } from "@/features/onboarding/core";
 import { redirect } from "next/navigation";
 import { Onboarding } from "@/features/billing/components/onboarding";
 import { UpdateBillingForm } from "@/features/billing/components/update";
@@ -31,10 +32,7 @@ export default async function Page() {
 
   const customer = await getCustomerWithTaxIds(organization.stripeCustomerId);
 
-  const showOnboarding =
-    !session.impersonatedBy &&
-    user.isOnboardingEnabled &&
-    !(user?.completedOnboardingTours || []).includes("BILLING");
+  const showOnboarding = shouldShowTour(user, session, "BILLING");
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
