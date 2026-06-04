@@ -99,10 +99,11 @@ same transaction; treat the webhook as reconciliation, not the primary writer.
 ### S1 — UI layer: ~1,500 lines of copy-paste (relocated, not collapsed) — **HIGH (code judo)**
 The #60 commit moved components into `features/*/components/` (good colocation) but did **not**
 de-duplicate them. Still outstanding:
-- **9 near-identical tanstack tables** (learners, seats, members, billing-history, 4 admin tables,
-  admin data-table) — same `useState` quartet, same `useReactTable` config, same pagination JSX.
-  → one generic `<DataTable columns data .../>` deletes ~1,500 lines and normalizes current
-  inconsistencies (column-filter vs global-filter; missing pagination guards).
+- ~~**9 near-identical tanstack tables**~~ — **DONE.** Extracted `components/ui/data-table.tsx`
+  (`<DataTable>` owning state/skeleton/pagination + `<DataTableSearch>` / `<DataTableViewOptions>`
+  toolbar helpers); all 9 call sites now delegate to it (~1,470 → ~380 table-file lines + ~220 shared).
+  Normalized the 4 inline Prev/Next tables onto the richer shared `DataTablePagination`, and fixed the
+  admin-invoices empty state (was a copy-pasted "No users found.").
 - **~10 near-identical confirm/destructive `AlertDialog`s** → one `<ConfirmActionDialog>`.
 - **`useAction`+`useForm`+toast triad** in every form; `error.serverError || "Failed to..."`
   duplicated 15+ times → a `useActionForm(schema, action, {...})` hook.
