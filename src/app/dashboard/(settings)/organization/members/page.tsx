@@ -21,7 +21,10 @@ import { searchUsers } from "@/features/auth/db";
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { MemberTable, TableMember } from "./table";
+import {
+  MemberTable,
+  TableMember,
+} from "@/features/organizations/components/members-table";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();
