@@ -7,8 +7,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Learner } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect, useState } from "react";
-import { useFieldArray, useForm } from "react-hook-form";
+import { useEffect } from "react";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { AssignLine } from "./assign-line";
@@ -31,12 +31,17 @@ export const AssignSeats = (props: Props) => {
     mode: "onChange",
   });
 
-  const [selectedLearners, setSelectedLearners] = useState<string[]>([]);
-
   const fieldArray = useFieldArray({
     name: "seats",
     control: form.control,
   });
+
+  // Derived from the live form value (stable identity via useWatch) — the names
+  // already picked, so each row can hide learners chosen in another row.
+  const watchedSeats = useWatch({ control: form.control, name: "seats" });
+  const selectedLearners = (watchedSeats ?? [])
+    .map((seat) => seat.name)
+    .filter(Boolean);
 
   const { executeAsync, isExecuting } = useAction(assignSeatAction, {
     onSuccess: () => {
@@ -57,14 +62,6 @@ export const AssignSeats = (props: Props) => {
       toast.error(form.formState.errors.seats?.root.message);
     }
   }, [form.formState.errors.seats?.root]);
-
-  useEffect(() => {
-    const selected = form
-      .watch("seats")
-      .map((seat) => seat.name)
-      .filter(Boolean);
-    setSelectedLearners(selected);
-  }, [form.watch("seats")]);
 
   return (
     <Form {...form}>

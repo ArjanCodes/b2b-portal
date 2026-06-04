@@ -20,7 +20,7 @@ import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useEffect, useState } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import Stripe from "stripe";
 import { z } from "zod";
@@ -59,17 +59,17 @@ export const UpdateBillingForm = (props: Props) => {
     resolver: zodResolver(updateBillingInformationSchema),
     mode: "onChange",
     defaultValues: {
-      stripeCustomerId: organization.stripeCustomerId as string,
-      name: organization.name as string,
-      billingEmail: organization.billingEmail as string,
-      taxId: organization.taxId as string,
+      stripeCustomerId: organization.stripeCustomerId ?? "",
+      name: organization.name ?? "",
+      billingEmail: organization.billingEmail ?? "",
+      taxId: organization.taxId ?? "",
       address: {
-        line1: organization.billingAddress?.line1 as string,
-        line2: organization.billingAddress?.line2 as string,
-        city: organization.billingAddress?.city as string,
-        state: (organization.billingAddress?.state as string) || "",
-        postal_code: organization.billingAddress?.postalCode as string,
-        country: organization.billingAddress?.country as string,
+        line1: organization.billingAddress?.line1 ?? "",
+        line2: organization.billingAddress?.line2 ?? "",
+        city: organization.billingAddress?.city ?? "",
+        state: organization.billingAddress?.state ?? "",
+        postal_code: organization.billingAddress?.postalCode ?? "",
+        country: organization.billingAddress?.country ?? "",
       },
     },
   });
@@ -80,12 +80,14 @@ export const UpdateBillingForm = (props: Props) => {
     await executeAsync(values);
   }
 
+  const watchedTaxId = useWatch({ control: form.control, name: "taxId" });
+
   useEffect(() => {
     // When the user starts typing in the taxId field, we want to reset the verification status to null
-    if (form.watch("taxId") !== organization.taxId) {
+    if (watchedTaxId !== organization.taxId) {
       setTaxIdVerified(null);
     }
-  }, [form.watch("taxId"), organization.taxId]);
+  }, [watchedTaxId, organization.taxId]);
 
   return (
     <Form {...form}>

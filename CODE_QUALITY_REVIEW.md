@@ -72,15 +72,6 @@ total grants can drift *above* paid seats, with orphaned grants the DB can't see
 **Open questions:** (1) Is the Kajabi grant idempotent per learner+offer? (2) Is there any
 reconciliation today, or is the seat row the only record of who's been granted?
 
-### H2 — Seat availability is check-then-act with no DB guard — **HIGH**
-`seats/api.ts:246-296` filters `availableSeats` in memory and length-checks before assigning;
-`core.ts:19` `availableSeats.pop()`. Between the read and the per-row update, a concurrent request
-can claim the same seats → over-allocation. (The in-process `pop()` is safe — it runs synchronously
-before any `await`; the **cross-request** race is the problem.) Unchanged by the `6533f0e` cleanup.
-
-**Fix:** make assignment atomic — `updateMany({ where: { id, learnerId: null } })` and assign only
-the rows the DB confirms it updated. Let the DB arbitrate availability.
-
 ### H3 — Webhook idempotency keyed on a mutable Stripe field — **HIGH**
 `billing/api.ts` dedupes via `invoice.metadata.fulfilled === "true"`, with no persisted
 `event.id`. `invoice.finalized` and `invoice.paid` both call `fulfillSeats`; the `fulfilled` flag is
@@ -90,15 +81,6 @@ the rest). Stripe retries can double-create seats.
 **Fix:** persist processed `event.id` and short-circuit at ingress; carry `stripeInvoiceId` on seats
 (already on the model) and check existing count before creating; write `fulfilled` once, after all
 lines succeed.
-
-### H4 — action↔API error contract mismatch: real errors never reach users — **HIGH**
-Hono handlers return `c.json({ message }, status)` (`seats/api.ts:264,300,309` → "No available
-seats", "All seats are already assigned", "Not enough available seats"). Actions read
-`const { error } = await response.json()` (`seats/actions.ts:53,108`; `learners/actions.ts`).
-`error` is always `undefined`, so everything collapses to the generic `"Failed to assign seat(s)"`.
-
-**Fix (code judo):** one `callApi()` helper that reads the body once and throws the real `message`.
-Deletes the duplicated `if (!response.ok) {...}` block in 4+ places and fixes the contract once.
 
 ### H5 — Stripe sync errors swallowed → silent billing drift — **HIGH**
 `organizations/core.ts:176-196` wraps the entire Stripe customer sync in `catch { logger.error }`
@@ -272,6 +254,25 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
     keeps its explicit `createSession` (it must *not* bump the impersonated user's `lastActive`).
     `tsc` + lint clean.
 
+- **H4 + H2 — error contract + seat-assignment race fixed via a shared `core` orchestrator — RESOLVED.**
+  The original H4 fix idea (a `callApi()` helper) was rejected: server actions were calling the
+  internal `/api/v0` HTTP endpoint, so the action→API hop existed only to reach logic the action
+  could call directly. Instead the orchestration was extracted into `seats/core.ts`
+  (`assignSeatsToCourse` / `unassignSeat`), called **directly** by both the Hono handler and the
+  server actions — no internal HTTP round-trip. `lib/helpers/fetch.ts` (the `serverSideFetch` /
+  `callApi` round-trip helper) is deleted.
+  - **H4 (error contract):** `core` throws `DomainError` subclasses (`SeatAssignmentError` /
+    `SeatUnassignmentError`) carrying a `reason` discriminant. The action layer surfaces `.message`
+    automatically (`handleServerError` keys on `DomainError`, the surface-agnostic base in
+    `lib/errors.ts` that `ActionError` now extends); the Hono handler maps `reason → status`
+    (`course_not_found → 404`, etc.). Real messages now reach users; `core` imports neither the
+    action layer nor `c.json`.
+  - **H2 (race):** assignment is atomic — `claimSeatById` does
+    `updateMany({ where: { id, learnerId: null, assignedAt: null } })` and the DB arbitrates
+    availability. The seat is claimed **before** the external Kajabi grant; a failed grant releases
+    the seat. Applied to the batch path and to single-seat `assignSeatToLearnerAction`.
+  - `tsc` clean.
+
 ---
 
 ## 6. Corrections to the audit (rejected findings)
@@ -293,13 +294,11 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 
 1. **B1** — 2FA enforcement for opted-in users. (B3 done in code; just run `prisma db push` to swap
    the index. B4 resolved.)
-2. **H4 + H2** — `callApi()` contract and atomic `updateMany` guard; same files, removes duplication
-   while fixing correctness.
-3. **H1 (reconcile/idempotency) + H3 + H5** — external-service durability.
-4. **S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm`; biggest line-count win, low risk.
-5. **S2** — spec generation, CORS, `app.onError`.
-6. **S4 / S5 / S6** — `noImplicitAny: true`, rate-limit hardening, return-created-rows from the
-   seats API (drops the re-fetch-by-email round-trip). (S3 resolved.)
+2. **H1 (reconcile/idempotency) + H3 + H5** — external-service durability.
+3. **S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm`; biggest line-count win, low risk.
+4. **S2** — spec generation, CORS, `app.onError`.
+5. **S4 / S5 / S6** — `noImplicitAny: true`, rate-limit hardening, return-created-rows from the
+   seats API (drops the re-fetch-by-email round-trip). (S3, H2, H4 resolved.)
 
 ---
 
