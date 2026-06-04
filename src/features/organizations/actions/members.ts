@@ -15,17 +15,12 @@ import {
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import { deleteUserById, searchUsers } from "@/features/auth/db";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, organizationActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 
-export const inviteMemberAction = authActionClient
+export const inviteMemberAction = organizationActionClient
   .schema(inviteMemberSchema)
   .action(async ({ parsedInput, ctx: { organization } }) => {
-    if (!organization) {
-      logger.error("Organization not found");
-      throw new ActionError("Organization not found");
-    }
-
     const { email, name, role } = parsedInput;
 
     const invitation = await createAndSendInvitation({
@@ -41,15 +36,10 @@ export const inviteMemberAction = authActionClient
     return { invitation };
   });
 
-export const removeOrganizationMemberAction = authActionClient
+export const removeOrganizationMemberAction = organizationActionClient
   .schema(removeOrganizationMemberSchema)
   .action(
     async ({ parsedInput: { memberUserId }, ctx: { user, organization } }) => {
-      if (!organization) {
-        logger.error(`Organization not found for ${user.organizationId}`);
-        throw new ActionError("Organization not found");
-      }
-
       const members = await searchUsers({
         organizationId: organization.id,
       });
@@ -87,14 +77,9 @@ export const removeOrganizationMemberAction = authActionClient
     },
   );
 
-export const uninviteOrganizationMemberAction = authActionClient
+export const uninviteOrganizationMemberAction = organizationActionClient
   .schema(uninviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    if (!organization) {
-      logger.error("Organization not found");
-      throw new ActionError("Organization not found");
-    }
-
     // If member is not in the organization, don't uninvite
     const invitation = await getInvitationByEmail({
       organizationId: organization.id,
@@ -130,14 +115,9 @@ export const uninviteOrganizationMemberAction = authActionClient
     return { deletedInvitation };
   });
 
-export const reinviteOrganizationMemberAction = authActionClient
+export const reinviteOrganizationMemberAction = organizationActionClient
   .schema(reinviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    if (!organization) {
-      logger.error("Organization not found");
-      throw new ActionError("Organization not found");
-    }
-
     // If member is not in the organization, don't reinvite
     const invitation = await getInvitationByEmail({
       organizationId: organization.id,
@@ -170,14 +150,10 @@ export const reinviteOrganizationMemberAction = authActionClient
     return { newInvitation };
   });
 
-export const updateOrganizationAction = authActionClient
+export const updateOrganizationAction = organizationActionClient
   .schema(updateOrganizationSchema)
   .action(
     async ({ parsedInput: { organizationName }, ctx: { organization } }) => {
-      if (!organization) {
-        throw new ActionError("Organization not found");
-      }
-
       logger.info(`Updating organization ${organization.id}`);
 
       await updateOrganizationById(organization.id, {

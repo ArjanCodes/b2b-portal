@@ -75,7 +75,11 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   });
 });
 
-export const activeOrganizationActionClient = authActionClient.use(
+// Requires the user to belong to an organization. Narrows `ctx.organization` to
+// non-null so handlers can drop the repetitive `if (!organization)` guard. Does
+// *not* require the organization to be active — use this for flows an org needs
+// before approval (e.g. inviting members, renaming the org).
+export const organizationActionClient = authActionClient.use(
   async ({ ctx, next }) => {
     const { user, organization } = ctx;
 
@@ -86,18 +90,24 @@ export const activeOrganizationActionClient = authActionClient.use(
       throw new ActionError("Organization not found");
     }
 
-    if (!organization.active) {
+    return next({ ctx: { ...ctx, organization } });
+  },
+);
+
+// Additionally requires the organization to be active (approved). For actions
+// that should be blocked until an account is approved.
+export const activeOrganizationActionClient = organizationActionClient.use(
+  async ({ ctx, next }) => {
+    if (!ctx.organization.active) {
       logger.warning(
-        `User ${user.id} attempted action with inactive organization ${organization.id}`,
+        `User ${ctx.user.id} attempted action with inactive organization ${ctx.organization.id}`,
       );
       throw new ActionError(
         "Your organization is not active yet. Please wait for your account to be approved to take this action.",
       );
     }
 
-    return next({
-      ctx,
-    });
+    return next({ ctx });
   },
 );
 
