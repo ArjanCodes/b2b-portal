@@ -17,10 +17,12 @@ import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";
-import { AddLearnersManual } from "./create";
-import { AddLearnersFileUpload } from "./file-upload";
-import { Onboarding } from "./onboarding";
-import { LearnersTable } from "./table";
+import {
+  AddLearnersManual,
+  AddLearnersFileUpload,
+} from "@/features/learners/components/add-learners";
+import { Onboarding } from "@/features/learners/components/onboarding";
+import { LearnersTable } from "@/features/learners/components/learners-table";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

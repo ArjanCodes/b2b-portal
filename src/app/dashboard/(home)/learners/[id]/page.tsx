@@ -11,7 +11,7 @@ import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import db from "@/lib/db";
 import { redirect } from "next/navigation";
-import { SeatsManagement } from "./seats-management";
+import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
 
 export default async function Page({ params }: { params: { id: string } }) {
