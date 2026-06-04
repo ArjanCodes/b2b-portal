@@ -1,5 +1,6 @@
 import { config, environment } from "@/config";
 import stripe from "@/lib/integrations/stripe";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { Organization, User } from "@prisma/client";
 import { sendMail } from "./scaleway";
 
@@ -45,10 +46,11 @@ export async function handleOrderPlacedEvent(
 
   const isManual = !shouldAutoFinalize;
 
-  const totalAmount = new Intl.NumberFormat("nl-NL", {
-    style: "currency",
-    currency: invoice.currency,
-  }).format(invoice.total / 100);
+  const totalAmount = formatCurrencyFromCents(
+    invoice.total,
+    invoice.currency,
+    "nl-NL",
+  );
 
   const invoiceLink = `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/invoices/${invoice.id}`;
 

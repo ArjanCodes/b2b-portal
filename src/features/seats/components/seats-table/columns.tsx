@@ -1,4 +1,5 @@
 import { Button } from "@/components/ui/button";
+import { formatLocalDateTime } from "@/lib/helpers/date";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { Seat } from "./table";
@@ -54,11 +55,7 @@ export const columns: ColumnDef<Seat>[] = [
       const assignedAt = row.getValue("assignedAt") as Date;
 
       return (
-        <div>
-          {assignedAt.toLocaleDateString() +
-            " " +
-            assignedAt.toLocaleTimeString()}
-        </div>
+        <div>{formatLocalDateTime(assignedAt)}</div>
       );
     },
   },

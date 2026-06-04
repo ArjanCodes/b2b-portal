@@ -1,4 +1,6 @@
 import { Button } from "@/components/ui/button";
+import { formatEuroAmountFromCents } from "@/lib/helpers/string";
+import { formatUnixDateShort } from "@/lib/helpers/date";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
@@ -41,7 +43,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const amountDue = (row.getValue("amount_due") as number) || 0;
       if (!amountDue) return null;
       return (
-        <div className="lowercase">{`€${(amountDue / 100).toFixed(2)}`}</div>
+        <div className="lowercase">{formatEuroAmountFromCents(amountDue)}</div>
       );
     },
   },
@@ -63,13 +65,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const dueDate = row.getValue("created") as number;
       if (!dueDate) return null;
       return (
-        <div className="capitalize">
-          {new Date(dueDate * 1000).toLocaleDateString("en-US", {
-            day: "numeric",
-            month: "short",
-            year: "numeric",
-          })}
-        </div>
+        <div className="capitalize">{formatUnixDateShort(dueDate)}</div>
       );
     },
   },
@@ -91,14 +87,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
 
       return invoice.status === "open" ? (
         invoice.due_date && (
-          <span>
-            Due on{" "}
-            {new Date(invoice.due_date * 1000).toLocaleDateString("en-US", {
-              day: "numeric",
-              month: "short",
-              year: "numeric",
-            })}
-          </span>
+          <span>Due on {formatUnixDateShort(invoice.due_date)}</span>
         )
       ) : (
         <div className="capitalize">{invoice.status}</div>

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatUnixDateLong } from "@/lib/helpers/date";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { TableInvoice } from "./table";
@@ -37,16 +38,7 @@ export const columns: ColumnDef<TableInvoice>[] = [
     },
     cell: ({ row }) => {
       return (
-        <div>
-          {new Date(Number(row.getValue("dueDate")) * 1000).toLocaleDateString(
-            "en-US",
-            {
-              year: "numeric",
-              month: "long",
-              day: "numeric",
-            },
-          )}
-        </div>
+        <div>{formatUnixDateLong(Number(row.getValue("dueDate")))}</div>
       );
     },
   },

@@ -1,5 +1,6 @@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { formatDateTime } from "@/lib/helpers/date";
 import {
   Tooltip,
   TooltipContent,
@@ -69,11 +70,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       }
 
       return (
-        <div className="lowercase">
-          {new Date(createdAt).toLocaleString("en-GB", {
-            timeZone: "Europe/Amsterdam",
-          })}
-        </div>
+        <div className="lowercase">{formatDateTime(createdAt)}</div>
       );
     },
   },
@@ -98,11 +95,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       }
 
       return (
-        <div>
-          {new Date(lastActive).toLocaleString("en-GB", {
-            timeZone: "Europe/Amsterdam",
-          })}
-        </div>
+        <div>{formatDateTime(lastActive)}</div>
       );
     },
   },

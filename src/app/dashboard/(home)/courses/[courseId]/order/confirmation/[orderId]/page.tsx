@@ -19,24 +19,11 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { getInvoiceById } from "@/features/orders/stripe";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
+import { formatUnixDateLong } from "@/lib/helpers/date";
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import Stripe from "stripe";
-
-function formatCurrency(amount: number, currency: string): string {
-  return new Intl.NumberFormat("en-US", {
-    style: "currency",
-    currency: currency,
-  }).format(amount / 100);
-}
-
-function formatDate(timestamp: number): string {
-  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
 
 type Props = {
   params: { courseId: string; orderId: string };
@@ -116,7 +103,7 @@ export default async function Page(props: Props) {
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Date:</span>
-              <span>{formatDate(invoice.created)}</span>
+              <span>{formatUnixDateLong(invoice.created)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Status:</span>
@@ -136,7 +123,7 @@ export default async function Page(props: Props) {
                       {item.description} x {item.quantity}
                     </span>
                     <span>
-                      {formatCurrency(
+                      {formatCurrencyFromCents(
                         Number(item?.unit_amount_excluding_tax!) *
                           item.quantity!,
                         item.currency,
@@ -148,14 +135,14 @@ export default async function Page(props: Props) {
                   <li key={index} className="flex justify-between">
                     <span>Discount</span>
                     <span>
-                      - {formatCurrency(discount.amount, invoice.currency)}
+                      - {formatCurrencyFromCents(discount.amount, invoice.currency)}
                     </span>
                   </li>
                 ))}
                 {invoice.tax ? (
                   <li className="flex justify-between">
                     <span>Tax</span>
-                    <span>{formatCurrency(invoice.tax, invoice.currency)}</span>
+                    <span>{formatCurrencyFromCents(invoice.tax, invoice.currency)}</span>
                   </li>
                 ) : null}
               </ul>
@@ -163,7 +150,7 @@ export default async function Page(props: Props) {
             <Separator />
             <div className="flex items-center justify-between font-bold">
               <span>Total:</span>
-              <span>{formatCurrency(invoice.total, invoice.currency)}</span>
+              <span>{formatCurrencyFromCents(invoice.total, invoice.currency)}</span>
             </div>
           </CardContent>
           <CardFooter className="flex justify-center">

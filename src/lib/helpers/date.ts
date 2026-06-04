@@ -44,3 +44,45 @@ export function isWithinExpirationDate(date: Date): boolean {
 export function createDate(timeSpan: TimeSpan): Date {
   return new Date(Date.now() + timeSpan.milliseconds());
 }
+
+/**
+ * Formats a Unix timestamp (in seconds, as returned by Stripe) as a long
+ * en-US date, e.g. "June 4, 2026".
+ */
+export function formatUnixDateLong(timestamp: number): string {
+  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
+    year: "numeric",
+    month: "long",
+    day: "numeric",
+  });
+}
+
+/**
+ * Formats a Unix timestamp (in seconds, as returned by Stripe) as a short
+ * en-US date, e.g. "4 Jun 2026".
+ */
+export function formatUnixDateShort(timestamp: number): string {
+  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  });
+}
+
+/**
+ * Formats a date as an en-GB date-time in the Europe/Amsterdam timezone.
+ */
+export function formatDateTime(date: Date | string | number): string {
+  return new Date(date).toLocaleString("en-GB", {
+    timeZone: "Europe/Amsterdam",
+  });
+}
+
+/**
+ * Formats a date as a browser-locale date followed by time, e.g.
+ * "6/4/2026 2:30:45 PM". Preserves the original date + " " + time output
+ * (note: no comma separator, unlike toLocaleString()).
+ */
+export function formatLocalDateTime(date: Date): string {
+  return date.toLocaleDateString() + " " + date.toLocaleTimeString();
+}

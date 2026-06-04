@@ -6,6 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { formatDateTime } from "@/lib/helpers/date";
 import { UnassignSeat } from "./unassign-seat";
 
 type Props = {
@@ -35,9 +36,7 @@ export const SeatsTable = (props: Props) => {
           <TableRow key={seat.id}>
             <TableCell className="font-medium">{seat.course.name}</TableCell>
             <TableCell>
-              {new Date(seat.assignedAt).toLocaleString("en-GB", {
-                timeZone: "Europe/Amsterdam",
-              })}
+              {formatDateTime(seat.assignedAt)}
             </TableCell>
             <TableCell>
               <UnassignSeat seat={seat} />
