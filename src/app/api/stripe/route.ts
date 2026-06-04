@@ -36,7 +36,7 @@ const eventHandlers: EventHandlerMap = {
 
 export const POST = async (request: Request) => {
   const body = await request.text();
-  const sig = headers().get("stripe-signature");
+  const sig = (await headers()).get("stripe-signature");
 
   if (!sig || typeof sig !== "string") {
     return new NextResponse("Webhook Error: No signature", {

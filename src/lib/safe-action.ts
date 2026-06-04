@@ -39,7 +39,7 @@ const AUTH_ACTION_LIMIT = 10;
  * dev without a proxy) it does not limit.
  */
 export const publicActionClient = actionClient.use(async ({ next }) => {
-  const ip = getClientIp(headers().get("x-forwarded-for"));
+  const ip = getClientIp((await headers()).get("x-forwarded-for"));
 
   if (ip && !checkRateLimit(`auth-action:${ip}`, AUTH_ACTION_LIMIT).success) {
     throw new ActionError("Too many requests. Please try again in a minute.");

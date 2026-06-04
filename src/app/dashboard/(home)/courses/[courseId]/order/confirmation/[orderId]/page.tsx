@@ -27,7 +27,7 @@ import { notFound, redirect } from "next/navigation";
 import Stripe from "stripe";
 
 type Props = {
-  params: { courseId: string; orderId: string };
+  params: Promise<{ courseId: string; orderId: string }>;
 };
 
 export default async function Page(props: Props) {
@@ -42,9 +42,7 @@ export default async function Page(props: Props) {
 
   if (!organization.active) redirect("/dashboard/courses");
 
-  const {
-    params: { courseId, orderId },
-  } = props;
+  const { courseId, orderId } = await props.params;
 
   const course = await getCourseById(courseId);
 

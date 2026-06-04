@@ -110,7 +110,7 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
 
   await auth.invalidateSession(session.id);
 
-  clearSessionCookie();
+  await clearSessionCookie();
   return redirect("/auth/login");
 });
 
@@ -515,7 +515,7 @@ export const impersonateUser = sysAdminActionClient
         sessionId: new ObjectId().toString(),
       },
     );
-    setSessionCookie(session.id);
+    await setSessionCookie(session.id);
 
     logger.info(`Session cookie updated for user ${userId}`);
 
@@ -545,7 +545,7 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   );
 
   await auth.invalidateSession(session.id);
-  clearSessionCookie();
+  await clearSessionCookie();
 
   logger.info(`Session cookie cleared for user ${user.id}`);
 

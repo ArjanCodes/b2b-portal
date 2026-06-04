@@ -4,9 +4,9 @@ import { redirect } from "next/navigation";
 import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
 
 type Props = {
-  params: {
+  params: Promise<{
     token: string;
-  };
+  }>;
 };
 
 export default async function Page(_props: Props) {
