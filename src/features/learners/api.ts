@@ -9,6 +9,7 @@ import {
   updateLearnerById,
 } from "@/features/learners/db";
 import { logger } from "@/lib/helpers/logger";
+import { validateMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -92,35 +93,6 @@ const getOrCreateLearners = async (
 };
 
 // Metadata helpers
-const validateMetadata = (metadata: unknown): Record<string, unknown> => {
-  if (!metadata) {
-    return {};
-  }
-  if (
-    typeof metadata === "object" &&
-    metadata !== null &&
-    !Array.isArray(metadata)
-  ) {
-    return metadata as Record<string, unknown>;
-  }
-  if (typeof metadata === "string") {
-    try {
-      const parsed = JSON.parse(metadata);
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-      ) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      logger.warning("Could not parse metadata:", metadata);
-      return {};
-    }
-  }
-  return {};
-};
-
 const updateLearner = async (
   id: string,
   data: Prisma.XOR<
@@ -233,7 +205,7 @@ const createHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,
@@ -323,7 +295,7 @@ const updateHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,

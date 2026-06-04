@@ -9,29 +9,15 @@ import {
   unassignSeat,
 } from "@/features/seats/core";
 import { getSeat, getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
-import { logger } from "@/lib/helpers/logger";
+import { validateMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
-
-const validateMetadata = (metadata: any): Record<string, any> => {
-  if (!metadata) {
-    return {};
-  }
-  if (typeof metadata === "object" && metadata !== null) {
-    return metadata;
-  }
-  try {
-    return JSON.parse(metadata);
-  } catch {
-    logger.warning("Could not parse metadata:", metadata);
-    return {};
-  }
-};
 
 const updateSeatMetadata = async (
   id: string,
   data: {
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
   },
 ) => {
   // Get current learner
@@ -41,7 +27,7 @@ const updateSeatMetadata = async (
     throw new Error(`Seat with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, any> = {};
+  let updatedMetadata: Record<string, unknown> = {};
   if (data.metadata) {
     // Parse current metadata
     const currentMetadata = validateMetadata(seat.metadata);
@@ -60,7 +46,7 @@ const updateSeatMetadata = async (
   // Update learner with new metadata
   return await updateSeatById(
     id,
-    { metadata: updatedMetadata },
+    { metadata: updatedMetadata as Prisma.InputJsonValue },
     {
       select: {
         id: true,
@@ -208,7 +194,7 @@ const createHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,
@@ -336,7 +322,7 @@ const updateOneHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,

@@ -189,7 +189,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             className={index === fields.length - 1 ? "" : "invisible"}
             disabled={
               !form.formState.isValid &&
-              !form.formState.dirtyFields[`learners.${index - 1}`]
+              !form.formState.dirtyFields.learners?.[index - 1]
             }
             onClick={() => append({ name: "", email: "", courseIds: [] })}
             id={index === 0 ? "learner-step4" : undefined}

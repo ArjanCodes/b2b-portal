@@ -14,6 +14,7 @@ import { XIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import React from "react";
 import { useTour } from "./TourContext";
+import { Side } from "./types";
 
 const TourCard: React.FC = () => {
   const {
@@ -74,13 +75,13 @@ const TourCard: React.FC = () => {
 
 // Arrow that points from the card back to the highlighted element. The card
 // owns it now since it's the only thing that needs the active step's side.
-const CardArrow: React.FC<{ side?: string }> = ({ side }) => {
+const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
   return (
     <svg
       viewBox="0 0 54 54"
       data-name="tour-arrow"
       className="absolute h-6 w-6 origin-center"
-      style={getArrowStyle(side as any)}
+      style={getArrowStyle(side)}
     >
       <path id="triangle" d="M27 27L0 0V54L27 27Z" fill="currentColor" />
     </svg>
@@ -88,7 +89,7 @@ const CardArrow: React.FC<{ side?: string }> = ({ side }) => {
 };
 
 // Arrow position based on card side
-const getArrowStyle = (side: string) => {
+const getArrowStyle = (side?: Side) => {
   switch (side) {
     case "bottom":
       return {

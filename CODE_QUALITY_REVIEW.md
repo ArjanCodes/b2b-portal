@@ -154,13 +154,24 @@ Adjacent, all real: CORS is `origin: "*"` **with** `credentials: true` (`api/ind
 API-key-only also accept session cookies.
 
 ### S4 — Type / boundary cleanliness — **MEDIUM**
-- `tsconfig.json` sets `"strict": true` but **`"noImplicitAny": false`** — strictness half-disabled.
+- ~~`tsconfig.json` sets `"strict": true` but **`"noImplicitAny": false`** — strictness half-disabled.~~
+  **DONE.** Removed the `"noImplicitAny": false` override (now inherited `true` from `strict`). Fixed the
+  6 surfaced errors: typed `Providers` `children` as `ReactNode`; typed the `reduce` accumulators in
+  `learners/api.ts` (×2) and `seats/api.ts` (×2) as `Record<string, string>`; and corrected a latent bug
+  in `add-learners/create.tsx` that indexed nested `dirtyFields` with a flat dotted key
+  (`` `learners.${index - 1}` `` → `dirtyFields.learners?.[index - 1]`). `tsc --noEmit` clean.
 - `lib/auth/session.ts:62-64` returns `result.user!`, `result.session!`, `organization!`, but
   `getOrganizationById` can return `null` → callers get a `null` typed as `Organization`.
-  `core.ts` uses `@ts-expect-error` ×5; `adapter.ts:144,152` types params `any`.
-- `validateMetadata` reimplemented twice and drifted: `learners/api.ts:84` rejects arrays and
+  `core.ts` uses `@ts-expect-error` ×5. ~~`adapter.ts:144,152` types params `any`.~~ **DONE** —
+  `transformIntoDatabaseSession`/`transformIntoDatabaseUser` now type their params as the real Prisma
+  `Session`/`User` rows; the unavoidable Prisma-row → registered-attribute bridge (`null`→`undefined`,
+  the non-column `appId`) is an explicit, commented cast instead of a blanket `any` on the whole param.
+- ~~`validateMetadata` reimplemented twice and drifted: `learners/api.ts:84` rejects arrays and
   validates the parsed type; the `seats/api.ts:11` copy is `any` and lets arrays through.
-  Share the hardened version.
+  Share the hardened version.~~ **DONE** — extracted the hardened version to
+  `lib/helpers/metadata.ts` (`unknown` in, `Record<string, unknown>` out, rejects arrays/scalars);
+  both `learners/api.ts` and `seats/api.ts` import it and the weak `any` copy is deleted. The seats
+  metadata write now carries the same `as Prisma.InputJsonValue` bridge the learners path already used.
 - **Currency formatting** — `4239ae7` centralized formatters into `lib/helpers/string.ts` and
   `teams.ts` now reuses them (cross-file dup gone). But three overlapping functions remain —
   `formatPrice` (hardcoded `en-US`, whole units), `formatCurrencyFromCents` (cents, locale-param),
@@ -318,7 +329,7 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 3. ~~**S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm` / `BulkUploadForm`~~ — **DONE**
    (biggest line-count win, landed; tsc-clean).
 4. **S2** — spec generation, CORS, `app.onError`.
-5. **S4 / S5** — `noImplicitAny: true`, rate-limit hardening. (~~S6~~ done — seats core now returns
+5. **S4 / S5** — ~~`noImplicitAny: true`~~ (done), rate-limit hardening. (~~S6~~ done — seats core now returns
    the created learner rows, dropping the re-fetch-by-email round-trip. S3, H2, H4 resolved.)
 
 ---

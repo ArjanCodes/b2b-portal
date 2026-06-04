@@ -5,7 +5,7 @@ import React, { useEffect, useRef, useState } from "react";
 import { useTour } from "./TourContext";
 
 // Types
-import { TourProps } from "./types";
+import { Side, TourProps } from "./types";
 
 const Tour: React.FC<TourProps> = ({
   children,
@@ -167,7 +167,7 @@ const Tour: React.FC<TourProps> = ({
 
   // - -
   // Card Side
-  const getCardStyle = (side: string) => {
+  const getCardStyle = (side?: Side) => {
     switch (side) {
       case "top":
         return {
@@ -313,7 +313,7 @@ const Tour: React.FC<TourProps> = ({
               <div
                 className="pointer-events-auto absolute z-[950] flex min-w-min max-w-[100%] flex-col transition-all"
                 data-name="tour-card"
-                style={getCardStyle(currentStepData?.side as any)}
+                style={getCardStyle(currentStepData?.side)}
               >
                 <CardComponent />
               </div>

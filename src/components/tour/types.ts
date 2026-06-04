@@ -1,6 +1,21 @@
 import { OnboardingTour } from "@prisma/client";
 import { Transition } from "framer-motion";
 
+// The side a tour card/arrow sits on relative to the highlighted element.
+export type Side =
+  | "top"
+  | "bottom"
+  | "left"
+  | "right"
+  | "top-left"
+  | "top-right"
+  | "bottom-left"
+  | "bottom-right"
+  | "left-top"
+  | "left-bottom"
+  | "right-top"
+  | "right-bottom";
+
 // Step
 export interface Step {
   // Step Content
@@ -9,19 +24,7 @@ export interface Step {
   content: React.ReactNode;
   selector: string;
   // Options
-  side?:
-    | "top"
-    | "bottom"
-    | "left"
-    | "right"
-    | "top-left"
-    | "top-right"
-    | "bottom-left"
-    | "bottom-right"
-    | "left-top"
-    | "left-bottom"
-    | "right-top"
-    | "right-bottom";
+  side?: Side;
   pointerPadding?: number;
   pointerRadius?: number;
   // Routing

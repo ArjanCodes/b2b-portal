@@ -63,8 +63,7 @@ export const POST = async (request: Request) => {
   const handler = eventHandlers[eventType];
 
   if (handler) {
-    // The handler is called with the properly typed event
-    const response = await handler(event as any);
+    const response = await (handler as WebhookHandler<Stripe.Event>)(event);
     if (response) return response;
   } else {
     logger.info(`Unhandled event type: ${event.type}`);
