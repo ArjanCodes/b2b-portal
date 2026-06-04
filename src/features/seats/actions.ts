@@ -42,7 +42,7 @@ import { revalidatePath } from "next/cache";
 export const assignSeatAction = activeOrganizationActionClient
   .schema(assignSeatActionSchema)
   .action(async ({ parsedInput: { seats, courseId }, ctx }) => {
-    const assignedSeats = await assignSeatsToCourse({
+    const { seats: assignedSeats } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
       courseId,
       learners: seats,
@@ -85,7 +85,7 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
       throw new ActionError("No seats found in file");
     }
 
-    const newSeats = await assignSeatsToCourse({
+    const { seats: newSeats } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
       courseId,
       learners: seats as { name: string; email: string }[],

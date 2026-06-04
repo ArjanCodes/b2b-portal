@@ -174,22 +174,21 @@ request evicts a legitimate counter (evasion + counter-DoS). Key derives from sp
 `x-real-ip`/`x-forwarded-for` + deprecated `request.ip`. `middleware.ts` only covers `/auth` POST;
 `/api/v0` is unprotected. Bound by `ttl` only, key on a trusted proxy IP, extend coverage.
 
-### S6 — Re-fetch-by-email after create instead of returning the created rows — **MEDIUM (code smell)**
-Surfaced while fixing B3. Two paths create learners via the seats API and then **re-query them by
-email** to get the rows back:
-- `learners/core.ts:174-178` (`createLearnersWithSeats`) — `getLearnerByEmail(email, organizationId)`
-  per learner after the `POST /api/v0/courses/:id/seats` call.
-- `learners/actions.ts:184-189` (`bulkCreateLearnersAction`) — the same round-trip inline.
+### S6 — Re-fetch-by-email after create instead of returning the created rows — ~~MEDIUM (code smell)~~ **RESOLVED**
+Surfaced while fixing B3. Two paths created learners via the seats core and then **re-queried them by
+email** to get the rows back. **Both round-trips are now deleted.** `assignSeatsToCourse`
+(`seats/core.ts`) already upserts the learners (`input.map(upsertLearner)`) and held the full
+`Learner[]` in hand — it now returns `{ seats, learners }`, so:
+- ~~`createLearnersWithSeats` re-fetched each learner via `getLearnerByEmail`~~ — now consumes
+  `assignSeatsToCourse(...).learners` directly; `getLearnerByEmail` import dropped from `learners/core.ts`.
+- ~~`bulkCreateLearnersAction` did the same round-trip inline~~ — now consumes the returned `learners`
+  (the `getLearnerByEmail` import stays — still used by the existing-learner checks).
 
-This is an extra N queries to recover data the create path already had in hand, and it's the only
-reason `getLearnerByEmail` is called in a *post-create* context (it inflated B3's blast radius:
-both sites had to learn the org just to re-find rows they just made). It's also fragile — it depends
-on the API having committed and on email being a stable locator.
-
-**Fix (code judo):** have the seats API return the created/affected learner rows in its response body
-(it already loads them via `upsertLearner`), and have these callers consume that body instead of
-re-querying. Removes the round-trip, deletes both `getLearnerByEmail` post-create call sites, and
-makes the create→return flow self-contained. Out of scope for the B3 fix itself; left untouched.
+The public API response shape is unchanged: the Hono `createHandler` destructures `{ seats }` and
+returns the same seats body it always did; the two dashboard seat actions (`assignSeatAction`,
+`bulkSeatAssignmentAction`) likewise destructure `{ seats }` so their `data` payload is byte-identical.
+Removes N queries per create, deletes the only *post-create* uses of `getLearnerByEmail`, and makes the
+create→return flow self-contained. `tsc` clean.
 
 ---
 
@@ -319,8 +318,8 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 3. ~~**S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm` / `BulkUploadForm`~~ — **DONE**
    (biggest line-count win, landed; tsc-clean).
 4. **S2** — spec generation, CORS, `app.onError`.
-5. **S4 / S5 / S6** — `noImplicitAny: true`, rate-limit hardening, return-created-rows from the
-   seats API (drops the re-fetch-by-email round-trip). (S3, H2, H4 resolved.)
+5. **S4 / S5** — `noImplicitAny: true`, rate-limit hardening. (~~S6~~ done — seats core now returns
+   the created learner rows, dropping the re-fetch-by-email round-trip. S3, H2, H4 resolved.)
 
 ---
 
