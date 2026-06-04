@@ -23,10 +23,10 @@ import { loadCourseContent } from "@/features/courses/content";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
-import { AssignSeats } from "./assign";
-import { BulkAssign } from "./file-upload";
-import { Onboarding } from "./onboarding";
-import { SeatsTable } from "./table";
+import { AssignSeats } from "@/features/seats/components/assign-seats";
+import { BulkAssign } from "@/features/seats/components/file-upload";
+import { Onboarding } from "@/features/seats/components/onboarding";
+import { SeatsTable } from "@/features/seats/components/seats-table";
 
 type Props = {
   params: { courseId: string };
