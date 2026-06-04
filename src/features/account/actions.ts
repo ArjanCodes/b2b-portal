@@ -9,17 +9,21 @@ import {
   twoFactorVerifySchema,
   updateUserSchema,
 } from "@/features/account/schema";
+import {
+  getUserByEmail,
+  getUserById,
+  updateUserById,
+} from "@/features/auth/db";
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
-import { getUserByEmail, getUserById, updateUserById } from "@/features/auth/db";
-import { ActionError, authActionClient } from "@/lib/safe-action";
 import { sendMail } from "@/lib/integrations/scaleway";
-import { render } from "@react-email/components";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { render } from "react-email";
 
 export const changeEmailAction = authActionClient
   .schema(changeEmailSchema)

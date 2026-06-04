@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import type { Schema } from "next-safe-action/adapters/types";
 import type { HookSafeActionFn } from "next-safe-action/hooks";
 import { useAction } from "next-safe-action/hooks";
 import {
@@ -47,13 +46,11 @@ type Options<S extends z.ZodType, ServerError, Data> = {
 export function useActionForm<
   ServerError,
   S extends z.ZodType,
-  const BAS extends readonly Schema[],
-  CVE,
-  CBAVE,
+  ShapedErrors,
   Data,
 >(
   schema: S,
-  action: HookSafeActionFn<ServerError, S, BAS, CVE, CBAVE, Data>,
+  action: HookSafeActionFn<ServerError, S, ShapedErrors, Data>,
   options: Options<S, ServerError, Data> = {},
 ) {
   const form = useForm<z.input<S>>({

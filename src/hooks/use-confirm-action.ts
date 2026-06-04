@@ -1,9 +1,9 @@
 "use client";
 
-import type { Schema } from "next-safe-action/adapters/types";
 import { useAction, type HookSafeActionFn } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import type { z } from "zod";
 
 type Options<Data> = {
   /** Toast shown on success. Omit to stay silent (e.g. when opening another dialog instead). */
@@ -29,13 +29,11 @@ type Options<Data> = {
  */
 export function useConfirmAction<
   ServerError,
-  S extends Schema | undefined,
-  const BAS extends readonly Schema[],
-  CVE,
-  CBAVE,
+  S extends z.ZodType | undefined,
+  ShapedErrors,
   Data,
 >(
-  action: HookSafeActionFn<ServerError, S, BAS, CVE, CBAVE, Data>,
+  action: HookSafeActionFn<ServerError, S, ShapedErrors, Data>,
   options: Options<Data> = {},
 ) {
   const [open, setOpen] = useState(false);

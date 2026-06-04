@@ -11,7 +11,7 @@ import {
   Section,
   Tailwind,
   Text,
-} from "@react-email/components";
+} from "react-email";
 import "../app/globals.css";
 
 interface OrganizationInviteMailProps {
@@ -78,7 +78,7 @@ const OrganizationInviteMail = (props: OrganizationInviteMailProps) => {
             <Section className="mx-auto my-7 w-auto">
               <Button
                 href={props.invitationUrl}
-                className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
+                className="bg-primary text-background mx-auto rounded-md px-6 py-3 text-center font-semibold"
               >
                 Join now!
               </Button>

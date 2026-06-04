@@ -12,7 +12,7 @@ import {
   Section,
   Tailwind,
   Text,
-} from "@react-email/components";
+} from "react-email";
 import "../app/globals.css";
 
 interface ExistingCustomerInviteMailProps {
@@ -63,7 +63,7 @@ const ExistingCustomerInviteMail = (props: ExistingCustomerInviteMailProps) => {
             <Section className="mx-auto my-7 w-auto">
               <Button
                 href={props.resetPasswordUrl}
-                className="mx-auto rounded-md bg-primary px-6 py-3 text-center font-semibold text-background"
+                className="bg-primary text-background mx-auto rounded-md px-6 py-3 text-center font-semibold"
               >
                 Setup password
               </Button>
