@@ -29,5 +29,5 @@ Files are **emergent** — create only what has content.
   import only Prisma, so they can't form a cycle. A feature owning its data is the goal;
   the leaf rule is what makes that safe.
 - Each Prisma model has **one owning feature** for its `db.ts`; other features (and leaf-safe
-  infra) import across the boundary. (User/Session are the exception — owned by `lib/auth/`,
-  still living in `lib/crud/{users,sessions}.ts`.)
+  infra) import across the boundary. (User/Session are owned by the `auth` feature —
+  their Prisma access lives in `features/auth/db.ts`.)
