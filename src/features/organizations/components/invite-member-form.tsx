@@ -10,24 +10,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { inviteMemberSchema } from "@/features/organizations/schema";
+import type { FormEventHandler } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof inviteMemberSchema>>;
-  executeAsync: (values: z.infer<typeof inviteMemberSchema>) => any;
+  onSubmit: FormEventHandler<HTMLFormElement>;
 };
 
 export const InviteMemberForm = (props: Props) => {
-  const { form, executeAsync } = props;
-
-  async function onSubmit(values: z.infer<typeof inviteMemberSchema>) {
-    await executeAsync(values);
-  }
+  const { form, onSubmit } = props;
 
   return (
     <Form {...form}>
-      <form id="invite-member-form" onSubmit={form.handleSubmit(onSubmit)}>
+      <form id="invite-member-form" onSubmit={onSubmit}>
         <div className="grid gap-6">
           <FormField
             control={form.control}

@@ -11,41 +11,23 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { requestResetPasswordSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const ResetPasswordForm = () => {
-  const { executeAsync, isExecuting } = useAction(requestResetPasswordAction, {
-    onSuccess: () => {
-      toast.success("Check your email for the reset link");
+  const { form, onSubmit, isExecuting } = useActionForm(
+    requestResetPasswordSchema,
+    requestResetPasswordAction,
+    {
+      defaultValues: { email: "" },
+      successMessage: "Check your email for the reset link",
+      errorMessage: "Something went wrong requesting the reset link",
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "Something went wrong requesting the reset link",
-      );
-    },
-  });
-
-  const form = useForm<z.infer<typeof requestResetPasswordSchema>>({
-    resolver: zodResolver(requestResetPasswordSchema),
-    defaultValues: {
-      email: "",
-    },
-  });
-
-  const onSubmit = async (
-    values: z.infer<typeof requestResetPasswordSchema>,
-  ) => {
-    await executeAsync(values);
-  };
+  );
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+      <form onSubmit={onSubmit} className="space-y-4">
         <FormField
           control={form.control}
           name="email"

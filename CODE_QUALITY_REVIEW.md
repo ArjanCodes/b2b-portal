@@ -96,9 +96,9 @@ same transaction; treat the webhook as reconciliation, not the primary writer.
 
 ## 3. Open — Structural / Maintainability
 
-### S1 — UI layer: ~1,500 lines of copy-paste (relocated, not collapsed) — **HIGH (code judo)**
+### S1 — UI layer: ~1,500 lines of copy-paste (relocated, not collapsed) — ~~HIGH (code judo)~~ **RESOLVED**
 The #60 commit moved components into `features/*/components/` (good colocation) but did **not**
-de-duplicate them. Still outstanding:
+de-duplicate them. All four duplication clusters below are now collapsed:
 - ~~**9 near-identical tanstack tables**~~ — **DONE.** Extracted `components/ui/data-table.tsx`
   (`<DataTable>` owning state/skeleton/pagination + `<DataTableSearch>` / `<DataTableViewOptions>`
   toolbar helpers); all 9 call sites now delegate to it (~1,470 → ~380 table-file lines + ~220 shared).
@@ -112,19 +112,32 @@ de-duplicate them. Still outstanding:
   per-action); only the dialog JSX collapsed (~40 → ~12 lines each). Left two non-conforming
   dialogs alone: `api-key/dialog.tsx` (a result-display dialog, not a confirm) and
   `api-key/regenerate.tsx` (tooltip wrapper + opens a secondary credentials dialog on success).
-- **`useAction`+`useForm`+toast triad** in every form; `error.serverError || "Failed to..."`
-  duplicated 15+ times → a `useActionForm(schema, action, {...})` hook.
-- **`learners/file-upload.tsx` ≈ `seats/file-upload.tsx`** byte-for-byte except action/one field →
-  one `<BulkUploadForm>`.
+- ~~**`useAction`+`useForm`+toast triad** in every form; `error.serverError || "Failed to..."`
+  duplicated 15+ times~~ — **DONE.** Extracted `hooks/use-action-form.ts` —
+  `useActionForm(schema, action, {...})` wires `react-hook-form` + next-safe-action and folds in
+  the success/error toasts, returning `{ form, onSubmit, isExecuting }`. Fully generic over the
+  action's next-safe-action signature (no casts; `Schema` collapses to `z.ZodType` here). Options
+  cover every observed variant: `successMessage`/`errorMessage`, `toastOnError` (opt out for forms
+  that show the error inline via `form.setError`), and `onSuccess`/`onError`/`onSettled` callbacks
+  that receive the live `form`. **28 forms converted** (auth ×8, account ×3, the modal/child split
+  pairs ×3, admin create/update dialogs, billing, learners, seats, courses, org details…). Also
+  deleted a dead `useForm`+`useAction` block in `seat-management/seats-management.tsx` (declared,
+  never rendered) and removed the gnarly hand-written `SafeActionResult` prop type in
+  `verify-two-factor-auth-form.tsx`. Left two outliers on raw `useAction`: `orders/create.tsx`
+  (4 jotai-wired callbacks incl. `onExecute`, payment path) and `orders/promo-code.tsx`
+  (`useFormContext` sub-field, button-triggered validation) — neither is the common triad.
+- ~~**`learners/file-upload.tsx` ≈ `seats/file-upload.tsx`** byte-for-byte except action/one field~~
+  — **DONE.** Extracted `components/ui/bulk-upload-form.tsx` — `<BulkUploadForm>` owns the file
+  picker, its validation, the `FormData` assembly (file + optional extra `fields` like `courseId`),
+  and the toasts; both call sites are now ~20 lines of config (action, copy, onboarding-step ids).
 
-Two real bugs hiding in this duplication, fix regardless of refactor:
-- `learners/create.tsx:96` casts `(option as any).availableSeats` against a type with no such field;
-  the whole `filterCourseOptions`/`seatsTaken` machinery is dead (never passed to `MultiSelect`).
-- `billing/update.tsx:61-73` casts ~10 nullable Prisma fields `as string`, feeding `null` into
-  controlled inputs. Use `?? ""`.
-- `form.watch(...)` used directly as a `useEffect`/`useMemo` dependency
-  (`billing/update.tsx:88`, `seats/.../assign.tsx:67`, `assign-line.tsx:59`) — unstable identity.
-  Use the `useWatch` hook bound to a variable (as `create.tsx:74` already does).
+The three bugs that were hiding in this duplication are all fixed:
+- ~~`learners/create.tsx` `(option as any).availableSeats` / dead `seatsTaken` machinery~~ — the
+  `add-learners/create.tsx` flow now feeds real `optionsForRow(...)` into `MultiSelect` with a live
+  "N left" badge; no `as any`.
+- ~~`billing/update.tsx` `as string` casts feeding `null` into inputs~~ — now uses `?? ""`.
+- ~~`form.watch(...)` as a `useEffect`/`useMemo` dependency~~ — the live forms use `useWatch` bound
+  to a variable.
 
 ### S2 — 1,323-line hand-maintained OpenAPI spec — **HIGH**
 `src/api/routers/v0/reference/spec.ts` duplicates every Hono+zod route by hand and has **already
@@ -226,8 +239,8 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
   so composite-key queries will fail at runtime until the index is swapped to
   `email_1_organizationId_1`. The push is data-safe (the old global-unique guarantees no rows violate
   the more-permissive compound — no `--accept-data-loss`); confirm `DATABASE_URL` first.
-- **Component ownership** — #60 moved UI into `features/*/components/`. Cleaner ownership (dedup
-  still pending — see S1).
+- **Component ownership** — #60 moved UI into `features/*/components/`. Cleaner ownership; the dedup
+  follow-up is now done (see S1 — RESOLVED).
 - **B4 — org-discount coupon mechanism hardened — RESOLVED.** (Headline of the original B4 was a
   false positive — see §6.) The real fragility was fixed: coupon lookup no longer scans the global
   coupon list (`stripe.coupons.list()` defaulted to **10** results, so a matching coupon could fall
@@ -303,7 +316,8 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 1. **B1** — 2FA enforcement for opted-in users. (B3 done in code; just run `prisma db push` to swap
    the index. B4 resolved.)
 2. **H1 (reconcile/idempotency) + H3 + H5** — external-service durability.
-3. **S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm`; biggest line-count win, low risk.
+3. ~~**S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm` / `BulkUploadForm`~~ — **DONE**
+   (biggest line-count win, landed; tsc-clean).
 4. **S2** — spec generation, CORS, `app.onError`.
 5. **S4 / S5 / S6** — `noImplicitAny: true`, rate-limit hardening, return-created-rows from the
    seats API (drops the re-fetch-by-email round-trip). (S3, H2, H4 resolved.)

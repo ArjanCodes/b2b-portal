@@ -10,54 +10,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { twoFactorVerifySchema } from "@/features/account/schema";
-import { SafeActionResult } from "next-safe-action";
+import type { FormEventHandler } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof twoFactorVerifySchema>>;
-  executeAsync: (values: z.infer<typeof twoFactorVerifySchema>) => Promise<
-    | SafeActionResult<
-        string,
-        z.ZodObject<
-          {
-            code: z.ZodString;
-          },
-          "strip",
-          z.ZodTypeAny,
-          {
-            code: string;
-          },
-          {
-            code: string;
-          }
-        >,
-        readonly [],
-        {
-          _errors?: string[] | undefined;
-          code?:
-            | {
-                _errors?: string[] | undefined;
-              }
-            | undefined;
-        },
-        readonly [],
-        void
-      >
-    | undefined
-  >;
+  onSubmit: FormEventHandler<HTMLFormElement>;
 };
 
 export const VerifyTwoFactorAuthForm = (props: Props) => {
-  const { form, executeAsync } = props;
-
-  async function onSubmit(values: z.infer<typeof twoFactorVerifySchema>) {
-    await executeAsync(values);
-  }
+  const { form, onSubmit } = props;
 
   return (
     <Form {...form}>
-      <form id="verify-2fa" onSubmit={form.handleSubmit(onSubmit)}>
+      <form id="verify-2fa" onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="code"

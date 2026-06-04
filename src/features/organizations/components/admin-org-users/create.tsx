@@ -21,13 +21,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { createUserSchema } from "@/features/organizations/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   organizationId: string;
@@ -38,31 +34,16 @@ export const CreateUser = (props: Props) => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof createUserSchema>>({
-    resolver: zodResolver(createUserSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      role: "ADMIN",
-      organizationId,
+  const { form, onSubmit, isExecuting } = useActionForm(
+    createUserSchema,
+    createUserAction,
+    {
+      defaultValues: { name: "", email: "", role: "ADMIN", organizationId },
+      successMessage: "User created successfully",
+      errorMessage: "An error occurred while creating the user",
+      onSuccess: () => setIsOpen(false),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(createUserAction, {
-    onSuccess: () => {
-      toast.success("User created successfully");
-      setIsOpen(false);
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while creating the user",
-      );
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof createUserSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -81,7 +62,7 @@ export const CreateUser = (props: Props) => {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={onSubmit}
             className="space-y-4"
             id="create-user"
           >

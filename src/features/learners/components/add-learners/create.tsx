@@ -5,13 +5,11 @@ import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { createLearnerAction } from "@/features/learners/actions";
 import { createLearnerActionSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import { MultiSelect } from "./multi-select";
 
 type Props = {
@@ -28,35 +26,24 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
 ) {
   const { courses, disabled } = props;
 
-  const form = useForm<z.infer<typeof createLearnerActionSchema>>({
-    resolver: zodResolver(createLearnerActionSchema),
-    defaultValues: {
-      learners: [{ name: "", email: "", courseIds: [] }],
+  const { form, onSubmit, isExecuting } = useActionForm(
+    createLearnerActionSchema,
+    createLearnerAction,
+    {
+      mode: "onChange",
+      defaultValues: {
+        learners: [{ name: "", email: "", courseIds: [] }],
+      },
+      successMessage: "Learner(s) created successfully.",
+      errorMessage: "Failed to create learner(s).",
+      onSuccess: ({ form }) => form.reset(),
     },
-    mode: "onChange",
-  });
+  );
 
   const { fields, append, remove } = useFieldArray({
     name: "learners",
     control: form.control,
   });
-
-  const { executeAsync, isExecuting } = useAction(createLearnerAction, {
-    onSuccess: () => {
-      toast.success("Learner(s) created successfully.");
-      form.reset();
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create learner(s).");
-    },
-  });
-
-  const onSubmit = useCallback(
-    async (values: z.infer<typeof createLearnerActionSchema>) => {
-      await executeAsync(values);
-    },
-    [executeAsync],
-  );
 
   const courseOptions = useMemo(() => {
     return courses.map((course) => ({
@@ -216,7 +203,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
 
   return (
     <Form {...form}>
-      <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="w-full" onSubmit={onSubmit}>
         <div className="grid gap-4">
           {renderFormFields()}
           <div className="my-2 ml-auto">

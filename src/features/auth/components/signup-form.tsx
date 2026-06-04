@@ -14,58 +14,40 @@ import {
 import { Input } from "@/components/ui/input";
 import { euCountries } from "@/lib/helpers/country";
 import { signupSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 const SignupForm = () => {
-  const router = useRouter();
-
-  const { executeAsync, isExecuting } = useAction(signupAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to signup");
-    },
-    onSuccess: () => {
-      toast.success(
-        "Successfully signed up! Your account is under review. You will receive an email once your account is approved.",
-      );
-    },
-    onSettled: ({ input }) => {
-      form.reset(input);
-    },
-  });
-
-  const form = useForm<z.infer<typeof signupSchema>>({
-    resolver: zodResolver(signupSchema),
-    mode: "onBlur",
-    defaultValues: {
-      name: "",
-      email: "",
-      organizationName: "",
-      password: "",
-      taxId: "",
-      billingAddress: {
-        line1: "",
-        line2: "",
-        city: "",
-        state: "",
-        postalCode: "",
-        country: "",
+  const { form, onSubmit, isExecuting } = useActionForm(
+    signupSchema,
+    signupAction,
+    {
+      mode: "onBlur",
+      defaultValues: {
+        name: "",
+        email: "",
+        organizationName: "",
+        password: "",
+        taxId: "",
+        billingAddress: {
+          line1: "",
+          line2: "",
+          city: "",
+          state: "",
+          postalCode: "",
+          country: "",
+        },
       },
+      successMessage:
+        "Successfully signed up! Your account is under review. You will receive an email once your account is approved.",
+      errorMessage: "Failed to signup",
+      onSettled: ({ input, form }) => form.reset(input),
     },
-  });
-
-  async function onSubmit(values: z.infer<typeof signupSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={onSubmit} className="space-y-8">
         <div className="grid gap-2 lg:grid-cols-2">
           <div className="lg:col-span-2">
             <FormField

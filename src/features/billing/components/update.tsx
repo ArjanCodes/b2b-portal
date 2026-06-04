@@ -15,15 +15,12 @@ import {
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useEffect, useState } from "react";
-import { useForm, useWatch } from "react-hook-form";
-import { toast } from "sonner";
+import { useWatch } from "react-hook-form";
 import Stripe from "stripe";
-import { z } from "zod";
 import { StatusIcon } from "./status-icon";
 
 type Props = {
@@ -38,47 +35,30 @@ export const UpdateBillingForm = (props: Props) => {
     taxIdVerificationStatus || null,
   );
 
-  const { executeAsync, isExecuting } = useAction(
+  const { form, onSubmit, isExecuting } = useActionForm(
+    updateBillingInformationSchema,
     updateBillingInformationAction,
     {
-      onError: ({ error }) => {
-        toast.error(
-          error.serverError || "Failed to update billing information",
-        );
+      mode: "onChange",
+      defaultValues: {
+        stripeCustomerId: organization.stripeCustomerId ?? "",
+        name: organization.name ?? "",
+        billingEmail: organization.billingEmail ?? "",
+        taxId: organization.taxId ?? "",
+        address: {
+          line1: organization.billingAddress?.line1 ?? "",
+          line2: organization.billingAddress?.line2 ?? "",
+          city: organization.billingAddress?.city ?? "",
+          state: organization.billingAddress?.state ?? "",
+          postal_code: organization.billingAddress?.postalCode ?? "",
+          country: organization.billingAddress?.country ?? "",
+        },
       },
-      onSuccess: () => {
-        toast.success("Billing information updated");
-      },
-      onSettled: ({ input }) => {
-        form.reset(input);
-      },
+      successMessage: "Billing information updated",
+      errorMessage: "Failed to update billing information",
+      onSettled: ({ input, form }) => form.reset(input),
     },
   );
-
-  const form = useForm<z.infer<typeof updateBillingInformationSchema>>({
-    resolver: zodResolver(updateBillingInformationSchema),
-    mode: "onChange",
-    defaultValues: {
-      stripeCustomerId: organization.stripeCustomerId ?? "",
-      name: organization.name ?? "",
-      billingEmail: organization.billingEmail ?? "",
-      taxId: organization.taxId ?? "",
-      address: {
-        line1: organization.billingAddress?.line1 ?? "",
-        line2: organization.billingAddress?.line2 ?? "",
-        city: organization.billingAddress?.city ?? "",
-        state: organization.billingAddress?.state ?? "",
-        postal_code: organization.billingAddress?.postalCode ?? "",
-        country: organization.billingAddress?.country ?? "",
-      },
-    },
-  });
-
-  async function onSubmit(
-    values: z.infer<typeof updateBillingInformationSchema>,
-  ) {
-    await executeAsync(values);
-  }
 
   const watchedTaxId = useWatch({ control: form.control, name: "taxId" });
 
@@ -91,7 +71,7 @@ export const UpdateBillingForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="grid gap-8">
+      <form onSubmit={onSubmit} className="grid gap-8">
         <div className="grid grid-cols-1 gap-4">
           <div id="billing-step2" className="space-y-4">
             <FormField

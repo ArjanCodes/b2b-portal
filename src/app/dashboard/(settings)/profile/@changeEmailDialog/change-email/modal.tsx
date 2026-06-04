@@ -12,13 +12,10 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { changeEmailSchema } from "@/features/account/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
 import { ChangeEmailForm } from "@/features/account/components/change-email-form";
 
 type Props = {
@@ -31,27 +28,23 @@ export const ChangeEmailModal = (props: Props) => {
   const router = useRouter();
   const [open, setOpen] = useState(true);
 
-  const form = useForm<z.infer<typeof changeEmailSchema>>({
-    resolver: zodResolver(changeEmailSchema),
-    defaultValues: {
-      email,
-      password: "",
-      code: "",
+  const { form, onSubmit, isExecuting } = useActionForm(
+    changeEmailSchema,
+    changeEmailAction,
+    {
+      defaultValues: { email, password: "", code: "" },
+      toastOnError: false,
+      onSuccess: () => {
+        setOpen(false);
+        router.back();
+      },
+      onError: ({ serverError, form }) =>
+        form.setError("code", {
+          type: "manual",
+          message: serverError || "Failed to change",
+        }),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(changeEmailAction, {
-    onSuccess: () => {
-      setOpen(false);
-      router.back();
-    },
-    onError: ({ error }) => {
-      form.setError("code", {
-        type: "manual",
-        message: error.serverError || "Failed to change",
-      });
-    },
-  });
+  );
 
   const handleOpenChange = async () => {
     setOpen(false);
@@ -73,7 +66,7 @@ export const ChangeEmailModal = (props: Props) => {
           <ChangeEmailForm
             form={form}
             tfaEnabled={tfaEnabled}
-            executeAsync={executeAsync}
+            onSubmit={onSubmit}
           />
         </div>
 

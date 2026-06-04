@@ -28,14 +28,10 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { createEmptySeatsSchema } from "@/features/seats/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Course } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   organizationId: string;
@@ -47,31 +43,21 @@ export const CreateEmptySeats = (props: Props) => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof createEmptySeatsSchema>>({
-    resolver: zodResolver(createEmptySeatsSchema),
-    mode: "onChange",
-    defaultValues: {
-      organizationId,
-      courseId: courses[0].id,
-      seats: 1,
+  const { form, onSubmit, isExecuting } = useActionForm(
+    createEmptySeatsSchema,
+    createEmptySeatsAction,
+    {
+      mode: "onChange",
+      defaultValues: {
+        organizationId,
+        courseId: courses[0].id,
+        seats: 1,
+      },
+      successMessage: "Empty seats created successfully",
+      errorMessage: "An error occurred while creating the user",
+      onSuccess: () => setIsOpen(false),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(createEmptySeatsAction, {
-    onSuccess: () => {
-      toast.success("Empty seats created successfully");
-      setIsOpen(false);
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while creating the user",
-      );
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof createEmptySeatsSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -91,7 +77,7 @@ export const CreateEmptySeats = (props: Props) => {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={onSubmit}
             className="space-y-4"
             id="create-user"
           >

@@ -12,45 +12,29 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { acceptInvitationSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useSearchParams } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export function AcceptInvitationForm() {
   const searchParams = useSearchParams();
 
-  const { executeAsync, isExecuting } = useAction(acceptInvitationAction, {
-    onSuccess: () => {},
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "Something went wrong, please try again.",
-      );
+  const { form, onSubmit, isExecuting } = useActionForm(
+    acceptInvitationSchema,
+    acceptInvitationAction,
+    {
+      defaultValues: {
+        code: searchParams.get("code") || "",
+        // Url encoded searchParams.get("email")
+        email: searchParams.get("email") || "",
+      },
+      errorMessage: "Something went wrong, please try again.",
     },
-  });
-
-  const form = useForm<z.infer<typeof acceptInvitationSchema>>({
-    resolver: zodResolver(acceptInvitationSchema),
-    defaultValues: {
-      code: searchParams.get("code") || "",
-      // Url encoded searchParams.get("email")
-      email: searchParams.get("email") || "",
-    },
-  });
-
-  async function onSubmit(data: z.infer<typeof acceptInvitationSchema>) {
-    await executeAsync(data);
-  }
+  );
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="grid w-full gap-4"
-      >
+      <form onSubmit={onSubmit} className="grid w-full gap-4">
         <FormField
           control={form.control}
           name="email"
