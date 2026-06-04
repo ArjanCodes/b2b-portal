@@ -104,7 +104,14 @@ de-duplicate them. Still outstanding:
   toolbar helpers); all 9 call sites now delegate to it (~1,470 → ~380 table-file lines + ~220 shared).
   Normalized the 4 inline Prev/Next tables onto the richer shared `DataTablePagination`, and fixed the
   admin-invoices empty state (was a copy-pasted "No users found.").
-- **~10 near-identical confirm/destructive `AlertDialog`s** → one `<ConfirmActionDialog>`.
+- ~~**~10 near-identical confirm/destructive `AlertDialog`s**~~ — **DONE.** Extracted
+  `components/ui/confirm-action-dialog.tsx` — a controlled shell (`trigger`, `title`,
+  `description`, Cancel / Confirm footer with in-button spinner; `stopPropagation` for
+  row-click contexts). 9 call sites converted (delete user/learner/org/seats, revoke seat,
+  unassign seat ×2, send invite). The `useAction` hook stays per-site (it's genuinely
+  per-action); only the dialog JSX collapsed (~40 → ~12 lines each). Left two non-conforming
+  dialogs alone: `api-key/dialog.tsx` (a result-display dialog, not a confirm) and
+  `api-key/regenerate.tsx` (tooltip wrapper + opens a secondary credentials dialog on success).
 - **`useAction`+`useForm`+toast triad** in every form; `error.serverError || "Failed to..."`
   duplicated 15+ times → a `useActionForm(schema, action, {...})` hook.
 - **`learners/file-upload.tsx` ≈ `seats/file-upload.tsx`** byte-for-byte except action/one field →

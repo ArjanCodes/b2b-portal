@@ -1,16 +1,8 @@
 "use client";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog";
+
 import { Button } from "@/components/ui/button";
-import { Loader2Icon, Trash2Icon } from "lucide-react";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { Trash2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -37,58 +29,28 @@ export const DeleteLearner = (props: Props) => {
     },
   });
 
-  const handleClickDeleteLearner = async () => {
-    await executeAsync({
-      learnerId: learner.id,
-    });
-  };
-
   return (
-    <AlertDialog open={isDialogOpen}>
-      <Button
-        variant="destructive"
-        size="icon"
-        onClick={(e) => {
-          e.stopPropagation();
-          setIsDialogOpen(true);
-        }}
-        disabled={isExecuting}
-      >
-        <Trash2Icon className="size-4" />
-      </Button>
-      <AlertDialogContent onClick={(e) => e.stopPropagation()}>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
-          <AlertDialogDescription>
-            This action cannot be undone. This will delete the learner{" "}
-            <span className="font-semibold text-primary">{learner.name}</span>.
-            You can only delete a learner if they have not been assigned a seat.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel
-            onClick={(e) => {
-              e.stopPropagation();
-              setIsDialogOpen(false);
-            }}
-            disabled={isExecuting}
-          >
-            Cancel
-          </AlertDialogCancel>
-          <AlertDialogAction
-            onClick={(e) => {
-              e.stopPropagation();
-              handleClickDeleteLearner();
-            }}
-            disabled={isExecuting}
-          >
-            {isExecuting ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
-            ) : null}
-            Continue
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+    <ConfirmActionDialog
+      open={isDialogOpen}
+      onOpenChange={setIsDialogOpen}
+      stopPropagation
+      title="Are you absolutely sure?"
+      description={
+        <>
+          This action cannot be undone. This will delete the learner{" "}
+          <span className="font-semibold text-primary">{learner.name}</span>.
+          You can only delete a learner if they have not been assigned a seat.
+        </>
+      }
+      confirmLabel="Continue"
+      confirmVariant="default"
+      isExecuting={isExecuting}
+      onConfirm={() => executeAsync({ learnerId: learner.id })}
+      trigger={
+        <Button variant="destructive" size="icon" disabled={isExecuting}>
+          <Trash2Icon className="size-4" />
+        </Button>
+      }
+    />
   );
 };
