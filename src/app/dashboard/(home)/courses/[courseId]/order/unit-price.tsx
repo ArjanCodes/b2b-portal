@@ -3,7 +3,7 @@ import { config } from "@/config";
 import { formatPrice } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 import { useAtomValue } from "jotai";
-import { discountInfoAtom, unitPriceAtom } from "./atoms";
+import { discountInfoAtom, unitPriceAtom } from "@/features/orders/atoms";
 
 export const UnitPrice = () => {
   const unitPrice = useAtomValue(unitPriceAtom);

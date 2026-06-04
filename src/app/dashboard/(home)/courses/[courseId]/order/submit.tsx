@@ -4,7 +4,7 @@ import { config } from "@/config";
 import { useAtomValue } from "jotai";
 import { Loader2, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
-import { orderFormStatusAtom } from "./atoms";
+import { orderFormStatusAtom } from "@/features/orders/atoms";
 
 export const SubmitButton = () => {
   const params = useParams();

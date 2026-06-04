@@ -20,7 +20,11 @@ import { useParams, useRouter } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { discountInfoAtom, orderFormStatusAtom, quantityAtom } from "./atoms";
+import {
+  discountInfoAtom,
+  orderFormStatusAtom,
+  quantityAtom,
+} from "@/features/orders/atoms";
 import { OrderQuantity } from "./order-quantity";
 import { PromoCode } from "./promo-code";
 

@@ -5,7 +5,7 @@ import { getDiscountLabel } from "@/features/billing/discount";
 import { formatPrice } from "@/lib/helpers/string";
 import { useAtomValue } from "jotai";
 import { useParams } from "next/navigation";
-import { priceBreakdownAtom, quantityAtom } from "./atoms";
+import { priceBreakdownAtom, quantityAtom } from "@/features/orders/atoms";
 
 type Props = {
   productName: string;

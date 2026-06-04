@@ -16,7 +16,7 @@ import { CheckCircle2, Loader2, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import { promoCodeDiscountAtom } from "./atoms";
+import { promoCodeDiscountAtom } from "@/features/orders/atoms";
 
 type Props = {
   customerId: string;

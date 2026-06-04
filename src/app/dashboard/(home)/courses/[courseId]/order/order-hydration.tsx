@@ -8,7 +8,7 @@ import {
   organizationDiscountAtom,
   quantityAtom,
   unitPriceAtom,
-} from "./atoms";
+} from "@/features/orders/atoms";
 
 interface OrderHydrationProps {
   stripeProductId: string;

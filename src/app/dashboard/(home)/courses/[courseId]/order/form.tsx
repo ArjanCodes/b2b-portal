@@ -14,7 +14,7 @@ import { useAtomValue } from "jotai";
 import { useParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import { discountInfoAtom } from "./atoms";
+import { discountInfoAtom } from "@/features/orders/atoms";
 import { OrderQuantity } from "./order-quantity";
 import { PromoCode } from "./promo-code";
 

@@ -16,7 +16,10 @@ import { Minus, Plus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useFormContext } from "react-hook-form";
 import { z } from "zod";
-import { organizationDiscountAtom, quantityAtom } from "./atoms";
+import {
+  organizationDiscountAtom,
+  quantityAtom,
+} from "@/features/orders/atoms";
 import { DiscountHoverCard } from "./discount-card";
 
 type Props = {
