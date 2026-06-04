@@ -17,7 +17,6 @@ import {
 } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import { getOrganizationById } from "@/features/organizations/db";
-import { assignSeatsToCourse } from "@/features/seats/core";
 import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
 import {
   categorizeLearnersByCourse,
@@ -93,6 +92,30 @@ export const createLearnerAction = authActionClient
     return { data: newLearners };
   });
 
+const XLSX_MIME_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
+// Columns we read out of an uploaded learner file. `courseIds` is a delimited
+// string in the cell (e.g. "id1,id2"); the action splits it into an array.
+const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
+
+/**
+ * Reads an uploaded learner file (CSV or XLSX) into raw string rows, picking the
+ * parser by MIME type so the two formats share a single call site.
+ */
+const parseLearnerFile = async (file: File) => {
+  if (file.type === "text/csv") {
+    return parseCsv(file, {
+      selectedColumns: LEARNER_FILE_COLUMNS,
+      delimiter: ",",
+    });
+  }
+  if (file.type === XLSX_MIME_TYPE) {
+    return parseXlsx(file, { selectedColumns: LEARNER_FILE_COLUMNS });
+  }
+  throw new ActionError("File type not supported");
+};
+
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
@@ -100,39 +123,25 @@ export const bulkCreateLearnersAction = authActionClient
 
     logger.info(`Bulk creating learners`);
 
-    const file = bulkUpload;
+    const rows = await parseLearnerFile(bulkUpload);
 
-    // Check if file is csv or xlsx
-    const isCSV = file.type === "text/csv";
-    const isXLSX =
-      file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    let learners: any[] = [];
-
-    if (isCSV) {
-      learners = await parseCsv(file, {
-        selectedColumns: ["name", "email", "courseIds"],
-        delimiter: ",",
-      });
-    } else if (isXLSX) {
-      learners = await parseXlsx(file, {
-        selectedColumns: ["name", "email", "courseIds"],
-      });
-    } else {
-      throw new ActionError("File type not supported");
-    }
-
-    if (learners.length === 0) {
+    if (rows.length === 0) {
       throw new ActionError("No learners found in file");
     }
 
-    if (!organization.active) {
-      // Remove courseIds from input
-      learners.forEach((learner) => {
-        learner.courseIds = [];
-      });
-    }
+    // Normalize raw rows into learner input. `courseIds` arrives as a delimited
+    // string; split it into an array (and drop it entirely for inactive orgs,
+    // which can't assign seats).
+    const learners = rows.map((row) => ({
+      name: row.name,
+      email: row.email,
+      courseIds: organization.active
+        ? row.courseIds
+            .split(",")
+            .map((courseId) => courseId.trim())
+            .filter(Boolean)
+        : [],
+    }));
 
     const existingLearners = await Promise.all(
       learners.map((learner) =>
@@ -148,37 +157,12 @@ export const bulkCreateLearnersAction = authActionClient
       throw new ActionError("All learners already exist");
     }
 
-    // Group learners by courseIds
+    // Group learners by courseIds, then create them (unassigned and with seat
+    // assignments) via the shared helper that `createLearnerAction` also uses.
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
-
-    // Create new learners
-    const newLearners = await Promise.all(
-      Object.entries(learnersByCourse).map(async ([courseId, learners]) => {
-        if (courseId === "noCourse") {
-          return await Promise.all(
-            learners.map(async ({ name, email }) => {
-              return await createLearner({
-                name,
-                email,
-                organizationId: ctx.user.organizationId,
-              });
-            }),
-          );
-        }
-
-        // `assignSeatsToCourse` upserts and returns the learner rows, so consume
-        // them directly instead of re-querying each one by email.
-        const { learners: createdLearners } = await assignSeatsToCourse({
-          organizationId: ctx.user.organizationId,
-          courseId,
-          learners: learners.map((learner) => ({
-            name: learner.name,
-            email: learner.email,
-          })),
-        });
-
-        return createdLearners;
-      }),
+    const newLearners = await createAllLearners(
+      learnersByCourse,
+      ctx.user.organizationId,
     );
 
     logger.info(
