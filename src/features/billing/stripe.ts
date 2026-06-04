@@ -1,6 +1,23 @@
 import { countryTaxIdMap } from "@/lib/helpers/country";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
+import { Stripe } from "stripe";
+
+export const getCustomerWithTaxIds = async (customerId: string) => {
+  const customer = (await stripe.customers.retrieve(customerId, {
+    expand: ["tax_ids"],
+  })) as Stripe.Customer;
+
+  return customer;
+};
+
+export const getInvoicesByCustomerId = async (customerId: string) => {
+  const invoices = await stripe.invoices.list({
+    customer: customerId,
+  });
+
+  return invoices;
+};
 
 export const removeTaxIdFromCustomer = async (
   customerId: string,

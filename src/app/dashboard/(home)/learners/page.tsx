@@ -15,7 +15,8 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
-import db from "@/lib/db";
+import { getLearnersWithSeats } from "@/features/learners/db";
+import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { redirect } from "next/navigation";
 import {
   AddLearnersManual,
@@ -34,21 +35,7 @@ export default async function Page() {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const learners = await db.learner.findMany({
-    where: {
-      organizationId: user.organizationId,
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      seats: {
-        include: {
-          course: true,
-        },
-      },
-    },
-  });
+  const learners = await getLearnersWithSeats(user.organizationId);
 
   const data = learners.map((learner) => ({
     id: learner.id,
@@ -57,19 +44,7 @@ export default async function Page() {
     courses: learner.seats.map((seat) => seat.course.name),
   }));
 
-  const courses = await db.course.findMany({
-    select: {
-      id: true,
-      name: true,
-      seats: {
-        where: {
-          organizationId: user.organizationId,
-          assignedAt: null,
-          learnerId: null,
-        },
-      },
-    },
-  });
+  const courses = await getCoursesWithAvailableSeats(user.organizationId);
 
   const showOnboarding =
     !session.impersonatedBy &&

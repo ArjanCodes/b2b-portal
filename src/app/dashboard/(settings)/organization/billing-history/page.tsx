@@ -14,7 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import stripe from "@/lib/integrations/stripe";
+import { getInvoicesByCustomerId } from "@/features/billing/stripe";
 import { redirect } from "next/navigation";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
 
@@ -28,9 +28,9 @@ const Page = async () => {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const invoices = await stripe.invoices.list({
-    customer: organization.stripeCustomerId!,
-  });
+  const invoices = await getInvoicesByCustomerId(
+    organization.stripeCustomerId!,
+  );
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

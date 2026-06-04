@@ -9,7 +9,7 @@ import {
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
-import db from "@/lib/db";
+import { getLearnerWithAssignedSeats } from "@/features/learners/db";
 import { redirect } from "next/navigation";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
@@ -24,27 +24,10 @@ export default async function Page({ params }: { params: { id: string } }) {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const learner = await db.learner.findUnique({
-    where: {
-      id: params.id,
-      organizationId: user.organizationId,
-    },
-    select: {
-      id: true,
-      name: true,
-      email: true,
-      seats: {
-        include: {
-          course: true,
-        },
-        where: {
-          assignedAt: {
-            not: null,
-          },
-        },
-      },
-    },
-  });
+  const learner = await getLearnerWithAssignedSeats(
+    params.id,
+    user.organizationId,
+  );
 
   if (!learner) {
     redirect("/dashboard/learners");

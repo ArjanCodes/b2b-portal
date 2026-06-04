@@ -45,6 +45,55 @@ export const getLearnerByEmail = async (email: string) => {
   return learner;
 };
 
+export const getLearnersWithSeats = async (organizationId: string) => {
+  const learners = await db.learner.findMany({
+    where: {
+      organizationId,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      seats: {
+        include: {
+          course: true,
+        },
+      },
+    },
+  });
+
+  return learners;
+};
+
+export const getLearnerWithAssignedSeats = async (
+  id: string,
+  organizationId: string,
+) => {
+  const learner = await db.learner.findUnique({
+    where: {
+      id,
+      organizationId,
+    },
+    select: {
+      id: true,
+      name: true,
+      email: true,
+      seats: {
+        include: {
+          course: true,
+        },
+        where: {
+          assignedAt: {
+            not: null,
+          },
+        },
+      },
+    },
+  });
+
+  return learner;
+};
+
 export const updateLearnerById = async (
   id: string,
   data: Prisma.XOR<

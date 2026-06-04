@@ -18,7 +18,7 @@ import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
-import stripe from "@/lib/integrations/stripe";
+import { getInvoiceById } from "@/features/orders/stripe";
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
 import Stripe from "stripe";
@@ -67,9 +67,7 @@ export default async function Page(props: Props) {
   let invoice: Stripe.Invoice | null = null;
 
   try {
-    invoice = await stripe.invoices.retrieve(`in_${orderId}`, {
-      expand: ["lines.data"],
-    });
+    invoice = await getInvoiceById(`in_${orderId}`);
 
     if (!invoice) {
       notFound();

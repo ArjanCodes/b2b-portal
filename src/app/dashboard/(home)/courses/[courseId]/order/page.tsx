@@ -16,10 +16,10 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { loadCourseContent } from "@/features/courses/content";
-import stripe from "@/lib/integrations/stripe";
+import { getCustomerWithTaxIds } from "@/features/billing/stripe";
+import { getProductWithDefaultPrice } from "@/features/orders/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
-import { Stripe } from "stripe";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
 import { OrderHydration } from "@/features/orders/components/order-hydration";
@@ -38,20 +38,13 @@ const getStripeData = cache(async (productId: string) => {
     return null;
   }
 
-  const customer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId!,
-    {
-      expand: ["tax_ids"],
-    },
-  )) as Stripe.Customer;
+  const customer = await getCustomerWithTaxIds(organization.stripeCustomerId!);
 
   if (!customer) {
     return null;
   }
 
-  const product = await stripe.products.retrieve(productId, {
-    expand: ["default_price"],
-  });
+  const product = await getProductWithDefaultPrice(productId);
 
   if (!product) {
     return null;

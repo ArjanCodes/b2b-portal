@@ -14,9 +14,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import stripe from "@/lib/integrations/stripe";
+import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { redirect } from "next/navigation";
-import { Stripe } from "stripe";
 import { Onboarding } from "@/features/billing/components/onboarding";
 import { UpdateBillingForm } from "@/features/billing/components/update";
 
@@ -30,10 +29,7 @@ export default async function Page() {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const customer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId,
-    { expand: ["tax_ids"] },
-  )) as Stripe.Customer;
+  const customer = await getCustomerWithTaxIds(organization.stripeCustomerId);
 
   const showOnboarding =
     !session.impersonatedBy &&

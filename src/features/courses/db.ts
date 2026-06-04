@@ -28,6 +28,24 @@ export const searchCourses = async (options?: Prisma.CourseFindManyArgs) => {
   return courses;
 };
 
+export const getCoursesWithAvailableSeats = async (organizationId: string) => {
+  const courses = await db.course.findMany({
+    select: {
+      id: true,
+      name: true,
+      seats: {
+        where: {
+          organizationId,
+          assignedAt: null,
+          learnerId: null,
+        },
+      },
+    },
+  });
+
+  return courses;
+};
+
 export const createCourse = async (data: Prisma.CourseCreateInput) => {
   const course = await db.course.create({
     data,
