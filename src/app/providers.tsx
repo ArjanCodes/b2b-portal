@@ -1,6 +1,7 @@
 "use client";
 
-import { OnbordaProvider } from "@/components/onborda";
+import { TourProvider } from "@/components/tour";
+import { steps } from "@/components/tour/steps";
 import { Provider as JotaiProvider } from "jotai";
 import { ThemeProvider } from "next-themes";
 
@@ -13,7 +14,7 @@ export const Providers = ({ children }) => {
         enableSystem
         disableTransitionOnChange
       >
-        <OnbordaProvider>{children}</OnbordaProvider>
+        <TourProvider steps={steps}>{children}</TourProvider>
       </ThemeProvider>
     </JotaiProvider>
   );

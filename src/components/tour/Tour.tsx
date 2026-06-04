@@ -1,27 +1,24 @@
 "use client";
 import { Portal } from "@radix-ui/react-portal";
 import { motion, useInView } from "framer-motion";
-import { useRouter } from "next/navigation";
 import React, { useEffect, useRef, useState } from "react";
-import { useOnborda } from "./OnbordaContext";
+import { useTour } from "./TourContext";
 
 // Types
-import { OnbordaProps } from "./types";
+import { TourProps } from "./types";
 
-const Onborda: React.FC<OnbordaProps> = ({
+const Tour: React.FC<TourProps> = ({
   children,
   interact = false,
-  steps,
+  showTour = true,
   shadowRgb = "0, 0, 0",
   shadowOpacity = "0.2",
   cardTransition = { ease: "anticipate", duration: 0.6 },
   cardComponent: CardComponent,
 }) => {
-  const { currentTour, currentStep, setCurrentStep, isOnbordaVisible } =
-    useOnborda();
-  const currentTourSteps = steps.find(
-    (tour) => tour.tour === currentTour,
-  )?.steps;
+  const {
+    state: { currentStep, currentTourSteps, currentStepData, isVisible },
+  } = useTour();
 
   const [elementToScroll, setElementToScroll] = useState<Element | null>(null);
   const [pointerPosition, setPointerPosition] = useState<{
@@ -36,15 +33,9 @@ const Onborda: React.FC<OnbordaProps> = ({
   const offset = 20;
 
   // - -
-  // Route Changes
-  const router = useRouter();
-
-  // - -
   // Initialisze
-  const previousElementRef = useRef<Element | null>(null);
-
   useEffect(() => {
-    if (isOnbordaVisible && currentTourSteps) {
+    if (isVisible && currentTourSteps) {
       // Clean up all elements that might have our styles
       currentTourSteps.forEach((tourStep) => {
         const element = document.querySelector(
@@ -99,14 +90,7 @@ const Onborda: React.FC<OnbordaProps> = ({
         });
       }
     };
-  }, [
-    currentStep,
-    currentTourSteps,
-    isInView,
-    offset,
-    isOnbordaVisible,
-    interact,
-  ]);
+  }, [currentStep, currentTourSteps, isInView, offset, isVisible, interact]);
 
   // - -
   // Helper function to get element position
@@ -125,7 +109,7 @@ const Onborda: React.FC<OnbordaProps> = ({
   // - -
   // Update pointerPosition when currentStep changes
   useEffect(() => {
-    if (isOnbordaVisible && currentTourSteps) {
+    if (isVisible && currentTourSteps) {
       const step = currentTourSteps[currentStep];
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
@@ -144,10 +128,10 @@ const Onborda: React.FC<OnbordaProps> = ({
         }
       }
     }
-  }, [currentStep, currentTourSteps, isInView, offset, isOnbordaVisible]);
+  }, [currentStep, currentTourSteps, isInView, offset, isVisible]);
 
   useEffect(() => {
-    if (elementToScroll && !isInView && isOnbordaVisible) {
+    if (elementToScroll && !isInView && isVisible) {
       const rect = elementToScroll.getBoundingClientRect();
       const isAbove = rect.top < 0;
       elementToScroll.scrollIntoView({
@@ -156,7 +140,7 @@ const Onborda: React.FC<OnbordaProps> = ({
         inline: "center",
       });
     }
-  }, [elementToScroll, isInView, isOnbordaVisible]);
+  }, [elementToScroll, isInView, isVisible]);
 
   // - -
   // Update pointer position on window resize
@@ -175,111 +159,11 @@ const Onborda: React.FC<OnbordaProps> = ({
   // - -
   // Update pointer position on window resize
   useEffect(() => {
-    if (isOnbordaVisible) {
+    if (isVisible) {
       window.addEventListener("resize", updatePointerPosition);
       return () => window.removeEventListener("resize", updatePointerPosition);
     }
-  }, [currentStep, currentTourSteps, isOnbordaVisible]);
-
-  // - -
-  // Step Controls
-  const nextStep = async () => {
-    if (currentTourSteps && currentStep < currentTourSteps.length - 1) {
-      try {
-        const nextStepIndex = currentStep + 1;
-        const route = currentTourSteps[currentStep].nextRoute;
-
-        if (route) {
-          await router.push(route);
-
-          const targetSelector = currentTourSteps[nextStepIndex].selector;
-
-          // Use MutationObserver to detect when the target element is available in the DOM
-          const observer = new MutationObserver((mutations, observer) => {
-            const element = document.querySelector(targetSelector);
-            if (element) {
-              // Once the element is found, update the step and scroll to the element
-              setCurrentStep(nextStepIndex);
-              scrollToElement(nextStepIndex);
-
-              // Stop observing after the element is found
-              observer.disconnect();
-            }
-          });
-
-          // Start observing the document body for changes
-          observer.observe(document.body, {
-            childList: true,
-            subtree: true,
-          });
-        } else {
-          setCurrentStep(nextStepIndex);
-          scrollToElement(nextStepIndex);
-        }
-      } catch (error) {
-        console.error("Error navigating to next route", error);
-      }
-    }
-  };
-
-  const prevStep = async () => {
-    if (currentTourSteps && currentStep > 0) {
-      try {
-        const prevStepIndex = currentStep - 1;
-        const route = currentTourSteps[currentStep].prevRoute;
-
-        if (route) {
-          await router.push(route);
-
-          const targetSelector = currentTourSteps[prevStepIndex].selector;
-
-          // Use MutationObserver to detect when the target element is available in the DOM
-          const observer = new MutationObserver((mutations, observer) => {
-            const element = document.querySelector(targetSelector);
-            if (element) {
-              // Once the element is found, update the step and scroll to the element
-              setCurrentStep(prevStepIndex);
-              scrollToElement(prevStepIndex);
-
-              // Stop observing after the element is found
-              observer.disconnect();
-            }
-          });
-
-          // Start observing the document body for changes
-          observer.observe(document.body, {
-            childList: true,
-            subtree: true,
-          });
-        } else {
-          setCurrentStep(prevStepIndex);
-          scrollToElement(prevStepIndex);
-        }
-      } catch (error) {
-        console.error("Error navigating to previous route", error);
-      }
-    }
-  };
-
-  // - -
-  // Scroll to the correct element when the step changes
-  const scrollToElement = (stepIndex: number) => {
-    if (currentTourSteps) {
-      const element = document.querySelector(
-        currentTourSteps[stepIndex].selector,
-      ) as Element | null;
-      if (element) {
-        const { top } = element.getBoundingClientRect();
-        const isInViewport =
-          top >= -offset && top <= window.innerHeight + offset;
-        if (!isInViewport) {
-          element.scrollIntoView({ behavior: "smooth", block: "center" });
-        }
-        // Update pointer position after scrolling
-        setPointerPosition(getElementPosition(element));
-      }
-    }
-  };
+  }, [currentStep, currentTourSteps, isVisible]);
 
   // - -
   // Card Side
@@ -365,102 +249,6 @@ const Onborda: React.FC<OnbordaProps> = ({
   };
 
   // - -
-  // Arrow position based on card side
-  const getArrowStyle = (side: string) => {
-    switch (side) {
-      case "bottom":
-        return {
-          transform: `translate(-50%, 0) rotate(270deg)`,
-          left: "50%",
-          top: "-23px",
-        };
-      case "top":
-        return {
-          transform: `translate(-50%, 0) rotate(90deg)`,
-          left: "50%",
-          bottom: "-23px",
-        };
-      case "right":
-        return {
-          transform: `translate(0, -50%) rotate(180deg)`,
-          top: "50%",
-          left: "-23px",
-        };
-      case "left":
-        return {
-          transform: `translate(0, -50%) rotate(0deg)`,
-          top: "50%",
-          right: "-23px",
-        };
-      case "top-left":
-        return {
-          transform: `rotate(90deg)`,
-          left: "10px",
-          bottom: "-23px",
-        };
-      case "top-right":
-        return {
-          transform: `rotate(90deg)`,
-          right: "10px",
-          bottom: "-23px",
-        };
-      case "bottom-left":
-        return {
-          transform: `rotate(270deg)`,
-          left: "10px",
-          top: "-23px",
-        };
-      case "bottom-right":
-        return {
-          transform: `rotate(270deg)`,
-          right: "10px",
-          top: "-23px",
-        };
-      case "right-bottom":
-        return {
-          transform: `rotate(180deg)`,
-          left: "-23px",
-          bottom: "10px",
-        };
-      case "right-top":
-        return {
-          transform: `rotate(180deg)`,
-          left: "-23px",
-          top: "10px",
-        };
-      case "left-bottom":
-        return {
-          transform: `rotate(0deg)`,
-          right: "-23px",
-          bottom: "10px",
-        };
-      case "left-top":
-        return {
-          transform: `rotate(0deg)`,
-          right: "-23px",
-          top: "10px",
-        };
-      default:
-        return {}; // Default case if no side is specified
-    }
-  };
-
-  // - -
-  // Card Arrow
-  const CardArrow = () => {
-    return (
-      <svg
-        viewBox="0 0 54 54"
-        data-name="onborda-arrow"
-        className="absolute h-6 w-6 origin-center"
-        style={getArrowStyle(currentTourSteps?.[currentStep]?.side as any)}
-      >
-        <path id="triangle" d="M27 27L0 0V54L27 27Z" fill="currentColor" />
-      </svg>
-    );
-  };
-
-  // - -
   // Overlay Variants
   const variants = {
     visible: { opacity: 1 },
@@ -469,35 +257,31 @@ const Onborda: React.FC<OnbordaProps> = ({
 
   // - -
   // Pointer Options
-  const pointerPadding = currentTourSteps?.[currentStep]?.pointerPadding ?? 30;
+  const pointerPadding = currentStepData?.pointerPadding ?? 30;
   const pointerPadOffset = pointerPadding / 2;
-  const pointerRadius = currentTourSteps?.[currentStep]?.pointerRadius ?? 28;
+  const pointerRadius = currentStepData?.pointerRadius ?? 28;
 
   return (
-    <div
-      data-name="onborda-wrapper"
-      className="relative w-full"
-      data-onborda="dev"
-    >
+    <div data-name="tour-wrapper" className="relative w-full" data-tour="dev">
       {/* Container for the Website content */}
-      <div data-name="onborda-site" className="block w-full">
+      <div data-name="tour-site" className="block w-full">
         {children}
       </div>
 
-      {/* Onborda Overlay Step Content */}
-      {pointerPosition && isOnbordaVisible && CardComponent && (
+      {/* Tour Overlay Step Content */}
+      {showTour && pointerPosition && isVisible && CardComponent && (
         <Portal>
           {!interact && <div className="fixed inset-0 z-[900]" />}
           <motion.div
-            data-name="onborda-overlay"
+            data-name="tour-overlay"
             className="absolute inset-0"
             initial="hidden"
-            animate={isOnbordaVisible ? "visible" : "hidden"}
+            animate={isVisible ? "visible" : "hidden"}
             variants={variants}
             transition={{ duration: 0.5 }}
           >
             <motion.div
-              data-name="onborda-pointer"
+              data-name="tour-pointer"
               className="relative z-[900]"
               style={{
                 boxShadow: `0 0 200vw 200vh rgba(${shadowRgb}, ${shadowOpacity})`,
@@ -528,19 +312,10 @@ const Onborda: React.FC<OnbordaProps> = ({
               {/* Card */}
               <div
                 className="pointer-events-auto absolute z-[950] flex min-w-min max-w-[100%] flex-col transition-all"
-                data-name="onborda-card"
-                style={getCardStyle(
-                  currentTourSteps?.[currentStep]?.side as any,
-                )}
+                data-name="tour-card"
+                style={getCardStyle(currentStepData?.side as any)}
               >
-                <CardComponent
-                  step={currentTourSteps?.[currentStep]!}
-                  currentStep={currentStep}
-                  totalSteps={currentTourSteps?.length ?? 0}
-                  nextStep={nextStep}
-                  prevStep={prevStep}
-                  arrow={<CardArrow />}
-                />
+                <CardComponent />
               </div>
             </motion.div>
           </motion.div>
@@ -550,4 +325,4 @@ const Onborda: React.FC<OnbordaProps> = ({
   );
 };
 
-export default Onborda;
+export default Tour;

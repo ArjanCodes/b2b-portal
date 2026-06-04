@@ -150,15 +150,6 @@ Adjacent, all real: CORS is `origin: "*"` **with** `credentials: true` (`api/ind
 `{ message }`; `authMiddleware` tries the browser cookie first, so endpoints documented as
 API-key-only also accept session cookies.
 
-### S3 — God-modules to decompose before extending — **MEDIUM**
-- `organizations/actions.ts` (722) spans three audiences (API-key lifecycle, self-service
-  member/org, sys-admin). Split into `actions/{api-key,members,admin}.ts`. The
-  `getOrganizationById → if (!org) throw` prelude is duplicated 10+ times even though
-  `ctx.organization` is already populated by the middleware.
-- `auth/actions.ts` (669) fuses Stripe customer creation, multi-tax-id retry branching, email
-  rendering, and a Teams webhook into `signupAction`; the `createSessionCookie` + `cookies().set()`
-  block is copy-pasted **6 times** → extract a `startSession(userId, attrs)` helper.
-
 ### S4 — Type / boundary cleanliness — **MEDIUM**
 - `tsconfig.json` sets `"strict": true` but **`"noImplicitAny": false`** — strictness half-disabled.
 - `lib/auth/session.ts:62-64` returns `result.user!`, `result.session!`, `organization!`, but
@@ -259,6 +250,27 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
   (`retrieveCoupon`/`createCoupon`, plus extracted `createInvoice`/`addInvoiceLine`/
   `finalizeAndSendInvoice`) live in `billing/stripe.ts`; `billing/core.ts` is now a pure orchestrator
   with **no raw Stripe SDK calls**. No schema change. `tsc` clean.
+- **S3 — god-modules decomposed — RESOLVED.** Both target modules were split by audience and the
+  duplicated boilerplate they hid was deleted, not relocated.
+  - `organizations/actions.ts` (716, three audiences) → `organizations/actions/{api-keys,members,admin}.ts`.
+    The API-key actions now run on `activeOrganizationActionClient`, so the
+    `getOrganizationById → if(!org) throw → if(!active) throw` prelude (repeated per action) collapses
+    to the middleware — `ctx.organization` is consumed directly and the per-action DB re-fetch is gone.
+    The self-service member/org actions likewise read `ctx.organization` instead of re-fetching.
+    `reinviteOrganizationMemberAction` now reuses `createAndSendInvitation` (dropping a hand-rolled
+    `generateInvitation` + `render` + `sendMail` copy). Raw `stripe.customers.*` calls in the admin
+    actions were routed through new pure `createCustomer`/`deleteCustomer` primitives in
+    `billing/stripe.ts`, so `organizations/actions/*` no longer imports the Stripe SDK. 13 consumers
+    repointed to the split files.
+  - `auth/actions.ts` (669 → 553): the `createSession` + `updateLastActive` + `createSessionCookie` +
+    `cookies().set()` block (copy-pasted **6×**) is now `startSession(userId, attrs)` in
+    `lib/auth/session.ts`, with `setSessionCookie`/`clearSessionCookie` siblings (also used to dedup
+    the two cookie blocks inside `validateBrowserSession` and the `logout`/`endImpersonation` clears).
+    `signupAction`'s ~50-line inline Stripe-customer + multi-tax-id-retry block collapses to
+    `createCustomer(...)` + the canonical `updateTaxIdForCustomer(...)` helper (the retry logic already
+    existed in `billing/stripe.ts` — reused instead of re-implemented). `impersonateUser` deliberately
+    keeps its explicit `createSession` (it must *not* bump the impersonated user's `lastActive`).
+    `tsc` + lint clean.
 
 ---
 
@@ -286,8 +298,8 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 3. **H1 (reconcile/idempotency) + H3 + H5** — external-service durability.
 4. **S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm`; biggest line-count win, low risk.
 5. **S2** — spec generation, CORS, `app.onError`.
-6. **S3 / S4 / S5 / S6** — decompose god-modules, `noImplicitAny: true`, rate-limit hardening,
-   return-created-rows from the seats API (drops the re-fetch-by-email round-trip).
+6. **S4 / S5 / S6** — `noImplicitAny: true`, rate-limit hardening, return-created-rows from the
+   seats API (drops the re-fetch-by-email round-trip). (S3 resolved.)
 
 ---
 
