@@ -31,7 +31,6 @@ import {
   uninviteOrganizationMemberSchema,
   updateOrganizationSchema,
 } from "@/features/organizations/schema";
-import { createCouponForPercentage } from "@/features/organizations/stripe";
 import { searchSeats } from "@/features/seats/db";
 import { generateApiKey } from "@/lib/auth/api-key";
 import { random } from "@/lib/auth/crypto";
@@ -507,11 +506,6 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       notes,
     });
     logger.info(`Updated organization ${organizationId}`);
-
-    // Create discount coupon if needed
-    if (discountPercentage) {
-      await createCouponForPercentage(discountPercentage);
-    }
 
     // Update Stripe customer information
     await updateStripeCustomer(

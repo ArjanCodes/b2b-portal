@@ -7,9 +7,10 @@
 > including decisions the team has confirmed are **by design**.
 
 **Verdict: changes still needed.** The feature-driven layering (`db/core/actions/api/schema`) is
-a genuine improvement and the recent cleanup commits sharpened it further. Remaining work clusters
-around (a) external-service atomicity/reconciliation, (b) a multi-tenant data-model bug,
-(c) 2FA enforcement, and (d) a large, low-risk UI de-duplication opportunity.
+a genuine improvement and the recent cleanup commits sharpened it further. The multi-tenant
+data-model bug (B3) is now **fixed in code** (one `prisma db push` pending). Remaining work clusters
+around (a) external-service atomicity/reconciliation, (b) 2FA enforcement, and (c) a large,
+low-risk UI de-duplication opportunity.
 
 ---
 
@@ -45,29 +46,6 @@ and mirror it in the dashboard layout.
 
 **Open question:** is enforcement-for-opted-in-users desired, or is 2FA intentionally best-effort/
 UI-nudge only? If the latter, this drops to BY DESIGN.
-
-### B3 — `Learner.email` globally unique → cross-tenant collision — **BLOCKER (partially mitigated)**
-`prisma/schema.prisma:173` — `email String @unique` (global, **not** `@@unique([email, organizationId])`).
-The core model issue is **unchanged**: org B adding a learner whose email exists in org A hits the
-global constraint. The misleading org-scoped query was only partly cleaned up:
-- *Fixed:* `getLearnerByEmail` (`learners/db.ts:42`) now does `where: { email }` — honest about the
-  global unique key.
-- *Still broken:* `seats/api.ts:266-270` still upserts with `where: { email, organizationId }`. Since
-  `email` is the unique locator, an email that exists in another org misses the match → tries to
-  create → unique violation → throws. Cross-org collision persists at this call site.
-
-**Fix:** decide the model. If emails are per-org (expected for B2B), switch to
-`@@unique([email, organizationId])`, drop the bare `@unique`, and use the compound key everywhere
-(including the `seats/api.ts` upsert). The query-level cleanup alone does not resolve this.
-
-### B4 — Discount coupon created then silently discarded — **BLOCKER (billing feature inert)**
-`organizations/actions.ts:513` — `await createCouponForPercentage(discountPercentage)` throws away
-the return value. `stripe.ts:4-30` creates/returns a Stripe coupon but **nothing attaches it** to the
-customer or subscription. Setting an org discount has **zero billing effect**. The lookup
-`coupon.name?.includes("off")` (`stripe.ts:11`) also mis-matches any coupon whose name contains "off".
-
-**Fix:** attach the coupon to the Stripe customer/subscription and persist its id on the org, or
-remove the field. Match existing coupons by a stable `metadata` key, not a display-name substring.
 
 ---
 
@@ -202,6 +180,23 @@ request evicts a legitimate counter (evasion + counter-DoS). Key derives from sp
 `x-real-ip`/`x-forwarded-for` + deprecated `request.ip`. `middleware.ts` only covers `/auth` POST;
 `/api/v0` is unprotected. Bound by `ttl` only, key on a trusted proxy IP, extend coverage.
 
+### S6 — Re-fetch-by-email after create instead of returning the created rows — **MEDIUM (code smell)**
+Surfaced while fixing B3. Two paths create learners via the seats API and then **re-query them by
+email** to get the rows back:
+- `learners/core.ts:174-178` (`createLearnersWithSeats`) — `getLearnerByEmail(email, organizationId)`
+  per learner after the `POST /api/v0/courses/:id/seats` call.
+- `learners/actions.ts:184-189` (`bulkCreateLearnersAction`) — the same round-trip inline.
+
+This is an extra N queries to recover data the create path already had in hand, and it's the only
+reason `getLearnerByEmail` is called in a *post-create* context (it inflated B3's blast radius:
+both sites had to learn the org just to re-find rows they just made). It's also fragile — it depends
+on the API having committed and on email being a stable locator.
+
+**Fix (code judo):** have the seats API return the created/affected learner rows in its response body
+(it already loads them via `upsertLearner`), and have these callers consume that body instead of
+re-querying. Removes the round-trip, deletes both `getLearnerByEmail` post-create call sites, and
+makes the create→return flow self-contained. Out of scope for the B3 fix itself; left untouched.
+
 ---
 
 ## 4. By design — confirmed during review (do not re-flag)
@@ -232,15 +227,49 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
   draining tour gating out of page components.
 - **Cross-file currency duplication** — `4239ae7` centralized currency/date helpers; `teams.ts` now
   reuses `formatCurrencyFromCents`. (Residual: three overlapping formatters remain — see S4.)
-- **B3 query honesty (partial)** — `getLearnerByEmail` dropped the misleading `organizationId`
-  filter. (The model-level cross-tenant bug and the `seats/api.ts` upsert remain — see B3.)
+- **B3 — `Learner.email` per-org uniqueness — RESOLVED in code (one deploy step pending).**
+  Schema changed from a global `email String @unique` to `@@unique([email, organizationId])`
+  (`prisma/schema.prisma`). The compound key is now used everywhere:
+  - `getLearnerByEmail(email, organizationId)` (`learners/db.ts:40`) selects on
+    `email_organizationId` — the org-agnostic signature that propped up the old global unique is gone.
+  - `seats/api.ts` upsert uses `where: { email_organizationId: { … } }`.
+  - All 6 call sites pass their org (`ctx.user.organizationId` in `learners/actions.ts`;
+    `seat.organizationId` in `seats/actions.ts`; threaded through `createLearnersWithSeats` in
+    `learners/core.ts`). `tsc --noEmit` is clean.
+
+  This also closed **two latent cross-tenant bugs** the global index had masked: "All learners
+  already exist" (`learners/actions.ts:59,134`) and "Email is already in use by another learner"
+  (`learners/actions.ts:251`) previously matched against *every* org; both are now org-scoped.
+
+  **Pending:** only `prisma db push` has *not* run yet — the live Mongo index is still `email_1`,
+  so composite-key queries will fail at runtime until the index is swapped to
+  `email_1_organizationId_1`. The push is data-safe (the old global-unique guarantees no rows violate
+  the more-permissive compound — no `--accept-data-loss`); confirm `DATABASE_URL` first.
 - **Component ownership** — #60 moved UI into `features/*/components/`. Cleaner ownership (dedup
   still pending — see S1).
+- **B4 — org-discount coupon mechanism hardened — RESOLVED.** (Headline of the original B4 was a
+  false positive — see §6.) The real fragility was fixed: coupon lookup no longer scans the global
+  coupon list (`stripe.coupons.list()` defaulted to **10** results, so a matching coupon could fall
+  off the page → discount silently dropped; volume-tier coupons also had to pre-exist by luck).
+  `findApplicableCoupon` (`billing/core.ts`) now derives the coupon from the percentage via a
+  deterministic id (`org-discount-<pct>`) and does an idempotent retrieve-or-create — O(1), no
+  pagination, volume tiers create their coupon on demand. The fragile `name.includes("off")` dedup
+  and the now-redundant admin-time `createCouponForPercentage` call are deleted (so is the dead
+  `organizations/stripe.ts`). Provider/orchestration split respected: pure Stripe primitives
+  (`retrieveCoupon`/`createCoupon`, plus extracted `createInvoice`/`addInvoiceLine`/
+  `finalizeAndSendInvoice`) live in `billing/stripe.ts`; `billing/core.ts` is now a pure orchestrator
+  with **no raw Stripe SDK calls**. No schema change. `tsc` clean.
 
 ---
 
 ## 6. Corrections to the audit (rejected findings)
 
+- **"B4 — org discount has zero billing effect"** — **rejected (headline was wrong).** The discount
+  *does* reach invoices: `constructInvoice` → `applyCouponToInvoice` → `findApplicableCoupon` matched
+  a coupon by `percent_off` at invoice time and attached it via `invoiceData.discounts`. So
+  `createCouponForPercentage` was load-bearing (it pre-created the coupon that got matched), not inert.
+  The genuine defects underneath (limit-10 silent drop, volume coupons relying on luck, fragile
+  name-substring/percent matching) were real and are now fixed — see §5.
 - **"`assignSeatAction` consumes `response.json()` twice"** — **rejected.** In
   `seats/actions.ts:52-60`, line 53 is inside `if (!response.ok)` and throws; line 60 is the success
   path. They are mutually exclusive, so the body is read exactly once per path. The real issue in
@@ -250,13 +279,15 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 
 ## 7. Suggested sequencing
 
-1. **B1 / B3 / B4** — auth, multi-tenant data model, billing. (B3 needs a migration — plan it.)
+1. **B1** — 2FA enforcement for opted-in users. (B3 done in code; just run `prisma db push` to swap
+   the index. B4 resolved.)
 2. **H4 + H2** — `callApi()` contract and atomic `updateMany` guard; same files, removes duplication
    while fixing correctness.
 3. **H1 (reconcile/idempotency) + H3 + H5** — external-service durability.
 4. **S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm`; biggest line-count win, low risk.
 5. **S2** — spec generation, CORS, `app.onError`.
-6. **S3 / S4 / S5** — decompose god-modules, `noImplicitAny: true`, rate-limit hardening.
+6. **S3 / S4 / S5 / S6** — decompose god-modules, `noImplicitAny: true`, rate-limit hardening,
+   return-created-rows from the seats API (drops the re-fetch-by-email round-trip).
 
 ---
 
