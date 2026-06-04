@@ -265,8 +265,10 @@ const createHandler = factory.createHandlers(
       input.map((learner) =>
         upsertLearner({
           where: {
-            email: learner.email,
-            organizationId: organization.id,
+            email_organizationId: {
+              email: learner.email,
+              organizationId: organization.id,
+            },
           },
           create: {
             name: learner.name,

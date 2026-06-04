@@ -1,5 +1,5 @@
-import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
+import { Prisma } from "@prisma/client";
 
 export const searchLearners = async (
   where: Prisma.LearnerWhereInput,
@@ -37,9 +37,12 @@ export const getLearner = async <T extends Prisma.LearnerFindFirstArgs>(
 
   return learner;
 };
-export const getLearnerByEmail = async (email: string) => {
+export const getLearnerByEmail = async (
+  email: string,
+  organizationId: string,
+) => {
   const learner = await db.learner.findUnique({
-    where: { email },
+    where: { email_organizationId: { email, organizationId } },
   });
 
   return learner;

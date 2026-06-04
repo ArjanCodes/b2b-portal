@@ -55,7 +55,9 @@ export const createLearnerAction = authActionClient
 
     // Check for existing learners and filter them out
     const existingLearners = await Promise.all(
-      learners.map((learner) => getLearnerByEmail(learner.email)),
+      learners.map((learner) =>
+        getLearnerByEmail(learner.email, ctx.user.organizationId),
+      ),
     );
     const newLearnerData = learners.filter(
       (_, index) => !existingLearners[index],
@@ -128,7 +130,9 @@ export const bulkCreateLearnersAction = authActionClient
     }
 
     const existingLearners = await Promise.all(
-      learners.map((learner) => getLearnerByEmail(learner.email)),
+      learners.map((learner) =>
+        getLearnerByEmail(learner.email, ctx.user.organizationId),
+      ),
     );
 
     const newLearnerData = learners.filter(
@@ -182,7 +186,7 @@ export const bulkCreateLearnersAction = authActionClient
 
         return await Promise.all(
           learners.map(async ({ email }) => {
-            return await getLearnerByEmail(email);
+            return await getLearnerByEmail(email, ctx.user.organizationId);
           }),
         );
       }),
@@ -244,7 +248,10 @@ export const updateLearnerDetailsAction = activeOrganizationActionClient
 
     // Check if email is already in use by another learner
     if (email !== learner.email) {
-      const existingLearner = await getLearnerByEmail(email);
+      const existingLearner = await getLearnerByEmail(
+        email,
+        ctx.user.organizationId,
+      );
       if (existingLearner && existingLearner.id !== learnerId) {
         throw new ActionError("Email is already in use by another learner");
       }

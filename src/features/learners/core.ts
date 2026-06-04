@@ -151,6 +151,7 @@ export async function createUnassignedLearners(
 export async function createLearnersWithSeats(
   courseId: string,
   learners: LearnerInput[],
+  organizationId: string,
 ): Promise<(Learner | null)[]> {
   const response = await serverSideFetch(`/api/v0/courses/${courseId}/seats`, {
     method: "POST",
@@ -173,7 +174,7 @@ export async function createLearnersWithSeats(
   // Fetch the created learners
   return await Promise.all(
     learners.map(async ({ email }) => {
-      return await getLearnerByEmail(email);
+      return await getLearnerByEmail(email, organizationId);
     }),
   );
 }
@@ -191,7 +192,7 @@ export async function processLearnersForCourse(
     return await createUnassignedLearners(learners, organizationId);
   }
 
-  return await createLearnersWithSeats(courseId, learners);
+  return await createLearnersWithSeats(courseId, learners, organizationId);
 }
 
 /**

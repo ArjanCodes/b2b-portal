@@ -170,7 +170,7 @@ model Course {
 model Learner {
   id             String   @id @default(auto()) @map("_id") @db.ObjectId
   name           String
-  email          String   @unique
+  email          String
   organizationId String   @db.ObjectId
   createdAt      DateTime @default(now())
   metadata       Json?
@@ -178,6 +178,7 @@ model Learner {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   seats        Seat[]
 
+  @@unique([email, organizationId])
   @@map("learners")
 }
 

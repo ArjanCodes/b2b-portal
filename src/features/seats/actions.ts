@@ -351,7 +351,7 @@ export const adminAssignSeatAction = sysAdminActionClient
       throw new ActionError("Seat already assigned");
     }
 
-    let learner = await getLearnerByEmail(email);
+    let learner = await getLearnerByEmail(email, seat.organizationId);
 
     if (!learner) {
       learner = await createLearner({
