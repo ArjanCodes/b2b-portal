@@ -7,9 +7,8 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/features/courses/db";
-import { searchSeats } from "@/features/seats/db";
 import { getLearnerWithAssignedSeats } from "@/features/learners/db";
+import { getAvailableCoursesForLearner } from "@/features/learners/core";
 import { redirect } from "next/navigation";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
@@ -33,42 +32,10 @@ export default async function Page({ params }: { params: { id: string } }) {
     redirect("/dashboard/learners");
   }
 
-  // Get all courses and their available seats for this organization
-  const [allCourses, organizationSeats] = await Promise.all([
-    searchCourses({
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
-    searchSeats({
-      organizationId: user.organizationId,
-    }),
-  ]);
-
-  // Calculate available courses with their available seat counts
-  const availableCourses = allCourses
-    .map((course) => {
-      const courseSeats = organizationSeats.filter(
-        (seat) => seat.courseId === course.id,
-      );
-      const availableSeats = courseSeats.filter(
-        (seat) => !seat.learnerId && !seat.assignedAt,
-      ).length;
-      const learnerAlreadyHasSeat = learner.seats.some(
-        (seat) => seat.course.id === course.id,
-      );
-
-      return {
-        id: course.id,
-        name: course.name,
-        availableSeats,
-        learnerAlreadyHasSeat,
-      };
-    })
-    .filter(
-      (course) => course.availableSeats > 0 && !course.learnerAlreadyHasSeat,
-    );
+  const availableCourses = await getAvailableCoursesForLearner(
+    user.organizationId,
+    learner.seats.map((seat) => seat.course.id),
+  );
 
   // Format current seats for the SeatsManagement component
   const currentSeats = learner.seats.map((seat) => ({

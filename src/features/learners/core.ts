@@ -1,4 +1,6 @@
 import { createLearner, getLearnerByEmail } from "@/features/learners/db";
+import { searchCourses } from "@/features/courses/db";
+import { searchSeats } from "@/features/seats/db";
 import { serverSideFetch } from "@/lib/helpers/fetch";
 import { logger } from "@/lib/helpers/logger";
 import { ActionError } from "@/lib/safe-action";
@@ -53,6 +55,49 @@ export const categorizeLearnersByCourse = (
     >,
   );
 };
+
+/**
+ * Returns the courses a learner can still be assigned to within their
+ * organization: courses that have at least one unassigned seat and that the
+ * learner does not already hold a seat in.
+ *
+ * @param organizationId - The organization to scope available seats to
+ * @param assignedCourseIds - Course IDs the learner is already seated in
+ */
+export async function getAvailableCoursesForLearner(
+  organizationId: string,
+  assignedCourseIds: string[],
+) {
+  const [allCourses, organizationSeats] = await Promise.all([
+    searchCourses({
+      select: {
+        id: true,
+        name: true,
+      },
+    }),
+    searchSeats({
+      organizationId,
+    }),
+  ]);
+
+  return allCourses
+    .map((course) => {
+      const availableSeats = organizationSeats.filter(
+        (seat) =>
+          seat.courseId === course.id && !seat.learnerId && !seat.assignedAt,
+      ).length;
+
+      return {
+        id: course.id,
+        name: course.name,
+        availableSeats,
+        learnerAlreadyHasSeat: assignedCourseIds.includes(course.id),
+      };
+    })
+    .filter(
+      (course) => course.availableSeats > 0 && !course.learnerAlreadyHasSeat,
+    );
+}
 
 type LearnerInput = {
   name: string;
