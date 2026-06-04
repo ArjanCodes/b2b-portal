@@ -1,13 +1,7 @@
-import {
-  createLearner,
-  getLearnerByEmail,
-  getLearnersWithSeats,
-} from "@/features/learners/db";
+import { createLearner, getLearnersWithSeats } from "@/features/learners/db";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
-import { serverSideFetch } from "@/lib/helpers/fetch";
-import { logger } from "@/lib/helpers/logger";
-import { ActionError } from "@/lib/safe-action";
+import { assignSeatsToCourse } from "@/features/seats/core";
 import { createLearnerActionSchema } from "@/features/learners/schema";
 import { Learner } from "@prisma/client";
 import { z } from "zod";
@@ -151,31 +145,20 @@ export async function createUnassignedLearners(
 export async function createLearnersWithSeats(
   courseId: string,
   learners: LearnerInput[],
+  organizationId: string,
 ): Promise<(Learner | null)[]> {
-  const response = await serverSideFetch(`/api/v0/courses/${courseId}/seats`, {
-    method: "POST",
-    body: JSON.stringify(
-      learners.map((learner) => ({
-        name: learner.name,
-        email: learner.email,
-      })),
-    ),
+  // `assignSeatsToCourse` upserts the learners as part of its work and returns
+  // those rows, so consume them directly rather than re-querying by email.
+  const { learners: createdLearners } = await assignSeatsToCourse({
+    organizationId,
+    courseId,
+    learners: learners.map((learner) => ({
+      name: learner.name,
+      email: learner.email,
+    })),
   });
 
-  if (!response.ok) {
-    const { error } = await response.json();
-    logger.error(`Failed to assign seat for learners in course: ${courseId}`);
-    throw new ActionError(
-      error || "Failed to assign seat for learners in course",
-    );
-  }
-
-  // Fetch the created learners
-  return await Promise.all(
-    learners.map(async ({ email }) => {
-      return await getLearnerByEmail(email);
-    }),
-  );
+  return createdLearners;
 }
 
 /**
@@ -191,7 +174,7 @@ export async function processLearnersForCourse(
     return await createUnassignedLearners(learners, organizationId);
   }
 
-  return await createLearnersWithSeats(courseId, learners);
+  return await createLearnersWithSeats(courseId, learners, organizationId);
 }
 
 /**

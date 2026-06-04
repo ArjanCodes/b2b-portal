@@ -12,40 +12,21 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { loginSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const LoginForm = () => {
-  const form = useForm<z.infer<typeof loginSchema>>({
-    resolver: zodResolver(loginSchema),
+  const { form, onSubmit, isExecuting } = useActionForm(loginSchema, loginAction, {
     mode: "onSubmit",
-    defaultValues: {
-      email: "",
-      password: "",
-    },
+    defaultValues: { email: "", password: "" },
+    successMessage: "Login successful",
+    errorMessage: "Failed to login",
   });
-
-  const { executeAsync, isExecuting } = useAction(loginAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to login");
-    },
-    onSuccess: () => {
-      toast.success("Login successful");
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof loginSchema>) {
-    await executeAsync(values);
-  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={onSubmit} className="space-y-8">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}

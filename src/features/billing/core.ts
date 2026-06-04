@@ -1,14 +1,58 @@
 import { config } from "@/config";
 import { getVolumeDiscount } from "@/features/billing/discount";
+import {
+  addInvoiceLine,
+  createCoupon,
+  createInvoice,
+  finalizeAndSendInvoice,
+  retrieveCoupon,
+} from "@/features/billing/stripe";
 import { logger } from "@/lib/helpers/logger";
-import stripe from "@/lib/integrations/stripe";
 import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
 import { Organization } from "@prisma/client";
 import Stripe from "stripe";
 
 /**
+ * Returns a Stripe coupon for the given percentage, creating it on demand.
+ *
+ * Coupons use a deterministic id (`org-discount-<pct>`) so a given percentage
+ * always maps to the same coupon. This makes the lookup an idempotent
+ * retrieve-or-create — no scanning of the (paginated) global coupon list, so it
+ * can't silently miss a coupon that fell off the first page, and volume-tier
+ * discounts get a coupon created on demand instead of relying on one to
+ * pre-exist.
+ */
+async function getOrCreateCouponForPercentage(
+  percentage: number,
+): Promise<Stripe.Coupon> {
+  const couponId = `org-discount-${String(percentage).replace(".", "-")}`;
+
+  const existing = await retrieveCoupon(couponId);
+  if (existing) {
+    return existing;
+  }
+
+  try {
+    return await createCoupon({
+      id: couponId,
+      percent_off: percentage,
+      duration: "forever",
+      name: `${percentage}% off`,
+    });
+  } catch (error) {
+    // Lost a create race with a concurrent invoice — re-check before failing.
+    const raced = await retrieveCoupon(couponId);
+    if (raced) {
+      return raced;
+    }
+    throw error;
+  }
+}
+
+/**
  * Finds the applicable coupon based on organization discount and bulk discount.
- * Returns the coupon with the highest discount percentage.
+ * Returns the coupon with the highest discount percentage, or undefined when no
+ * discount applies.
  */
 export async function findApplicableCoupon(
   organization: Organization,
@@ -22,8 +66,7 @@ export async function findApplicableCoupon(
     return undefined;
   }
 
-  const coupons = await stripe.coupons.list();
-  return coupons.data.find((coupon) => coupon.percent_off === maxDiscount);
+  return await getOrCreateCouponForPercentage(maxDiscount);
 }
 
 /**
@@ -98,16 +141,13 @@ export async function createInvoiceWithLineItems(
   stripeProduct: Stripe.Product,
   quantity: number,
 ): Promise<Stripe.Invoice> {
-  const invoice = await stripe.invoices.create(invoiceData);
+  const invoice = await createInvoice(invoiceData);
 
-  await stripe.invoices.addLines(invoice.id, {
-    lines: [
-      {
-        price: (stripeProduct.default_price as Stripe.Price).id,
-        quantity,
-      },
-    ],
-  });
+  await addInvoiceLine(
+    invoice.id,
+    (stripeProduct.default_price as Stripe.Price).id,
+    quantity,
+  );
 
   return invoice;
 }
@@ -157,8 +197,7 @@ export async function finalizeAndSendInvoiceIfNeeded(
   }
 
   logger.info(`Finalizing and sending invoice ${invoice.id}`);
-  await stripe.invoices.finalizeInvoice(invoice.id);
-  await stripe.invoices.sendInvoice(invoice.id);
+  await finalizeAndSendInvoice(invoice.id);
   logger.info(`Invoice ${invoice.id} sent`);
 }
 

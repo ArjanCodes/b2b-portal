@@ -1,68 +1,38 @@
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import { getCourseById } from "@/features/courses/db";
-import { getLearnerById, upsertLearner } from "@/features/learners/db";
-import { assignSeats } from "@/features/seats/core";
+import { getLearnerById } from "@/features/learners/db";
 import {
-  getSeat,
-  getSeatById,
-  searchSeats,
-  updateSeatById,
-} from "@/features/seats/db";
-import { revokeStripeOffer } from "@/features/seats/kajabi";
-import { config } from "@/config";
-import { logger } from "@/lib/helpers/logger";
+  assignSeatsToCourse,
+  SeatAssignmentError,
+  SeatUnassignmentError,
+  unassignSeat,
+} from "@/features/seats/core";
+import { getSeat, getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
+import { mergeMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
+import { Prisma } from "@prisma/client";
 import { z } from "zod";
-
-const validateMetadata = (metadata: any): Record<string, any> => {
-  if (!metadata) {
-    return {};
-  }
-  if (typeof metadata === "object" && metadata !== null) {
-    return metadata;
-  }
-  try {
-    return JSON.parse(metadata);
-  } catch {
-    logger.warning("Could not parse metadata:", metadata);
-    return {};
-  }
-};
 
 const updateSeatMetadata = async (
   id: string,
   data: {
-    metadata?: Record<string, any>;
+    metadata?: Record<string, unknown>;
   },
 ) => {
-  // Get current learner
   const seat = await getSeatById(id);
 
   if (!seat) {
     throw new Error(`Seat with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, any> = {};
-  if (data.metadata) {
-    // Parse current metadata
-    const currentMetadata = validateMetadata(seat.metadata);
+  const updatedMetadata = data.metadata
+    ? mergeMetadata(seat.metadata, data.metadata)
+    : {};
 
-    // Update metadata: unset keys with value null, update the rest
-    updatedMetadata = { ...currentMetadata };
-    for (const [key, value] of Object.entries(data.metadata)) {
-      if (value === null || value === undefined) {
-        delete updatedMetadata[key];
-      } else {
-        updatedMetadata[key] = value;
-      }
-    }
-  }
-
-  // Update learner with new metadata
   return await updateSeatById(
     id,
-    { metadata: updatedMetadata },
+    { metadata: updatedMetadata as Prisma.InputJsonValue },
     {
       select: {
         id: true,
@@ -210,7 +180,7 @@ const createHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,
@@ -221,99 +191,26 @@ const createHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId } = c.req.valid("param");
 
-    const course = await getCourseById(courseId);
-    if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${courseId} not found`,
-        },
-        404,
-      );
-    }
-
     const validated = c.req.valid("json");
-
     const input = Array.isArray(validated) ? validated : [validated];
 
-    const organization = c.get("organization");
-    // Get all organization seats
-    const dbSeats = await searchSeats({
-      organizationId: organization.id,
-      courseId: courseId,
-    });
+    try {
+      const { seats } = await assignSeatsToCourse({
+        organizationId: c.get("organization").id,
+        courseId,
+        learners: input,
+      });
 
-    // Check if there are any available seats
-    const availableSeats = dbSeats.filter(
-      (seat) => !seat.learnerId && !seat.assignedAt,
-    );
-
-    if (availableSeats.length <= 0) {
-      logger.error(
-        `No available seats for ${courseId} for organization id ${organization.id}`,
-      );
-
-      return c.json(
-        {
-          message: `No available seats for course with ${courseId}`,
-        },
-        400,
-      );
+      return c.json(seats);
+    } catch (error) {
+      if (error instanceof SeatAssignmentError) {
+        return c.json(
+          { message: error.message },
+          error.reason === "course_not_found" ? 404 : 400,
+        );
+      }
+      throw error;
     }
-
-    // Get or create learners using upsert for better performance
-    const learners = await Promise.all(
-      input.map((learner) =>
-        upsertLearner({
-          where: {
-            email: learner.email,
-            organizationId: organization.id,
-          },
-          create: {
-            name: learner.name,
-            email: learner.email,
-            organizationId: organization.id,
-          },
-          update: {
-            name: learner.name,
-          },
-        }),
-      ),
-    );
-    // Learner ids that are already assigned should be removed
-    // Check in dbSeats if the learnerId is already assigned
-    const seatsToBeAssigned = learners
-      .filter(
-        (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
-      )
-      .map((learner) => learner.id);
-
-    // Remove emails from input that are already assigned
-    if (seatsToBeAssigned.length <= 0) {
-      logger.error(`All seats are already assigned for ${courseId}`);
-      return c.json({ message: "All seats are already assigned" }, 400);
-    }
-
-    if (seatsToBeAssigned.length > availableSeats.length) {
-      logger.error(
-        `Not enough available seats for ${courseId} for organization id ${organization.id}`,
-      );
-      return c.json(
-        {
-          message: "Not enough available seats",
-        },
-        400,
-      );
-    }
-
-    // Assign seats
-    const assignedSeats = await assignSeats({
-      seatsToBeAssigned,
-      availableSeats,
-      learners,
-      course,
-    });
-
-    return c.json(assignedSeats);
   },
 );
 
@@ -411,7 +308,7 @@ const updateOneHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,
@@ -473,126 +370,41 @@ const deleteOneHandler = factory.createHandlers(
   async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
-    const course = await getCourseById(courseId);
-
-    if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${courseId} not found`,
-        },
-        404,
-      );
-    }
-
-    const seat = await getSeat({
-      id: seatId,
-      courseId,
-      organizationId: c.get("organization").id,
-    });
-
-    if (!seat) {
-      logger.error(`Seat not found for ${seatId}`);
-      return c.json(
-        {
-          message: `Seat with id ${seatId} not found`,
-        },
-        404,
-      );
-    }
-
-    if (!seat.assignedAt || !seat.learnerId) {
-      logger.error(`Seat is not assigned`);
-      return c.json(
-        {
-          message: `Seat with id ${seatId} is not assigned`,
-        },
-        400,
-      );
-    }
-
-    if (
-      seat.assignedAt.getTime() +
-        config.seats.gracePeriodHours * 60 * 60 * 1000 <
-      Date.now()
-    ) {
-      logger.error(`Cannot unassign seat after 24 hours for ${seat.id}`);
-      return c.json(
-        {
-          message: `Cannot unassign seat with id ${seatId} after 24 hours`,
-        },
-        400,
-      );
-    }
-
-    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
-
-    const learner = await getLearnerById(seat.learnerId);
-
-    if (!learner) {
-      logger.error(`Learner not found for ${seat.learnerId}`);
-      return c.json(
-        {
-          message: `Learner with id ${seat.learnerId} not found`,
-        },
-        404,
-      );
-    }
-
-    await revokeStripeOffer({
-      stripeProductId: course.stripeProductId,
-      email: learner.email,
-    });
-
-    logger.info(`Seat for ${learner.email} revoked in Kajabi`);
-
-    logger.info(`Unassigning seat for ${seat.id}`);
-
-    const unassignedSeat = await updateSeatById(
-      seat.id,
-      {
-        learnerId: null,
-        assignedAt: null,
-      },
-      {
-        select: {
-          id: true,
-          learner: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-          course: {
-            select: {
-              id: true,
-              name: true,
-            },
-          },
-          assignedAt: true,
-          metadata: true,
-        },
-      },
-    );
-
-    logger.info(`Seat unassigned for ${seat.id}`);
-
-    if (!unassignedSeat) {
-      logger.error("Failed to unassign seat", {
-        seatId: seat.id,
+    try {
+      const unassignedSeat = await unassignSeat({
         organizationId: c.get("organization").id,
+        courseId,
+        seatId,
       });
-      return c.json(
-        {
-          message: "An unexpected error occurred. Failed to unassign seat",
-        },
-        500,
-      );
-    }
 
-    return c.json(unassignedSeat, 200);
+      return c.json(unassignedSeat, 200);
+    } catch (error) {
+      if (error instanceof SeatUnassignmentError) {
+        return c.json({ message: error.message }, unassignErrorStatus(error));
+      }
+      throw error;
+    }
   },
 );
+
+/**
+ * Maps a seat-unassignment failure reason to the HTTP status the public API
+ * returns. The reason→status decision is the HTTP adapter's job; `core` only
+ * knows the reason.
+ */
+const unassignErrorStatus = (error: SeatUnassignmentError) => {
+  switch (error.reason) {
+    case "course_not_found":
+    case "seat_not_found":
+    case "learner_not_found":
+      return 404;
+    case "not_assigned":
+    case "grace_period_expired":
+      return 400;
+    case "failed":
+      return 500;
+  }
+};
 
 const seatsRouter = factory
   .createApp()

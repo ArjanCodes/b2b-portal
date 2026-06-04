@@ -21,14 +21,10 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { createLearnerSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useParams } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const CreateLearner = () => {
   const { organizationId } = useParams<{
@@ -37,30 +33,16 @@ export const CreateLearner = () => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof createLearnerSchema>>({
-    resolver: zodResolver(createLearnerSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      organizationId,
+  const { form, onSubmit, isExecuting } = useActionForm(
+    createLearnerSchema,
+    adminCreateLearnerAction,
+    {
+      defaultValues: { name: "", email: "", organizationId },
+      successMessage: "Learner created successfully",
+      errorMessage: "An error occurred while creating the learner",
+      onSuccess: () => setIsOpen(false),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(adminCreateLearnerAction, {
-    onSuccess: () => {
-      toast.success("Learner created successfully");
-      setIsOpen(false);
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while creating the learner",
-      );
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof createLearnerSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -80,7 +62,7 @@ export const CreateLearner = () => {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={onSubmit}
             className="space-y-4"
             id="create-learner"
           >

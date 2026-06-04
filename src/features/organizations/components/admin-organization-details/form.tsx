@@ -1,6 +1,6 @@
 "use client";
 
-import { adminUpdateOrganizationAction } from "@/features/organizations/actions";
+import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -30,18 +30,14 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { adminUpdateOrganizationSchema } from "@/features/organizations/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import {
   InvoiceFinalizationPolicy,
   Organization,
   SeatAccessPolicy,
 } from "@prisma/client";
 import { InfoIcon, Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   organization: Organization;
@@ -50,60 +46,40 @@ type Props = {
 export const UpdateOrganization = (props: Props) => {
   const { organization } = props;
 
-  const form = useForm<z.infer<typeof adminUpdateOrganizationSchema>>({
-    resolver: zodResolver(adminUpdateOrganizationSchema),
-    defaultValues: {
-      organizationId: organization.id,
-      active: organization.active,
-      name: organization.name,
-      billingEmail: organization.billingEmail || "",
-      stripeCustomerId: organization?.stripeCustomerId || "",
-      seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
-      invoiceFinalizationPolicy:
-        organization.invoiceFinalizationPolicy || "MANUAL",
-      paymentTermDays: organization.paymentTermDays || 30,
-      billingAddress: organization.billingAddress || {
-        line1: "",
-        line2: "",
-        city: "",
-        postalCode: "",
-        state: "",
-        country: "",
-      },
-      taxId: organization?.taxId || "",
-      discountPercentage: organization?.discountPercentage || undefined,
-      notes: organization?.notes || "",
-    },
-  });
-
-  const { executeAsync, isExecuting } = useAction(
+  const { form, onSubmit, isExecuting } = useActionForm(
+    adminUpdateOrganizationSchema,
     adminUpdateOrganizationAction,
     {
-      onSuccess: () => {
-        toast.success("Organization updated successfully");
+      defaultValues: {
+        organizationId: organization.id,
+        active: organization.active,
+        name: organization.name,
+        billingEmail: organization.billingEmail || "",
+        stripeCustomerId: organization?.stripeCustomerId || "",
+        seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
+        invoiceFinalizationPolicy:
+          organization.invoiceFinalizationPolicy || "MANUAL",
+        paymentTermDays: organization.paymentTermDays || 30,
+        billingAddress: organization.billingAddress || {
+          line1: "",
+          line2: "",
+          city: "",
+          postalCode: "",
+          state: "",
+          country: "",
+        },
+        taxId: organization?.taxId || "",
+        discountPercentage: organization?.discountPercentage || undefined,
+        notes: organization?.notes || "",
       },
-      onError: ({ error }) => {
-        toast.error(
-          error.serverError ||
-            "An error occurred while creating the organization",
-        );
-      },
+      successMessage: "Organization updated successfully",
+      errorMessage: "An error occurred while creating the organization",
     },
   );
 
-  async function onSubmit(
-    values: z.infer<typeof adminUpdateOrganizationSchema>,
-  ) {
-    await executeAsync(values);
-  }
-
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
-        id="add-org"
-      >
+      <form onSubmit={onSubmit} className="space-y-4" id="add-org">
         <FormField
           control={form.control}
           name="name"

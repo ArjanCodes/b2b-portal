@@ -1,6 +1,5 @@
 "use client";
 
-import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import {
   Card,
   CardContent,
@@ -9,13 +8,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { assignSeatToLearnerSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
 import { BookOpen } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 import { AssignSeat } from "./assign-seat";
 import { SeatsTable } from "./seats-table";
 
@@ -41,36 +34,6 @@ export function SeatsManagement({
   availableCourses,
   currentSeats,
 }: SeatsManagementProps) {
-  const form = useForm<z.infer<typeof assignSeatToLearnerSchema>>({
-    resolver: zodResolver(assignSeatToLearnerSchema),
-    defaultValues: {
-      learnerId,
-      courseId: "",
-    },
-  });
-
-  const { execute: assignSeat, isExecuting: isAssigning } = useAction(
-    assignSeatToLearnerAction,
-    {
-      onSuccess: () => {
-        toast.success("Seat assigned successfully");
-        form.reset({
-          learnerId,
-          courseId: "",
-        });
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to assign seat");
-      },
-    },
-  );
-
-  const onSubmitAssignment = (
-    values: z.infer<typeof assignSeatToLearnerSchema>,
-  ) => {
-    assignSeat(values);
-  };
-
   return (
     <Card>
       <CardHeader>

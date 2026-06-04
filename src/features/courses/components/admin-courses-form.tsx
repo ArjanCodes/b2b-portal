@@ -1,7 +1,5 @@
 "use client";
 
-import { zodResolver } from "@hookform/resolvers/zod";
-import { useForm } from "react-hook-form";
 import { z } from "zod";
 
 import { updateCoursesVisibilityAction } from "@/features/courses/actions";
@@ -15,9 +13,8 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 
 const coursesFormSchema = z.object({
   courses: z.array(
@@ -27,8 +24,6 @@ const coursesFormSchema = z.object({
     }),
   ),
 });
-
-type CoursesFormValues = z.infer<typeof coursesFormSchema>;
 
 type Props = {
   courses: {
@@ -42,34 +37,24 @@ type Props = {
 export function CoursesForm(props: Props) {
   const { courses } = props;
 
-  const { executeAsync: updateCoursesVisibility, isPending } = useAction(
-    updateCoursesVisibilityAction,
-    {
-      onSuccess: () => {
-        toast.success("Course visibility updated successfully");
-      },
-      onError: () => {
-        toast.error("Failed to update course visibility");
-      },
-    },
-  );
-  const form = useForm<CoursesFormValues>({
-    resolver: zodResolver(coursesFormSchema),
+  const {
+    form,
+    onSubmit,
+    isExecuting: isPending,
+  } = useActionForm(coursesFormSchema, updateCoursesVisibilityAction, {
     defaultValues: {
       courses: courses.map((c) => ({
         id: c.id,
         visible: c.visible,
       })),
     },
+    successMessage: "Course visibility updated successfully",
+    errorMessage: "Failed to update course visibility",
   });
-
-  async function onSubmit(data: CoursesFormValues) {
-    await updateCoursesVisibility(data);
-  }
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={onSubmit} className="space-y-8">
         <div>
           <div className="space-y-4">
             {courses.map((course, index) => (

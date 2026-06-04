@@ -11,13 +11,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { changePasswordSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useParams, useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const ActivateAccountForm = () => {
   const router = useRouter();
@@ -26,38 +22,24 @@ export const ActivateAccountForm = () => {
     token?: string;
   }>();
 
-  const { executeAsync, isExecuting } = useAction(changePasswordAction, {
-    onSuccess: () => {
-      toast.success("Successfully set your new password");
-      router.push("/dashboard");
+  const { form, onSubmit, isExecuting } = useActionForm(
+    changePasswordSchema,
+    changePasswordAction,
+    {
+      defaultValues: {
+        password: "",
+        confirmPassword: "",
+        token: params.token || "",
+      },
+      successMessage: "Successfully set your new password",
+      errorMessage: "Something went wrong setting your new password",
+      onSuccess: () => router.push("/dashboard"),
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "Something went wrong setting your new password",
-      );
-    },
-  });
-
-  const form = useForm<z.infer<typeof changePasswordSchema>>({
-    resolver: zodResolver(changePasswordSchema),
-    defaultValues: {
-      password: "",
-      confirmPassword: "",
-      token: params.token || "",
-    },
-  });
-
-  const onSubmit = async (values: z.infer<typeof changePasswordSchema>) => {
-    await executeAsync(values);
-  };
+  );
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        className="space-y-4"
-        id="change-password"
-      >
+      <form onSubmit={onSubmit} className="space-y-4" id="change-password">
         <FormField
           control={form.control}
           name="password"

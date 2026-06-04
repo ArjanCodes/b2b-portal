@@ -121,7 +121,7 @@ model Organization {
   name                      String
   stripeCustomerId          String?
   appId                     String                    @unique
-  apiKey                    String?                   @unique
+  apiKey                    String?
   seatAccessPolicy          SeatAccessPolicy          @default(INVOICE_FINALIZED)
   invoiceFinalizationPolicy InvoiceFinalizationPolicy @default(MANUAL)
   paymentTermDays           Int                       @default(30)
@@ -170,7 +170,7 @@ model Course {
 model Learner {
   id             String   @id @default(auto()) @map("_id") @db.ObjectId
   name           String
-  email          String   @unique
+  email          String
   organizationId String   @db.ObjectId
   createdAt      DateTime @default(now())
   metadata       Json?
@@ -178,6 +178,7 @@ model Learner {
   organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   seats        Seat[]
 
+  @@unique([email, organizationId])
   @@map("learners")
 }
 

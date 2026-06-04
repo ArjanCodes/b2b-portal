@@ -3,9 +3,29 @@
 import { parse as CSVParse } from "csv-parse/sync";
 import * as XLSX from "xlsx";
 
+import { DomainError } from "@/lib/errors";
+
+const XLSX_MIME_TYPE =
+  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+
 type Options = {
   selectedColumns: string[];
   delimiter?: string;
+};
+
+/**
+ * Reads an uploaded spreadsheet (CSV or XLSX) into raw string rows, picking the
+ * parser by MIME type so both formats share a single call site. Throws a
+ * `DomainError` (surfaced to the user) for any other file type.
+ */
+export const parseUploadedFile = async (file: File, options: Options) => {
+  if (file.type === "text/csv") {
+    return parseCsv(file, { ...options, delimiter: options.delimiter ?? "," });
+  }
+  if (file.type === XLSX_MIME_TYPE) {
+    return parseXlsx(file, options);
+  }
+  throw new DomainError("File type not supported");
 };
 export const parseCsv = async (file: File, options: Options) => {
   if (file.type !== "text/csv") {

@@ -1,5 +1,5 @@
 "use client";
-import { updateOrganizationAction } from "@/features/organizations/actions";
+import { updateOrganizationAction } from "@/features/organizations/actions/members";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,12 +11,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { updateOrganizationSchema } from "@/features/organizations/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   name: string;
@@ -25,34 +21,22 @@ type Props = {
 export const UpdateOrganizationForm = (props: Props) => {
   const { name } = props;
 
-  const { executeAsync, isExecuting } = useAction(updateOrganizationAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update organization");
+  const { form, onSubmit, isExecuting } = useActionForm(
+    updateOrganizationSchema,
+    updateOrganizationAction,
+    {
+      mode: "onChange",
+      defaultValues: { organizationName: name },
+      successMessage: "Organization details updated",
+      errorMessage: "Failed to update organization",
+      onSuccess: ({ form }) => form.clearErrors(),
+      onSettled: ({ input, form }) => form.reset(input),
     },
-    onSuccess: () => {
-      toast.success("Organization details updated");
-      form.clearErrors();
-    },
-    onSettled: ({ input }) => {
-      form.reset(input);
-    },
-  });
-
-  const form = useForm<z.infer<typeof updateOrganizationSchema>>({
-    resolver: zodResolver(updateOrganizationSchema),
-    mode: "onChange",
-    defaultValues: {
-      organizationName: name,
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof updateOrganizationSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={onSubmit} className="space-y-8">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}

@@ -19,12 +19,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { updateLearnerDetailsSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type UpdateDetailsFormProps = {
   learner: {
@@ -39,34 +35,28 @@ export function UpdateDetailsForm({
   learner,
   hasAssignedSeats = false,
 }: UpdateDetailsFormProps) {
-  const form = useForm<z.infer<typeof updateLearnerDetailsSchema>>({
-    resolver: zodResolver(updateLearnerDetailsSchema),
-    defaultValues: {
-      learnerId: learner.id,
-      name: learner.name,
-      email: learner.email,
+  const { form, onSubmit, isExecuting } = useActionForm(
+    updateLearnerDetailsSchema,
+    updateLearnerDetailsAction,
+    {
+      defaultValues: {
+        learnerId: learner.id,
+        name: learner.name,
+        email: learner.email,
+      },
+      successMessage: "Learner details updated successfully",
+      errorMessage: "Failed to update learner details",
+      onSuccess: ({ data, form }) => {
+        if (data?.data) {
+          form.reset({
+            learnerId: data.data.id,
+            name: data.data.name,
+            email: data.data.email,
+          });
+        }
+      },
     },
-  });
-
-  const { execute, isExecuting } = useAction(updateLearnerDetailsAction, {
-    onSuccess: ({ data }) => {
-      toast.success("Learner details updated successfully");
-      if (data?.data) {
-        form.reset({
-          learnerId: data.data.id,
-          name: data.data.name,
-          email: data.data.email,
-        });
-      }
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update learner details");
-    },
-  });
-
-  const onSubmit = (values: z.infer<typeof updateLearnerDetailsSchema>) => {
-    execute(values);
-  };
+  );
 
   return (
     <Card>
@@ -78,7 +68,7 @@ export function UpdateDetailsForm({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <form onSubmit={onSubmit} className="space-y-4">
             <div className="flex flex-col gap-4 md:flex-row">
               <FormField
                 control={form.control}

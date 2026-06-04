@@ -11,12 +11,12 @@ import type {
 } from "./index";
 
 type SessionAttributes =
-  RegisteredAuthenticator extends Authenticator<infer _SessionAttributes, any>
+  RegisteredAuthenticator extends Authenticator<infer _SessionAttributes, {}>
     ? _SessionAttributes
     : {};
 
 type UserAttributes =
-  RegisteredAuthenticator extends Authenticator<any, infer _UserAttributes>
+  RegisteredAuthenticator extends Authenticator<{}, infer _UserAttributes>
     ? _UserAttributes
     : {};
 
@@ -64,18 +64,20 @@ export class Authenticator<
   ) {
     this.adapter = adapter;
 
-    // we have to use `any` here since TS can't do conditional return types
-    this.getUserAttributes = (databaseUserAttributes): any => {
+    // The no-op fallback returns `{}`; cast it to the generic attribute type
+    // (which is constrained to `extends {}`) rather than widening the whole
+    // function to `any`.
+    this.getUserAttributes = (databaseUserAttributes) => {
       if (options && options.getUserAttributes) {
         return options.getUserAttributes(databaseUserAttributes);
       }
-      return {};
+      return {} as _UserAttributes;
     };
-    this.getSessionAttributes = (databaseSessionAttributes): any => {
+    this.getSessionAttributes = (databaseSessionAttributes) => {
       if (options && options.getSessionAttributes) {
         return options.getSessionAttributes(databaseSessionAttributes);
       }
-      return {};
+      return {} as _SessionAttributes;
     };
     this.sessionExpiresIn = options?.sessionExpiresIn ?? new TimeSpan(30, "d");
     this.sessionCookieName = options?.sessionCookie?.name ?? "auth_session";

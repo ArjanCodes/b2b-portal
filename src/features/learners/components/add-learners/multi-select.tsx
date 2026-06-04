@@ -19,7 +19,7 @@ import {
 import { cn } from "@/lib/utils";
 
 interface MultiSelectProps {
-  options: { value: string; label: string }[];
+  options: { value: string; label: string; badge?: React.ReactNode }[];
   selected: string[];
   onChange: (value: string[]) => void;
   className?: string;
@@ -80,6 +80,9 @@ export function MultiSelect({
                   )}
                 />
                 {option.label}
+                {option.badge ? (
+                  <span className="ml-auto pl-2">{option.badge}</span>
+                ) : null}
               </CommandItem>
             ))}
           </CommandGroup>

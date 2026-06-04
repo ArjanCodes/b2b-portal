@@ -1,29 +1,22 @@
 "use client";
-import { createLearnerAction } from "@/features/learners/actions";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { createLearnerAction } from "@/features/learners/actions";
 import { createLearnerActionSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import React, { useCallback, useEffect, useMemo } from "react";
-import { useFieldArray, useForm, useWatch } from "react-hook-form";
+import { useFieldArray, useWatch } from "react-hook-form";
 import { toast } from "sonner";
-import { z } from "zod";
 import { MultiSelect } from "./multi-select";
 
 type Props = {
   courses: {
     name: string;
     id: string;
-    seats: {
-      id: string;
-      learnerId: string | null;
-      organizationId: string;
-      courseId: string;
-      assignedAt: Date | null;
-    }[];
+    availableSeats: number;
   }[];
   disabled?: boolean;
 };
@@ -33,35 +26,24 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
 ) {
   const { courses, disabled } = props;
 
-  const form = useForm<z.infer<typeof createLearnerActionSchema>>({
-    resolver: zodResolver(createLearnerActionSchema),
-    defaultValues: {
-      learners: [{ name: "", email: "", courseIds: [] }],
+  const { form, onSubmit, isExecuting } = useActionForm(
+    createLearnerActionSchema,
+    createLearnerAction,
+    {
+      mode: "onChange",
+      defaultValues: {
+        learners: [{ name: "", email: "", courseIds: [] }],
+      },
+      successMessage: "Learner(s) created successfully.",
+      errorMessage: "Failed to create learner(s).",
+      onSuccess: ({ form }) => form.reset(),
     },
-    mode: "onChange",
-  });
+  );
 
   const { fields, append, remove } = useFieldArray({
     name: "learners",
     control: form.control,
   });
-
-  const { executeAsync, isExecuting } = useAction(createLearnerAction, {
-    onSuccess: () => {
-      toast.success("Learner(s) created successfully.");
-      form.reset();
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to create learner(s).");
-    },
-  });
-
-  const onSubmit = useCallback(
-    async (values: z.infer<typeof createLearnerActionSchema>) => {
-      await executeAsync(values);
-    },
-    [executeAsync],
-  );
 
   const courseOptions = useMemo(() => {
     return courses.map((course) => ({
@@ -70,32 +52,64 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
     }));
   }, [courses]);
 
-  // Watch all learners' courseIds
-  const allCourseIds = useWatch({
+  const availabilityByCourse = useMemo(() => {
+    return courses.reduce(
+      (acc, course) => {
+        acc[course.id] = course.availableSeats;
+        return acc;
+      },
+      {} as Record<string, number>,
+    );
+  }, [courses]);
+
+  // How many seats each course has been claimed for across *all* rows in this
+  // form. Watched (stable identity) so the per-row option lists below recompute
+  // as selections change.
+  const watchedLearners = useWatch({
     control: form.control,
     name: "learners",
     defaultValue: [],
   });
 
-  // Calculate the number of seats taken for each course
   const seatsTaken = useMemo(() => {
-    return allCourseIds.reduce(
+    return watchedLearners.reduce(
       (acc, learner) => {
-        learner.courseIds.forEach((courseId) => {
+        learner.courseIds?.forEach((courseId) => {
           acc[courseId] = (acc[courseId] || 0) + 1;
         });
         return acc;
       },
       {} as Record<string, number>,
     );
-  }, [allCourseIds]);
+  }, [watchedLearners]);
 
-  const filterCourseOptions = useCallback(
-    (option: { label: string; value: string }) => {
-      const takenSeats = seatsTaken[option.value] || 0;
-      return (option as any).availableSeats > takenSeats;
+  // Options offered for a single row: a course stays selectable while it has
+  // capacity left after accounting for every row's picks, and always stays
+  // visible in a row that already selected it (so it can be deselected). Each
+  // option carries a live "N left" badge of its remaining seats.
+  const optionsForRow = useCallback(
+    (rowCourseIds: string[]) => {
+      return courseOptions
+        .filter((option) => {
+          const capacity = availabilityByCourse[option.value] ?? 0;
+          const taken = seatsTaken[option.value] ?? 0;
+          return taken < capacity || rowCourseIds.includes(option.value);
+        })
+        .map((option) => {
+          const capacity = availabilityByCourse[option.value] ?? 0;
+          const taken = seatsTaken[option.value] ?? 0;
+          const remaining = Math.max(capacity - taken, 0);
+          return {
+            ...option,
+            badge: (
+              <Badge variant="secondary" className="font-normal">
+                {remaining} left
+              </Badge>
+            ),
+          };
+        });
     },
-    [seatsTaken],
+    [courseOptions, availabilityByCourse, seatsTaken],
   );
 
   useEffect(() => {
@@ -147,7 +161,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
               <FormItem>
                 <FormControl>
                   <MultiSelect
-                    options={courseOptions}
+                    options={optionsForRow(field.value)}
                     selected={field.value}
                     onChange={field.onChange}
                     className="h-10"
@@ -175,7 +189,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             className={index === fields.length - 1 ? "" : "invisible"}
             disabled={
               !form.formState.isValid &&
-              !form.formState.dirtyFields[`learners.${index - 1}`]
+              !form.formState.dirtyFields.learners?.[index - 1]
             }
             onClick={() => append({ name: "", email: "", courseIds: [] })}
             id={index === 0 ? "learner-step4" : undefined}
@@ -185,18 +199,11 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
         </div>
       </div>
     ));
-  }, [
-    fields,
-    form.control,
-    courseOptions,
-    filterCourseOptions,
-    remove,
-    append,
-  ]);
+  }, [fields, form.control, optionsForRow, disabled, remove, append]);
 
   return (
     <Form {...form}>
-      <form className="w-full" onSubmit={form.handleSubmit(onSubmit)}>
+      <form className="w-full" onSubmit={onSubmit}>
         <div className="grid gap-4">
           {renderFormFields()}
           <div className="my-2 ml-auto">

@@ -1,6 +1,5 @@
-import { Onborda } from "@/components/onborda";
-import OnboardingCard from "@/components/onborda/card";
-import { steps } from "@/components/onborda/steps";
+import { Tour } from "@/components/tour";
+import TourCard from "@/components/tour/card";
 import { Toaster } from "@/components/ui/sonner";
 import { config } from "@/config";
 import { cn } from "@/lib/utils";
@@ -29,13 +28,12 @@ export default function RootLayout({
         className={cn("bg-background font-sans antialiased", fontSans.variable)}
       >
         <Providers>
-          <Onborda
-            steps={steps}
-            cardComponent={OnboardingCard}
+          <Tour
+            cardComponent={TourCard}
             shadowOpacity="0.8"
             shadowRgb="53,53,53"
             cardTransition={{ type: "spring", stiffness: 100, damping: 18 }}
-            showOnborda={config.featureFlags.onboardingEnabled}
+            showTour={config.featureFlags.onboardingEnabled}
             interact
           >
             {children}
@@ -50,7 +48,7 @@ export default function RootLayout({
                 },
               }}
             />
-          </Onborda>
+          </Tour>
         </Providers>
       </body>
     </html>

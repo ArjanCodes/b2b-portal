@@ -1,6 +1,9 @@
 "use server";
 
-import { config } from "@/config";
+import {
+  assignSeatsToCourse,
+  unassignSeat,
+} from "@/features/seats/core";
 import {
   createSeats,
   deleteSeats,
@@ -25,39 +28,25 @@ import {
   getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/helpers/fetch";
-import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
+import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 // --- dashboard (was actions/seat/index.ts) ---
 
 export const assignSeatAction = activeOrganizationActionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput: { seats, courseId } }) => {
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats`,
-      {
-        method: "POST",
-        body: JSON.stringify(seats),
-      },
-    );
-
-    if (!response.ok) {
-      const { error } = (await response.json()) as {
-        error?: string;
-      };
-
-      throw new ActionError(error || "Failed to assign seat(s)");
-    }
-
-    const assignedSeats = (await response.json()) as Seat[];
+  .action(async ({ parsedInput: { seats, courseId }, ctx }) => {
+    const { seats: assignedSeats } = await assignSeatsToCourse({
+      organizationId: ctx.organization.id,
+      courseId,
+      learners: seats,
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
@@ -68,49 +57,27 @@ export const assignSeatAction = activeOrganizationActionClient
 
 export const bulkSeatAssignmentAction = activeOrganizationActionClient
   .schema(bulkSeatAssignmentSchema)
-  .action(async ({ parsedInput: { bulkUpload, courseId } }) => {
-    const file = bulkUpload;
+  .action(async ({ parsedInput: { bulkUpload, courseId }, ctx }) => {
+    const rows = await parseUploadedFile(bulkUpload, {
+      selectedColumns: ["name", "email"],
+    });
 
-    // Check if file is csv or xlsx
-    const isCSV = file.type === "text/csv";
-    const isXLSX =
-      file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    let seats: Record<string, string>[] = [];
-
-    if (isCSV) {
-      seats = await parseCsv(file, {
-        selectedColumns: ["name", "email"],
-        delimiter: ",",
-      });
-    } else if (isXLSX) {
-      seats = await parseXlsx(file, {
-        selectedColumns: ["name", "email"],
-      });
-    } else {
-      throw new ActionError("File type not supported");
-    }
-
-    if (seats.length === 0) {
+    if (rows.length === 0) {
       throw new ActionError("No seats found in file");
     }
 
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats`,
-      {
-        method: "POST",
-        body: JSON.stringify(seats),
-      },
-    );
+    // Project to the exact shape `assignSeatsToCourse` expects (mirrors the
+    // learner bulk-create flow) so no cast is needed.
+    const learners = rows.map((row) => ({
+      name: row.name,
+      email: row.email,
+    }));
 
-    if (!response.ok) {
-      const { error } = (await response.json()) as { error?: string };
-
-      throw new ActionError(error || "Failed to assign seat(s)");
-    }
-
-    const newSeats = (await response.json()) as Seat[];
+    const { seats: newSeats } = await assignSeatsToCourse({
+      organizationId: ctx.organization.id,
+      courseId,
+      learners,
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
@@ -121,37 +88,12 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
 
 export const unassignSeatAction = activeOrganizationActionClient
   .schema(unassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatId, courseId } }) => {
-    // Check if seat is assigned
-    const seat = await getSeatById(seatId);
-
-    if (!seat) {
-      throw new ActionError("Seat not found");
-    }
-
-    if (!seat.assignedAt) {
-      throw new ActionError("Seat is not assigned");
-    }
-
-    // Check if grace period has ended
-    if (
-      seat.assignedAt.getTime() +
-        config.seats.gracePeriodHours * 60 * 60 * 1000 <
-      Date.now()
-    ) {
-      throw new ActionError("Grace period has ended");
-    }
-
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats/${seatId}`,
-      {
-        method: "DELETE",
-      },
-    );
-
-    if (!response.ok) {
-      throw new ActionError("Failed to unassign seat");
-    }
+  .action(async ({ parsedInput: { seatId, courseId }, ctx }) => {
+    await unassignSeat({
+      organizationId: ctx.organization.id,
+      courseId,
+      seatId,
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
@@ -351,7 +293,7 @@ export const adminAssignSeatAction = sysAdminActionClient
       throw new ActionError("Seat already assigned");
     }
 
-    let learner = await getLearnerByEmail(email);
+    let learner = await getLearnerByEmail(email, seat.organizationId);
 
     if (!learner) {
       learner = await createLearner({

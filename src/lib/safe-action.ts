@@ -2,14 +2,20 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
+import { headers } from "next/headers";
 import { validateBrowserSession } from "./auth/session";
 import { logger } from "@/lib/helpers/logger";
+import { DomainError } from "@/lib/errors";
+import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 
-export class ActionError extends Error {}
+// `ActionError` stays as the action-layer's user-facing error, but it is just a
+// `DomainError` — so a domain error raised by a surface-agnostic `core` module
+// is surfaced to the user identically, without `core` importing this file.
+export class ActionError extends DomainError {}
 
 export const actionClient = createSafeActionClient({
   handleServerError(e) {
-    if (e instanceof ActionError) {
+    if (e instanceof DomainError) {
       logger.error(e.message);
       return e.message;
     }
@@ -18,6 +24,28 @@ export const actionClient = createSafeActionClient({
 
     return DEFAULT_SERVER_ERROR_MESSAGE;
   },
+});
+
+// Per-IP limit (per trailing minute) for the unauthenticated auth-flow actions
+// — login, signup, password reset, email/TOTP verification — which are the
+// brute-force-sensitive surface. Authenticated dashboard actions are not limited
+// here, so normal logged-in usage is never throttled.
+const AUTH_ACTION_LIMIT = 10;
+
+/**
+ * Action client for unauthenticated, brute-force-sensitive flows. Rate-limits by
+ * client IP and surfaces a 429-equivalent as a normal `serverError` (so the
+ * existing form toasts show a clear message). With no trustworthy IP (e.g. local
+ * dev without a proxy) it does not limit.
+ */
+export const publicActionClient = actionClient.use(async ({ next }) => {
+  const ip = getClientIp(headers().get("x-forwarded-for"));
+
+  if (ip && !checkRateLimit(`auth-action:${ip}`, AUTH_ACTION_LIMIT).success) {
+    throw new ActionError("Too many requests. Please try again in a minute.");
+  }
+
+  return next();
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
@@ -47,7 +75,11 @@ export const authActionClient = actionClient.use(async ({ next }) => {
   });
 });
 
-export const activeOrganizationActionClient = authActionClient.use(
+// Requires the user to belong to an organization. Narrows `ctx.organization` to
+// non-null so handlers can drop the repetitive `if (!organization)` guard. Does
+// *not* require the organization to be active — use this for flows an org needs
+// before approval (e.g. inviting members, renaming the org).
+export const organizationActionClient = authActionClient.use(
   async ({ ctx, next }) => {
     const { user, organization } = ctx;
 
@@ -58,18 +90,24 @@ export const activeOrganizationActionClient = authActionClient.use(
       throw new ActionError("Organization not found");
     }
 
-    if (!organization.active) {
+    return next({ ctx: { ...ctx, organization } });
+  },
+);
+
+// Additionally requires the organization to be active (approved). For actions
+// that should be blocked until an account is approved.
+export const activeOrganizationActionClient = organizationActionClient.use(
+  async ({ ctx, next }) => {
+    if (!ctx.organization.active) {
       logger.warning(
-        `User ${user.id} attempted action with inactive organization ${organization.id}`,
+        `User ${ctx.user.id} attempted action with inactive organization ${ctx.organization.id}`,
       );
       throw new ActionError(
         "Your organization is not active yet. Please wait for your account to be approved to take this action.",
       );
     }
 
-    return next({
-      ctx,
-    });
+    return next({ ctx });
   },
 );
 

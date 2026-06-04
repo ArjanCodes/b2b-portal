@@ -14,15 +14,11 @@ import {
 import { Input } from "@/components/ui/input";
 import { QRCodeViewer } from "@/components/ui/qr-code";
 import { twoFactorVerifySchema } from "@/features/account/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 import { VerifyTwoFactorAuthForm } from "@/features/account/components/verify-two-factor-auth-form";
 
 type Props = {
@@ -34,26 +30,24 @@ export const TwoFactorAuthModal = (props: Props) => {
   const router = useRouter();
   const [open, setOpen] = useState(true);
 
-  const form = useForm<z.infer<typeof twoFactorVerifySchema>>({
-    resolver: zodResolver(twoFactorVerifySchema),
-    defaultValues: {
-      code: "",
+  const { form, onSubmit, isExecuting } = useActionForm(
+    twoFactorVerifySchema,
+    twoFactorVerifyAction,
+    {
+      defaultValues: { code: "" },
+      toastOnError: false,
+      successMessage: "Two factor authentication enabled",
+      onSuccess: () => {
+        setOpen(false);
+        router.back();
+      },
+      onError: ({ serverError, form }) =>
+        form.setError("code", {
+          type: "manual",
+          message: serverError || "Failed to verify",
+        }),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(twoFactorVerifyAction, {
-    onSuccess: () => {
-      setOpen(false);
-      router.back();
-      toast.success("Two factor authentication enabled");
-    },
-    onError: ({ error }) => {
-      form.setError("code", {
-        type: "manual",
-        message: error.serverError || "Failed to verify",
-      });
-    },
-  });
+  );
 
   const handleOpenChange = () => {
     setOpen(false);
@@ -107,7 +101,7 @@ export const TwoFactorAuthModal = (props: Props) => {
               <span className="font-bold">3. </span>
               Enter the 6-digit code provided by your app and then verify.
             </p>
-            <VerifyTwoFactorAuthForm form={form} executeAsync={executeAsync} />
+            <VerifyTwoFactorAuthForm form={form} onSubmit={onSubmit} />
           </div>
         </div>
         <DialogFooter>

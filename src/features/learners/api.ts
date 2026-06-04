@@ -9,6 +9,7 @@ import {
   updateLearnerById,
 } from "@/features/learners/db";
 import { logger } from "@/lib/helpers/logger";
+import { mergeMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -92,35 +93,6 @@ const getOrCreateLearners = async (
 };
 
 // Metadata helpers
-const validateMetadata = (metadata: unknown): Record<string, unknown> => {
-  if (!metadata) {
-    return {};
-  }
-  if (
-    typeof metadata === "object" &&
-    metadata !== null &&
-    !Array.isArray(metadata)
-  ) {
-    return metadata as Record<string, unknown>;
-  }
-  if (typeof metadata === "string") {
-    try {
-      const parsed = JSON.parse(metadata);
-      if (
-        typeof parsed === "object" &&
-        parsed !== null &&
-        !Array.isArray(parsed)
-      ) {
-        return parsed as Record<string, unknown>;
-      }
-    } catch {
-      logger.warning("Could not parse metadata:", metadata);
-      return {};
-    }
-  }
-  return {};
-};
-
 const updateLearner = async (
   id: string,
   data: Prisma.XOR<
@@ -128,30 +100,17 @@ const updateLearner = async (
     Prisma.LearnerUncheckedUpdateInput
   >,
 ) => {
-  // Get current learner
   const learner = await getLearnerById(id);
 
   if (!learner) {
     throw new Error(`Learner with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, unknown> = {};
-  if (data.metadata) {
-    // Parse current metadata
-    const currentMetadata = validateMetadata(learner.metadata);
+  // `data.metadata` is a Prisma JSON value; treat it as a key/value patch.
+  const updatedMetadata = data.metadata
+    ? mergeMetadata(learner.metadata, data.metadata as Record<string, unknown>)
+    : {};
 
-    // Update metadata: unset keys with value null, update the rest
-    updatedMetadata = { ...currentMetadata };
-    for (const [key, value] of Object.entries(data.metadata)) {
-      if (value === null || value === undefined) {
-        delete updatedMetadata[key];
-      } else {
-        updatedMetadata[key] = value;
-      }
-    }
-  }
-
-  // Update learner with new metadata
   return await updateLearnerById(
     id,
     {
@@ -233,7 +192,7 @@ const createHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,
@@ -323,7 +282,7 @@ const updateHandler = factory.createHandlers(
               ...result.error.issues.reduce((acc, issue) => {
                 acc[issue.path.join(".")] = issue.message;
                 return acc;
-              }, {}),
+              }, {} as Record<string, string>),
             },
           },
           400,

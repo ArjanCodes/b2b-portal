@@ -82,7 +82,15 @@ export default async function Page() {
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
           <AddLearnersManual
-            courses={courses.filter((course) => course.seats.length > 0)}
+            courses={courses
+              .filter((course) => course.seats.length > 0)
+              .map((course) => ({
+                name: course.name,
+                id: course.id,
+                // `seats` from getCoursesWithAvailableSeats is already filtered
+                // to unassigned seats, so its length is the available count.
+                availableSeats: course.seats.length,
+              }))}
             disabled={!organization.active}
           />
           <Separator className="my-2" />

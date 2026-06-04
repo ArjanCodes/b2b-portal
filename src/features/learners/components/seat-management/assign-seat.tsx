@@ -18,12 +18,8 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { assignSeatToLearnerSchema } from "@/features/learners/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2 } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   availableCourses: {
@@ -37,39 +33,24 @@ type Props = {
 export const AssignSeat = (props: Props) => {
   const { availableCourses, learnerId } = props;
 
-  const form = useForm<z.infer<typeof assignSeatToLearnerSchema>>({
-    resolver: zodResolver(assignSeatToLearnerSchema),
+  const {
+    form,
+    onSubmit,
+    isExecuting: isAssigning,
+  } = useActionForm(assignSeatToLearnerSchema, assignSeatToLearnerAction, {
     defaultValues: {
       learnerId,
       courseId: "",
     },
+    successMessage: "Seat assigned successfully",
+    errorMessage: "Failed to assign seat",
+    onSuccess: ({ form }) => form.reset({ learnerId, courseId: "" }),
   });
 
-  const { execute: assignSeat, isExecuting: isAssigning } = useAction(
-    assignSeatToLearnerAction,
-    {
-      onSuccess: () => {
-        toast.success("Seat assigned successfully");
-        form.reset({
-          learnerId,
-          courseId: "",
-        });
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to assign seat");
-      },
-    },
-  );
-
-  const onSubmitAssignment = (
-    values: z.infer<typeof assignSeatToLearnerSchema>,
-  ) => {
-    assignSeat(values);
-  };
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmitAssignment)}
+        onSubmit={onSubmit}
         className="flex flex-col items-start gap-4"
       >
         <FormField

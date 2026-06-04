@@ -56,6 +56,21 @@ export const updateSeatById = async (
   return seat;
 };
 
+/**
+ * Atomically claims a free seat for a learner. Returns true only if THIS call
+ * flipped the seat from unassigned to assigned. The `learnerId: null` /
+ * `assignedAt: null` guard in the `where` lets the database arbitrate
+ * availability, so two concurrent requests can never take the same seat.
+ */
+export const claimSeatById = async (seatId: string, learnerId: string) => {
+  const result = await db.seat.updateMany({
+    where: { id: seatId, learnerId: null, assignedAt: null },
+    data: { learnerId, assignedAt: new Date() },
+  });
+
+  return result.count === 1;
+};
+
 export const updateSeatsById = async (
   ids: string[],
   data: Prisma.SeatUpdateInput,

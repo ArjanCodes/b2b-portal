@@ -1,15 +1,17 @@
 "use client";
 
-import { useOnborda } from "@/components/onborda";
+import { useTour } from "@/components/tour";
 import { useEffect } from "react";
 
 type Props = {};
 
 export const Onboarding = (props: Props) => {
-  const { startOnborda } = useOnborda();
+  const {
+    actions: { startTour },
+  } = useTour();
 
   useEffect(() => {
-    startOnborda("ORDER");
+    startTour("ORDER");
   }, []);
 
   return null;

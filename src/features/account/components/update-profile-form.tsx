@@ -19,13 +19,9 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { updateUserSchema } from "@/features/account/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Edit2Icon, Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import Link from "next/link";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   name: string;
@@ -35,34 +31,22 @@ type Props = {
 export const UpdateProfileForm = (props: Props) => {
   const { name, email } = props;
 
-  const { executeAsync, isExecuting } = useAction(updateUserAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to update account");
+  const { form, onSubmit, isExecuting } = useActionForm(
+    updateUserSchema,
+    updateUserAction,
+    {
+      mode: "onChange",
+      defaultValues: { name },
+      successMessage: "Account information updated",
+      errorMessage: "Failed to update account",
+      onSuccess: ({ form }) => form.clearErrors(),
+      onSettled: ({ input, form }) => form.reset(input),
     },
-    onSuccess: () => {
-      toast.success("Account information updated");
-      form.clearErrors();
-    },
-    onSettled: ({ input }) => {
-      form.reset(input);
-    },
-  });
-
-  const form = useForm<z.infer<typeof updateUserSchema>>({
-    resolver: zodResolver(updateUserSchema),
-    mode: "onChange",
-    defaultValues: {
-      name,
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof updateUserSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
+      <form onSubmit={onSubmit} className="space-y-8">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}

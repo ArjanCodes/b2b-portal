@@ -3,6 +3,36 @@ import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 import { Stripe } from "stripe";
 
+export const retrieveCoupon = async (
+  couponId: string,
+): Promise<Stripe.Coupon | null> => {
+  try {
+    return await stripe.coupons.retrieve(couponId);
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      error.code === "resource_missing"
+    ) {
+      return null;
+    }
+    throw error;
+  }
+};
+
+export const createCoupon = async (params: Stripe.CouponCreateParams) => {
+  return await stripe.coupons.create(params);
+};
+
+export const createCustomer = async (
+  params: Stripe.CustomerCreateParams,
+) => {
+  return await stripe.customers.create(params);
+};
+
+export const deleteCustomer = async (customerId: string) => {
+  return await stripe.customers.del(customerId);
+};
+
 export const getCustomerWithTaxIds = async (customerId: string) => {
   const customer = (await stripe.customers.retrieve(customerId, {
     expand: ["tax_ids"],
@@ -17,6 +47,27 @@ export const getInvoicesByCustomerId = async (customerId: string) => {
   });
 
   return invoices;
+};
+
+export const createInvoice = async (
+  invoiceData: Stripe.InvoiceCreateParams,
+) => {
+  return await stripe.invoices.create(invoiceData);
+};
+
+export const addInvoiceLine = async (
+  invoiceId: string,
+  priceId: string,
+  quantity: number,
+) => {
+  return await stripe.invoices.addLines(invoiceId, {
+    lines: [{ price: priceId, quantity }],
+  });
+};
+
+export const finalizeAndSendInvoice = async (invoiceId: string) => {
+  await stripe.invoices.finalizeInvoice(invoiceId);
+  await stripe.invoices.sendInvoice(invoiceId);
 };
 
 export const removeTaxIdFromCustomer = async (

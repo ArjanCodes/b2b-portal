@@ -1,6 +1,6 @@
 "use client";
 
-import { createOrganizationAction } from "@/features/organizations/actions";
+import { createOrganizationAction } from "@/features/organizations/actions/admin";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -23,47 +23,30 @@ import {
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import { addOrganizationSchema } from "@/features/organizations/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const CreateOrganization = () => {
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof addOrganizationSchema>>({
-    resolver: zodResolver(addOrganizationSchema),
-    defaultValues: {
-      name: "",
-      contactPerson: {
+  const { form, onSubmit, isExecuting } = useActionForm(
+    addOrganizationSchema,
+    createOrganizationAction,
+    {
+      defaultValues: {
         name: "",
-        email: "",
+        contactPerson: {
+          name: "",
+          email: "",
+        },
       },
+      successMessage: "Organization created successfully",
+      errorMessage: "An error occurred while creating the organization",
+      onSuccess: () => setIsOpen(false),
+      onSettled: ({ form }) => form.reset(),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(createOrganizationAction, {
-    onSuccess: () => {
-      toast.success("Organization created successfully");
-      setIsOpen(false);
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError ||
-          "An error occurred while creating the organization",
-      );
-    },
-    onSettled: () => {
-      form.reset();
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof addOrganizationSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -82,7 +65,7 @@ export const CreateOrganization = () => {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={onSubmit}
             className="space-y-6"
             id="add-org"
           >

@@ -11,25 +11,22 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { changeEmailSchema } from "@/features/account/schema";
+import type { FormEventHandler } from "react";
 import { UseFormReturn } from "react-hook-form";
 import { z } from "zod";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof changeEmailSchema>>;
   tfaEnabled: boolean;
-  executeAsync: (values: z.infer<typeof changeEmailSchema>) => any;
+  onSubmit: FormEventHandler<HTMLFormElement>;
 };
 
 export const ChangeEmailForm = (props: Props) => {
-  const { form, executeAsync, tfaEnabled } = props;
-
-  async function onSubmit(values: z.infer<typeof changeEmailSchema>) {
-    await executeAsync(values);
-  }
+  const { form, onSubmit, tfaEnabled } = props;
 
   return (
     <Form {...form}>
-      <form id="change-email-form" onSubmit={form.handleSubmit(onSubmit)}>
+      <form id="change-email-form" onSubmit={onSubmit}>
         <div className="grid gap-6">
           <FormField
             control={form.control}

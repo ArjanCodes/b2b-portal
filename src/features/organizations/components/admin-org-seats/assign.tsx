@@ -21,13 +21,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { assignSeatSchema } from "@/features/seats/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon, UserPlus2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 type Props = {
   seatId: string;
@@ -39,31 +35,16 @@ export const AssignSeat = (props: Props) => {
 
   const [isOpen, setIsOpen] = useState(false);
 
-  const form = useForm<z.infer<typeof assignSeatSchema>>({
-    resolver: zodResolver(assignSeatSchema),
-    defaultValues: {
-      name: "",
-      email: "",
-      seatId,
-      courseId,
+  const { form, onSubmit, isExecuting } = useActionForm(
+    assignSeatSchema,
+    adminAssignSeatAction,
+    {
+      defaultValues: { name: "", email: "", seatId, courseId },
+      successMessage: "Seat assigned successfully",
+      errorMessage: "An error occurred while assigning the seat",
+      onSuccess: () => setIsOpen(false),
     },
-  });
-
-  const { executeAsync, isExecuting } = useAction(adminAssignSeatAction, {
-    onSuccess: () => {
-      toast.success("Seat assigned successfully");
-      setIsOpen(false);
-    },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while assigning the seat",
-      );
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof assignSeatSchema>) {
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -81,7 +62,7 @@ export const AssignSeat = (props: Props) => {
         </DialogHeader>
         <Form {...form}>
           <form
-            onSubmit={form.handleSubmit(onSubmit)}
+            onSubmit={onSubmit}
             className="space-y-4"
             id="create-user"
           >

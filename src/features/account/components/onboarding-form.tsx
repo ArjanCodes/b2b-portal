@@ -10,18 +10,12 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
-import { toast } from "sonner";
 
 import { updateOnboardingSettingsAction } from "@/features/onboarding/actions";
 import { onboardingSettingsSchema } from "@/features/onboarding/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { OnboardingTour } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
-import { z } from "zod";
-
-type OnboardingSettingsValues = z.infer<typeof onboardingSettingsSchema>;
 
 interface Props {
   isOnboardingEnabled: boolean;
@@ -29,40 +23,25 @@ interface Props {
 }
 
 export const OnboardingForm = (props: Props) => {
-  const { isOnboardingEnabled, completedOnboardingTours } = props;
+  const { isOnboardingEnabled } = props;
 
-  const { executeAsync, isExecuting } = useAction(
+  const { form, onSubmit, isExecuting } = useActionForm(
+    onboardingSettingsSchema,
     updateOnboardingSettingsAction,
     {
-      onError: ({ error }) => {
-        toast.error(
-          error.serverError || "Failed to update onboarding settings",
-        );
+      defaultValues: {
+        isOnboardingEnabled: isOnboardingEnabled,
+        // completedOnboardingTours: completedOnboardingTours,
       },
-      onSuccess: () => {
-        toast.success("Onboarding settings updated");
-        form.clearErrors();
-      },
+      successMessage: "Onboarding settings updated",
+      errorMessage: "Failed to update onboarding settings",
+      onSuccess: ({ form }) => form.clearErrors(),
     },
   );
 
-  const form = useForm<OnboardingSettingsValues>({
-    resolver: zodResolver(onboardingSettingsSchema),
-    defaultValues: {
-      isOnboardingEnabled: isOnboardingEnabled,
-      // completedOnboardingTours: completedOnboardingTours,
-    },
-  });
-
-  // const onboardingEnabled = form.watch("isOnboardingEnabled");
-
-  async function onSubmit(values: OnboardingSettingsValues) {
-    await executeAsync(values);
-  }
-
   return (
     <Form {...form}>
-      <form onSubmit={form.handleSubmit(onSubmit)}>
+      <form onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="isOnboardingEnabled"

@@ -14,47 +14,30 @@ import {
   InputOTPSlot,
 } from "@/components/ui/input-otp";
 import { verifyTotpSchema } from "@/features/auth/schema";
-import { zodResolver } from "@hookform/resolvers/zod";
+import { useActionForm } from "@/hooks/use-action-form";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
-import { useForm } from "react-hook-form";
-import { toast } from "sonner";
-import { z } from "zod";
 
 export const VerifyTotpForm = () => {
   const router = useRouter();
 
-  const { executeAsync, isExecuting } = useAction(verifyTotpAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to verify code");
+  const { form, onSubmit, isExecuting } = useActionForm(
+    verifyTotpSchema,
+    verifyTotpAction,
+    {
+      mode: "onChange",
+      defaultValues: { code: "" },
+      successMessage: "Logged in successfully",
+      errorMessage: "Failed to verify code",
+      onSuccess: () => router.push("/dashboard"),
     },
-    onSuccess: () => {
-      toast.success("Logged in successfully");
-      router.push("/dashboard");
-    },
-  });
-
-  const form = useForm<z.infer<typeof verifyTotpSchema>>({
-    resolver: zodResolver(verifyTotpSchema),
-    mode: "onChange",
-    defaultValues: {
-      code: "",
-    },
-  });
-
-  async function onSubmit(values: z.infer<typeof verifyTotpSchema>) {
-    if (values.code.length < 6 || values.code.length > 6) {
-      return;
-    }
-    await executeAsync(values);
-  }
+  );
 
   return (
     <Form {...form}>
       <form
-        onSubmit={form.handleSubmit(onSubmit)}
-        onChange={form.handleSubmit(onSubmit)}
+        onSubmit={onSubmit}
+        onChange={onSubmit}
         className="grid w-full gap-6"
       >
         <FormField

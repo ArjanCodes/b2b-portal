@@ -9,11 +9,15 @@ import {
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
-import { getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
+import {
+  claimSeatById,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/helpers/fetch";
-import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
+import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import {
   categorizeLearnersByCourse,
   createAllLearners,
@@ -55,7 +59,9 @@ export const createLearnerAction = authActionClient
 
     // Check for existing learners and filter them out
     const existingLearners = await Promise.all(
-      learners.map((learner) => getLearnerByEmail(learner.email)),
+      learners.map((learner) =>
+        getLearnerByEmail(learner.email, ctx.user.organizationId),
+      ),
     );
     const newLearnerData = learners.filter(
       (_, index) => !existingLearners[index],
@@ -86,6 +92,10 @@ export const createLearnerAction = authActionClient
     return { data: newLearners };
   });
 
+// Columns we read out of an uploaded learner file. `courseIds` is a delimited
+// string in the cell (e.g. "id1,id2"); the action splits it into an array.
+const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
+
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
@@ -93,42 +103,32 @@ export const bulkCreateLearnersAction = authActionClient
 
     logger.info(`Bulk creating learners`);
 
-    const file = bulkUpload;
+    const rows = await parseUploadedFile(bulkUpload, {
+      selectedColumns: LEARNER_FILE_COLUMNS,
+    });
 
-    // Check if file is csv or xlsx
-    const isCSV = file.type === "text/csv";
-    const isXLSX =
-      file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    let learners: any[] = [];
-
-    if (isCSV) {
-      learners = await parseCsv(file, {
-        selectedColumns: ["name", "email", "courseIds"],
-        delimiter: ",",
-      });
-    } else if (isXLSX) {
-      learners = await parseXlsx(file, {
-        selectedColumns: ["name", "email", "courseIds"],
-      });
-    } else {
-      throw new ActionError("File type not supported");
-    }
-
-    if (learners.length === 0) {
+    if (rows.length === 0) {
       throw new ActionError("No learners found in file");
     }
 
-    if (!organization.active) {
-      // Remove courseIds from input
-      learners.forEach((learner) => {
-        learner.courseIds = [];
-      });
-    }
+    // Normalize raw rows into learner input. `courseIds` arrives as a delimited
+    // string; split it into an array (and drop it entirely for inactive orgs,
+    // which can't assign seats).
+    const learners = rows.map((row) => ({
+      name: row.name,
+      email: row.email,
+      courseIds: organization.active
+        ? row.courseIds
+            .split(",")
+            .map((courseId) => courseId.trim())
+            .filter(Boolean)
+        : [],
+    }));
 
     const existingLearners = await Promise.all(
-      learners.map((learner) => getLearnerByEmail(learner.email)),
+      learners.map((learner) =>
+        getLearnerByEmail(learner.email, ctx.user.organizationId),
+      ),
     );
 
     const newLearnerData = learners.filter(
@@ -139,53 +139,12 @@ export const bulkCreateLearnersAction = authActionClient
       throw new ActionError("All learners already exist");
     }
 
-    // Group learners by courseIds
+    // Group learners by courseIds, then create them (unassigned and with seat
+    // assignments) via the shared helper that `createLearnerAction` also uses.
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
-
-    // Create new learners
-    const newLearners = await Promise.all(
-      Object.entries(learnersByCourse).map(async ([courseId, learners]) => {
-        if (courseId === "noCourse") {
-          return await Promise.all(
-            learners.map(async ({ name, email }) => {
-              return await createLearner({
-                name,
-                email,
-                organizationId: ctx.user.organizationId,
-              });
-            }),
-          );
-        }
-
-        const response = await serverSideFetch(
-          `/api/v0/courses/${courseId}/seats`,
-          {
-            method: "POST",
-            body: JSON.stringify(
-              learners.map((learner) => ({
-                name: learner.name,
-                email: learner.email,
-              })),
-            ),
-          },
-        );
-
-        if (!response.ok) {
-          const { error } = await response.json();
-          logger.error(
-            `Failed to assign seat for learners in course: ${courseId}`,
-          );
-          throw new ActionError(
-            error || "Failed to assign seat for learners in course",
-          );
-        }
-
-        return await Promise.all(
-          learners.map(async ({ email }) => {
-            return await getLearnerByEmail(email);
-          }),
-        );
-      }),
+    const newLearners = await createAllLearners(
+      learnersByCourse,
+      ctx.user.organizationId,
     );
 
     logger.info(
@@ -244,7 +203,10 @@ export const updateLearnerDetailsAction = activeOrganizationActionClient
 
     // Check if email is already in use by another learner
     if (email !== learner.email) {
-      const existingLearner = await getLearnerByEmail(email);
+      const existingLearner = await getLearnerByEmail(
+        email,
+        ctx.user.organizationId,
+      );
       if (existingLearner && existingLearner.id !== learnerId) {
         throw new ActionError("Email is already in use by another learner");
       }
@@ -307,13 +269,15 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("No available seats for this course");
     }
 
-    // Assign the seat to the learner
-    const updatedSeat = await updateSeatById(unassignedSeat.id, {
-      learnerId,
-      assignedAt: new Date(),
-    });
+    // Claim the seat atomically — the DB guard prevents a concurrent request
+    // from taking the same seat between our read and write.
+    const claimed = await claimSeatById(unassignedSeat.id, learnerId);
 
-    logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
+    if (!claimed) {
+      throw new ActionError("No available seats for this course");
+    }
+
+    logger.info(`Assigning seat for ${unassignedSeat.id} in Kajabi`);
 
     const result = await grantStripeOffer({
       stripeProductId: course.stripeProductId,
@@ -333,6 +297,12 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError(
         `Failed to assign seat for ${learner.id} in Kajabi`,
       );
+    }
+
+    const updatedSeat = await getSeatById(unassignedSeat.id);
+
+    if (!updatedSeat) {
+      throw new ActionError("Seat not found after assignment");
     }
 
     logger.info(`Seat for ${learner.id} assigned in Kajabi`);

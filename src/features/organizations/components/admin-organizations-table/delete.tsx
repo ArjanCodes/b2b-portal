@@ -1,21 +1,10 @@
 "use client";
 
-import { deleteOrganizationAction } from "@/features/organizations/actions";
-import {
-  AlertDialog,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
+import { deleteOrganizationAction } from "@/features/organizations/actions/admin";
 import { Button } from "@/components/ui/button";
-import { Loader2Icon, Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
+import { Trash2Icon } from "lucide-react";
 
 type Props = {
   organizationId: string;
@@ -23,60 +12,29 @@ type Props = {
 
 export const DeleteOrganization = (props: Props) => {
   const { organizationId } = props;
-  const [isOpen, setIsOpen] = useState(false);
 
-  const { executeAsync, isExecuting } = useAction(deleteOrganizationAction, {
-    onSuccess: () => {
-      toast.success("Organization deleted successfully");
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    deleteOrganizationAction,
+    {
+      successMessage: "Organization deleted successfully",
+      errorMessage: "An error occurred while deleting the organization",
+      closeOn: "settled",
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError ||
-          "An error occurred while deleting the organization",
-      );
-    },
-    onSettled: () => {
-      setIsOpen(false);
-    },
-  });
-
-  async function handleClickDelete() {
-    await executeAsync({
-      organizationId,
-    });
-  }
+  );
 
   return (
-    <AlertDialog open={isOpen} onOpenChange={setIsOpen}>
-      <AlertDialogTrigger asChild>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Delete organization"
+      description="Are you sure you want to delete this organization? This action is irreversible."
+      isExecuting={isExecuting}
+      onConfirm={() => executeAsync({ organizationId })}
+      trigger={
         <Button size="icon" variant="destructive">
           <Trash2Icon className="size-4" />
         </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent className="sm:max-w-[425px]">
-        <AlertDialogHeader>
-          <AlertDialogTitle>Delete organization</AlertDialogTitle>
-          <AlertDialogDescription>
-            Are you sure you want to delete this organization? This action is
-            irreversible.
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>
-            <Button variant="ghost">Cancel</Button>
-          </AlertDialogCancel>
-          <Button
-            onClick={handleClickDelete}
-            variant="destructive"
-            disabled={isExecuting}
-          >
-            {isExecuting ? (
-              <Loader2Icon className="mr-2 size-4 animate-spin" />
-            ) : null}
-            Confirm
-          </Button>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
+      }
+    />
   );
 };

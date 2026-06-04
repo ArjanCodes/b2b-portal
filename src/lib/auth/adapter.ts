@@ -1,5 +1,9 @@
 import { logger } from "@/lib/helpers/logger";
-import { PrismaClient } from "@prisma/client";
+import {
+  PrismaClient,
+  Session as PrismaSession,
+  User as PrismaUser,
+} from "@prisma/client";
 import {
   RegisteredDatabaseSessionAttributes,
   RegisteredDatabaseUserAttributes,
@@ -141,17 +145,24 @@ function transformIntoDatabaseSession({
   userId,
   expiresAt,
   ...attributes
-}: any) {
+}: PrismaSession): DatabaseSession {
   return {
     id,
     userId,
     expiresAt,
-    attributes,
+    // The Prisma row is the source; bridge its column shape (e.g. `null`) onto
+    // the registered attribute type (`undefined`) the auth layer expects.
+    attributes: attributes as RegisteredDatabaseSessionAttributes,
   };
 }
-function transformIntoDatabaseUser({ id, ...attributes }: any) {
+function transformIntoDatabaseUser({
+  id,
+  ...attributes
+}: PrismaUser): DatabaseUser {
   return {
     id,
-    attributes,
+    // The registered attribute type carries fields not present as columns on
+    // the User row (e.g. `appId`), so bridge through `unknown`.
+    attributes: attributes as unknown as RegisteredDatabaseUserAttributes,
   };
 }

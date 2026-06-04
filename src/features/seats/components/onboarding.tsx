@@ -1,13 +1,15 @@
 "use client";
 
-import { useOnborda } from "@/components/onborda";
+import { useTour } from "@/components/tour";
 import { useEffect } from "react";
 
 export const Onboarding = () => {
-  const { startOnborda } = useOnborda();
+  const {
+    actions: { startTour },
+  } = useTour();
 
   useEffect(() => {
-    startOnborda("SEAT");
+    startTour("SEAT");
   }, []);
 
   return null;

@@ -24,7 +24,7 @@ export type UserId = Register extends {
 export type RegisteredAuthenticator = Register extends {
   Authenticator: infer _Authenticator;
 }
-  ? _Authenticator extends Authenticator<any, any>
+  ? _Authenticator extends Authenticator<{}, {}>
     ? _Authenticator
     : Authenticator
   : Authenticator;
