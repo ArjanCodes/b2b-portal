@@ -3,10 +3,8 @@
 import { deleteOrganizationAction } from "@/features/organizations/actions/admin";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 type Props = {
   organizationId: string;
@@ -14,27 +12,20 @@ type Props = {
 
 export const DeleteOrganization = (props: Props) => {
   const { organizationId } = props;
-  const [isOpen, setIsOpen] = useState(false);
 
-  const { executeAsync, isExecuting } = useAction(deleteOrganizationAction, {
-    onSuccess: () => {
-      toast.success("Organization deleted successfully");
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    deleteOrganizationAction,
+    {
+      successMessage: "Organization deleted successfully",
+      errorMessage: "An error occurred while deleting the organization",
+      closeOn: "settled",
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError ||
-          "An error occurred while deleting the organization",
-      );
-    },
-    onSettled: () => {
-      setIsOpen(false);
-    },
-  });
+  );
 
   return (
     <ConfirmActionDialog
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={open}
+      onOpenChange={setOpen}
       title="Delete organization"
       description="Are you sure you want to delete this organization? This action is irreversible."
       isExecuting={isExecuting}

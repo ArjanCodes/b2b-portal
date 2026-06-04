@@ -3,10 +3,8 @@
 import { unassignSeatFromLearnerAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { config } from "@/config";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 type Props = {
   seat: {
@@ -26,17 +24,13 @@ export const UnassignSeat = (props: Props) => {
     seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
     Date.now();
 
-  const [isOpen, setIsOpen] = useState(false);
-
-  const { executeAsync, isExecuting } = useAction(unassignSeatFromLearnerAction, {
-    onSuccess: () => {
-      toast.success("Seat unassigned successfully");
-      setIsOpen(false);
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    unassignSeatFromLearnerAction,
+    {
+      successMessage: "Seat unassigned successfully",
+      errorMessage: "Failed to unassign seat",
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to unassign seat");
-    },
-  });
+  );
 
   if (gracePeriodEnded) {
     return null;
@@ -44,8 +38,8 @@ export const UnassignSeat = (props: Props) => {
 
   return (
     <ConfirmActionDialog
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={open}
+      onOpenChange={setOpen}
       title="Are you absolutely sure?"
       description={
         <>

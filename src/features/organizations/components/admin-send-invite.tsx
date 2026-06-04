@@ -3,10 +3,8 @@
 import { sendPasswordResetAction } from "@/features/organizations/actions/admin";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { Send } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 type Props = {
   organizationId: string;
@@ -15,27 +13,20 @@ type Props = {
 
 export const SendInviteToAdmin = (props: Props) => {
   const { organizationId, adminEmail } = props;
-  const [isOpen, setIsOpen] = useState(false);
 
-  const { executeAsync, isExecuting } = useAction(sendPasswordResetAction, {
-    onSuccess: () => {
-      toast.success(`Invite sent to ${adminEmail}`);
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    sendPasswordResetAction,
+    {
+      successMessage: `Invite sent to ${adminEmail}`,
+      errorMessage: `An error occurred sending the invite to ${adminEmail}`,
+      closeOn: "settled",
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError ||
-          `An error occurred sending the invite to ${adminEmail}`,
-      );
-    },
-    onSettled: () => {
-      setIsOpen(false);
-    },
-  });
+  );
 
   return (
     <ConfirmActionDialog
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={open}
+      onOpenChange={setOpen}
       title="Send invite to admin"
       description={
         <>

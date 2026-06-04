@@ -2,10 +2,8 @@
 
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 import { deleteLearnerAction } from "@/features/learners/actions";
 import { Learner } from "./table";
@@ -17,22 +15,18 @@ type Props = {
 export const DeleteLearner = (props: Props) => {
   const { learner } = props;
 
-  const [isDialogOpen, setIsDialogOpen] = useState(false);
-
-  const { executeAsync, isExecuting } = useAction(deleteLearnerAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to delete learner");
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    deleteLearnerAction,
+    {
+      successMessage: "Learner deleted successfully",
+      errorMessage: "Failed to delete learner",
     },
-    onSuccess: () => {
-      toast.success("Learner deleted successfully");
-      setIsDialogOpen(false);
-    },
-  });
+  );
 
   return (
     <ConfirmActionDialog
-      open={isDialogOpen}
-      onOpenChange={setIsDialogOpen}
+      open={open}
+      onOpenChange={setOpen}
       stopPropagation
       title="Are you absolutely sure?"
       description={

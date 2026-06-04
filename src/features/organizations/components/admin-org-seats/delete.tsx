@@ -3,10 +3,8 @@
 import { deleteSeatsAction } from "@/features/seats/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 type Props = {
   organizationId: string;
@@ -16,25 +14,20 @@ type Props = {
 
 export const DeleteSeats = (props: Props) => {
   const { organizationId, seats } = props;
-  const [isOpen, setIsOpen] = useState(false);
 
-  const { executeAsync, isExecuting } = useAction(deleteSeatsAction, {
-    onSuccess: () => {
-      toast.success("Seats deleted successfully");
-      setIsOpen(false);
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    deleteSeatsAction,
+    {
+      successMessage: "Seats deleted successfully",
+      errorMessage: "An error occurred while deleting seats",
+      onSettled: props.onSettled,
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while deleting seats",
-      );
-    },
-    onSettled: props.onSettled,
-  });
+  );
 
   return (
     <ConfirmActionDialog
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={open}
+      onOpenChange={setOpen}
       title="Delete seats"
       description="Are you sure you want to delete these seats? If the seats are assigned, their Kajabi access will be revoked. This action is irreversible."
       isExecuting={isExecuting}

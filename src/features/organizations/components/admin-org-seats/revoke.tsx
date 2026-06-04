@@ -3,10 +3,8 @@
 import { revokeSeatAction } from "@/features/seats/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { UserMinus2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useState } from "react";
-import { toast } from "sonner";
 
 type Props = {
   seatId: string;
@@ -16,24 +14,18 @@ type Props = {
 export const RevokeSeat = (props: Props) => {
   const { seatId, courseName } = props;
 
-  const [isOpen, setIsOpen] = useState(false);
-
-  const { executeAsync, isExecuting } = useAction(revokeSeatAction, {
-    onSuccess: () => {
-      toast.success("Seat revoked successfully");
-      setIsOpen(false);
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    revokeSeatAction,
+    {
+      successMessage: "Seat revoked successfully",
+      errorMessage: "An error occurred while revoking the seat",
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError || "An error occurred while revoking the seat",
-      );
-    },
-  });
+  );
 
   return (
     <ConfirmActionDialog
-      open={isOpen}
-      onOpenChange={setIsOpen}
+      open={open}
+      onOpenChange={setOpen}
       title="Revoke seat"
       description={
         <>
