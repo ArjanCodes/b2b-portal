@@ -1,6 +1,6 @@
 "use client";
 
-import { createOrganizationAction } from "@/features/organizations/actions";
+import { createOrganizationAction } from "@/features/organizations/actions/admin";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

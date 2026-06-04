@@ -1,6 +1,6 @@
 "use client";
 
-import { inviteMemberAction } from "@/features/organizations/actions";
+import { inviteMemberAction } from "@/features/organizations/actions/members";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,

@@ -1,6 +1,6 @@
 "use client";
 
-import { adminUpdateOrganizationAction } from "@/features/organizations/actions";
+import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";

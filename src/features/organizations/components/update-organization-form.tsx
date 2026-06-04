@@ -1,5 +1,5 @@
 "use client";
-import { updateOrganizationAction } from "@/features/organizations/actions";
+import { updateOrganizationAction } from "@/features/organizations/actions/members";
 import { Button } from "@/components/ui/button";
 import {
   Form,

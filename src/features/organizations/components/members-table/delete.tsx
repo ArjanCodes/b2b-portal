@@ -1,5 +1,5 @@
 "use client";
-import { uninviteOrganizationMemberAction } from "@/features/organizations/actions";
+import { uninviteOrganizationMemberAction } from "@/features/organizations/actions/members";
 import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";

@@ -1,6 +1,6 @@
 "use client";
 
-import { sendPasswordResetAction } from "@/features/organizations/actions";
+import { sendPasswordResetAction } from "@/features/organizations/actions/admin";
 import {
   AlertDialog,
   AlertDialogCancel,
