@@ -115,7 +115,20 @@ export const CourseCard = async (props: Props) => {
           </Button>
         ) : null}
 
-        {!archived && (
+        {archived ? (
+          // Course is no longer offered for sale, but owners keep full access —
+          // show the slot disabled (keeps cards aligned) without surfacing the
+          // internal "archived" state, which could read as "you're losing this".
+          <Button
+            variant="outline"
+            size="lg"
+            className="w-full"
+            disabled
+          >
+            <ShoppingCart className="mr-2 size-4" />
+            No longer for sale
+          </Button>
+        ) : (
           <Link
             href={`/dashboard/courses/${id}/order`}
             className={cn(

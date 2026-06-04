@@ -21,11 +21,11 @@ export const getCourseByStripeId = async (stripeProductId: string) => {
   return course;
 };
 
-export const searchCourses = async (options?: Prisma.CourseFindManyArgs) => {
-  const courses = await db.course.findMany({
-    ...options,
-  });
-  return courses;
+export const searchCourses = async <T extends Prisma.CourseFindManyArgs>(
+  options?: Prisma.SelectSubset<T, Prisma.CourseFindManyArgs>,
+) => {
+  const courses = await db.course.findMany(options);
+  return courses as Prisma.CourseGetPayload<T>[];
 };
 
 export const getCoursesWithAvailableSeats = async (organizationId: string) => {
