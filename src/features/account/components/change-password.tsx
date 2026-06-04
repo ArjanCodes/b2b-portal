@@ -5,7 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { ChangePasswordForm } from "./form";
+import { ChangePasswordForm } from "./change-password-form";
 
 export const ChangePassword = () => {
   return (

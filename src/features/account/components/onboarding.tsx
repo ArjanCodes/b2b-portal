@@ -6,7 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { OnboardingForm } from "./form";
+import { OnboardingForm } from "./onboarding-form";
 
 export const Onboarding = async () => {
   const { user } = await validateBrowserSession();
