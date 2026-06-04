@@ -10,7 +10,7 @@ import { redirect } from "next/navigation";
 import { ChangePassword } from "@/features/account/components/change-password";
 import { Onboarding } from "@/features/account/components/onboarding";
 import { ProfileInfo } from "@/features/account/components/profile-info";
-import { TwoFactorAuth } from "./two-factor-auth";
+import { TwoFactorAuth } from "@/features/account/components/two-factor-auth";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

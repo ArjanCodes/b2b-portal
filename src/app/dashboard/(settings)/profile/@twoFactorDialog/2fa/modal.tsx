@@ -23,7 +23,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { VerifyTwoFactorAuthForm } from "./verify";
+import { VerifyTwoFactorAuthForm } from "@/features/account/components/verify-two-factor-auth-form";
 
 type Props = {
   totpUri?: string;
