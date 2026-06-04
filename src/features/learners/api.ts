@@ -9,7 +9,7 @@ import {
   updateLearnerById,
 } from "@/features/learners/db";
 import { logger } from "@/lib/helpers/logger";
-import { validateMetadata } from "@/lib/helpers/metadata";
+import { mergeMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -100,30 +100,17 @@ const updateLearner = async (
     Prisma.LearnerUncheckedUpdateInput
   >,
 ) => {
-  // Get current learner
   const learner = await getLearnerById(id);
 
   if (!learner) {
     throw new Error(`Learner with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, unknown> = {};
-  if (data.metadata) {
-    // Parse current metadata
-    const currentMetadata = validateMetadata(learner.metadata);
+  // `data.metadata` is a Prisma JSON value; treat it as a key/value patch.
+  const updatedMetadata = data.metadata
+    ? mergeMetadata(learner.metadata, data.metadata as Record<string, unknown>)
+    : {};
 
-    // Update metadata: unset keys with value null, update the rest
-    updatedMetadata = { ...currentMetadata };
-    for (const [key, value] of Object.entries(data.metadata)) {
-      if (value === null || value === undefined) {
-        delete updatedMetadata[key];
-      } else {
-        updatedMetadata[key] = value;
-      }
-    }
-  }
-
-  // Update learner with new metadata
   return await updateLearnerById(
     id,
     {

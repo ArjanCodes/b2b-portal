@@ -9,7 +9,7 @@ import {
   unassignSeat,
 } from "@/features/seats/core";
 import { getSeat, getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
-import { validateMetadata } from "@/lib/helpers/metadata";
+import { mergeMetadata } from "@/lib/helpers/metadata";
 import { zValidator as validator } from "@hono/zod-validator";
 import { Prisma } from "@prisma/client";
 import { z } from "zod";
@@ -20,30 +20,16 @@ const updateSeatMetadata = async (
     metadata?: Record<string, unknown>;
   },
 ) => {
-  // Get current learner
   const seat = await getSeatById(id);
 
   if (!seat) {
     throw new Error(`Seat with id ${id} not found`);
   }
 
-  let updatedMetadata: Record<string, unknown> = {};
-  if (data.metadata) {
-    // Parse current metadata
-    const currentMetadata = validateMetadata(seat.metadata);
+  const updatedMetadata = data.metadata
+    ? mergeMetadata(seat.metadata, data.metadata)
+    : {};
 
-    // Update metadata: unset keys with value null, update the rest
-    updatedMetadata = { ...currentMetadata };
-    for (const [key, value] of Object.entries(data.metadata)) {
-      if (value === null || value === undefined) {
-        delete updatedMetadata[key];
-      } else {
-        updatedMetadata[key] = value;
-      }
-    }
-  }
-
-  // Update learner with new metadata
   return await updateSeatById(
     id,
     { metadata: updatedMetadata as Prisma.InputJsonValue },
