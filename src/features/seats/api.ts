@@ -223,13 +223,13 @@ const createHandler = factory.createHandlers(
     const input = Array.isArray(validated) ? validated : [validated];
 
     try {
-      const assignedSeats = await assignSeatsToCourse({
+      const { seats } = await assignSeatsToCourse({
         organizationId: c.get("organization").id,
         courseId,
         learners: input,
       });
 
-      return c.json(assignedSeats);
+      return c.json(seats);
     } catch (error) {
       if (error instanceof SeatAssignmentError) {
         return c.json(

@@ -142,7 +142,17 @@ export async function assignSeatsToCourse({
     );
   }
 
-  return assignSeats({ seatsToBeAssigned, availableSeats, learners, course });
+  const seats = await assignSeats({
+    seatsToBeAssigned,
+    availableSeats,
+    learners,
+    course,
+  });
+
+  // Return the upserted learner rows alongside the seats so callers that need
+  // the created learners (the dashboard learner-create flows) can consume them
+  // directly instead of re-querying by email after the fact.
+  return { seats, learners };
 }
 
 /**

@@ -1,8 +1,4 @@
-import {
-  createLearner,
-  getLearnerByEmail,
-  getLearnersWithSeats,
-} from "@/features/learners/db";
+import { createLearner, getLearnersWithSeats } from "@/features/learners/db";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import { assignSeatsToCourse } from "@/features/seats/core";
@@ -151,7 +147,9 @@ export async function createLearnersWithSeats(
   learners: LearnerInput[],
   organizationId: string,
 ): Promise<(Learner | null)[]> {
-  await assignSeatsToCourse({
+  // `assignSeatsToCourse` upserts the learners as part of its work and returns
+  // those rows, so consume them directly rather than re-querying by email.
+  const { learners: createdLearners } = await assignSeatsToCourse({
     organizationId,
     courseId,
     learners: learners.map((learner) => ({
@@ -160,12 +158,7 @@ export async function createLearnersWithSeats(
     })),
   });
 
-  // Fetch the created learners
-  return await Promise.all(
-    learners.map(async ({ email }) => {
-      return await getLearnerByEmail(email, organizationId);
-    }),
-  );
+  return createdLearners;
 }
 
 /**

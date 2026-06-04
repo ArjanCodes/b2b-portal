@@ -166,7 +166,9 @@ export const bulkCreateLearnersAction = authActionClient
           );
         }
 
-        await assignSeatsToCourse({
+        // `assignSeatsToCourse` upserts and returns the learner rows, so consume
+        // them directly instead of re-querying each one by email.
+        const { learners: createdLearners } = await assignSeatsToCourse({
           organizationId: ctx.user.organizationId,
           courseId,
           learners: learners.map((learner) => ({
@@ -175,11 +177,7 @@ export const bulkCreateLearnersAction = authActionClient
           })),
         });
 
-        return await Promise.all(
-          learners.map(async ({ email }) => {
-            return await getLearnerByEmail(email, ctx.user.organizationId);
-          }),
-        );
+        return createdLearners;
       }),
     );
 
