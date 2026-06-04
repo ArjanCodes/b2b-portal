@@ -11,7 +11,7 @@ import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/features/auth/db";
 import Link from "next/link";
 import { DeleteOrganization } from "./delete";
-import { SendInviteToAdmin } from "./send-invite";
+import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
 
 export const OrganizationsTable = async () => {
   const organizations = await searchOrganizations({});

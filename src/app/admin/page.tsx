@@ -18,8 +18,8 @@ import { searchOrganizations } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/features/auth/db";
 import { notFound } from "next/navigation";
-import { CreateOrganization } from "./organizations/create";
-import { OrganizationsDataTable } from "./organizations/data-table";
+import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
+import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

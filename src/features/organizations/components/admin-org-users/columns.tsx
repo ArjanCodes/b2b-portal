@@ -3,7 +3,7 @@ import { useCopyToClipboard } from "@/hooks/copy-to-clipboard";
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
-import { SendInviteToAdmin } from "../../send-invite";
+import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
 import { DeleteUser } from "./delete";
 import { ImpersonateUser } from "./impersonate";
 import { TableUser } from "./table";
