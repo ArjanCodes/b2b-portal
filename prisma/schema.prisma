@@ -121,7 +121,7 @@ model Organization {
   name                      String
   stripeCustomerId          String?
   appId                     String                    @unique
-  apiKey                    String?                   @unique
+  apiKey                    String?
   seatAccessPolicy          SeatAccessPolicy          @default(INVOICE_FINALIZED)
   invoiceFinalizationPolicy InvoiceFinalizationPolicy @default(MANUAL)
   paymentTermDays           Int                       @default(30)
