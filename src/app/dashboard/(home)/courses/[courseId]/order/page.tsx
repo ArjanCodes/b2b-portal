@@ -16,10 +16,8 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { loadCourseContent } from "@/features/courses/content";
-import { getCustomerWithTaxIds } from "@/features/billing/stripe";
-import { getProductWithDefaultPrice } from "@/features/orders/stripe";
+import { getOrderStripeData } from "@/features/orders/stripe";
 import { notFound, redirect } from "next/navigation";
-import { cache } from "react";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
 import { OrderHydration } from "@/features/orders/components/order-hydration";
@@ -30,32 +28,6 @@ import { SubmitButton } from "@/features/orders/components/submit";
 type Props = {
   params: { courseId: string };
 };
-
-const getStripeData = cache(async (productId: string) => {
-  const { organization } = await validateBrowserSession();
-
-  if (!organization) {
-    return null;
-  }
-
-  const customer = await getCustomerWithTaxIds(organization.stripeCustomerId!);
-
-  if (!customer) {
-    return null;
-  }
-
-  const product = await getProductWithDefaultPrice(productId);
-
-  if (!product) {
-    return null;
-  }
-
-  // Sanitize since only plain objects can be serialized
-  return {
-    customer: JSON.parse(JSON.stringify(customer)),
-    product: JSON.parse(JSON.stringify(product)),
-  };
-});
 
 export default async function Page(props: Props) {
   const { user, organization, session } = await validateBrowserSession();
@@ -82,7 +54,10 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const stripeData = await getStripeData(course.stripeProductId);
+  const stripeData = await getOrderStripeData(
+    organization.stripeCustomerId,
+    course.stripeProductId,
+  );
 
   if (!stripeData?.customer || !stripeData?.product) {
     notFound();
@@ -116,7 +91,7 @@ export default async function Page(props: Props) {
           course.prices.find((p) => p.currency === config.stripe.baseCurrency)
             ?.amount
         }
-        country={stripeData.customer.address?.country}
+        country={stripeData.customer.address?.country ?? undefined}
         organizationDiscount={organization.discountPercentage || 0}
       >
         <Card className="overflow-hidden">
