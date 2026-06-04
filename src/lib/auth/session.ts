@@ -5,11 +5,52 @@ import {
   getOrganizationById,
 } from "@/features/organizations/db";
 import { Organization } from "@prisma/client";
+import { ObjectId } from "bson";
 import { cookies } from "next/headers";
 import { NextRequest } from "next/server";
 import { cache } from "react";
 import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
+
+/**
+ * Writes the session cookie for an existing session id.
+ */
+export function setSessionCookie(sessionId: string) {
+  const sessionCookie = auth.createSessionCookie(sessionId);
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes,
+  );
+}
+
+/**
+ * Clears the session cookie (sign-out / invalidation).
+ */
+export function clearSessionCookie() {
+  const sessionCookie = auth.createBlankSessionCookie();
+  cookies().set(
+    sessionCookie.name,
+    sessionCookie.value,
+    sessionCookie.attributes,
+  );
+}
+
+/**
+ * Creates a fresh session for a user, records activity, and sets the cookie.
+ * Returns the created session so callers can inspect attributes (e.g. 2FA state).
+ */
+export async function startSession(
+  userId: string,
+  attributes: Record<string, unknown> = {},
+) {
+  const session = await auth.createSession(userId, attributes, {
+    sessionId: new ObjectId().toString(),
+  });
+  await auth.updateLastActive(userId);
+  setSessionCookie(session.id);
+  return session;
+}
 
 export const validateBrowserSession = cache(
   async (): Promise<
@@ -29,20 +70,10 @@ export const validateBrowserSession = cache(
     // next.js throws when you attempt to set cookie when rendering page
     try {
       if (result.session && result.session.fresh) {
-        const sessionCookie = auth.createSessionCookie(result.session.id);
-        cookies().set(
-          sessionCookie.name,
-          sessionCookie.value,
-          sessionCookie.attributes,
-        );
+        setSessionCookie(result.session.id);
       }
       if (!result.session) {
-        const sessionCookie = auth.createBlankSessionCookie();
-        cookies().set(
-          sessionCookie.name,
-          sessionCookie.value,
-          sessionCookie.attributes,
-        );
+        clearSessionCookie();
       }
     } catch {
       logger.warning("Could not set session cookie");

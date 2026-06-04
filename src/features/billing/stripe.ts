@@ -23,6 +23,16 @@ export const createCoupon = async (params: Stripe.CouponCreateParams) => {
   return await stripe.coupons.create(params);
 };
 
+export const createCustomer = async (
+  params: Stripe.CustomerCreateParams,
+) => {
+  return await stripe.customers.create(params);
+};
+
+export const deleteCustomer = async (customerId: string) => {
+  return await stripe.customers.del(customerId);
+};
+
 export const getCustomerWithTaxIds = async (customerId: string) => {
   const customer = (await stripe.customers.retrieve(customerId, {
     expand: ["tax_ids"],

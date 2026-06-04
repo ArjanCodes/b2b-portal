@@ -27,6 +27,7 @@ import {
   getOrganizationById,
   updateOrganizationById,
 } from "@/features/organizations/db";
+import { createCustomer, updateTaxIdForCustomer } from "@/features/billing/stripe";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { random } from "@/lib/auth/crypto";
 import {
@@ -35,9 +36,13 @@ import {
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
-import { validateBrowserSession } from "@/lib/auth/session";
+import {
+  clearSessionCookie,
+  setSessionCookie,
+  startSession,
+  validateBrowserSession,
+} from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
-import { countryTaxIdMap } from "@/lib/helpers/country";
 import { updateSessionById } from "@/features/auth/db";
 import {
   createUser,
@@ -55,7 +60,6 @@ import {
   sysAdminActionClient,
 } from "@/lib/safe-action";
 import { sendMail } from "@/lib/integrations/scaleway";
-import stripe from "@/lib/integrations/stripe";
 import {
   handleAccountCreatedEvent,
   handleActivateAccountEvent,
@@ -66,7 +70,6 @@ import { encodeHexLowerCase } from "@oslojs/encoding";
 import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
-import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export const loginAction = actionClient
@@ -86,24 +89,9 @@ export const loginAction = actionClient
       throw new ActionError("Incorrect email or password");
     }
 
-    const session = await auth.createSession(
-      existingUser.id,
-      {
-        twoFactorVerified: existingUser.twoFactorEnabled ? false : undefined,
-      },
-      {
-        sessionId: new ObjectId().toString(),
-      },
-    );
-
-    await auth.updateLastActive(existingUser.id);
-
-    const sessionCookie = auth.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes,
-    );
+    const session = await startSession(existingUser.id, {
+      twoFactorVerified: existingUser.twoFactorEnabled ? false : undefined,
+    });
 
     if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
       return redirect("/auth/login/2fa");
@@ -122,12 +110,7 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
 
   await auth.invalidateSession(session.id);
 
-  const sessionCookie = auth.createBlankSessionCookie();
-  cookies().set(
-    sessionCookie.name,
-    sessionCookie.value,
-    sessionCookie.attributes,
-  );
+  clearSessionCookie();
   return redirect("/auth/login");
 });
 
@@ -160,7 +143,7 @@ export const signupAction = actionClient
 
       logger.info(`Creating stripe customer for ${email}`);
 
-      const stripeCustomer = await stripe.customers.create({
+      const stripeCustomer = await createCustomer({
         email: email,
         name: organizationName,
         address: {
@@ -181,43 +164,14 @@ export const signupAction = actionClient
       }
 
       if (taxId) {
-        const taxIdTypes = countryTaxIdMap.get(billingAddress.country);
+        const { success, message } = await updateTaxIdForCustomer(
+          stripeCustomer.id,
+          taxId,
+          billingAddress.country,
+        );
 
-        if (!taxIdTypes || !taxIdTypes.length) {
-          logger.error(
-            `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: country not supported`,
-          );
-          throw new ActionError(
-            "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
-          );
-        }
-
-        for (const taxIdType of taxIdTypes) {
-          try {
-            await stripe.customers.createTaxId(stripeCustomer.id, {
-              type: taxIdType,
-              value: taxId,
-            });
-
-            logger.info(
-              `Successfully updated tax id for customer ${stripeCustomer.id}`,
-            );
-            break;
-          } catch (error) {
-            // If this is the last tax id type, throw the error
-            if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
-              logger.error(
-                `Failed to update tax id ${taxId} for customer ${stripeCustomer.id} with error: ${error}`,
-              );
-              throw new ActionError(
-                "Failed to update tax id. Please check the tax id and try again.",
-              );
-            } else {
-              logger.info(
-                `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
-              );
-            }
-          }
+        if (!success) {
+          throw new ActionError(message);
         }
       }
 
@@ -282,22 +236,7 @@ export const signupAction = actionClient
 
       await handleAccountCreatedEvent(organization);
 
-      const session = await auth.createSession(
-        user.id,
-        {},
-        {
-          sessionId: new ObjectId().toString(),
-        },
-      );
-
-      await auth.updateLastActive(user.id);
-
-      const sessionCookie = auth.createSessionCookie(session.id);
-      cookies().set(
-        sessionCookie.name,
-        sessionCookie.value,
-        sessionCookie.attributes,
-      );
+      await startSession(user.id);
 
       return {
         success: true,
@@ -335,22 +274,7 @@ export const acceptInvitationAction = actionClient
       role: invitation.role || "ADMIN",
     });
 
-    const session = await auth.createSession(
-      user.id,
-      {},
-      {
-        sessionId: new ObjectId().toString(),
-      },
-    );
-
-    await auth.updateLastActive(user.id);
-
-    const sessionCookie = auth.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes,
-    );
+    await startSession(user.id);
 
     redirect("/dashboard");
 
@@ -408,26 +332,11 @@ export const changePasswordAction = actionClient
 
     logger.info(`Password changed for user: ${verificationToken.userId}`);
 
-    const session = await auth.createSession(
-      verificationToken.userId,
-      {},
-      {
-        sessionId: new ObjectId().toString(),
-      },
-    );
-
     if (!user.lastActive) {
       await handleActivateAccountEvent(user);
     }
 
-    await auth.updateLastActive(verificationToken.userId);
-
-    const sessionCookie = auth.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes,
-    );
+    await startSession(verificationToken.userId);
 
     return {
       success: true,
@@ -489,22 +398,7 @@ export const verifyEmailAction = actionClient
       emailVerified: true,
     });
 
-    const session = await auth.createSession(
-      user.id,
-      {},
-      {
-        sessionId: new ObjectId().toString(),
-      },
-    );
-
-    await auth.updateLastActive(user.id);
-
-    const sessionCookie = auth.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes,
-    );
+    await startSession(user.id);
 
     return {
       emailVerified: true,
@@ -612,7 +506,8 @@ export const impersonateUser = sysAdminActionClient
 
     logger.info(`Impersonation cookie created for user ${userId}`);
 
-    // Update auth session cookie
+    // Update auth session cookie. We intentionally do not bump the impersonated
+    // user's lastActive — the sys admin is acting, not the user.
     const session = await auth.createSession(
       userId,
       { impersonatedBy: ctx.user.id },
@@ -620,12 +515,7 @@ export const impersonateUser = sysAdminActionClient
         sessionId: new ObjectId().toString(),
       },
     );
-    const sessionCookie = auth.createSessionCookie(session.id);
-    cookies().set(
-      sessionCookie.name,
-      sessionCookie.value,
-      sessionCookie.attributes,
-    );
+    setSessionCookie(session.id);
 
     logger.info(`Session cookie updated for user ${userId}`);
 
@@ -655,15 +545,9 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   );
 
   await auth.invalidateSession(session.id);
-  const sessionCookie = auth.createBlankSessionCookie();
+  clearSessionCookie();
 
   logger.info(`Session cookie cleared for user ${user.id}`);
-
-  cookies().set(
-    sessionCookie.name,
-    sessionCookie.value,
-    sessionCookie.attributes,
-  );
 
   return redirect("/auth/login");
 });
