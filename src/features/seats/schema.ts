@@ -39,6 +39,8 @@ export const assignSeatActionSchema = z
     }
   });
 
+export type AssignSeatActionInput = z.infer<typeof assignSeatActionSchema>;
+
 export const bulkSeatAssignmentSchema = formData().pipe(
   z.object({
     courseId: z.string(),

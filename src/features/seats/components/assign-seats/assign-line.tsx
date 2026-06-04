@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
+import { AssignSeatActionInput } from "@/features/seats/schema";
 import { Learner } from "@prisma/client";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef } from "react";
@@ -16,36 +17,10 @@ import { LearnerComboboxInput } from "./combobox";
 
 type Props = {
   index: number;
-  form: UseFormReturn<
-    {
-      seats: {
-        name: string;
-        email: string;
-      }[];
-      courseId: string;
-    },
-    any,
-    {
-      seats: {
-        name: string;
-        email: string;
-      }[];
-      courseId: string;
-    }
-  >;
+  form: UseFormReturn<AssignSeatActionInput>;
   disabled?: boolean;
   learners?: Learner[];
-  fieldArray: UseFieldArrayReturn<
-    {
-      seats: {
-        name: string;
-        email: string;
-      }[];
-      courseId: string;
-    },
-    "seats",
-    "id"
-  >;
+  fieldArray: UseFieldArrayReturn<AssignSeatActionInput, "seats", "id">;
   selectedLearners: string[];
 };
 
