@@ -1,4 +1,8 @@
-import { createLearner, getLearnerByEmail } from "@/features/learners/db";
+import {
+  createLearner,
+  getLearnerByEmail,
+  getLearnersWithSeats,
+} from "@/features/learners/db";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import { serverSideFetch } from "@/lib/helpers/fetch";
@@ -97,6 +101,23 @@ export async function getAvailableCoursesForLearner(
     .filter(
       (course) => course.availableSeats > 0 && !course.learnerAlreadyHasSeat,
     );
+}
+
+type LearnerWithSeats = Awaited<
+  ReturnType<typeof getLearnersWithSeats>
+>[number];
+
+/**
+ * Shapes learners (with their seats) into the rows consumed by the learners
+ * table: a flat record per learner with the names of their assigned courses.
+ */
+export function toLearnerTableRows(learners: LearnerWithSeats[]) {
+  return learners.map((learner) => ({
+    id: learner.id,
+    name: learner.name,
+    email: learner.email,
+    courses: learner.seats.map((seat) => seat.course.name),
+  }));
 }
 
 type LearnerInput = {

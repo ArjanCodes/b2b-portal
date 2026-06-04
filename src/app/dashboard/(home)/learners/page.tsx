@@ -16,6 +16,7 @@ import {
 import { Separator } from "@/components/ui/separator";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getLearnersWithSeats } from "@/features/learners/db";
+import { toLearnerTableRows } from "@/features/learners/core";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { redirect } from "next/navigation";
@@ -38,12 +39,7 @@ export default async function Page() {
 
   const learners = await getLearnersWithSeats(user.organizationId);
 
-  const data = learners.map((learner) => ({
-    id: learner.id,
-    name: learner.name,
-    email: learner.email,
-    courses: learner.seats.map((seat) => seat.course.name),
-  }));
+  const data = toLearnerTableRows(learners);
 
   const courses = await getCoursesWithAvailableSeats(user.organizationId);
 

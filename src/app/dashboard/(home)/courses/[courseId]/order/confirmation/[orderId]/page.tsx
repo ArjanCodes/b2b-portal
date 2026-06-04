@@ -19,6 +19,7 @@ import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
 import { getInvoiceById } from "@/features/orders/stripe";
+import { toOrderConfirmation } from "@/features/orders/core";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { formatUnixDateLong } from "@/lib/helpers/date";
 import { CheckCircle } from "lucide-react";
@@ -63,6 +64,8 @@ export default async function Page(props: Props) {
     notFound();
   }
 
+  const order = toOrderConfirmation(invoice);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -99,50 +102,44 @@ export default async function Page(props: Props) {
             <Separator />
             <div className="flex items-center justify-between">
               <span className="font-semibold">Order number:</span>
-              <span>{invoice.number}</span>
+              <span>{order.number}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Date:</span>
-              <span>{formatUnixDateLong(invoice.created)}</span>
+              <span>{formatUnixDateLong(order.createdAt)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Status:</span>
-              <Badge variant="outline">
-                {invoice.status === "open" || invoice.status === "draft"
-                  ? "in review"
-                  : invoice.status}
-              </Badge>
+              <Badge variant="outline">{order.statusLabel}</Badge>
             </div>
             <Separator />
             <div>
               <h3 className="mb-2 font-semibold">Items:</h3>
               <ul className="space-y-2">
-                {invoice.lines.data.map((item, index) => (
+                {order.lineItems.map((item, index) => (
                   <li key={index} className="flex justify-between">
                     <span>
                       {item.description} x {item.quantity}
                     </span>
                     <span>
-                      {formatCurrencyFromCents(
-                        Number(item?.unit_amount_excluding_tax!) *
-                          item.quantity!,
-                        item.currency,
-                      )}
+                      {formatCurrencyFromCents(item.amount, order.currency)}
                     </span>
                   </li>
                 ))}
-                {invoice.total_discount_amounts?.map((discount, index) => (
+                {order.discounts.map((discount, index) => (
                   <li key={index} className="flex justify-between">
                     <span>Discount</span>
                     <span>
-                      - {formatCurrencyFromCents(discount.amount, invoice.currency)}
+                      - {formatCurrencyFromCents(discount.amount, order.currency)}
                     </span>
                   </li>
                 ))}
-                {invoice.tax ? (
+                {order.tax ? (
                   <li className="flex justify-between">
                     <span>Tax</span>
-                    <span>{formatCurrencyFromCents(invoice.tax, invoice.currency)}</span>
+                    <span>
+                      {formatCurrencyFromCents(order.tax, order.currency)}
+                    </span>
                   </li>
                 ) : null}
               </ul>
@@ -150,7 +147,7 @@ export default async function Page(props: Props) {
             <Separator />
             <div className="flex items-center justify-between font-bold">
               <span>Total:</span>
-              <span>{formatCurrencyFromCents(invoice.total, invoice.currency)}</span>
+              <span>{formatCurrencyFromCents(order.total, order.currency)}</span>
             </div>
           </CardContent>
           <CardFooter className="flex justify-center">
