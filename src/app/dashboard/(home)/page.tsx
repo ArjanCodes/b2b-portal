@@ -1,13 +1,13 @@
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { CourseCard } from "@/features/courses/components/course-card";
 import { searchCourses } from "@/features/courses/db";
 import { searchLearners } from "@/features/learners/db";
+import { Video } from "@/features/onboarding/video";
 import { searchSeats } from "@/features/seats/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
-import { Video } from "../video";
-import { CourseCard } from "./courses/card";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

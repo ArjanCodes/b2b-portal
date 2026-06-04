@@ -16,7 +16,7 @@ import {
 import { validateBrowserSession } from "@/lib/auth/session";
 import { searchCourses } from "@/features/courses/db";
 import { notFound } from "next/navigation";
-import { CoursesForm } from "./form";
+import { CoursesForm } from "@/features/courses/components/admin-courses-form";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

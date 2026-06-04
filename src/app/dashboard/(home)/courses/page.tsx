@@ -11,9 +11,9 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { searchSeats } from "@/features/seats/db";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
-import { CoursesFilter } from "./filter";
-import { CoursesList } from "./list";
-import { Onboarding } from "./onboarding";
+import { CoursesFilter } from "@/features/courses/components/courses-filter";
+import { CoursesList } from "@/features/courses/components/courses-list";
+import { Onboarding } from "@/features/courses/components/onboarding";
 
 export default async function Page({
   searchParams,

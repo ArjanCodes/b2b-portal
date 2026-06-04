@@ -20,12 +20,12 @@ import stripe from "@/lib/integrations/stripe";
 import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { Stripe } from "stripe";
-import { CourseInfo } from "./course-info";
-import { CreateOrderForm } from "./create";
-import { OrderHydration } from "./order-hydration";
-import { OrganizationDetails } from "./organization-details";
-import { PriceBreakdown } from "./price-breakdown";
-import { SubmitButton } from "./submit";
+import { CourseInfo } from "@/features/orders/components/course-info";
+import { CreateOrderForm } from "@/features/orders/components/create";
+import { OrderHydration } from "@/features/orders/components/order-hydration";
+import { OrganizationDetails } from "@/features/orders/components/organization-details";
+import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
+import { SubmitButton } from "@/features/orders/components/submit";
 
 type Props = {
   params: { courseId: string };

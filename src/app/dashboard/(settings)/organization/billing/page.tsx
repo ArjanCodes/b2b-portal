@@ -17,8 +17,8 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { redirect } from "next/navigation";
 import { Stripe } from "stripe";
-import { Onboarding } from "./onboarding";
-import { UpdateBillingForm } from "./update";
+import { Onboarding } from "@/features/billing/components/onboarding";
+import { UpdateBillingForm } from "@/features/billing/components/update";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

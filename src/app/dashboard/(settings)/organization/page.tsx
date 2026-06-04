@@ -14,8 +14,8 @@ import {
 } from "@/components/ui/card";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { ApiKeySettings } from "./api-key/settings";
-import { UpdateOrganizationForm } from "./update";
+import { ApiKeySettings } from "@/features/organizations/components/api-key";
+import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

@@ -19,7 +19,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { ChangeEmailForm } from "./form";
+import { ChangeEmailForm } from "@/features/account/components/change-email-form";
 
 type Props = {
   email: string;

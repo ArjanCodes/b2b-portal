@@ -1,7 +1,7 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ResetPasswordForm } from "./form";
+import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
 
 export default async function Page() {
   const { user, session, organization } = await validateBrowserSession();

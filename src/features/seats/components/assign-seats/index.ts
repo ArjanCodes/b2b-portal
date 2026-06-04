@@ -1,0 +1,1 @@
+export { AssignSeats } from "./assign";

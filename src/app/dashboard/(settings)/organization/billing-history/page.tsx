@@ -16,7 +16,7 @@ import {
 import { validateBrowserSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { redirect } from "next/navigation";
-import { InvoicesTable } from "./table";
+import { InvoicesTable } from "@/features/billing/components/billing-history";
 
 const Page = async () => {
   const { user, organization, session } = await validateBrowserSession();

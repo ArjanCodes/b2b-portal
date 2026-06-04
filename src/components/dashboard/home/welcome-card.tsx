@@ -1,4 +1,3 @@
-import { Video } from "@/app/dashboard/video";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,6 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { Video } from "@/features/onboarding/video";
 import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
 

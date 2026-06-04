@@ -1,6 +1,6 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { AcceptInvitationForm } from "./form";
+import { AcceptInvitationForm } from "@/features/auth/components/accept-invitation-form";
 
 export default async function Page() {
   const { user } = await validateBrowserSession();

@@ -1,6 +1,6 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
-import { VerifyEmailForm } from "./form";
+import { VerifyEmailForm } from "@/features/auth/components/verify-email-form";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

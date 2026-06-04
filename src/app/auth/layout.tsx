@@ -1,5 +1,5 @@
 import Image from "next/image";
-import { AuthHeader } from "./header";
+import { AuthHeader } from "@/features/auth/components/auth-header";
 
 type Props = {
   children: React.ReactNode;
