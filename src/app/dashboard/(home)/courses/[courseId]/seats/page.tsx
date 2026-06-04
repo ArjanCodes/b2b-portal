@@ -22,7 +22,7 @@ import { searchSeats } from "@/features/seats/db";
 import { loadCourseContent } from "@/features/courses/content";
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
+import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { AssignSeats } from "./assign";
 import { BulkAssign } from "./file-upload";
 import { Onboarding } from "./onboarding";

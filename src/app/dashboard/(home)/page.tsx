@@ -7,7 +7,7 @@ import { searchSeats } from "@/features/seats/db";
 import { OnboardingTour } from "@prisma/client";
 import { redirect } from "next/navigation";
 import { Video } from "../video";
-import { CourseCard } from "./courses/card";
+import { CourseCard } from "@/features/courses/components/course-card";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

@@ -12,7 +12,7 @@ import { searchSeats } from "@/features/seats/db";
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { CoursesFilter } from "./filter";
-import { CoursesList } from "./list";
+import { CoursesList } from "@/features/courses/components/courses-list";
 import { Onboarding } from "./onboarding";
 
 export default async function Page({

@@ -1,5 +1,5 @@
 import { LoadingImage } from "@/components/ui/loading-image";
-import { MarkdownDescriptionDialog } from "../markdown-description-dialog";
+import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { UnitPrice } from "./unit-price";
 
 type Props = {
