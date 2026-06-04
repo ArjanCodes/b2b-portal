@@ -93,7 +93,7 @@ export const LearnerComboboxInput = React.forwardRef<
               e.preventDefault();
             }
           }}
-          className="w-[--radix-popover-trigger-width] p-0"
+          className="w-(--radix-popover-trigger-width) p-0"
         >
           <CommandList>
             {search && (

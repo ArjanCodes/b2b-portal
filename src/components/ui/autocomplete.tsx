@@ -85,7 +85,7 @@ export const ComboboxInput = React.forwardRef<
               e.preventDefault();
             }
           }}
-          className="w-[--radix-popover-trigger-width] p-0"
+          className="w-(--radix-popover-trigger-width) p-0"
         >
           <CommandList>
             {emptyText ? <CommandEmpty>{emptyText}</CommandEmpty> : null}

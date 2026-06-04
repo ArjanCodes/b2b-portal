@@ -15,7 +15,7 @@ export const SettingsButton = () => {
         <TooltipTrigger asChild>
           <Button asChild variant="ghost" size="icon" className="rounded-full">
             <Link href="/dashboard/profile">
-              <SettingsIcon className="block size-[1.125rem]" />
+              <SettingsIcon className="block size-4.5" />
               <span className="sr-only">Settings</span>
             </Link>
           </Button>
