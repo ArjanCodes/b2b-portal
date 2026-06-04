@@ -1,7 +1,7 @@
 import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ChangePasswordForm } from "./form";
+import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
 
 type Props = {
   params: {
@@ -32,7 +32,7 @@ export default async function Page(_props: Props) {
           characters long.
         </p>
       </div>
-      <ChangePasswordForm />
+      <ActivateAccountForm />
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">

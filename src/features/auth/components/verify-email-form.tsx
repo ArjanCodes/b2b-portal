@@ -23,7 +23,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { ResendVerificationCode } from "./resend";
+import { ResendVerificationCode } from "./resend-verification-code";
 
 export function VerifyEmailForm() {
   const router = useRouter();

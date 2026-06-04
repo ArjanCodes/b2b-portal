@@ -4,7 +4,7 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
-import SignupForm from "./form";
+import SignupForm from "@/features/auth/components/signup-form";
 
 export default async function Page() {
   if (!config.featureFlags.signUpEnabled) {

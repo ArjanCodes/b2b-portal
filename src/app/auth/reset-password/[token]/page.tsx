@@ -5,8 +5,8 @@ import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ResetPasswordForm } from "../form";
-import { ChangePasswordForm } from "./form";
+import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
+import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 
 type Props = {
   params: {

@@ -19,7 +19,7 @@ import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 
-export const ChangePasswordForm = () => {
+export const ActivateAccountForm = () => {
   const router = useRouter();
 
   const params = useParams<{
