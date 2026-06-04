@@ -20,7 +20,7 @@ import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
-import { InviteMemberForm } from "./form";
+import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
 
 export const InviteMemberModal = () => {
   const router = useRouter();
