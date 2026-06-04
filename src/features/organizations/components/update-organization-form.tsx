@@ -76,19 +76,24 @@ export const UpdateOrganization = (props: Props) => {
     },
   });
 
-  const { executeAsync, isExecuting } = useAction(adminUpdateOrganizationAction, {
-    onSuccess: () => {
-      toast.success("Organization updated successfully");
+  const { executeAsync, isExecuting } = useAction(
+    adminUpdateOrganizationAction,
+    {
+      onSuccess: () => {
+        toast.success("Organization updated successfully");
+      },
+      onError: ({ error }) => {
+        toast.error(
+          error.serverError ||
+            "An error occurred while creating the organization",
+        );
+      },
     },
-    onError: ({ error }) => {
-      toast.error(
-        error.serverError ||
-          "An error occurred while creating the organization",
-      );
-    },
-  });
+  );
 
-  async function onSubmit(values: z.infer<typeof adminUpdateOrganizationSchema>) {
+  async function onSubmit(
+    values: z.infer<typeof adminUpdateOrganizationSchema>,
+  ) {
     await executeAsync(values);
   }
 

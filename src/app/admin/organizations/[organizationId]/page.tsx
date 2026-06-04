@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/features/organizations/db";
 import { notFound } from "next/navigation";
-import { OrganizationDetails } from "./details";
+import { OrganizationDetails } from "@/features/organizations/components/organization-details";
 import { OrganizationInvoices } from "./invoices";
 import { OrganizationLearners } from "./learners";
 import { OrganizationSeats } from "./seats";
