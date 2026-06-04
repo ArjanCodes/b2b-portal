@@ -22,7 +22,6 @@ export interface Step {
     | "left-bottom"
     | "right-top"
     | "right-bottom";
-  showControls?: boolean;
   pointerPadding?: number;
   pointerRadius?: number;
   // Routing
