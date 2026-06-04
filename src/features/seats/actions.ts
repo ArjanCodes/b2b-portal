@@ -28,7 +28,7 @@ import {
   getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
-import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
+import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
@@ -58,37 +58,25 @@ export const assignSeatAction = activeOrganizationActionClient
 export const bulkSeatAssignmentAction = activeOrganizationActionClient
   .schema(bulkSeatAssignmentSchema)
   .action(async ({ parsedInput: { bulkUpload, courseId }, ctx }) => {
-    const file = bulkUpload;
+    const rows = await parseUploadedFile(bulkUpload, {
+      selectedColumns: ["name", "email"],
+    });
 
-    // Check if file is csv or xlsx
-    const isCSV = file.type === "text/csv";
-    const isXLSX =
-      file.type ===
-      "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
-    let seats: Record<string, string>[] = [];
-
-    if (isCSV) {
-      seats = await parseCsv(file, {
-        selectedColumns: ["name", "email"],
-        delimiter: ",",
-      });
-    } else if (isXLSX) {
-      seats = await parseXlsx(file, {
-        selectedColumns: ["name", "email"],
-      });
-    } else {
-      throw new ActionError("File type not supported");
-    }
-
-    if (seats.length === 0) {
+    if (rows.length === 0) {
       throw new ActionError("No seats found in file");
     }
+
+    // Project to the exact shape `assignSeatsToCourse` expects (mirrors the
+    // learner bulk-create flow) so no cast is needed.
+    const learners = rows.map((row) => ({
+      name: row.name,
+      email: row.email,
+    }));
 
     const { seats: newSeats } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
       courseId,
-      learners: seats as { name: string; email: string }[],
+      learners,
     });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);

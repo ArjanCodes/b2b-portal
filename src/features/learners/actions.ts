@@ -17,7 +17,7 @@ import {
 } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import { getOrganizationById } from "@/features/organizations/db";
-import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
+import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import {
   categorizeLearnersByCourse,
   createAllLearners,
@@ -92,29 +92,9 @@ export const createLearnerAction = authActionClient
     return { data: newLearners };
   });
 
-const XLSX_MIME_TYPE =
-  "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
-
 // Columns we read out of an uploaded learner file. `courseIds` is a delimited
 // string in the cell (e.g. "id1,id2"); the action splits it into an array.
 const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
-
-/**
- * Reads an uploaded learner file (CSV or XLSX) into raw string rows, picking the
- * parser by MIME type so the two formats share a single call site.
- */
-const parseLearnerFile = async (file: File) => {
-  if (file.type === "text/csv") {
-    return parseCsv(file, {
-      selectedColumns: LEARNER_FILE_COLUMNS,
-      delimiter: ",",
-    });
-  }
-  if (file.type === XLSX_MIME_TYPE) {
-    return parseXlsx(file, { selectedColumns: LEARNER_FILE_COLUMNS });
-  }
-  throw new ActionError("File type not supported");
-};
 
 export const bulkCreateLearnersAction = authActionClient
   .schema(bulkCreateLearnersSchema)
@@ -123,7 +103,9 @@ export const bulkCreateLearnersAction = authActionClient
 
     logger.info(`Bulk creating learners`);
 
-    const rows = await parseLearnerFile(bulkUpload);
+    const rows = await parseUploadedFile(bulkUpload, {
+      selectedColumns: LEARNER_FILE_COLUMNS,
+    });
 
     if (rows.length === 0) {
       throw new ActionError("No learners found in file");
