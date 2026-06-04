@@ -4,12 +4,16 @@ import {
 } from "next-safe-action";
 import { validateBrowserSession } from "./auth/session";
 import { logger } from "@/lib/helpers/logger";
+import { DomainError } from "@/lib/errors";
 
-export class ActionError extends Error {}
+// `ActionError` stays as the action-layer's user-facing error, but it is just a
+// `DomainError` — so a domain error raised by a surface-agnostic `core` module
+// is surfaced to the user identically, without `core` importing this file.
+export class ActionError extends DomainError {}
 
 export const actionClient = createSafeActionClient({
   handleServerError(e) {
-    if (e instanceof ActionError) {
+    if (e instanceof DomainError) {
       logger.error(e.message);
       return e.message;
     }

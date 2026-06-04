@@ -1,6 +1,9 @@
 "use server";
 
-import { config } from "@/config";
+import {
+  assignSeatsToCourse,
+  unassignSeat,
+} from "@/features/seats/core";
 import {
   createSeats,
   deleteSeats,
@@ -25,7 +28,6 @@ import {
   getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/helpers/fetch";
 import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
@@ -33,31 +35,18 @@ import {
   activeOrganizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { Seat } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 
 // --- dashboard (was actions/seat/index.ts) ---
 
 export const assignSeatAction = activeOrganizationActionClient
   .schema(assignSeatActionSchema)
-  .action(async ({ parsedInput: { seats, courseId } }) => {
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats`,
-      {
-        method: "POST",
-        body: JSON.stringify(seats),
-      },
-    );
-
-    if (!response.ok) {
-      const { error } = (await response.json()) as {
-        error?: string;
-      };
-
-      throw new ActionError(error || "Failed to assign seat(s)");
-    }
-
-    const assignedSeats = (await response.json()) as Seat[];
+  .action(async ({ parsedInput: { seats, courseId }, ctx }) => {
+    const assignedSeats = await assignSeatsToCourse({
+      organizationId: ctx.organization.id,
+      courseId,
+      learners: seats,
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
@@ -68,7 +57,7 @@ export const assignSeatAction = activeOrganizationActionClient
 
 export const bulkSeatAssignmentAction = activeOrganizationActionClient
   .schema(bulkSeatAssignmentSchema)
-  .action(async ({ parsedInput: { bulkUpload, courseId } }) => {
+  .action(async ({ parsedInput: { bulkUpload, courseId }, ctx }) => {
     const file = bulkUpload;
 
     // Check if file is csv or xlsx
@@ -96,21 +85,11 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
       throw new ActionError("No seats found in file");
     }
 
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats`,
-      {
-        method: "POST",
-        body: JSON.stringify(seats),
-      },
-    );
-
-    if (!response.ok) {
-      const { error } = (await response.json()) as { error?: string };
-
-      throw new ActionError(error || "Failed to assign seat(s)");
-    }
-
-    const newSeats = (await response.json()) as Seat[];
+    const newSeats = await assignSeatsToCourse({
+      organizationId: ctx.organization.id,
+      courseId,
+      learners: seats as { name: string; email: string }[],
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
@@ -121,37 +100,12 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
 
 export const unassignSeatAction = activeOrganizationActionClient
   .schema(unassignSeatActionSchema)
-  .action(async ({ parsedInput: { seatId, courseId } }) => {
-    // Check if seat is assigned
-    const seat = await getSeatById(seatId);
-
-    if (!seat) {
-      throw new ActionError("Seat not found");
-    }
-
-    if (!seat.assignedAt) {
-      throw new ActionError("Seat is not assigned");
-    }
-
-    // Check if grace period has ended
-    if (
-      seat.assignedAt.getTime() +
-        config.seats.gracePeriodHours * 60 * 60 * 1000 <
-      Date.now()
-    ) {
-      throw new ActionError("Grace period has ended");
-    }
-
-    const response = await serverSideFetch(
-      `/api/v0/courses/${courseId}/seats/${seatId}`,
-      {
-        method: "DELETE",
-      },
-    );
-
-    if (!response.ok) {
-      throw new ActionError("Failed to unassign seat");
-    }
+  .action(async ({ parsedInput: { seatId, courseId }, ctx }) => {
+    await unassignSeat({
+      organizationId: ctx.organization.id,
+      courseId,
+      seatId,
+    });
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 

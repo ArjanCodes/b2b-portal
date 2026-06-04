@@ -9,10 +9,15 @@ import {
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
-import { getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
+import {
+  claimSeatById,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import { getOrganizationById } from "@/features/organizations/db";
-import { serverSideFetch } from "@/lib/helpers/fetch";
+import { assignSeatsToCourse } from "@/features/seats/core";
 import { parseCsv, parseXlsx } from "@/lib/helpers/file-parsers";
 import {
   categorizeLearnersByCourse,
@@ -161,28 +166,14 @@ export const bulkCreateLearnersAction = authActionClient
           );
         }
 
-        const response = await serverSideFetch(
-          `/api/v0/courses/${courseId}/seats`,
-          {
-            method: "POST",
-            body: JSON.stringify(
-              learners.map((learner) => ({
-                name: learner.name,
-                email: learner.email,
-              })),
-            ),
-          },
-        );
-
-        if (!response.ok) {
-          const { error } = await response.json();
-          logger.error(
-            `Failed to assign seat for learners in course: ${courseId}`,
-          );
-          throw new ActionError(
-            error || "Failed to assign seat for learners in course",
-          );
-        }
+        await assignSeatsToCourse({
+          organizationId: ctx.user.organizationId,
+          courseId,
+          learners: learners.map((learner) => ({
+            name: learner.name,
+            email: learner.email,
+          })),
+        });
 
         return await Promise.all(
           learners.map(async ({ email }) => {
@@ -314,13 +305,15 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("No available seats for this course");
     }
 
-    // Assign the seat to the learner
-    const updatedSeat = await updateSeatById(unassignedSeat.id, {
-      learnerId,
-      assignedAt: new Date(),
-    });
+    // Claim the seat atomically — the DB guard prevents a concurrent request
+    // from taking the same seat between our read and write.
+    const claimed = await claimSeatById(unassignedSeat.id, learnerId);
 
-    logger.info(`Assigning seat for ${updatedSeat.id} in Kajabi`);
+    if (!claimed) {
+      throw new ActionError("No available seats for this course");
+    }
+
+    logger.info(`Assigning seat for ${unassignedSeat.id} in Kajabi`);
 
     const result = await grantStripeOffer({
       stripeProductId: course.stripeProductId,
@@ -340,6 +333,12 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError(
         `Failed to assign seat for ${learner.id} in Kajabi`,
       );
+    }
+
+    const updatedSeat = await getSeatById(unassignedSeat.id);
+
+    if (!updatedSeat) {
+      throw new ActionError("Seat not found after assignment");
     }
 
     logger.info(`Seat for ${learner.id} assigned in Kajabi`);
