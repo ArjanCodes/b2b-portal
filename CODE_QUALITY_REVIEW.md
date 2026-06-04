@@ -179,11 +179,31 @@ API-key-only also accept session cookies.
   uses the cents variant; `price-breakdown`/`unit-price` use `formatPrice`). Converge to one
   parameterized function so locale/symbol behavior stops diverging per call site.
 
-### S5 — Rate limiting — **MEDIUM**
-`lib/middleware/rate-limit.ts:9` caps the LRU at `max: 50` — only 50 IPs tracked, so the 51st
-request evicts a legitimate counter (evasion + counter-DoS). Key derives from spoofable
-`x-real-ip`/`x-forwarded-for` + deprecated `request.ip`. `middleware.ts` only covers `/auth` POST;
-`/api/v0` is unprotected. Bound by `ttl` only, key on a trusted proxy IP, extend coverage.
+### S5 — Rate limiting — ~~MEDIUM~~ **RESOLVED**
+All three weaknesses fixed; the limiter is now one shared, surface-agnostic core
+(`lib/middleware/rate-limit.ts`: `checkRateLimit(key, limit)` + `getClientIp(xff)`) consumed by the
+two surfaces that matter, with the broken edge middleware deleted.
+- ~~`max: 50` LRU → the 51st key evicts a legitimate counter~~ — the store is now **ttl-bounded**
+  (entries self-expire over the 60s window); `max` is a large memory backstop (`10_000`), not a cap
+  that lets a flood of new keys reset counters.
+- ~~Key derived from spoofable `x-real-ip` / `x-forwarded-for[0]` / deprecated `request.ip`~~ —
+  `getClientIp` parses XFF and takes the **second-to-last** entry: on the GCP external Application
+  Load Balancer that is the IP Google observed for the connection, and it is unspoofable **because
+  Cloud Run ingress is locked to "Internal and Cloud Load Balancing"** (the `*.run.app` URL can't be
+  hit directly to forge the chain). `x-real-ip` (never set by Google) and `request.ip` (undefined on
+  Cloud Run) are gone.
+- ~~Coverage: only `/auth` POST; `/api/v0` unprotected~~ — the brute-force surface (the 8
+  unauthenticated auth-flow actions) now runs on a new `publicActionClient`
+  (`safe-action.ts`) that rate-limits by IP in the **canonical action layer** and surfaces the reject
+  as a normal `serverError` toast (limit 10/min). `/api/v0` gets a Hono `rateLimitMiddleware`
+  (`api/middleware/v0/rate-limit.ts`) keyed by API key (else IP), running before auth (limit 60/min).
+  Authenticated dashboard actions are intentionally **not** limited, so normal logged-in use is never
+  throttled. The old edge `middleware.ts` (whose only job was the `/auth` limit) is deleted rather than
+  left as a second, drifting implementation.
+
+**By design:** the store is in-process, so on Cloud Run it is per-instance and resets on cold
+start / scale events — a deliberate best-effort abuse brake, not a shared quota (no Redis/Memorystore
+dependency introduced). `tsc` clean.
 
 ### S6 — Re-fetch-by-email after create instead of returning the created rows — ~~MEDIUM (code smell)~~ **RESOLVED**
 Surfaced while fixing B3. Two paths created learners via the seats core and then **re-queried them by
@@ -329,7 +349,7 @@ is accepted — see **H1** for the residual reconciliation/idempotency work that
 3. ~~**S1** — `DataTable` / `ConfirmActionDialog` / `useActionForm` / `BulkUploadForm`~~ — **DONE**
    (biggest line-count win, landed; tsc-clean).
 4. **S2** — spec generation, CORS, `app.onError`.
-5. **S4 / S5** — ~~`noImplicitAny: true`~~ (done), rate-limit hardening. (~~S6~~ done — seats core now returns
+5. ~~**S4 / S5**~~ — ~~`noImplicitAny: true`~~ (done), ~~rate-limit hardening~~ (done). (~~S6~~ done — seats core now returns
    the created learner rows, dropping the re-fetch-by-email round-trip. S3, H2, H4 resolved.)
 
 ---

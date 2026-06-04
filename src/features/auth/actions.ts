@@ -55,7 +55,7 @@ import { logger } from "@/lib/helpers/logger";
 import { alphabet } from "@/lib/helpers/random";
 import {
   ActionError,
-  actionClient,
+  publicActionClient,
   authActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
@@ -72,7 +72,7 @@ import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 
-export const loginAction = actionClient
+export const loginAction = publicActionClient
   .schema(loginSchema)
   .action(async ({ parsedInput: { email, password } }) => {
     const existingUser = await getUserByEmail(email);
@@ -114,7 +114,7 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
   return redirect("/auth/login");
 });
 
-export const signupAction = actionClient
+export const signupAction = publicActionClient
   .schema(signupSchema)
   .action(
     async ({
@@ -244,7 +244,7 @@ export const signupAction = actionClient
     },
   );
 
-export const acceptInvitationAction = actionClient
+export const acceptInvitationAction = publicActionClient
   .schema(acceptInvitationSchema)
   .action(async ({ parsedInput: { email, password, code } }) => {
     const invitation = await getInvitationByCode(code);
@@ -281,7 +281,7 @@ export const acceptInvitationAction = actionClient
     return {};
   });
 
-export const changePasswordAction = actionClient
+export const changePasswordAction = publicActionClient
   .schema(changePasswordSchema)
   .action(async ({ parsedInput: { password, confirmPassword, token } }) => {
     if (password !== confirmPassword) {
@@ -343,7 +343,7 @@ export const changePasswordAction = actionClient
     };
   });
 
-export const requestResetPasswordAction = actionClient
+export const requestResetPasswordAction = publicActionClient
   .schema(requestResetPasswordSchema)
   .action(async ({ parsedInput: { email } }) => {
     const user = await getUserByEmail(email);
@@ -376,7 +376,7 @@ export const requestResetPasswordAction = actionClient
     };
   });
 
-export const verifyEmailAction = actionClient
+export const verifyEmailAction = publicActionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
     const { user } = await validateBrowserSession();
@@ -405,7 +405,7 @@ export const verifyEmailAction = actionClient
     };
   });
 
-export const resendEmailVerificationAction = actionClient.action(async () => {
+export const resendEmailVerificationAction = publicActionClient.action(async () => {
   const { user } = await validateBrowserSession();
 
   if (!user) {
@@ -450,7 +450,7 @@ export const resendEmailVerificationAction = actionClient.action(async () => {
   };
 });
 
-export const verifyTotpAction = actionClient
+export const verifyTotpAction = publicActionClient
   .schema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
     const { user, session } = await validateBrowserSession();

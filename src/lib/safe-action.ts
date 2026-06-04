@@ -2,9 +2,11 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
+import { headers } from "next/headers";
 import { validateBrowserSession } from "./auth/session";
 import { logger } from "@/lib/helpers/logger";
 import { DomainError } from "@/lib/errors";
+import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 
 // `ActionError` stays as the action-layer's user-facing error, but it is just a
 // `DomainError` — so a domain error raised by a surface-agnostic `core` module
@@ -22,6 +24,28 @@ export const actionClient = createSafeActionClient({
 
     return DEFAULT_SERVER_ERROR_MESSAGE;
   },
+});
+
+// Per-IP limit (per trailing minute) for the unauthenticated auth-flow actions
+// — login, signup, password reset, email/TOTP verification — which are the
+// brute-force-sensitive surface. Authenticated dashboard actions are not limited
+// here, so normal logged-in usage is never throttled.
+const AUTH_ACTION_LIMIT = 10;
+
+/**
+ * Action client for unauthenticated, brute-force-sensitive flows. Rate-limits by
+ * client IP and surfaces a 429-equivalent as a normal `serverError` (so the
+ * existing form toasts show a clear message). With no trustworthy IP (e.g. local
+ * dev without a proxy) it does not limit.
+ */
+export const publicActionClient = actionClient.use(async ({ next }) => {
+  const ip = getClientIp(headers().get("x-forwarded-for"));
+
+  if (ip && !checkRateLimit(`auth-action:${ip}`, AUTH_ACTION_LIMIT).success) {
+    throw new ActionError("Too many requests. Please try again in a minute.");
+  }
+
+  return next();
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
