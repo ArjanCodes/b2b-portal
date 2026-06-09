@@ -1,14 +1,15 @@
 "use client";
-import { OnboardingTour } from "@prisma/client";
+import type { OnboardingTour } from "@prisma/client";
 import { useRouter } from "next/navigation";
-import React, {
+import type React from "react";
+import {
   createContext,
   useCallback,
   useContext,
   useMemo,
   useState,
 } from "react";
-import { TourContextType, TourProviderProps } from "./types";
+import type { TourContextType, TourProviderProps } from "./types";
 
 const TourContext = createContext<TourContextType | undefined>(undefined);
 

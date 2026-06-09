@@ -1,5 +1,9 @@
 "use client";
-import { validatePromoCodeAction } from "@/features/orders/actions";
+import { useAtom } from "jotai";
+import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useFormContext } from "react-hook-form";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -10,13 +14,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { createOrderActionSchema } from "@/features/orders/schema";
-import { useAtom } from "jotai";
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useFormContext } from "react-hook-form";
-import { z } from "zod";
+import { validatePromoCodeAction } from "@/features/orders/actions";
 import { promoCodeDiscountAtom } from "@/features/orders/atoms";
+import type { createOrderActionSchema } from "@/features/orders/schema";
 
 type Props = {
   customerId: string;

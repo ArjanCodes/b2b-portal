@@ -10,7 +10,7 @@ export const QRCodeViewer = (props: Props) => {
   const { url } = props;
 
   useLayoutEffect(() => {
-    qrcode.toCanvas(document.getElementById("qrcode"), url, function (error) {
+    qrcode.toCanvas(document.getElementById("qrcode"), url, (error) => {
       if (error) {
         console.error(`Error generating QR code: ${error}`);
       }

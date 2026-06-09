@@ -1,10 +1,10 @@
 "use client";
 
-import { unassignSeatFromLearnerAction } from "@/features/learners/actions";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { config } from "@/config";
+import { unassignSeatFromLearnerAction } from "@/features/learners/actions";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
   seat: {

@@ -1,4 +1,8 @@
 "use client";
+import { useAtomValue } from "jotai";
+import { useParams } from "next/navigation";
+import { useFormContext } from "react-hook-form";
+import type { z } from "zod";
 import {
   FormControl,
   FormDescription,
@@ -9,12 +13,8 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
-import { createOrderActionSchema } from "@/features/orders/schema";
-import { useAtomValue } from "jotai";
-import { useParams } from "next/navigation";
-import { useFormContext } from "react-hook-form";
-import { z } from "zod";
 import { discountInfoAtom } from "@/features/orders/atoms";
+import type { createOrderActionSchema } from "@/features/orders/schema";
 import { OrderQuantity } from "./order-quantity";
 import { PromoCode } from "./promo-code";
 

@@ -1,6 +1,6 @@
-import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

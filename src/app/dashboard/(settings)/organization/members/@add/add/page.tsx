@@ -1,5 +1,5 @@
-import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { InviteMemberModal } from "./modal";
 
 export default async function Page() {

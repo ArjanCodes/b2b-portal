@@ -1,11 +1,11 @@
 "use client";
 
-import { adminDeleteLearnerAction } from "@/features/learners/actions";
-import { Button } from "@/components/ui/button";
-import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { useConfirmAction } from "@/hooks/use-confirm-action";
 import { Trash2Icon } from "lucide-react";
 import { useParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { adminDeleteLearnerAction } from "@/features/learners/actions";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
   email: string;

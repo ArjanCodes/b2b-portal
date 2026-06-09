@@ -1,5 +1,5 @@
 "use client";
-import { changePasswordAction } from "@/features/account/actions";
+import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,9 +10,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { changePasswordAction } from "@/features/account/actions";
 import { changePasswordSchema } from "@/features/account/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
 
 export const ChangePasswordForm = () => {
   const { form, onSubmit, isExecuting } = useActionForm(

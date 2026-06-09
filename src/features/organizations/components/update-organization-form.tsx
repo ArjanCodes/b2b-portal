@@ -1,5 +1,5 @@
 "use client";
-import { updateOrganizationAction } from "@/features/organizations/actions/members";
+import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,9 +10,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { updateOrganizationAction } from "@/features/organizations/actions/members";
 import { updateOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
 
 type Props = {
   name: string;

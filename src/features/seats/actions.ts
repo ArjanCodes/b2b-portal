@@ -1,9 +1,14 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { getCourseById } from "@/features/courses/db";
 import {
-  assignSeatsToCourse,
-  unassignSeat,
-} from "@/features/seats/core";
+  createLearner,
+  getLearnerByEmail,
+  getLearnerById,
+} from "@/features/learners/db";
+import { getOrganizationById } from "@/features/organizations/db";
+import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
   createSeats,
   deleteSeats,
@@ -21,13 +26,6 @@ import {
   revokeSeatSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
-import { getCourseById } from "@/features/courses/db";
-import {
-  createLearner,
-  getLearnerByEmail,
-  getLearnerById,
-} from "@/features/learners/db";
-import { getOrganizationById } from "@/features/organizations/db";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
@@ -35,7 +33,6 @@ import {
   activeOrganizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-import { revalidatePath } from "next/cache";
 
 // --- dashboard (was actions/seat/index.ts) ---
 

@@ -1,14 +1,14 @@
 "use client";
-import { assignSeatAction } from "@/features/seats/actions";
-import { Button } from "@/components/ui/button";
-import { Form } from "@/components/ui/form";
-import { assignSeatActionSchema } from "@/features/seats/schema";
-import { useActionForm } from "@/hooks/use-action-form";
-import { Learner } from "@prisma/client";
+import type { Learner } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { Form } from "@/components/ui/form";
+import { assignSeatAction } from "@/features/seats/actions";
+import { assignSeatActionSchema } from "@/features/seats/schema";
+import { useActionForm } from "@/hooks/use-action-form";
 import { AssignLine } from "./assign-line";
 
 type Props = {

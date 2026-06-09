@@ -1,6 +1,7 @@
 "use client";
 
-import { verifyEmailAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -15,10 +16,9 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { verifyEmailAction } from "@/features/auth/actions";
 import { verifyEmailSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useRouter, useSearchParams } from "next/navigation";
 import { ResendVerificationCode } from "./resend-verification-code";
 
 export function VerifyEmailForm() {

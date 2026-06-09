@@ -1,4 +1,4 @@
-import { OnboardingTour } from "@prisma/client";
+import type { OnboardingTour } from "@prisma/client";
 
 type OnboardingUser = {
   isOnboardingEnabled: boolean;

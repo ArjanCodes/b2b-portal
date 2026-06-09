@@ -1,5 +1,8 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { render } from "react-email";
 import { config } from "@/config";
 import RequestEmailChangeMail from "@/emails/request-email-change";
 import VerifyChangeEmail from "@/emails/verify-email-change";
@@ -21,9 +24,6 @@ import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { render } from "react-email";
 
 export const changeEmailAction = authActionClient
   .schema(changeEmailSchema)

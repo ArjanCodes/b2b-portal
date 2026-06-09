@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,10 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getInvoicesByCustomerId } from "@/features/billing/stripe";
-import { redirect } from "next/navigation";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
+import { getInvoicesByCustomerId } from "@/features/billing/stripe";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 const Page = async () => {
   const { user, organization, session } = await validateBrowserSession();

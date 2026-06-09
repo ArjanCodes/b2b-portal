@@ -1,16 +1,16 @@
 "use server";
 
-import { validateBrowserSession } from "@/lib/auth/session";
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { updateUserById } from "@/features/auth/db";
-import { logger } from "@/lib/helpers/logger";
-import { ActionError, authActionClient } from "@/lib/safe-action";
 import {
   completeOnboardingSchema,
   onboardingSettingsSchema,
   restartOnboardingSchema,
 } from "@/features/onboarding/schema";
-import { Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { validateBrowserSession } from "@/lib/auth/session";
+import { logger } from "@/lib/helpers/logger";
+import { ActionError, authActionClient } from "@/lib/safe-action";
 
 export const restartOnboardingAction = authActionClient
   .schema(restartOnboardingSchema)

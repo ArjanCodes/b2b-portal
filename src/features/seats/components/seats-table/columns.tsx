@@ -1,8 +1,8 @@
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { formatLocalDateTime } from "@/lib/helpers/date";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
-import { Seat } from "./table";
+import type { Seat } from "./table";
 import { UnassignSeat } from "./unassign";
 
 export const columns: ColumnDef<Seat>[] = [
@@ -54,9 +54,7 @@ export const columns: ColumnDef<Seat>[] = [
     cell: ({ row }) => {
       const assignedAt = row.getValue("assignedAt") as Date;
 
-      return (
-        <div>{formatLocalDateTime(assignedAt)}</div>
-      );
+      return <div>{formatLocalDateTime(assignedAt)}</div>;
     },
   },
   {

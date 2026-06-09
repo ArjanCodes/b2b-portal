@@ -1,6 +1,7 @@
 "use client";
 
-import { adminAssignSeatAction } from "@/features/seats/actions";
+import { Loader2Icon, UserPlus2Icon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,10 +21,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { adminAssignSeatAction } from "@/features/seats/actions";
 import { assignSeatSchema } from "@/features/seats/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon, UserPlus2Icon } from "lucide-react";
-import { useState } from "react";
 
 type Props = {
   seatId: string;
@@ -61,11 +61,7 @@ export const AssignSeat = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={onSubmit}
-            className="space-y-4"
-            id="create-user"
-          >
+          <form onSubmit={onSubmit} className="space-y-4" id="create-user">
             <FormField
               control={form.control}
               name="name"

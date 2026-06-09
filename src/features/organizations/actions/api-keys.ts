@@ -1,10 +1,10 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { updateOrganizationById } from "@/features/organizations/db";
 import { generateApiKey } from "@/lib/auth/api-key";
 import { logger } from "@/lib/helpers/logger";
 import { ActionError, activeOrganizationActionClient } from "@/lib/safe-action";
-import { revalidatePath } from "next/cache";
 
 export const generateApiKeyAction = activeOrganizationActionClient.action(
   async ({ ctx: { organization } }) => {

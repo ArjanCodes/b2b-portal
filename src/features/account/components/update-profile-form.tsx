@@ -1,6 +1,7 @@
 "use client";
 
-import { updateUserAction } from "@/features/account/actions";
+import { Edit2Icon, Loader2Icon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -18,10 +19,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { updateUserAction } from "@/features/account/actions";
 import { updateUserSchema } from "@/features/account/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Edit2Icon, Loader2Icon } from "lucide-react";
-import Link from "next/link";
 
 type Props = {
   name: string;

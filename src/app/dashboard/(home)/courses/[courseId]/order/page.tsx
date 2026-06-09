@@ -1,3 +1,4 @@
+import { notFound, redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,17 +14,16 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getCourseById } from "@/features/courses/db";
 import { loadCourseContent } from "@/features/courses/content";
-import { getOrderStripeData } from "@/features/orders/stripe";
-import { notFound, redirect } from "next/navigation";
+import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
 import { OrderHydration } from "@/features/orders/components/order-hydration";
 import { OrganizationDetails } from "@/features/orders/components/organization-details";
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
+import { getOrderStripeData } from "@/features/orders/stripe";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 type Props = {
   params: Promise<{ courseId: string }>;

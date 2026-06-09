@@ -1,10 +1,10 @@
 "use client";
 
-import { resendEmailVerificationAction } from "@/features/auth/actions";
-import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { resendEmailVerificationAction } from "@/features/auth/actions";
 
 export const ResendVerificationCode = () => {
   const { executeAsync, isExecuting } = useAction(

@@ -1,7 +1,7 @@
-import stripe from "@/lib/integrations/stripe";
-import { Stripe } from "stripe";
 import { cache } from "react";
+import type { Stripe } from "stripe";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
+import stripe from "@/lib/integrations/stripe";
 
 export const getProductWithDefaultPrice = async (productId: string) => {
   const product = await stripe.products.retrieve(productId, {

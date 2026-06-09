@@ -1,3 +1,5 @@
+import type { Organization } from "@prisma/client";
+import type Stripe from "stripe";
 import { config } from "@/config";
 import { getVolumeDiscount } from "@/features/billing/discount";
 import {
@@ -9,8 +11,6 @@ import {
 } from "@/features/billing/stripe";
 import { logger } from "@/lib/helpers/logger";
 import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
-import { Organization } from "@prisma/client";
-import Stripe from "stripe";
 
 /**
  * Returns a Stripe coupon for the given percentage, creating it on demand.

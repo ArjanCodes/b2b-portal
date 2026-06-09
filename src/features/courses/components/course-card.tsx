@@ -1,3 +1,6 @@
+import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
+import Link from "next/link";
+import type Stripe from "stripe";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -8,14 +11,11 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
 import { getOrganizationById } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
-import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
-import Link from "next/link";
-import Stripe from "stripe";
 
 type Props = {
   id: string;
@@ -119,12 +119,7 @@ export const CourseCard = async (props: Props) => {
           // Course is no longer offered for sale, but owners keep full access —
           // show the slot disabled (keeps cards aligned) without surfacing the
           // internal "archived" state, which could read as "you're losing this".
-          <Button
-            variant="outline"
-            size="lg"
-            className="w-full"
-            disabled
-          >
+          <Button variant="outline" size="lg" className="w-full" disabled>
             <ShoppingCart className="mr-2 size-4" />
             No longer for sale
           </Button>

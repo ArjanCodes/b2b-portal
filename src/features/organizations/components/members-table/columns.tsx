@@ -1,10 +1,10 @@
 import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
 import { Button } from "@/components/ui/button";
 import { DeleteInvite } from "./delete";
 import { ResendInvite } from "./resend";
-import { TableMember } from "./table";
+import type { TableMember } from "./table";
 
 export const columns: ColumnDef<TableMember>[] = [
   {

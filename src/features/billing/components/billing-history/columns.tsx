@@ -1,10 +1,10 @@
-import { Button } from "@/components/ui/button";
-import { formatEuroAmountFromCents } from "@/lib/helpers/string";
-import { formatUnixDateShort } from "@/lib/helpers/date";
 import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import Stripe from "stripe";
+import type Stripe from "stripe";
+import { Button } from "@/components/ui/button";
+import { formatUnixDateShort } from "@/lib/helpers/date";
+import { formatEuroAmountFromCents } from "@/lib/helpers/string";
 
 export const columns: ColumnDef<Stripe.Invoice>[] = [
   {
@@ -64,9 +64,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
     cell: ({ row }) => {
       const dueDate = row.getValue("created") as number;
       if (!dueDate) return null;
-      return (
-        <div className="capitalize">{formatUnixDateShort(dueDate)}</div>
-      );
+      return <div className="capitalize">{formatUnixDateShort(dueDate)}</div>;
     },
   },
   {

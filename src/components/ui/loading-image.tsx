@@ -1,6 +1,7 @@
 "use client";
 import Image from "next/image";
-import React, { useReducer } from "react";
+import type React from "react";
+import { useReducer } from "react";
 import { Skeleton } from "./skeleton";
 
 /**

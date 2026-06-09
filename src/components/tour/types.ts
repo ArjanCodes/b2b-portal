@@ -1,5 +1,5 @@
-import { OnboardingTour } from "@prisma/client";
-import { Transition } from "framer-motion";
+import type { OnboardingTour } from "@prisma/client";
+import type { Transition } from "framer-motion";
 
 // The side a tour card/arrow sits on relative to the highlighted element.
 export type Side =

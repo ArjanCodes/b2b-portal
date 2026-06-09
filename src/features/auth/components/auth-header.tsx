@@ -1,6 +1,6 @@
-import { ModeToggle } from "@/components/ui/mode-toggle";
 import Image from "next/image";
 import Link from "next/link";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 export const AuthHeader = async () => {
   return (

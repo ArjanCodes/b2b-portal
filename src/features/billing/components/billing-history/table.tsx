@@ -1,7 +1,7 @@
 "use client";
 
+import type Stripe from "stripe";
 import { DataTable } from "@/components/ui/data-table";
-import Stripe from "stripe";
 import { columns } from "./columns";
 
 export function InvoicesTable({ data }: { data: Stripe.Invoice[] }) {

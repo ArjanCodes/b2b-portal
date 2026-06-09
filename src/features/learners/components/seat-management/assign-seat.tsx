@@ -1,6 +1,6 @@
 "use client";
 
-import { assignSeatToLearnerAction } from "@/features/learners/actions";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -17,9 +17,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import { assignSeatToLearnerSchema } from "@/features/learners/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2 } from "lucide-react";
 
 type Props = {
   availableCourses: {
@@ -49,10 +49,7 @@ export const AssignSeat = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form
-        onSubmit={onSubmit}
-        className="flex flex-col items-start gap-4"
-      >
+      <form onSubmit={onSubmit} className="flex flex-col items-start gap-4">
         <FormField
           control={form.control}
           name="courseId"

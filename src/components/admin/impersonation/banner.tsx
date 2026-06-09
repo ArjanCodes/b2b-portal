@@ -1,5 +1,5 @@
-import { validateBrowserSession } from "@/lib/auth/session";
 import { UserCheck } from "lucide-react";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { EndImpersonation } from "./end";
 
 export const ImpersonationBanner = async () => {

@@ -1,3 +1,7 @@
+import type { Course, Organization, Prisma } from "@prisma/client";
+import { NextResponse } from "next/server";
+import { render } from "react-email";
+import type Stripe from "stripe";
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
 import { searchUsers } from "@/features/auth/db";
@@ -10,10 +14,6 @@ import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
-import { Course, Organization, Prisma } from "@prisma/client";
-import { NextResponse } from "next/server";
-import { render } from "react-email";
-import Stripe from "stripe";
 
 export const handleCustomerUpdated = async (
   event: Stripe.CustomerUpdatedEvent,

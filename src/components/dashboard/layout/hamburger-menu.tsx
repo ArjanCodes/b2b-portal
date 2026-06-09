@@ -1,3 +1,12 @@
+import {
+  BookOpenText,
+  Building,
+  GraduationCap,
+  Home,
+  Menu,
+  SquareArrowOutUpRight,
+  User2,
+} from "lucide-react";
 import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { HamburgerMenuLink } from "@/components/ui/hamburger-menu-link";
@@ -9,15 +18,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  BookOpenText,
-  Building,
-  GraduationCap,
-  Home,
-  Menu,
-  SquareArrowOutUpRight,
-  User2,
-} from "lucide-react";
 
 export const HamburgerMenu = () => {
   const basePath = "/dashboard";

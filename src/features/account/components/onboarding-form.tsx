@@ -1,5 +1,7 @@
 "use client";
 
+import type { OnboardingTour } from "@prisma/client";
+import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,12 +12,9 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
-
 import { updateOnboardingSettingsAction } from "@/features/onboarding/actions";
 import { onboardingSettingsSchema } from "@/features/onboarding/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { OnboardingTour } from "@prisma/client";
-import { Loader2Icon } from "lucide-react";
 
 interface Props {
   isOnboardingEnabled: boolean;

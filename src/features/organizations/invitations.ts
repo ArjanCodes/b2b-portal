@@ -1,3 +1,4 @@
+import { render } from "react-email";
 import { config } from "@/config";
 import OrganizationInviteMail from "@/emails/organization-invite";
 import { searchUsers } from "@/features/auth/db";
@@ -6,7 +7,6 @@ import { generateInvitation } from "@/lib/auth/invitation";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError } from "@/lib/safe-action";
-import { render } from "react-email";
 
 export interface CreateInvitationParams {
   organizationId: string;

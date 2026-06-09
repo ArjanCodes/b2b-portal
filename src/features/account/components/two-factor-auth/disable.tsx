@@ -1,11 +1,11 @@
 "use client";
 
-import { twoFactorDisableAction } from "@/features/account/actions";
-import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { twoFactorDisableAction } from "@/features/account/actions";
 
 export const DisableTFA = () => {
   const { executeAsync, isExecuting } = useAction(twoFactorDisableAction, {

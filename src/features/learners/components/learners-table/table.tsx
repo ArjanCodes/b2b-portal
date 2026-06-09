@@ -1,11 +1,11 @@
 "use client";
 
+import { useRouter } from "next/navigation";
 import {
   DataTable,
   DataTableSearch,
   DataTableViewOptions,
 } from "@/components/ui/data-table";
-import { useRouter } from "next/navigation";
 import { columns } from "./columns";
 
 export type Learner = {
@@ -31,9 +31,7 @@ export function LearnersTable({ data }: { data: Learner[] }) {
       }}
       rowClassName="h-12"
       emptyState="No learners to display."
-      onRowClick={(learner) =>
-        router.push(`/dashboard/learners/${learner.id}`)
-      }
+      onRowClick={(learner) => router.push(`/dashboard/learners/${learner.id}`)}
       toolbar={(table) => (
         <div className="flex items-center">
           {data.length ? (

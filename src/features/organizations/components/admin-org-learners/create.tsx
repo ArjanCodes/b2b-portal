@@ -1,6 +1,8 @@
 "use client";
 
-import { adminCreateLearnerAction } from "@/features/learners/actions";
+import { Loader2Icon, PlusIcon } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,11 +22,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { adminCreateLearnerAction } from "@/features/learners/actions";
 import { createLearnerSchema } from "@/features/learners/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useParams } from "next/navigation";
-import { useState } from "react";
 
 export const CreateLearner = () => {
   const { organizationId } = useParams<{
@@ -61,11 +61,7 @@ export const CreateLearner = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={onSubmit}
-            className="space-y-4"
-            id="create-learner"
-          >
+          <form onSubmit={onSubmit} className="space-y-4" id="create-learner">
             <FormField
               control={form.control}
               name="name"

@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,12 +7,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getLearnerWithAssignedSeats } from "@/features/learners/db";
-import { getAvailableCoursesForLearner } from "@/features/learners/core";
-import { redirect } from "next/navigation";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
+import { getAvailableCoursesForLearner } from "@/features/learners/core";
+import { getLearnerWithAssignedSeats } from "@/features/learners/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page({
   params,

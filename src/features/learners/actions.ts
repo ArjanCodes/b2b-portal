@@ -1,6 +1,12 @@
 "use server";
 
+import type { Course } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
+import {
+  categorizeLearnersByCourse,
+  createAllLearners,
+} from "@/features/learners/core";
 import {
   createLearner,
   deleteLearnerById,
@@ -9,27 +15,6 @@ import {
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
-import {
-  claimSeatById,
-  getSeatById,
-  searchSeats,
-  updateSeatById,
-} from "@/features/seats/db";
-import { auth } from "@/lib/authenticator";
-import { getOrganizationById } from "@/features/organizations/db";
-import { parseUploadedFile } from "@/lib/helpers/file-parsers";
-import {
-  categorizeLearnersByCourse,
-  createAllLearners,
-} from "@/features/learners/core";
-import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
-import { logger } from "@/lib/helpers/logger";
-import {
-  ActionError,
-  activeOrganizationActionClient,
-  authActionClient,
-  sysAdminActionClient,
-} from "@/lib/safe-action";
 import {
   assignSeatToLearnerSchema,
   bulkCreateLearnersSchema,
@@ -40,8 +25,23 @@ import {
   unassignSeatFromLearnerSchema,
   updateLearnerDetailsSchema,
 } from "@/features/learners/schema";
-import { Course } from "@prisma/client";
-import { revalidatePath } from "next/cache";
+import { getOrganizationById } from "@/features/organizations/db";
+import {
+  claimSeatById,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
+import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
+import { auth } from "@/lib/authenticator";
+import { parseUploadedFile } from "@/lib/helpers/file-parsers";
+import { logger } from "@/lib/helpers/logger";
+import {
+  ActionError,
+  activeOrganizationActionClient,
+  authActionClient,
+  sysAdminActionClient,
+} from "@/lib/safe-action";
 
 export const createLearnerAction = authActionClient
   .schema(createLearnerActionSchema)

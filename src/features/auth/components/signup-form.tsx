@@ -1,5 +1,5 @@
 "use client";
-import { signupAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -12,10 +12,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { euCountries } from "@/lib/helpers/country";
+import { signupAction } from "@/features/auth/actions";
 import { signupSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
+import { euCountries } from "@/lib/helpers/country";
 
 const SignupForm = () => {
   const { form, onSubmit, isExecuting } = useActionForm(

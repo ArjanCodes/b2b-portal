@@ -1,3 +1,5 @@
+import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -8,8 +10,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Video } from "@/features/onboarding/video";
-import { ShoppingCart, UserRoundPlusIcon } from "lucide-react";
-import Link from "next/link";
 
 type Props = {
   name: string;

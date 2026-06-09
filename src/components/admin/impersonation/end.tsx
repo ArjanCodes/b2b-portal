@@ -1,10 +1,10 @@
 "use client";
 
-import { endImpersonation } from "@/features/auth/actions";
-import { Button } from "@/components/ui/button";
 import { Loader2Icon, XCircle } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
+import { endImpersonation } from "@/features/auth/actions";
 
 export const EndImpersonation = () => {
   const { executeAsync, isExecuting } = useAction(endImpersonation, {

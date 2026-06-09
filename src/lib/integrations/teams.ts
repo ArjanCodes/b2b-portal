@@ -1,7 +1,7 @@
+import type { Organization, User } from "@prisma/client";
 import { config, environment } from "@/config";
-import stripe from "@/lib/integrations/stripe";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
-import { Organization, User } from "@prisma/client";
+import stripe from "@/lib/integrations/stripe";
 import { sendMail } from "./scaleway";
 
 const channels = {

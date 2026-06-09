@@ -1,9 +1,9 @@
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatUnixDateLong } from "@/lib/helpers/date";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
-import { TableInvoice } from "./table";
+import type { TableInvoice } from "./table";
 
 export const columns: ColumnDef<TableInvoice>[] = [
   {
@@ -37,9 +37,7 @@ export const columns: ColumnDef<TableInvoice>[] = [
       );
     },
     cell: ({ row }) => {
-      return (
-        <div>{formatUnixDateLong(Number(row.getValue("dueDate")))}</div>
-      );
+      return <div>{formatUnixDateLong(Number(row.getValue("dueDate")))}</div>;
     },
   },
   {

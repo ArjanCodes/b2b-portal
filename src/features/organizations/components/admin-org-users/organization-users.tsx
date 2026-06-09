@@ -6,8 +6,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchInvitations } from "@/features/organizations/db";
 import { searchUsers } from "@/features/auth/db";
+import { searchInvitations } from "@/features/organizations/db";
 import { CreateUser } from "./create";
 import { Users } from "./table";
 

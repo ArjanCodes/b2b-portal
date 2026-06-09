@@ -1,13 +1,17 @@
+import { generateRandomString } from "@oslojs/crypto/random";
 import {
   createEmailVerificationCode,
   deleteEmailVerificationCodeById,
   deleteEmailVerificationCodesByUserId,
   findEmailVerificationCodeByUserId,
 } from "@/features/auth/db";
-import { TimeSpan, createDate, isWithinExpirationDate } from "@/lib/helpers/date";
+import {
+  createDate,
+  isWithinExpirationDate,
+  TimeSpan,
+} from "@/lib/helpers/date";
 import { alphabet } from "@/lib/helpers/random";
-import { generateRandomString } from "@oslojs/crypto/random";
-import { type User } from "./core";
+import type { User } from "./core";
 import { random } from "./crypto";
 
 export const generateEmailVerificationCode = async (

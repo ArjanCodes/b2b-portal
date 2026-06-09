@@ -1,7 +1,7 @@
-import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 type Props = {
   params: Promise<{

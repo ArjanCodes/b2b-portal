@@ -1,10 +1,10 @@
+import { logger } from "@/lib/helpers/logger";
 import {
   findContactByEmail,
   findOrCreateContact,
   grantOffer,
   revokeOffer,
 } from "@/lib/integrations/kajabi";
-import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 
 export async function grantStripeOffer({

@@ -1,10 +1,10 @@
 "use client";
-import { Button } from "@/components/ui/button";
 import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
 import { useRouter } from "next/navigation";
+import { useAction } from "next-safe-action/hooks";
 import { useState } from "react";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 
 import { generateApiKeyAction } from "@/features/organizations/actions/api-keys";
 import ApiCredentialsDialog from "./dialog";

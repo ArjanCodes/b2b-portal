@@ -1,6 +1,8 @@
 "use client";
 
-import { changeEmailAction } from "@/features/account/actions";
+import { Loader2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,12 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { changeEmailAction } from "@/features/account/actions";
+import { ChangeEmailForm } from "@/features/account/components/change-email-form";
 import { changeEmailSchema } from "@/features/account/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { ChangeEmailForm } from "@/features/account/components/change-email-form";
 
 type Props = {
   email: string;

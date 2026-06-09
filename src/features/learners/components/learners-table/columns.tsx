@@ -1,3 +1,5 @@
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
@@ -5,10 +7,8 @@ import {
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
 import { DeleteLearner } from "./delete";
-import { Learner } from "./table";
+import type { Learner } from "./table";
 
 export const columns: ColumnDef<Learner>[] = [
   {

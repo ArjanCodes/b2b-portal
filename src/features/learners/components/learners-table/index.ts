@@ -1,1 +1,1 @@
-export { LearnersTable, type Learner } from "./table";
+export { type Learner, LearnersTable } from "./table";

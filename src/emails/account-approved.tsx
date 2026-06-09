@@ -1,4 +1,3 @@
-import { config } from "@/config";
 import {
   Body,
   Button,
@@ -13,6 +12,7 @@ import {
   Tailwind,
   Text,
 } from "react-email";
+import { config } from "@/config";
 import "../app/globals.css";
 
 interface SignupVerifyMailProps {

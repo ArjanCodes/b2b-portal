@@ -1,6 +1,9 @@
 "use client";
 
-import { twoFactorVerifyAction } from "@/features/account/actions";
+import { Loader2Icon } from "lucide-react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import {
@@ -13,13 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { QRCodeViewer } from "@/components/ui/qr-code";
+import { twoFactorVerifyAction } from "@/features/account/actions";
+import { VerifyTwoFactorAuthForm } from "@/features/account/components/verify-two-factor-auth-form";
 import { twoFactorVerifySchema } from "@/features/account/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { VerifyTwoFactorAuthForm } from "@/features/account/components/verify-two-factor-auth-form";
 
 type Props = {
   totpUri?: string;

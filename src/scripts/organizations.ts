@@ -1,8 +1,8 @@
+import { ObjectId } from "bson";
 import {
   searchOrganizations,
   updateOrganizationById,
 } from "@/features/organizations/db";
-import { ObjectId } from "bson";
 
 export const addCreatedAtToOrganizations = async () => {
   const organizations = await searchOrganizations({});

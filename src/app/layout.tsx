@@ -1,10 +1,10 @@
+import type { Metadata } from "next";
+import { Inter as FontSans } from "next/font/google";
 import { Tour } from "@/components/tour";
 import TourCard from "@/components/tour/card";
 import { Toaster } from "@/components/ui/sonner";
 import { config } from "@/config";
 import { cn } from "@/lib/utils";
-import type { Metadata } from "next";
-import { Inter as FontSans } from "next/font/google";
 import "./globals.css";
 import { Providers } from "./providers";
 

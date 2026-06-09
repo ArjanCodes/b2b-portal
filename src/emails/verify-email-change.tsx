@@ -1,4 +1,3 @@
-import { config } from "@/config";
 import {
   Body,
   Container,
@@ -12,6 +11,7 @@ import {
   Tailwind,
   Text,
 } from "react-email";
+import { config } from "@/config";
 import "../app/globals.css";
 
 interface VerifyChangeEmailProps {

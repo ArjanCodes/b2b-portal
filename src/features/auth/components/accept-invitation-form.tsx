@@ -1,6 +1,7 @@
 "use client";
 
-import { acceptInvitationAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import { useSearchParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,10 +12,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { acceptInvitationAction } from "@/features/auth/actions";
 import { acceptInvitationSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useSearchParams } from "next/navigation";
 
 export function AcceptInvitationForm() {
   const searchParams = useSearchParams();

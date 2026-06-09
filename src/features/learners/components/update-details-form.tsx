@@ -1,6 +1,6 @@
 "use client";
 
-import { updateLearnerDetailsAction } from "@/features/learners/actions";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -18,9 +18,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { updateLearnerDetailsAction } from "@/features/learners/actions";
 import { updateLearnerDetailsSchema } from "@/features/learners/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2 } from "lucide-react";
 
 type UpdateDetailsFormProps = {
   learner: {

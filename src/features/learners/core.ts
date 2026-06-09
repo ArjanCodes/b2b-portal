@@ -1,10 +1,13 @@
-import { createLearner, getLearnersWithSeats } from "@/features/learners/db";
+import type { Learner } from "@prisma/client";
+import type { z } from "zod";
 import { searchCourses } from "@/features/courses/db";
-import { searchSeats } from "@/features/seats/db";
+import {
+  createLearner,
+  type getLearnersWithSeats,
+} from "@/features/learners/db";
+import type { createLearnerActionSchema } from "@/features/learners/schema";
 import { assignSeatsToCourse } from "@/features/seats/core";
-import { createLearnerActionSchema } from "@/features/learners/schema";
-import { Learner } from "@prisma/client";
-import { z } from "zod";
+import { searchSeats } from "@/features/seats/db";
 
 /**
  * Categorizes learners by their associated course IDs.

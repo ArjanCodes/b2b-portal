@@ -1,8 +1,8 @@
-import { Button } from "@/components/ui/button";
 import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
+import { Button } from "@/components/ui/button";
 import { DeleteLearner } from "./delete";
-import { TableLearner } from "./table";
+import type { TableLearner } from "./table";
 
 export const columns: ColumnDef<TableLearner>[] = [
   {

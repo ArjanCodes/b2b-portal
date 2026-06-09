@@ -1,9 +1,9 @@
-import { Toggle, toggleVariants } from "@/components/ui/toggle";
-import { cn } from "@/lib/utils";
-import { ToggleProps } from "@radix-ui/react-toggle";
-import { VariantProps } from "class-variance-authority";
+import type { ToggleProps } from "@radix-ui/react-toggle";
+import type { VariantProps } from "class-variance-authority";
 import { CheckIcon } from "lucide-react";
 import React from "react";
+import { Toggle, type toggleVariants } from "@/components/ui/toggle";
+import { cn } from "@/lib/utils";
 
 type Props = ToggleProps & VariantProps<typeof toggleVariants>;
 

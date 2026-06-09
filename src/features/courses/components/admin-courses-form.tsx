@@ -1,8 +1,7 @@
 "use client";
 
+import { Loader2Icon } from "lucide-react";
 import { z } from "zod";
-
-import { updateCoursesVisibilityAction } from "@/features/courses/actions";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -13,8 +12,8 @@ import {
   FormLabel,
 } from "@/components/ui/form";
 import { Switch } from "@/components/ui/switch";
+import { updateCoursesVisibilityAction } from "@/features/courses/actions";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
 
 const coursesFormSchema = z.object({
   courses: z.array(

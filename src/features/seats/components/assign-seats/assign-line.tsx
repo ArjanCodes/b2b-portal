@@ -1,18 +1,18 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
-import { FormControl, FormField, FormItem } from "@/components/ui/form";
-import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
-import { AssignSeatActionInput } from "@/features/seats/schema";
-import { Learner } from "@prisma/client";
+import type { Learner } from "@prisma/client";
 import { PlusIcon, Trash2Icon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
-  UseFieldArrayReturn,
-  UseFormReturn,
+  type UseFieldArrayReturn,
+  type UseFormReturn,
   useWatch,
 } from "react-hook-form";
+import { Button } from "@/components/ui/button";
+import { FormControl, FormField, FormItem } from "@/components/ui/form";
+import { Input } from "@/components/ui/input";
+import type { AssignSeatActionInput } from "@/features/seats/schema";
+import { cn } from "@/lib/utils";
 import { LearnerComboboxInput } from "./combobox";
 
 type Props = {

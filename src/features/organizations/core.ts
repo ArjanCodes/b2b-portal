@@ -1,3 +1,4 @@
+import { render } from "react-email";
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
 import { searchUsers } from "@/features/auth/db";
@@ -6,7 +7,6 @@ import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
 import { ActionError } from "@/lib/safe-action";
-import { render } from "react-email";
 
 export async function getAndValidateAdminUser(organizationId: string) {
   const users = await searchUsers({

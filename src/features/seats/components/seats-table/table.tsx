@@ -1,9 +1,6 @@
 "use client";
 
-import {
-  DataTable,
-  DataTableViewOptions,
-} from "@/components/ui/data-table";
+import { DataTable, DataTableViewOptions } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { columns } from "./columns";
 

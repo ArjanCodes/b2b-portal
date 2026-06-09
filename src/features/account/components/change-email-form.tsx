@@ -1,5 +1,8 @@
 "use client";
 
+import type { FormEventHandler } from "react";
+import type { UseFormReturn } from "react-hook-form";
+import type { z } from "zod";
 import {
   Form,
   FormControl,
@@ -10,10 +13,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { changeEmailSchema } from "@/features/account/schema";
-import type { FormEventHandler } from "react";
-import { UseFormReturn } from "react-hook-form";
-import { z } from "zod";
+import type { changeEmailSchema } from "@/features/account/schema";
 
 type Props = {
   form: UseFormReturn<z.infer<typeof changeEmailSchema>>;
