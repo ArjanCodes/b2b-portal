@@ -15,9 +15,9 @@ import { verifyApiKey } from "./api-key";
 /**
  * Writes the session cookie for an existing session id.
  */
-export function setSessionCookie(sessionId: string) {
+export async function setSessionCookie(sessionId: string) {
   const sessionCookie = auth.createSessionCookie(sessionId);
-  cookies().set(
+  (await cookies()).set(
     sessionCookie.name,
     sessionCookie.value,
     sessionCookie.attributes,
@@ -27,9 +27,9 @@ export function setSessionCookie(sessionId: string) {
 /**
  * Clears the session cookie (sign-out / invalidation).
  */
-export function clearSessionCookie() {
+export async function clearSessionCookie() {
   const sessionCookie = auth.createBlankSessionCookie();
-  cookies().set(
+  (await cookies()).set(
     sessionCookie.name,
     sessionCookie.value,
     sessionCookie.attributes,
@@ -48,7 +48,7 @@ export async function startSession(
     sessionId: new ObjectId().toString(),
   });
   await auth.updateLastActive(userId);
-  setSessionCookie(session.id);
+  await setSessionCookie(session.id);
   return session;
 }
 
@@ -57,7 +57,8 @@ export const validateBrowserSession = cache(
     | { user: User; session: Session; organization: Organization }
     | { user: null; session: null; organization: null }
   > => {
-    const sessionId = cookies().get(auth.sessionCookieName)?.value ?? null;
+    const sessionId =
+      (await cookies()).get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {
       return {
         user: null,
@@ -70,10 +71,10 @@ export const validateBrowserSession = cache(
     // next.js throws when you attempt to set cookie when rendering page
     try {
       if (result.session && result.session.fresh) {
-        setSessionCookie(result.session.id);
+        await setSessionCookie(result.session.id);
       }
       if (!result.session) {
-        clearSessionCookie();
+        await clearSessionCookie();
       }
     } catch {
       logger.warning("Could not set session cookie");

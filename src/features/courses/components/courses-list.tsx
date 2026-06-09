@@ -66,7 +66,7 @@ export const CoursesList = async (props: Props) => {
       {courses.length === 0 && (
         <div>
           <p className="ml-2 text-muted-foreground">
-            You don't own any courses yet.
+            You don&apos;t own any courses yet.
           </p>
         </div>
       )}

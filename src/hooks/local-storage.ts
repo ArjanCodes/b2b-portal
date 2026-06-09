@@ -11,6 +11,9 @@ export function useLocalStorage<T>(key: string, initialValue: T) {
   const [isMounted, setIsMounted] = useState(false);
 
   useEffect(() => {
+    // localStorage is only available on the client, so reading it and flagging
+    // "mounted" must happen in an effect after hydration.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     setIsMounted(true);
     try {
       // Get from local storage by key

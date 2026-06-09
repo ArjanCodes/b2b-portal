@@ -62,7 +62,7 @@ export const steps: {
         title: "Don't forget to save!",
         content: (
           <>
-            Make sure to save your changes by clicking the "Save changes"
+            Make sure to save your changes by clicking the &quot;Save changes&quot;
             button.
           </>
         ),
@@ -110,7 +110,7 @@ export const steps: {
         content: (
           <>
             Once you have selected a course, you can purchase seats for the
-            course by clicking the "Purchase seats" button.
+            course by clicking the &quot;Purchase seats&quot; button.
           </>
         ),
         selector: "#order-step3",
@@ -168,7 +168,7 @@ export const steps: {
         title: "Place the order",
         content: (
           <>
-            Click the "Place order" button to proceed. We manually process
+            Click the &quot;Place order&quot; button to proceed. We manually process
             orders to make sure everything is correct. An email will be sent to
             you once the order is processed.
           </>
@@ -261,7 +261,7 @@ export const steps: {
         title: "Submit to assign the seat(s)",
         content: (
           <>
-            Click the "Submit" button to assign seat(s) to your course. If you
+            Click the &quot;Submit&quot; button to assign seat(s) to your course. If you
             tried to add a seat that already exists, they will be skipped.
           </>
         ),
@@ -289,7 +289,7 @@ export const steps: {
         title: "Upload the file",
         content: (
           <>
-            Click the "Choose file" input to select the file you want to upload.
+            Click the &quot;Choose file&quot; input to select the file you want to upload.
           </>
         ),
         selector: "#seat-step8",
@@ -302,7 +302,7 @@ export const steps: {
         title: "Submit the file to add learners",
         content: (
           <>
-            Finally, click the "Submit" button to assign the seats from the
+            Finally, click the &quot;Submit&quot; button to assign the seats from the
             file. If you tried to add a seat that already exists, they will be
             skipped.
           </>
@@ -391,7 +391,7 @@ export const steps: {
         title: "Submit the new learner(s)",
         content: (
           <>
-            Click the "Submit" button to add the new learner(s) to your
+            Click the &quot;Submit&quot; button to add the new learner(s) to your
             organization. If you tried to add a learner that already exists,
             they will be skipped.
           </>
@@ -420,7 +420,7 @@ export const steps: {
         title: "Upload the file",
         content: (
           <>
-            Click the "Choose file" input to select the file you want to upload.
+            Click the &quot;Choose file&quot; input to select the file you want to upload.
           </>
         ),
         selector: "#learner-step7",
@@ -433,7 +433,7 @@ export const steps: {
         title: "Submit the file to add learners",
         content: (
           <>
-            Finally, click the "Submit" button to add the learners from the
+            Finally, click the &quot;Submit&quot; button to add the learners from the
             file. If you tried to add a learner that already exists, they will
             be skipped.
           </>

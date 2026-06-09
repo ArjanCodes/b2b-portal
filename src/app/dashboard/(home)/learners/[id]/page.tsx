@@ -13,7 +13,12 @@ import { redirect } from "next/navigation";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
 
-export default async function Page({ params }: { params: { id: string } }) {
+export default async function Page({
+  params,
+}: {
+  params: Promise<{ id: string }>;
+}) {
+  const { id } = await params;
   const { user, session } = await validateBrowserSession();
 
   if (!user || !session) {
@@ -23,10 +28,7 @@ export default async function Page({ params }: { params: { id: string } }) {
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const learner = await getLearnerWithAssignedSeats(
-    params.id,
-    user.organizationId,
-  );
+  const learner = await getLearnerWithAssignedSeats(id, user.organizationId);
 
   if (!learner) {
     redirect("/dashboard/learners");

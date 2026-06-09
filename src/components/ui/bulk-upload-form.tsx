@@ -12,8 +12,7 @@ import {
 import { Input } from "@/components/ui/input";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
-import type { Schema } from "next-safe-action/adapters/types";
-import { useAction, type HookSafeActionFn } from "next-safe-action/hooks";
+import { useAction, type SingleInputActionFn } from "next-safe-action/hooks";
 import type { ReactNode } from "react";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
@@ -21,16 +20,17 @@ import { z } from "zod";
 
 const fileSchema = z.object({ bulkUpload: z.instanceof(File) });
 
-type Props<
-  ServerError,
-  S extends Schema,
-  BAS extends readonly Schema[],
-  CVE,
-  CBAVE,
-  Data,
-> = {
+/**
+ * The widest next-safe-action hook action shape. `SingleInputActionFn` takes
+ * four type params (`ServerError`, schema, shaped errors, `Data`) and the schema
+ * constraint type is no longer re-exported, so we accept any concrete action and
+ * let the call site fix the parameters via inference.
+ */
+type AnyUploadAction = SingleInputActionFn<unknown, any, unknown, unknown>;
+
+type Props<Action extends AnyUploadAction> = {
   /** A next-safe-action action whose input is the uploaded `FormData`. */
-  action: HookSafeActionFn<ServerError, S, BAS, CVE, CBAVE, Data>;
+  action: Action;
   /** Extra string fields appended to the FormData alongside the file (e.g. courseId). */
   fields?: Record<string, string>;
   description: ReactNode;
@@ -51,14 +51,7 @@ type Props<
  * toasts — leaving each call site to supply only the action, any extra fields,
  * and the copy.
  */
-export function BulkUploadForm<
-  ServerError,
-  S extends Schema,
-  BAS extends readonly Schema[],
-  CVE,
-  CBAVE,
-  Data,
->({
+export function BulkUploadForm<Action extends AnyUploadAction>({
   action,
   fields,
   description,
@@ -70,7 +63,7 @@ export function BulkUploadForm<
   disabled,
   inputId,
   submitId,
-}: Props<ServerError, S, BAS, CVE, CBAVE, Data>) {
+}: Props<Action>) {
   const form = useForm<z.infer<typeof fileSchema>>({
     resolver: zodResolver(fileSchema),
   });

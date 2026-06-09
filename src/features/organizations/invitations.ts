@@ -1,12 +1,12 @@
 import { config } from "@/config";
 import OrganizationInviteMail from "@/emails/organization-invite";
+import { searchUsers } from "@/features/auth/db";
 import { searchInvitations } from "@/features/organizations/db";
 import { generateInvitation } from "@/lib/auth/invitation";
-import { searchUsers } from "@/features/auth/db";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError } from "@/lib/safe-action";
 import { sendMail } from "@/lib/integrations/scaleway";
-import { render } from "@react-email/components";
+import { ActionError } from "@/lib/safe-action";
+import { render } from "react-email";
 
 export interface CreateInvitationParams {
   organizationId: string;

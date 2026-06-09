@@ -19,9 +19,9 @@ import { Onboarding } from "@/features/courses/components/onboarding";
 export default async function Page({
   searchParams,
 }: {
-  searchParams?: {
+  searchParams?: Promise<{
     filterOwned?: boolean;
-  };
+  }>;
 }) {
   const { user, organization, session } = await validateBrowserSession();
 
@@ -32,7 +32,7 @@ export default async function Page({
   if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
-  const filterOwned = searchParams?.filterOwned;
+  const filterOwned = (await searchParams)?.filterOwned;
 
   if (!organization) {
     redirect("/auth/login");

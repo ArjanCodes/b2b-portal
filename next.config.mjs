@@ -28,26 +28,25 @@ const securityHeaders = [
 ];
 
 const nextConfig = {
-  experimental: {
-    instrumentationHook: true,
-    serverComponentsExternalPackages: [
-      "@node-rs/argon2",
-      "@node-rs/bcrypt",
-      "bson",
-      "winston",
+  serverExternalPackages: [
+    "@node-rs/argon2",
+    "@node-rs/bcrypt",
+    "bson",
+    "winston",
+  ],
+  // Course descriptions are read from disk at runtime via a dynamic path
+  // (features/courses/content), which the tracer can't infer statically.
+  // Explicitly include them so they ship in the standalone output.
+  outputFileTracingIncludes: {
+    "/dashboard/courses/[courseId]/order": [
+      "./src/features/courses/content/**/*.md",
     ],
+    "/dashboard/courses/[courseId]/seats": [
+      "./src/features/courses/content/**/*.md",
+    ],
+  },
+  experimental: {
     optimizePackageImports: ["lucide-react"],
-    // Course descriptions are read from disk at runtime via a dynamic path
-    // (features/courses/content), which the tracer can't infer statically.
-    // Explicitly include them so they ship in the standalone output.
-    outputFileTracingIncludes: {
-      "/dashboard/courses/[courseId]/order": [
-        "./src/features/courses/content/**/*.md",
-      ],
-      "/dashboard/courses/[courseId]/seats": [
-        "./src/features/courses/content/**/*.md",
-      ],
-    },
   },
   poweredByHeader: false,
   async headers() {
@@ -72,6 +71,7 @@ const nextConfig = {
         port: "",
       },
     ],
+    qualities: [75, 85],
   },
   output: "standalone",
 };

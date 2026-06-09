@@ -19,15 +19,16 @@ import { OrganizationUsers } from "@/features/organizations/components/admin-org
 export default async function Page({
   params,
 }: {
-  params: { organizationId: string };
+  params: Promise<{ organizationId: string }>;
 }) {
+  const { organizationId } = await params;
   const { user, session } = await validateBrowserSession();
 
   if (!user || !session || !user.isSysAdmin) {
     notFound();
   }
 
-  const organization = await getOrganizationById(params.organizationId);
+  const organization = await getOrganizationById(organizationId);
 
   if (!organization) {
     notFound();

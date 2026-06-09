@@ -1,18 +1,18 @@
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
+import { searchUsers } from "@/features/auth/db";
 import { getCourseByStripeId } from "@/features/courses/db";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { createEmptySeatsForCourse } from "@/features/seats/db";
-import { searchUsers } from "@/features/auth/db";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
 import { Course, Organization, Prisma } from "@prisma/client";
-import { render } from "@react-email/components";
 import { NextResponse } from "next/server";
+import { render } from "react-email";
 import Stripe from "stripe";
 
 export const handleCustomerUpdated = async (

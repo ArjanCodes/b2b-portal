@@ -2,6 +2,7 @@
 
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
+import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
 import { createCustomer, deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
@@ -17,6 +18,7 @@ import {
   searchOrganizations,
   updateOrganizationById,
 } from "@/features/organizations/db";
+import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
   addOrganizationSchema,
   adminUpdateOrganizationSchema,
@@ -25,8 +27,6 @@ import {
   deleteUserSchema,
   sendPasswordResetSchema,
 } from "@/features/organizations/schema";
-import { createAndSendInvitation } from "@/features/organizations/invitations";
-import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
 import { searchSeats } from "@/features/seats/db";
 import { random } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
@@ -34,14 +34,11 @@ import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
 import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { alphabet } from "@/lib/helpers/random";
-import {
-  ActionError,
-  sysAdminActionClient,
-} from "@/lib/safe-action";
 import { sendMail } from "@/lib/integrations/scaleway";
+import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 import { generateRandomString } from "@oslojs/crypto/random";
-import { render } from "@react-email/components";
 import { revalidatePath } from "next/cache";
+import { render } from "react-email";
 
 /**
  * This action allows a sys admin to create a new organization.

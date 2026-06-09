@@ -5,10 +5,15 @@ import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
 import {
+  createUser,
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
   findPasswordResetToken,
+  getUserByEmail,
+  getUserById,
   searchEmailVerificationCodes,
+  updateSessionById,
+  updateUserById,
 } from "@/features/auth/db";
 import {
   acceptInvitationSchema,
@@ -21,13 +26,16 @@ import {
   verifyTotpSchema,
 } from "@/features/auth/schema";
 import {
+  createCustomer,
+  updateTaxIdForCustomer,
+} from "@/features/billing/stripe";
+import {
   createOrganization,
   deleteInvitationById,
   getInvitationByCode,
   getOrganizationById,
   updateOrganizationById,
 } from "@/features/organizations/db";
-import { createCustomer, updateTaxIdForCustomer } from "@/features/billing/stripe";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { random } from "@/lib/auth/crypto";
 import {
@@ -43,34 +51,27 @@ import {
   validateBrowserSession,
 } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
-import { updateSessionById } from "@/features/auth/db";
-import {
-  createUser,
-  getUserByEmail,
-  getUserById,
-  updateUserById,
-} from "@/features/auth/db";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
 import { alphabet } from "@/lib/helpers/random";
-import {
-  ActionError,
-  publicActionClient,
-  authActionClient,
-  sysAdminActionClient,
-} from "@/lib/safe-action";
 import { sendMail } from "@/lib/integrations/scaleway";
 import {
   handleAccountCreatedEvent,
   handleActivateAccountEvent,
 } from "@/lib/integrations/teams";
+import {
+  ActionError,
+  authActionClient,
+  publicActionClient,
+  sysAdminActionClient,
+} from "@/lib/safe-action";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
-import { render } from "@react-email/components";
 import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { render } from "react-email";
 
 export const loginAction = publicActionClient
   .schema(loginSchema)
@@ -110,7 +111,7 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
 
   await auth.invalidateSession(session.id);
 
-  clearSessionCookie();
+  await clearSessionCookie();
   return redirect("/auth/login");
 });
 
@@ -405,50 +406,52 @@ export const verifyEmailAction = publicActionClient
     };
   });
 
-export const resendEmailVerificationAction = publicActionClient.action(async () => {
-  const { user } = await validateBrowserSession();
+export const resendEmailVerificationAction = publicActionClient.action(
+  async () => {
+    const { user } = await validateBrowserSession();
 
-  if (!user) {
-    throw new ActionError(
-      "You are not authorized to perform this action. Please log in.",
+    if (!user) {
+      throw new ActionError(
+        "You are not authorized to perform this action. Please log in.",
+      );
+    }
+
+    if (user.emailVerified) {
+      throw new ActionError("Your email is already verified");
+    }
+
+    const existingCodes = await searchEmailVerificationCodes({
+      userId: user.id,
+    });
+
+    if (existingCodes.length > 0) {
+      await deleteEmailVerificationCodesByUserId(user.id);
+    }
+
+    const verificationCode = await generateEmailVerificationCode(
+      user.id,
+      user.email,
     );
-  }
 
-  if (user.emailVerified) {
-    throw new ActionError("Your email is already verified");
-  }
+    const emailHtml = await render(
+      VerifyMail({
+        verificationCode,
+        verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
+        name: user.name,
+      }),
+    );
 
-  const existingCodes = await searchEmailVerificationCodes({
-    userId: user.id,
-  });
+    await sendMail({
+      to: user.email,
+      subject: "Verify your email",
+      html: emailHtml,
+    });
 
-  if (existingCodes.length > 0) {
-    await deleteEmailVerificationCodesByUserId(user.id);
-  }
-
-  const verificationCode = await generateEmailVerificationCode(
-    user.id,
-    user.email,
-  );
-
-  const emailHtml = await render(
-    VerifyMail({
-      verificationCode,
-      verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
-      name: user.name,
-    }),
-  );
-
-  await sendMail({
-    to: user.email,
-    subject: "Verify your email",
-    html: emailHtml,
-  });
-
-  return {
-    success: true,
-  };
-});
+    return {
+      success: true,
+    };
+  },
+);
 
 export const verifyTotpAction = publicActionClient
   .schema(verifyTotpSchema)
@@ -515,7 +518,7 @@ export const impersonateUser = sysAdminActionClient
         sessionId: new ObjectId().toString(),
       },
     );
-    setSessionCookie(session.id);
+    await setSessionCookie(session.id);
 
     logger.info(`Session cookie updated for user ${userId}`);
 
@@ -545,7 +548,7 @@ export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   );
 
   await auth.invalidateSession(session.id);
-  clearSessionCookie();
+  await clearSessionCookie();
 
   logger.info(`Session cookie cleared for user ${user.id}`);
 

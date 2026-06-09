@@ -6,6 +6,7 @@ import {
   DialogClose,
   DialogContent,
   DialogFooter,
+  DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
 import Markdown from "react-markdown";
@@ -21,6 +22,7 @@ export function MarkdownDescriptionDialog(props: Props) {
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
       <DialogContent className="sm:max-w-xl">
+        <DialogTitle className="sr-only">Course description</DialogTitle>
         <div className="prose-sm prose-ul:list-disc">
           <Markdown remarkPlugins={[]}>{description}</Markdown>
         </div>

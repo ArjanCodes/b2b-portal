@@ -18,7 +18,7 @@ import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 import { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import Stripe from "stripe";
 import { StatusIcon } from "./status-icon";
@@ -62,12 +62,16 @@ export const UpdateBillingForm = (props: Props) => {
 
   const watchedTaxId = useWatch({ control: form.control, name: "taxId" });
 
-  useEffect(() => {
-    // When the user starts typing in the taxId field, we want to reset the verification status to null
+  // When the user starts typing in the taxId field, reset the verification
+  // status to null. Tracking the previous value lets us adjust state during
+  // render instead of in an effect.
+  const [prevWatchedTaxId, setPrevWatchedTaxId] = useState(watchedTaxId);
+  if (watchedTaxId !== prevWatchedTaxId) {
+    setPrevWatchedTaxId(watchedTaxId);
     if (watchedTaxId !== organization.taxId) {
       setTaxIdVerified(null);
     }
-  }, [watchedTaxId, organization.taxId]);
+  }
 
   return (
     <Form {...form}>

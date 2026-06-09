@@ -11,7 +11,7 @@ import {
   Section,
   Tailwind,
   Text,
-} from "@react-email/components";
+} from "react-email";
 import "../app/globals.css";
 
 const AccountInReviewMail = () => {
@@ -55,7 +55,7 @@ const AccountInReviewMail = () => {
             <Heading className="text-center">Account in review</Heading>
             <Text className="text-center">
               We are currently reviewing your information to verify your
-              account. You'll receive a confirmation email as soon as the
+              account. You&apos;ll receive a confirmation email as soon as the
               process is complete.
             </Text>
 

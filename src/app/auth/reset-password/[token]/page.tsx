@@ -9,12 +9,13 @@ import { ResetPasswordForm } from "@/features/auth/components/request-reset-pass
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 
 type Props = {
-  params: {
+  params: Promise<{
     token: string;
-  };
+  }>;
 };
 
 export default async function Page(props: Props) {
+  const { token } = await props.params;
   const { user, session, organization } = await validateBrowserSession();
 
   if (user && session) {
@@ -27,7 +28,7 @@ export default async function Page(props: Props) {
 
   const verificationToken = await findPasswordResetToken({
     tokenHash: encodeHexLowerCase(
-      sha256(new TextEncoder().encode(props.params.token)),
+      sha256(new TextEncoder().encode(token)),
     ),
   });
 

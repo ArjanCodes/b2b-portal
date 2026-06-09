@@ -26,7 +26,7 @@ import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
 
 type Props = {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 };
 
 export default async function Page(props: Props) {
@@ -44,9 +44,7 @@ export default async function Page(props: Props) {
   if (!organization.stripeCustomerId)
     redirect("/dashboard/organization/billing");
 
-  const {
-    params: { courseId },
-  } = props;
+  const { courseId } = await props.params;
 
   const course = await getCourseById(courseId);
 

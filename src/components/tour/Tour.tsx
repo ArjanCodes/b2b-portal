@@ -33,7 +33,22 @@ const Tour: React.FC<TourProps> = ({
   const offset = 20;
 
   // - -
-  // Initialisze
+  // Helper function to get element position. Declared before the effects below
+  // so they can reference it without a temporal-dead-zone access.
+  const getElementPosition = (element: Element) => {
+    const { top, left, width, height } = element.getBoundingClientRect();
+    const scrollTop = window.scrollY || document.documentElement.scrollTop;
+    const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
+    return {
+      x: left + scrollLeft,
+      y: top + scrollTop,
+      width,
+      height,
+    };
+  };
+
+  // - -
+  // Initialize
   useEffect(() => {
     if (isVisible && currentTourSteps) {
       // Clean up all elements that might have our styles
@@ -61,8 +76,12 @@ const Tour: React.FC<TourProps> = ({
             (element as HTMLElement).style.zIndex = "990";
           }
 
+          // Positioning the tour pointer/overlay requires measuring the live
+          // DOM node, so these state updates must run in an effect after layout.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPointerPosition(getElementPosition(element));
           currentElementRef.current = element;
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setElementToScroll(element);
 
           const rect = element.getBoundingClientRect();
@@ -93,20 +112,6 @@ const Tour: React.FC<TourProps> = ({
   }, [currentStep, currentTourSteps, isInView, offset, isVisible, interact]);
 
   // - -
-  // Helper function to get element position
-  const getElementPosition = (element: Element) => {
-    const { top, left, width, height } = element.getBoundingClientRect();
-    const scrollTop = window.scrollY || document.documentElement.scrollTop;
-    const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
-    return {
-      x: left + scrollLeft,
-      y: top + scrollTop,
-      width,
-      height,
-    };
-  };
-
-  // - -
   // Update pointerPosition when currentStep changes
   useEffect(() => {
     if (isVisible && currentTourSteps) {
@@ -114,8 +119,12 @@ const Tour: React.FC<TourProps> = ({
       if (step) {
         const element = document.querySelector(step.selector) as Element | null;
         if (element) {
+          // Positioning the tour pointer/overlay requires measuring the live
+          // DOM node, so these state updates must run in an effect after layout.
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPointerPosition(getElementPosition(element));
           currentElementRef.current = element;
+          // eslint-disable-next-line react-hooks/set-state-in-effect
           setElementToScroll(element);
 
           const rect = element.getBoundingClientRect();
@@ -311,7 +320,7 @@ const Tour: React.FC<TourProps> = ({
             >
               {/* Card */}
               <div
-                className="pointer-events-auto absolute z-950 flex min-w-min max-w-full flex-col transition-all"
+                className="pointer-events-auto absolute z-950 flex max-w-full min-w-min flex-col transition-all"
                 data-name="tour-card"
                 style={getCardStyle(currentStepData?.side)}
               >

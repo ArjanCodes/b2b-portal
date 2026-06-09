@@ -22,7 +22,7 @@ export const Brand = (props: Props) => {
         width={width || 180}
         height={height || 90}
         alt="ArjanCodes Logo"
-        className="hidden hover:brightness-110 dark:block"
+        className="hidden h-auto hover:brightness-110 dark:block"
       />
       <Image
         loading="eager"
@@ -30,7 +30,7 @@ export const Brand = (props: Props) => {
         width={width || 180}
         height={height || 90}
         alt="ArjanCodes Logo"
-        className="block hover:brightness-95 dark:hidden"
+        className="block h-auto hover:brightness-95 dark:hidden"
       />
 
       <span className="sr-only">ArjanCodes</span>

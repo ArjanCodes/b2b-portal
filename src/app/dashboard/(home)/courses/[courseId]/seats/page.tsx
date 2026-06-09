@@ -30,7 +30,7 @@ import { Onboarding } from "@/features/seats/components/onboarding";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 
 type Props = {
-  params: { courseId: string };
+  params: Promise<{ courseId: string }>;
 };
 
 export default async function Page(props: Props) {
@@ -45,9 +45,7 @@ export default async function Page(props: Props) {
 
   if (!organization.active) redirect("/dashboard/courses");
 
-  const {
-    params: { courseId },
-  } = props;
+  const { courseId } = await props.params;
 
   const course = await getCourseById(courseId);
 

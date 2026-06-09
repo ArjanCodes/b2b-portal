@@ -8,6 +8,22 @@ import { DeleteUser } from "./delete";
 import { ImpersonateUser } from "./impersonate";
 import { TableUser } from "./table";
 
+function EmailCell({ user }: { user: TableUser }) {
+  const { copyToClipboard } = useCopyToClipboard();
+
+  return (
+    <div
+      className="lowercase hover:cursor-pointer"
+      onClick={() => {
+        copyToClipboard(user.email);
+        toast.success(`Email ${user.email} copied to clipboard`);
+      }}
+    >
+      {user.email}
+    </div>
+  );
+}
+
 export const columns: ColumnDef<TableUser>[] = [
   {
     accessorKey: "name",
@@ -39,21 +55,7 @@ export const columns: ColumnDef<TableUser>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => {
-      const { copyToClipboard } = useCopyToClipboard();
-
-      return (
-        <div
-          className="lowercase hover:cursor-pointer"
-          onClick={() => {
-            copyToClipboard(row.getValue("email"));
-            toast.success(`Email ${row.original.email} copied to clipboard`);
-          }}
-        >
-          {row.getValue("email")}
-        </div>
-      );
-    },
+    cell: ({ row }) => <EmailCell user={row.original} />,
   },
   {
     accessorKey: "role",

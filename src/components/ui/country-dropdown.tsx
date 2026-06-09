@@ -1,11 +1,5 @@
 "use client";
-import React, {
-  forwardRef,
-  useCallback,
-  useEffect,
-  useMemo,
-  useState,
-} from "react";
+import React, { forwardRef, useCallback, useMemo, useState } from "react";
 
 // shadcn
 import {
@@ -92,12 +86,16 @@ const CountryDropdownComponent = (
 
   const [open, setOpen] = useState(false);
   const [selectedCountry, setSelectedCountry] = useState<Country | undefined>(
-    undefined,
+    initialCountry,
   );
 
-  useEffect(() => {
+  // Re-sync the selection when the derived `initialCountry` changes, adjusting
+  // state during render instead of in an effect (avoids a wasted re-render).
+  const [prevInitialCountry, setPrevInitialCountry] = useState(initialCountry);
+  if (initialCountry !== prevInitialCountry) {
+    setPrevInitialCountry(initialCountry);
     setSelectedCountry(initialCountry);
-  }, [initialCountry]);
+  }
 
   const handleSelect = useCallback(
     (country: Country) => {
