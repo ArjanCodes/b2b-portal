@@ -16,8 +16,8 @@
     "dev:email": "email dev -p 3001 --dir ./src/emails"
   },
   "dependencies": {
-    "@hono/zod-validator": "^0.4.3",
-    "@hookform/resolvers": "^3.10.0",
+    "@hono/zod-validator": "^0.8.0",
+    "@hookform/resolvers": "^5.4.0",
     "@next/env": "^16.2.7",
     "@node-rs/argon2": "^2.0.2",
     "@oslojs/crypto": "^1.0.1",
@@ -78,7 +78,7 @@
     "traverse": "^0.6.11",
     "winston": "^3.19.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^3.24.4"
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",
