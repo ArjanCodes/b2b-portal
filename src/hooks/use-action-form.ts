@@ -5,6 +5,8 @@ import type { HookSafeActionFn } from "next-safe-action/hooks";
 import { useAction } from "next-safe-action/hooks";
 import {
   type DefaultValues,
+  type FieldValues,
+  type Resolver,
   type UseFormProps,
   type UseFormReturn,
   useForm,
@@ -12,15 +14,23 @@ import {
 import { toast } from "sonner";
 import type { z } from "zod";
 
+// react-hook-form's field values must be an object. A schema's output is always
+// an object here, but TypeScript can't prove that from the generic bound alone,
+// so we fall back to `FieldValues` to satisfy the constraint. We type the form on
+// the schema's *output* so coerced fields (e.g. `z.coerce.number()`) surface as
+// their parsed type to inputs and default values.
+type FormValues<S extends z.ZodType> =
+  z.output<S> extends FieldValues ? z.output<S> : FieldValues;
+
 type ActionResultArgs<S extends z.ZodType, Data> = {
   data?: Data;
   input: z.input<S>;
-  form: UseFormReturn<z.input<S>>;
+  form: UseFormReturn<FormValues<S>>;
 };
 
 type Options<S extends z.ZodType, ServerError, Data> = {
-  defaultValues?: DefaultValues<z.input<S>>;
-  mode?: UseFormProps<z.input<S>>["mode"];
+  defaultValues?: DefaultValues<FormValues<S>>;
+  mode?: UseFormProps<FormValues<S>>["mode"];
   /** Toast shown on success. Omit to stay silent. */
   successMessage?: string;
   /** Fallback toast when the action returns no `serverError`. */
@@ -31,7 +41,7 @@ type Options<S extends z.ZodType, ServerError, Data> = {
   onSuccess?: (args: ActionResultArgs<S, Data>) => void;
   onError?: (args: {
     serverError?: ServerError;
-    form: UseFormReturn<z.input<S>>;
+    form: UseFormReturn<FormValues<S>>;
   }) => void;
   onSettled?: (args: Omit<ActionResultArgs<S, Data>, "data">) => void;
 };
@@ -53,8 +63,14 @@ export function useActionForm<
   action: HookSafeActionFn<ServerError, S, ShapedErrors, Data>,
   options: Options<S, ServerError, Data> = {},
 ) {
-  const form = useForm<z.input<S>>({
-    resolver: zodResolver(schema),
+  const form = useForm<FormValues<S>>({
+    // The resolver validates the schema's input but yields its output; cast to
+    // the output-typed form so coerced fields line up on both sides. The generic
+    // `S` can't prove its input is an object to zodResolver's overloads, so we
+    // route the cast through `unknown`.
+    resolver: zodResolver(schema as never) as unknown as Resolver<
+      FormValues<S>
+    >,
     defaultValues: options.defaultValues,
     mode: options.mode,
   });
@@ -62,7 +78,7 @@ export function useActionForm<
   const { executeAsync, isExecuting } = useAction(action, {
     onSuccess: ({ data, input }) => {
       if (options.successMessage) toast.success(options.successMessage);
-      options.onSuccess?.({ data, input, form });
+      options.onSuccess?.({ data, input: input as z.input<S>, form });
     },
     onError: ({ error }) => {
       if (options.toastOnError !== false) {
@@ -75,11 +91,13 @@ export function useActionForm<
       options.onError?.({ serverError: error.serverError, form });
     },
     onSettled: options.onSettled
-      ? ({ input }) => options.onSettled?.({ input, form })
+      ? ({ input }) => options.onSettled?.({ input: input as z.input<S>, form })
       : undefined,
   });
 
-  const onSubmit = form.handleSubmit((values) => executeAsync(values));
+  const onSubmit = form.handleSubmit((values) =>
+    executeAsync(values as Parameters<typeof executeAsync>[0]),
+  );
 
   return { form, onSubmit, executeAsync, isExecuting };
 }
