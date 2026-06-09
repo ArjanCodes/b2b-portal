@@ -71,6 +71,7 @@ const nextConfig = {
         port: "",
       },
     ],
+    qualities: [75, 85],
   },
   output: "standalone",
 };

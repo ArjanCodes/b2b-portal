@@ -6,6 +6,7 @@ import {
   Sheet,
   SheetClose,
   SheetContent,
+  SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
 import {
@@ -30,6 +31,7 @@ export const HamburgerMenu = () => {
         </Button>
       </SheetTrigger>
       <SheetContent side="left" className="flex flex-col">
+        <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <nav className="grid gap-2 text-lg font-medium">
           <SheetClose asChild>
             <Brand width={160} height={70} className="mb-4" />
