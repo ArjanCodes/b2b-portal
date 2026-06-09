@@ -1,8 +1,8 @@
 "use client";
 
-import { bulkCreateLearnersAction } from "@/features/learners/actions";
-import { BulkUploadForm } from "@/components/ui/bulk-upload-form";
 import { PlusIcon } from "lucide-react";
+import { BulkUploadForm } from "@/components/ui/bulk-upload-form";
+import { bulkCreateLearnersAction } from "@/features/learners/actions";
 
 export const AddLearnersFileUpload = () => {
   return (

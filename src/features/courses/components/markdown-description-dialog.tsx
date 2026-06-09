@@ -1,5 +1,6 @@
 "use client";
 
+import Markdown from "react-markdown";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -9,7 +10,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@/components/ui/dialog";
-import Markdown from "react-markdown";
 
 type Props = {
   trigger: React.ReactNode;

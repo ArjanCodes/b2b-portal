@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,12 +14,11 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getCustomerWithTaxIds } from "@/features/billing/stripe";
-import { shouldShowTour } from "@/features/onboarding/core";
-import { redirect } from "next/navigation";
 import { Onboarding } from "@/features/billing/components/onboarding";
 import { UpdateBillingForm } from "@/features/billing/components/update";
+import { getCustomerWithTaxIds } from "@/features/billing/stripe";
+import { shouldShowTour } from "@/features/onboarding/core";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

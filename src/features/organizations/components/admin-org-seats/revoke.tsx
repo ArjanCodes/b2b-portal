@@ -1,10 +1,10 @@
 "use client";
 
-import { revokeSeatAction } from "@/features/seats/actions";
+import { UserMinus2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { revokeSeatAction } from "@/features/seats/actions";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { UserMinus2Icon } from "lucide-react";
 
 type Props = {
   seatId: string;

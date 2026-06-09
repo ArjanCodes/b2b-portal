@@ -1,5 +1,6 @@
 "use client";
-import { verifyTotpAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -13,10 +14,9 @@ import {
   InputOTPGroup,
   InputOTPSlot,
 } from "@/components/ui/input-otp";
+import { verifyTotpAction } from "@/features/auth/actions";
 import { verifyTotpSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
 
 export const VerifyTotpForm = () => {
   const router = useRouter();

@@ -1,6 +1,8 @@
 "use client";
-import React, { forwardRef, useCallback, useMemo, useState } from "react";
-
+import { CheckIcon, ChevronDown, Globe } from "lucide-react";
+import type React from "react";
+import { forwardRef, useCallback, useMemo, useState } from "react";
+import { CircleFlag } from "react-circle-flags";
 // shadcn
 import {
   Command,
@@ -15,14 +17,10 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-
-// utils
-import { cn } from "@/lib/utils";
-
 // assets
 import { useCountries } from "@/hooks/countries";
-import { CheckIcon, ChevronDown, Globe } from "lucide-react";
-import { CircleFlag } from "react-circle-flags";
+// utils
+import { cn } from "@/lib/utils";
 
 // Country interface
 export interface Country {
@@ -76,7 +74,7 @@ const CountryDropdownComponent = (
           country.ioc !== "PRK",
       )
     );
-  }, [options]);
+  }, [options, countries]);
 
   const initialCountry = useMemo(() => {
     return defaultValue

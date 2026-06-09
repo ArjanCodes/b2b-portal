@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -12,10 +13,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { redirect } from "next/navigation";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

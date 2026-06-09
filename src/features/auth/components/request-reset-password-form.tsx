@@ -1,5 +1,5 @@
 "use client";
-import { requestResetPasswordAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,9 +10,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { requestResetPasswordAction } from "@/features/auth/actions";
 import { requestResetPasswordSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
 
 export const ResetPasswordForm = () => {
   const { form, onSubmit, isExecuting } = useActionForm(

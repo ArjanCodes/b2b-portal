@@ -1,5 +1,6 @@
 import { loadEnvConfig } from "@next/env";
 import { populateBillingEmails } from "./populate-billing-email";
+
 // import { addCreatedAtToOrganizations } from "./organizations";
 // import { addCreatedAtToUsers } from "./users";
 // import { syncProducts } from "./products";

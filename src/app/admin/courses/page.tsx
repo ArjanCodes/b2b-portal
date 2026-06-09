@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,10 +14,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { searchCourses } from "@/features/courses/db";
-import { notFound } from "next/navigation";
 import { CoursesForm } from "@/features/courses/components/admin-courses-form";
+import { searchCourses } from "@/features/courses/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

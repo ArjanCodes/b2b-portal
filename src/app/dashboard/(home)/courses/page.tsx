@@ -1,3 +1,5 @@
+import { redirect } from "next/navigation";
+import { Suspense } from "react";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,14 +9,12 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Skeleton } from "@/components/ui/skeleton";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { searchSeats } from "@/features/seats/db";
-import { shouldShowTour } from "@/features/onboarding/core";
-import { redirect } from "next/navigation";
-import { Suspense } from "react";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
 import { Onboarding } from "@/features/courses/components/onboarding";
+import { shouldShowTour } from "@/features/onboarding/core";
+import { searchSeats } from "@/features/seats/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page({
   searchParams,
@@ -70,8 +70,8 @@ export default async function Page({
         key={filterOwned ? "filterOwned" : "showAll"}
         fallback={
           <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton className="h-[450px] w-full rounded-xl" key={index} />
+            {["s1", "s2", "s3", "s4", "s5", "s6"].map((key) => (
+              <Skeleton className="h-[450px] w-full rounded-xl" key={key} />
             ))}
           </div>
         }

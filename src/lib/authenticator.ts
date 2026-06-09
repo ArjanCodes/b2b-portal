@@ -1,7 +1,7 @@
-import { environment } from "@/config";
 import { decodeHex } from "@oslojs/encoding";
 import { createTOTPKeyURI } from "@oslojs/otp";
-import { OnboardingTour } from "@prisma/client";
+import type { OnboardingTour } from "@prisma/client";
+import { environment } from "@/config";
 import { Authenticator, DatabaseAdapter } from "./auth";
 import db from "./db";
 

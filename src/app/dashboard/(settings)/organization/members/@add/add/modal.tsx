@@ -1,6 +1,8 @@
 "use client";
 
-import { inviteMemberAction } from "@/features/organizations/actions/members";
+import { Loader2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -11,12 +13,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { inviteMemberAction } from "@/features/organizations/actions/members";
+import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
 import { inviteMemberSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
-import { useState } from "react";
-import { InviteMemberForm } from "@/features/organizations/components/invite-member-form";
 
 export const InviteMemberModal = () => {
   const router = useRouter();

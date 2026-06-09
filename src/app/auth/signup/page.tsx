@@ -1,10 +1,10 @@
-import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { config } from "@/config";
 import SignupForm from "@/features/auth/components/signup-form";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   if (!config.featureFlags.signUpEnabled) {

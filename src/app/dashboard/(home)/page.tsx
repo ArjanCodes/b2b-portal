@@ -1,3 +1,5 @@
+import { OnboardingTour } from "@prisma/client";
+import { redirect } from "next/navigation";
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { CourseCard } from "@/features/courses/components/course-card";
@@ -6,8 +8,6 @@ import { searchLearners } from "@/features/learners/db";
 import { Video } from "@/features/onboarding/video";
 import { searchSeats } from "@/features/seats/db";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { OnboardingTour } from "@prisma/client";
-import { redirect } from "next/navigation";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();
@@ -51,7 +51,7 @@ export default async function Page() {
       hideOnboarding ? (
         <div className="space-y-6">
           <WelcomeCard name={user.name} />
-          {!!courses.length && !!seats.length && !!learners.length ? (
+          {courses.length && seats.length && learners.length ? (
             <h1 className="text-2xl font-semibold">Courses you own</h1>
           ) : null}
           <div className="grid gap-6 xl:grid-cols-3">

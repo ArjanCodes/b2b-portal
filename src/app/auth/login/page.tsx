@@ -1,8 +1,8 @@
-import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
 import Link from "next/link";
 import { redirect } from "next/navigation";
+import { config } from "@/config";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, session, organization } = await validateBrowserSession();

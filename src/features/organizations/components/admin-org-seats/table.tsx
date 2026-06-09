@@ -1,8 +1,8 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { DataTable } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
-import { useParams } from "next/navigation";
 import { columns } from "./columns";
 import { DeleteSeats } from "./delete";
 

@@ -1,11 +1,12 @@
 "use client";
 import { Portal } from "@radix-ui/react-portal";
 import { motion, useInView } from "framer-motion";
-import React, { useEffect, useRef, useState } from "react";
+import type React from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { useTour } from "./TourContext";
 
 // Types
-import { Side, TourProps } from "./types";
+import type { Side, TourProps } from "./types";
 
 const Tour: React.FC<TourProps> = ({
   children,
@@ -35,7 +36,7 @@ const Tour: React.FC<TourProps> = ({
   // - -
   // Helper function to get element position. Declared before the effects below
   // so they can reference it without a temporal-dead-zone access.
-  const getElementPosition = (element: Element) => {
+  const getElementPosition = useCallback((element: Element) => {
     const { top, left, width, height } = element.getBoundingClientRect();
     const scrollTop = window.scrollY || document.documentElement.scrollTop;
     const scrollLeft = window.scrollX || document.documentElement.scrollLeft;
@@ -45,7 +46,7 @@ const Tour: React.FC<TourProps> = ({
       width,
       height,
     };
-  };
+  }, []);
 
   // - -
   // Initialize
@@ -78,10 +79,8 @@ const Tour: React.FC<TourProps> = ({
 
           // Positioning the tour pointer/overlay requires measuring the live
           // DOM node, so these state updates must run in an effect after layout.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPointerPosition(getElementPosition(element));
           currentElementRef.current = element;
-          // eslint-disable-next-line react-hooks/set-state-in-effect
           setElementToScroll(element);
 
           const rect = element.getBoundingClientRect();
@@ -109,7 +108,14 @@ const Tour: React.FC<TourProps> = ({
         });
       }
     };
-  }, [currentStep, currentTourSteps, isInView, offset, isVisible, interact]);
+  }, [
+    currentStep,
+    currentTourSteps,
+    isInView,
+    isVisible,
+    interact,
+    getElementPosition,
+  ]);
 
   // - -
   // Update pointerPosition when currentStep changes
@@ -121,10 +127,8 @@ const Tour: React.FC<TourProps> = ({
         if (element) {
           // Positioning the tour pointer/overlay requires measuring the live
           // DOM node, so these state updates must run in an effect after layout.
-          // eslint-disable-next-line react-hooks/set-state-in-effect
           setPointerPosition(getElementPosition(element));
           currentElementRef.current = element;
-          // eslint-disable-next-line react-hooks/set-state-in-effect
           setElementToScroll(element);
 
           const rect = element.getBoundingClientRect();
@@ -137,7 +141,7 @@ const Tour: React.FC<TourProps> = ({
         }
       }
     }
-  }, [currentStep, currentTourSteps, isInView, offset, isVisible]);
+  }, [currentStep, currentTourSteps, isInView, isVisible, getElementPosition]);
 
   useEffect(() => {
     if (elementToScroll && !isInView && isVisible) {
@@ -153,7 +157,7 @@ const Tour: React.FC<TourProps> = ({
 
   // - -
   // Update pointer position on window resize
-  const updatePointerPosition = () => {
+  const updatePointerPosition = useCallback(() => {
     if (currentTourSteps) {
       const step = currentTourSteps[currentStep];
       if (step) {
@@ -163,7 +167,7 @@ const Tour: React.FC<TourProps> = ({
         }
       }
     }
-  };
+  }, [currentTourSteps, currentStep, getElementPosition]);
 
   // - -
   // Update pointer position on window resize
@@ -172,7 +176,7 @@ const Tour: React.FC<TourProps> = ({
       window.addEventListener("resize", updatePointerPosition);
       return () => window.removeEventListener("resize", updatePointerPosition);
     }
-  }, [currentStep, currentTourSteps, isVisible]);
+  }, [isVisible, updatePointerPosition]);
 
   // - -
   // Card Side

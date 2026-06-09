@@ -1,6 +1,6 @@
-import { cn } from "@/lib/utils";
 import { CheckCircle2, CircleDot, XCircle } from "lucide-react";
-import Stripe from "stripe";
+import type Stripe from "stripe";
+import { cn } from "@/lib/utils";
 
 type Props = {
   status: Stripe.TaxId.Verification.Status | null;

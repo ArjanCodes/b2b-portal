@@ -1,5 +1,5 @@
-import { validateBrowserSession } from "@/lib/auth/session";
 import { redirect } from "next/navigation";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

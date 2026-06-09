@@ -1,3 +1,5 @@
+import { UserCheckIcon, UserIcon } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,19 +17,17 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
+import { loadCourseContent } from "@/features/courses/content";
 import { getCourseById } from "@/features/courses/db";
 import { getLearnerById, searchLearners } from "@/features/learners/db";
-import { searchSeats } from "@/features/seats/db";
-import { loadCourseContent } from "@/features/courses/content";
 import { shouldShowTour } from "@/features/onboarding/core";
-import { UserCheckIcon, UserIcon } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
-import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { Onboarding } from "@/features/seats/components/onboarding";
 import { SeatsTable } from "@/features/seats/components/seats-table";
+import { searchSeats } from "@/features/seats/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 type Props = {
   params: Promise<{ courseId: string }>;

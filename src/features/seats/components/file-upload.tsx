@@ -1,7 +1,7 @@
 "use client";
 
-import { bulkSeatAssignmentAction } from "@/features/seats/actions";
 import { BulkUploadForm } from "@/components/ui/bulk-upload-form";
+import { bulkSeatAssignmentAction } from "@/features/seats/actions";
 
 type Props = {
   courseId: string;

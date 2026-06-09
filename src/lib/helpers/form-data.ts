@@ -7,11 +7,11 @@ export const FormDataEntryValueSchema = z
 
 export function formData() {
   return z.instanceof(FormData).transform((formData) => {
-    let entries: Array<[string, FormDataEntryValue | FormDataEntryValue[]]> =
+    const entries: Array<[string, FormDataEntryValue | FormDataEntryValue[]]> =
       [];
 
-    for (let key of formData.keys()) {
-      let value = formData.getAll(key);
+    for (const key of formData.keys()) {
+      const value = formData.getAll(key);
       if (isEmpty(value)) continue;
       if (value.length === 1) entries.push([key, value[0]]);
       else entries.push([key, value]);

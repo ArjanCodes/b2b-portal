@@ -1,6 +1,6 @@
-import { ModeToggle } from "@/components/ui/mode-toggle";
 import Image from "next/image";
 import Link from "next/link";
+import { ModeToggle } from "@/components/ui/mode-toggle";
 
 export const AuthHeader = async () => {
   return (
@@ -10,18 +10,22 @@ export const AuthHeader = async () => {
           <Image
             loading="eager"
             src="/logo-dark.png"
-            width={190}
-            height={95}
+            width={11353}
+            height={2811}
+            sizes="190px"
+            style={{ width: 190, height: "auto" }}
             alt="ArjanCodes Logo"
-            className="hidden h-auto hover:brightness-110 dark:block"
+            className="hidden hover:brightness-110 dark:block"
           />
           <Image
             loading="eager"
             src="/logo-light.png"
-            width={190}
-            height={95}
+            width={11303}
+            height={2744}
+            sizes="190px"
+            style={{ width: 190, height: "auto" }}
             alt="ArjanCodes Logo"
-            className="block h-auto hover:brightness-95 dark:hidden"
+            className="block hover:brightness-95 dark:hidden"
           />
         </Link>
       </div>

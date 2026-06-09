@@ -1,6 +1,12 @@
 "use client";
 
-import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
+import {
+  InvoiceFinalizationPolicy,
+  type Organization,
+  SeatAccessPolicy,
+} from "@prisma/client";
+import { InfoIcon, Loader2Icon } from "lucide-react";
+import Link from "next/link";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -29,15 +35,9 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
 import { adminUpdateOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import {
-  InvoiceFinalizationPolicy,
-  Organization,
-  SeatAccessPolicy,
-} from "@prisma/client";
-import { InfoIcon, Loader2Icon } from "lucide-react";
-import Link from "next/link";
 
 type Props = {
   organization: Organization;

@@ -1,4 +1,9 @@
 "use client";
+import { useAtomValue, useSetAtom } from "jotai";
+import { Minus, Plus } from "lucide-react";
+import { useParams } from "next/navigation";
+import { useFormContext } from "react-hook-form";
+import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -9,17 +14,12 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { config } from "@/config";
-import { DiscountType } from "@/features/billing/discount";
-import { createOrderActionSchema } from "@/features/orders/schema";
-import { useAtomValue, useSetAtom } from "jotai";
-import { Minus, Plus } from "lucide-react";
-import { useParams } from "next/navigation";
-import { useFormContext } from "react-hook-form";
-import { z } from "zod";
+import type { DiscountType } from "@/features/billing/discount";
 import {
   organizationDiscountAtom,
   quantityAtom,
 } from "@/features/orders/atoms";
+import type { createOrderActionSchema } from "@/features/orders/schema";
 import { DiscountHoverCard } from "./discount-card";
 
 type Props = {

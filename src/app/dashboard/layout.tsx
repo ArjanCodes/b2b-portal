@@ -1,10 +1,10 @@
+import { AlertCircle } from "lucide-react";
 import { ImpersonationBanner } from "@/components/admin/impersonation/banner";
 import { Header } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
 import { FloatingBanner } from "@/components/ui/floating-banner";
 import { validateBrowserSession } from "@/lib/auth/session";
 import { cn } from "@/lib/utils";
-import { AlertCircle } from "lucide-react";
 
 type Props = {
   children: React.ReactNode;

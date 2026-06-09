@@ -1,4 +1,8 @@
 "use client";
+import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
+import React, { useCallback, useEffect, useMemo } from "react";
+import { useFieldArray, useWatch } from "react-hook-form";
+import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
@@ -6,10 +10,6 @@ import { Input } from "@/components/ui/input";
 import { createLearnerAction } from "@/features/learners/actions";
 import { createLearnerActionSchema } from "@/features/learners/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
-import React, { useCallback, useEffect, useMemo } from "react";
-import { useFieldArray, useWatch } from "react-hook-form";
-import { toast } from "sonner";
 import { MultiSelect } from "./multi-select";
 
 type Props = {
@@ -199,7 +199,16 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
         </div>
       </div>
     ));
-  }, [fields, form.control, optionsForRow, disabled, remove, append]);
+  }, [
+    fields,
+    form.control,
+    form.formState.isValid,
+    form.formState.dirtyFields.learners,
+    optionsForRow,
+    disabled,
+    remove,
+    append,
+  ]);
 
   return (
     <Form {...form}>

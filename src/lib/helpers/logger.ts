@@ -1,7 +1,7 @@
-import { environment } from "@/config";
 import cloneDeep from "lodash.clonedeep";
 import traverse from "traverse";
 import * as winston from "winston";
+import { environment } from "@/config";
 
 const { combine, timestamp, colorize, simple, json } = winston.format;
 

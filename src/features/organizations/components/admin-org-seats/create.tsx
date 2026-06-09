@@ -1,6 +1,8 @@
 "use client";
 
-import { createEmptySeatsAction } from "@/features/seats/actions";
+import type { Course } from "@prisma/client";
+import { Loader2Icon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -27,11 +29,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { createEmptySeatsAction } from "@/features/seats/actions";
 import { createEmptySeatsSchema } from "@/features/seats/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Course } from "@prisma/client";
-import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
 
 type Props = {
   organizationId: string;
@@ -76,11 +76,7 @@ export const CreateEmptySeats = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={onSubmit}
-            className="space-y-4"
-            id="create-user"
-          >
+          <form onSubmit={onSubmit} className="space-y-4" id="create-user">
             <FormField
               control={form.control}
               name="courseId"

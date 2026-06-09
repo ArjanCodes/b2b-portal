@@ -1,10 +1,10 @@
+import Link from "next/link";
 import { AvatarMenu } from "@/components/ui/avatar-menu";
 import { Brand } from "@/components/ui/brand";
-import { config } from "@/config";
 
 import { Button } from "@/components/ui/button";
+import { config } from "@/config";
 import { validateBrowserSession } from "@/lib/auth/session";
-import Link from "next/link";
 
 export const Header = async () => {
   const { user } = await validateBrowserSession();

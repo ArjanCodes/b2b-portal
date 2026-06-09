@@ -1,6 +1,7 @@
 "use client";
 
-import { loginAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -11,18 +12,21 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { loginAction } from "@/features/auth/actions";
 import { loginSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import Link from "next/link";
 
 export const LoginForm = () => {
-  const { form, onSubmit, isExecuting } = useActionForm(loginSchema, loginAction, {
-    mode: "onSubmit",
-    defaultValues: { email: "", password: "" },
-    successMessage: "Login successful",
-    errorMessage: "Failed to login",
-  });
+  const { form, onSubmit, isExecuting } = useActionForm(
+    loginSchema,
+    loginAction,
+    {
+      mode: "onSubmit",
+      defaultValues: { email: "", password: "" },
+      successMessage: "Login successful",
+      errorMessage: "Failed to login",
+    },
+  );
 
   return (
     <Form {...form}>

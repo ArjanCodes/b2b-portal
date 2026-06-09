@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -13,13 +14,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { searchOrganizations } from "@/features/organizations/db";
-import { searchSeats } from "@/features/seats/db";
 import { searchUsers } from "@/features/auth/db";
-import { notFound } from "next/navigation";
 import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
+import { searchOrganizations } from "@/features/organizations/db";
+import { searchSeats } from "@/features/seats/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, session } = await validateBrowserSession();

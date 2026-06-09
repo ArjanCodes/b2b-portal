@@ -1,5 +1,8 @@
 "use server";
 
+import { generateRandomString } from "@oslojs/crypto/random";
+import { revalidatePath } from "next/cache";
+import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
 import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
@@ -36,9 +39,6 @@ import { logger } from "@/lib/helpers/logger";
 import { alphabet } from "@/lib/helpers/random";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
-import { generateRandomString } from "@oslojs/crypto/random";
-import { revalidatePath } from "next/cache";
-import { render } from "react-email";
 
 /**
  * This action allows a sys admin to create a new organization.

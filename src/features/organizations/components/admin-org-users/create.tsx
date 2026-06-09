@@ -1,6 +1,7 @@
 "use client";
 
-import { createUserAction } from "@/features/organizations/actions/admin";
+import { Loader2Icon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -20,10 +21,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { createUserAction } from "@/features/organizations/actions/admin";
 import { createUserSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
 
 type Props = {
   organizationId: string;
@@ -61,11 +61,7 @@ export const CreateUser = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={onSubmit}
-            className="space-y-4"
-            id="create-user"
-          >
+          <form onSubmit={onSubmit} className="space-y-4" id="create-user">
             <FormField
               control={form.control}
               name="name"

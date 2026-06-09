@@ -1,3 +1,16 @@
+import {
+  BookOpenText,
+  Building,
+  GraduationCap,
+  Home,
+  Package2Icon,
+  ReceiptText,
+  Settings2Icon,
+  SquareArrowOutUpRight,
+  User2,
+  Users2Icon,
+} from "lucide-react";
+import Link from "next/link";
 import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import {
@@ -15,20 +28,6 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
-
-import {
-  BookOpenText,
-  Building,
-  GraduationCap,
-  Home,
-  Package2Icon,
-  ReceiptText,
-  Settings2Icon,
-  SquareArrowOutUpRight,
-  User2,
-  Users2Icon,
-} from "lucide-react";
-import Link from "next/link";
 
 export const DashboardSidebar = () => {
   const basePath = "/dashboard";

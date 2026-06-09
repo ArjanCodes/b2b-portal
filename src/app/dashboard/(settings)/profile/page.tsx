@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -5,12 +6,11 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { redirect } from "next/navigation";
 import { ChangePassword } from "@/features/account/components/change-password";
 import { Onboarding } from "@/features/account/components/onboarding";
 import { ProfileInfo } from "@/features/account/components/profile-info";
 import { TwoFactorAuth } from "@/features/account/components/two-factor-auth";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

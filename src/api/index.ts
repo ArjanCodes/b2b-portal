@@ -1,9 +1,9 @@
-import { courseRouter } from "@/features/courses/api";
-import { referenceRouter } from "@/api/routers/v0/reference";
 import { cors } from "hono/cors";
-import { factory } from "./factory";
 import { rateLimitMiddleware } from "@/api/middleware/v0/rate-limit";
+import { referenceRouter } from "@/api/routers/v0/reference";
+import { courseRouter } from "@/features/courses/api";
 import { learnersRouter } from "@/features/learners/api";
+import { factory } from "./factory";
 
 const app = factory
   .createApp()
@@ -25,4 +25,4 @@ const routes = app
 
 type AppType = typeof routes;
 
-export { app, type AppType };
+export { type AppType, app };

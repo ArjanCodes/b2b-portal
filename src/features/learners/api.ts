@@ -1,3 +1,6 @@
+import { zValidator as validator } from "@hono/zod-validator";
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import {
@@ -10,9 +13,6 @@ import {
 } from "@/features/learners/db";
 import { logger } from "@/lib/helpers/logger";
 import { mergeMetadata } from "@/lib/helpers/metadata";
-import { zValidator as validator } from "@hono/zod-validator";
-import { Prisma } from "@prisma/client";
-import { z } from "zod";
 
 // --- helpers (was api/helpers/v0/learners.ts) ---
 
@@ -189,10 +189,13 @@ const createHandler = factory.createHandlers(
           {
             message: "Invalid request body",
             fields: {
-              ...result.error.issues.reduce((acc, issue) => {
-                acc[issue.path.join(".")] = issue.message;
-                return acc;
-              }, {} as Record<string, string>),
+              ...result.error.issues.reduce(
+                (acc, issue) => {
+                  acc[issue.path.join(".")] = issue.message;
+                  return acc;
+                },
+                {} as Record<string, string>,
+              ),
             },
           },
           400,
@@ -279,10 +282,13 @@ const updateHandler = factory.createHandlers(
           {
             message: "Invalid request body",
             fields: {
-              ...result.error.issues.reduce((acc, issue) => {
-                acc[issue.path.join(".")] = issue.message;
-                return acc;
-              }, {} as Record<string, string>),
+              ...result.error.issues.reduce(
+                (acc, issue) => {
+                  acc[issue.path.join(".")] = issue.message;
+                  return acc;
+                },
+                {} as Record<string, string>,
+              ),
             },
           },
           400,

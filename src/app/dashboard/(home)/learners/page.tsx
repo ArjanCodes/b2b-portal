@@ -1,3 +1,4 @@
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,18 +15,17 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getLearnersWithSeats } from "@/features/learners/db";
-import { toLearnerTableRows } from "@/features/learners/core";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
-import { shouldShowTour } from "@/features/onboarding/core";
-import { redirect } from "next/navigation";
 import {
-  AddLearnersManual,
   AddLearnersFileUpload,
+  AddLearnersManual,
 } from "@/features/learners/components/add-learners";
-import { Onboarding } from "@/features/learners/components/onboarding";
 import { LearnersTable } from "@/features/learners/components/learners-table";
+import { Onboarding } from "@/features/learners/components/onboarding";
+import { toLearnerTableRows } from "@/features/learners/core";
+import { getLearnersWithSeats } from "@/features/learners/db";
+import { shouldShowTour } from "@/features/onboarding/core";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

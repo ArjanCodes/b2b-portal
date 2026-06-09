@@ -1,5 +1,5 @@
-import { environment } from "@/config";
 import { PrismaClient } from "@prisma/client";
+import { environment } from "@/config";
 
 /**
  * Global Prisma Client Pattern

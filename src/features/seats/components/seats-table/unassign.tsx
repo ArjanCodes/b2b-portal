@@ -1,13 +1,13 @@
 "use client";
 
+import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { useParams } from "next/navigation";
+import { config } from "@/config";
 
 import { unassignSeatAction } from "@/features/seats/actions";
-import { config } from "@/config";
-import { Seat } from "./table";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
+import type { Seat } from "./table";
 
 type Props = {
   seat: Seat;

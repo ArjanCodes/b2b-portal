@@ -1,6 +1,8 @@
 "use client";
 import Image from "next/image";
-import React, { useReducer } from "react";
+import type React from "react";
+import { useReducer } from "react";
+import { cn } from "@/lib/utils";
 import { Skeleton } from "./skeleton";
 
 /**
@@ -32,7 +34,7 @@ export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
         {...props}
         loading="eager"
         alt={props.alt}
-        className={`${props.className} ${isLoading && "invisible absolute"}`}
+        className={cn(props.className, isLoading && "invisible absolute")}
         placeholder={undefined}
         onLoad={stopLoading}
       />

@@ -1,3 +1,12 @@
+import {
+  BookOpenText,
+  Building,
+  GraduationCap,
+  Home,
+  Menu,
+  SquareArrowOutUpRight,
+  User2,
+} from "lucide-react";
 import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
 import { HamburgerMenuLink } from "@/components/ui/hamburger-menu-link";
@@ -9,15 +18,6 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
-import {
-  BookOpenText,
-  Building,
-  GraduationCap,
-  Home,
-  Menu,
-  SquareArrowOutUpRight,
-  User2,
-} from "lucide-react";
 
 export const HamburgerMenu = () => {
   const basePath = "/dashboard";
@@ -34,7 +34,7 @@ export const HamburgerMenu = () => {
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <nav className="grid gap-2 text-lg font-medium">
           <SheetClose asChild>
-            <Brand width={160} height={70} className="mb-4" />
+            <Brand width={160} className="mb-4" />
           </SheetClose>
           <SheetClose asChild>
             <HamburgerMenuLink href={basePath} basePath={basePath}>

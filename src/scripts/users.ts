@@ -1,5 +1,5 @@
-import { searchUsers, updateUserById } from "@/features/auth/db";
 import { ObjectId } from "bson";
+import { searchUsers, updateUserById } from "@/features/auth/db";
 
 export const addCreatedAtToUsers = async () => {
   const users = await searchUsers({});

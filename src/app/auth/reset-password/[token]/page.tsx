@@ -1,12 +1,12 @@
-import { validateBrowserSession } from "@/lib/auth/session";
-import { findPasswordResetToken } from "@/features/auth/db";
-import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";
 import { redirect } from "next/navigation";
-import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
+import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
+import { findPasswordResetToken } from "@/features/auth/db";
+import { validateBrowserSession } from "@/lib/auth/session";
+import { isWithinExpirationDate } from "@/lib/helpers/date";
 
 type Props = {
   params: Promise<{
@@ -27,9 +27,7 @@ export default async function Page(props: Props) {
   }
 
   const verificationToken = await findPasswordResetToken({
-    tokenHash: encodeHexLowerCase(
-      sha256(new TextEncoder().encode(token)),
-    ),
+    tokenHash: encodeHexLowerCase(sha256(new TextEncoder().encode(token))),
   });
 
   if (

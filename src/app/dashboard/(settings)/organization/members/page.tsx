@@ -1,3 +1,6 @@
+import { UserRoundPlusIcon } from "lucide-react";
+import Link from "next/link";
+import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,16 +18,13 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { searchInvitations } from "@/features/organizations/db";
 import { searchUsers } from "@/features/auth/db";
-import { UserRoundPlusIcon } from "lucide-react";
-import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   MemberTable,
-  TableMember,
+  type TableMember,
 } from "@/features/organizations/components/members-table";
+import { searchInvitations } from "@/features/organizations/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page() {
   const { user, organization, session } = await validateBrowserSession();

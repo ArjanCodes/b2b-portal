@@ -1,4 +1,4 @@
-import { Organization } from "@prisma/client";
+import type { Organization } from "@prisma/client";
 import { createFactory } from "hono/factory";
 
 type Env = {

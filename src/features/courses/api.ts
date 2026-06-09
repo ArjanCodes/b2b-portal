@@ -1,8 +1,8 @@
+import { zValidator as validator } from "@hono/zod-validator";
+import { z } from "zod";
 import { factory } from "@/api/factory";
 import { searchCourses } from "@/features/courses/db";
 import { seatsRouter } from "@/features/seats/api";
-import { zValidator as validator } from "@hono/zod-validator";
-import { z } from "zod";
 
 const listHandler = factory.createHandlers(async (c) => {
   const courses = await searchCourses({

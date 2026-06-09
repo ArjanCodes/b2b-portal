@@ -1,37 +1,48 @@
-import { cn } from "@/lib/utils";
 import Image from "next/image";
 import Link from "next/link";
+import { cn } from "@/lib/utils";
 
 type Props = {
   href?: string;
   width?: number;
-  height?: number;
   className?: string;
 };
 
+const LOGOS = [
+  {
+    src: "/logo-dark.png",
+    intrinsicWidth: 11353,
+    intrinsicHeight: 2811,
+    className: "hidden hover:brightness-110 dark:block",
+  },
+  {
+    src: "/logo-light.png",
+    intrinsicWidth: 11303,
+    intrinsicHeight: 2744,
+    className: "block hover:brightness-95 dark:hidden",
+  },
+] as const;
+
 export const Brand = (props: Props) => {
-  const { href, width, height, className } = props;
+  const { href, width = 180, className } = props;
   return (
     <Link
       href={href || "/dashboard"}
       className={cn("flex items-center gap-1", className)}
     >
-      <Image
-        loading="eager"
-        src="/logo-dark.png"
-        width={width || 180}
-        height={height || 90}
-        alt="ArjanCodes Logo"
-        className="hidden h-auto hover:brightness-110 dark:block"
-      />
-      <Image
-        loading="eager"
-        src="/logo-light.png"
-        width={width || 180}
-        height={height || 90}
-        alt="ArjanCodes Logo"
-        className="block h-auto hover:brightness-95 dark:hidden"
-      />
+      {LOGOS.map((logo) => (
+        <Image
+          key={logo.src}
+          loading="eager"
+          src={logo.src}
+          width={logo.intrinsicWidth}
+          height={logo.intrinsicHeight}
+          sizes={`${width}px`}
+          style={{ width, height: "auto" }}
+          alt="ArjanCodes Logo"
+          className={logo.className}
+        />
+      ))}
 
       <span className="sr-only">ArjanCodes</span>
     </Link>

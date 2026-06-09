@@ -1,7 +1,7 @@
+import { Stripe } from "stripe";
 import { countryTaxIdMap } from "@/lib/helpers/country";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
-import { Stripe } from "stripe";
 
 export const retrieveCoupon = async (
   couponId: string,
@@ -23,9 +23,7 @@ export const createCoupon = async (params: Stripe.CouponCreateParams) => {
   return await stripe.coupons.create(params);
 };
 
-export const createCustomer = async (
-  params: Stripe.CustomerCreateParams,
-) => {
+export const createCustomer = async (params: Stripe.CustomerCreateParams) => {
   return await stripe.customers.create(params);
 };
 

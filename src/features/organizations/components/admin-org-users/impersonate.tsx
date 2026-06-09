@@ -1,6 +1,8 @@
 "use client";
 
-import { impersonateUser } from "@/features/auth/actions";
+import { Loader2, UserCheck } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -8,10 +10,8 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Loader2, UserCheck } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
-import { TableUser } from "./table";
+import { impersonateUser } from "@/features/auth/actions";
+import type { TableUser } from "./table";
 
 type Props = {
   user: TableUser;

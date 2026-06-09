@@ -35,9 +35,7 @@ export const SeatsTable = (props: Props) => {
         {seats.map((seat) => (
           <TableRow key={seat.id}>
             <TableCell className="font-medium">{seat.course.name}</TableCell>
-            <TableCell>
-              {formatDateTime(seat.assignedAt)}
-            </TableCell>
+            <TableCell>{formatDateTime(seat.assignedAt)}</TableCell>
             <TableCell>
               <UnassignSeat seat={seat} />
             </TableCell>

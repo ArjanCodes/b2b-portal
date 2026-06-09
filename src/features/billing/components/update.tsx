@@ -1,6 +1,10 @@
 "use client";
 
-import { updateBillingInformationAction } from "@/features/billing/actions";
+import type { Organization } from "@prisma/client";
+import { Loader2Icon } from "lucide-react";
+import { useState } from "react";
+import { useWatch } from "react-hook-form";
+import type Stripe from "stripe";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -13,14 +17,10 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { updateBillingInformationAction } from "@/features/billing/actions";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Organization } from "@prisma/client";
-import { Loader2Icon } from "lucide-react";
-import { useState } from "react";
-import { useWatch } from "react-hook-form";
-import Stripe from "stripe";
+import { cn } from "@/lib/utils";
 import { StatusIcon } from "./status-icon";
 
 type Props = {

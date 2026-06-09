@@ -1,4 +1,4 @@
-import { Stripe } from "stripe";
+import type { Stripe } from "stripe";
 
 /**
  * Maps a Stripe invoice into a render-ready order confirmation view model.

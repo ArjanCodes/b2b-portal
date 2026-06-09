@@ -1,3 +1,6 @@
+import { zValidator as validator } from "@hono/zod-validator";
+import type { Prisma } from "@prisma/client";
+import { z } from "zod";
 import { factory } from "@/api/factory";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import { getCourseById } from "@/features/courses/db";
@@ -8,11 +11,13 @@ import {
   SeatUnassignmentError,
   unassignSeat,
 } from "@/features/seats/core";
-import { getSeat, getSeatById, searchSeats, updateSeatById } from "@/features/seats/db";
+import {
+  getSeat,
+  getSeatById,
+  searchSeats,
+  updateSeatById,
+} from "@/features/seats/db";
 import { mergeMetadata } from "@/lib/helpers/metadata";
-import { zValidator as validator } from "@hono/zod-validator";
-import { Prisma } from "@prisma/client";
-import { z } from "zod";
 
 const updateSeatMetadata = async (
   id: string,
@@ -177,10 +182,13 @@ const createHandler = factory.createHandlers(
           {
             message: "Invalid request body",
             fields: {
-              ...result.error.issues.reduce((acc, issue) => {
-                acc[issue.path.join(".")] = issue.message;
-                return acc;
-              }, {} as Record<string, string>),
+              ...result.error.issues.reduce(
+                (acc, issue) => {
+                  acc[issue.path.join(".")] = issue.message;
+                  return acc;
+                },
+                {} as Record<string, string>,
+              ),
             },
           },
           400,
@@ -305,10 +313,13 @@ const updateOneHandler = factory.createHandlers(
           {
             message: "Invalid request body",
             fields: {
-              ...result.error.issues.reduce((acc, issue) => {
-                acc[issue.path.join(".")] = issue.message;
-                return acc;
-              }, {} as Record<string, string>),
+              ...result.error.issues.reduce(
+                (acc, issue) => {
+                  acc[issue.path.join(".")] = issue.message;
+                  return acc;
+                },
+                {} as Record<string, string>,
+              ),
             },
           },
           400,

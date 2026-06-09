@@ -1,5 +1,5 @@
+import type { Prisma } from "@prisma/client";
 import db from "@/lib/db";
-import { Prisma } from "@prisma/client";
 
 export const searchLearners = async (
   where: Prisma.LearnerWhereInput,

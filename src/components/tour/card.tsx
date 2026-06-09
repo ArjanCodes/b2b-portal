@@ -1,5 +1,8 @@
 "use client";
 
+import { XIcon } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import type React from "react";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -10,11 +13,8 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { completeOnboardingAction } from "@/features/onboarding/actions";
-import { XIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import React from "react";
 import { useTour } from "./TourContext";
-import { Side } from "./types";
+import type { Side } from "./types";
 
 const TourCard: React.FC = () => {
   const {
@@ -82,6 +82,7 @@ const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
       data-name="tour-arrow"
       className="absolute h-6 w-6 origin-center"
       style={getArrowStyle(side)}
+      aria-hidden="true"
     >
       <path id="triangle" d="M27 27L0 0V54L27 27Z" fill="currentColor" />
     </svg>

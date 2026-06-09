@@ -1,3 +1,6 @@
+import { headers } from "next/headers";
+import { NextResponse } from "next/server";
+import type Stripe from "stripe";
 import {
   handleCustomerTaxIdCreated,
   handleCustomerTaxIdDeleted,
@@ -8,9 +11,6 @@ import {
 } from "@/features/billing/api";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
-import { headers } from "next/headers";
-import { NextResponse } from "next/server";
-import Stripe from "stripe";
 
 type WebhookHandler<T extends Stripe.Event> = (
   event: T,

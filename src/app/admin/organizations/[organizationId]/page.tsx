@@ -1,3 +1,4 @@
+import { notFound } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -7,14 +8,13 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { validateBrowserSession } from "@/lib/auth/session";
-import { getOrganizationById } from "@/features/organizations/db";
-import { notFound } from "next/navigation";
-import { OrganizationDetails } from "@/features/organizations/components/admin-organization-details";
 import { OrganizationInvoices } from "@/features/organizations/components/admin-org-invoices";
 import { OrganizationLearners } from "@/features/organizations/components/admin-org-learners";
 import { OrganizationSeats } from "@/features/organizations/components/admin-org-seats";
 import { OrganizationUsers } from "@/features/organizations/components/admin-org-users";
+import { OrganizationDetails } from "@/features/organizations/components/admin-organization-details";
+import { getOrganizationById } from "@/features/organizations/db";
+import { validateBrowserSession } from "@/lib/auth/session";
 
 export default async function Page({
   params,

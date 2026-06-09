@@ -1,9 +1,9 @@
 "use client";
-import { Button } from "@/components/ui/button";
-import { config } from "@/config";
 import { useAtomValue } from "jotai";
 import { Loader2, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
+import { Button } from "@/components/ui/button";
+import { config } from "@/config";
 import { orderFormStatusAtom } from "@/features/orders/atoms";
 
 export const SubmitButton = () => {

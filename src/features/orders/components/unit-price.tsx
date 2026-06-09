@@ -1,9 +1,9 @@
 "use client";
+import { useAtomValue } from "jotai";
 import { config } from "@/config";
+import { discountInfoAtom, unitPriceAtom } from "@/features/orders/atoms";
 import { formatPrice } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
-import { useAtomValue } from "jotai";
-import { discountInfoAtom, unitPriceAtom } from "@/features/orders/atoms";
 
 export const UnitPrice = () => {
   const unitPrice = useAtomValue(unitPriceAtom);

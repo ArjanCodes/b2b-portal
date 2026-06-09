@@ -1,7 +1,7 @@
-import { type User } from "@/lib/auth/core";
-import { getUserById, updateUserById } from "@/features/auth/db";
 import { decodeHex, encodeHexLowerCase } from "@oslojs/encoding";
 import { createTOTPKeyURI, verifyTOTPWithGracePeriod } from "@oslojs/otp";
+import { getUserById, updateUserById } from "@/features/auth/db";
+import type { User } from "@/lib/auth/core";
 
 const digits = 6;
 const periodInSeconds = 30;

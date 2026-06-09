@@ -1,4 +1,3 @@
-import { config } from "@/config";
 import {
   Body,
   Button,
@@ -13,6 +12,7 @@ import {
   Tailwind,
   Text,
 } from "react-email";
+import { config } from "@/config";
 import "../app/globals.css";
 
 interface SeatsAvailableMailProps {
@@ -60,9 +60,9 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
             </Heading>
             <Section className="mx-auto my-0">
               <Text className="text-left text-base">
-                Thank you for placing your order. We&apos;re happy to confirm that
-                the course seats you ordered are now available to you in the
-                ArjanCodes business portal.
+                Thank you for placing your order. We&apos;re happy to confirm
+                that the course seats you ordered are now available to you in
+                the ArjanCodes business portal.
               </Text>
               <Text className="text-left text-base">
                 You&apos;ll receive a separate email with the invoice. For a

@@ -1,11 +1,11 @@
 "use client";
 
+import type { Learner } from "@prisma/client";
 import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Command as CommandPrimitive } from "cmdk";
 import { Check, Plus } from "lucide-react";
 import * as React from "react";
 import { useFormContext } from "react-hook-form";
-
 import {
   Command,
   CommandGroup,
@@ -15,7 +15,6 @@ import {
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
-import { Learner } from "@prisma/client";
 
 type LearnerComboboxFormInputProps =
   React.InputHTMLAttributes<HTMLInputElement> & {

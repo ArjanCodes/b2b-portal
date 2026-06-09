@@ -1,7 +1,7 @@
 "use client";
-import { ToggleWithCheck } from "@/components/ui/toggle-with-check";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useState } from "react";
+import { ToggleWithCheck } from "@/components/ui/toggle-with-check";
 
 export const CoursesFilter = () => {
   const searchParams = useSearchParams();

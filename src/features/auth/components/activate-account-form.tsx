@@ -1,5 +1,6 @@
 "use client";
-import { changePasswordAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import { useParams, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -10,10 +11,9 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { changePasswordAction } from "@/features/auth/actions";
 import { changePasswordSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon } from "lucide-react";
-import { useParams, useRouter } from "next/navigation";
 
 export const ActivateAccountForm = () => {
   const router = useRouter();

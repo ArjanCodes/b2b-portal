@@ -1,7 +1,7 @@
 "use client";
+import { XIcon } from "lucide-react";
 import { useCountdownTimer } from "@/hooks/countdown-timer";
 import { useLocalStorage } from "@/hooks/local-storage";
-import { XIcon } from "lucide-react";
 
 type Props = {
   message: React.ReactNode | string;
@@ -53,6 +53,7 @@ export const CountdownBanner = (props: Props) => {
             </div>
           </div>
           <button
+            type="button"
             onClick={handleClose}
             className="p-1 text-secondary-foreground hover:text-secondary-foreground/80 dark:text-primary-foreground dark:hover:text-primary-foreground/80"
             aria-label="Close countdown banner"

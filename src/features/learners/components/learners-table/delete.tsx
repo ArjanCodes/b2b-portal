@@ -1,12 +1,11 @@
 "use client";
 
+import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { Trash2Icon } from "lucide-react";
-
 import { deleteLearnerAction } from "@/features/learners/actions";
-import { Learner } from "./table";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
+import type { Learner } from "./table";
 
 type Props = {
   learner: Learner;

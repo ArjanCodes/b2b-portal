@@ -1,7 +1,7 @@
 "use client";
 
-import { useTour } from "@/components/tour";
 import { useEffect } from "react";
+import { useTour } from "@/components/tour";
 
 export const Onboarding = () => {
   const {
@@ -10,7 +10,7 @@ export const Onboarding = () => {
 
   useEffect(() => {
     startTour("LEARNER");
-  }, []);
+  }, [startTour]);
 
   return null;
 };

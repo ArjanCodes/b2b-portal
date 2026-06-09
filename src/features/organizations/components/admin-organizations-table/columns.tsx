@@ -1,16 +1,16 @@
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { formatDateTime } from "@/lib/helpers/date";
 import {
   Tooltip,
   TooltipContent,
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { formatDateTime } from "@/lib/helpers/date";
 import { ellipsis } from "@/lib/helpers/string";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
-import { TableOrganization } from "./data-table";
+import type { TableOrganization } from "./data-table";
 import { DeleteOrganization } from "./delete";
 
 export const columns: ColumnDef<TableOrganization>[] = [
@@ -69,9 +69,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
         return <div>N/A</div>;
       }
 
-      return (
-        <div className="lowercase">{formatDateTime(createdAt)}</div>
-      );
+      return <div className="lowercase">{formatDateTime(createdAt)}</div>;
     },
   },
   {
@@ -94,9 +92,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
         return <div>N/A</div>;
       }
 
-      return (
-        <div>{formatDateTime(lastActive)}</div>
-      );
+      return <div>{formatDateTime(lastActive)}</div>;
     },
   },
   {
@@ -202,12 +198,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
       const original = row.original as TableOrganization;
 
       return (
-        <div
-          className="flex justify-end gap-2"
-          onClick={(e) => {
-            e.stopPropagation();
-          }}
-        >
+        <div className="flex justify-end gap-2">
           {!original.hasSysAdminUsers ? (
             <DeleteOrganization organizationId={original.id} />
           ) : null}

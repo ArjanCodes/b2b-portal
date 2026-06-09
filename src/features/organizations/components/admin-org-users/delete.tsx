@@ -1,10 +1,10 @@
 "use client";
 
-import { deleteUserAction } from "@/features/organizations/actions/admin";
+import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { deleteUserAction } from "@/features/organizations/actions/admin";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { Trash2Icon } from "lucide-react";
 
 type Props = {
   organizationId: string;

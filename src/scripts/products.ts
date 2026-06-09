@@ -1,8 +1,8 @@
+import type { Prisma } from "@prisma/client";
+import type Stripe from "stripe";
 import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
-import { Prisma } from "@prisma/client";
-import Stripe from "stripe";
 
 export async function syncProducts() {
   logger.info("Syncing courses...");

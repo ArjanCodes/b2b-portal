@@ -1,11 +1,10 @@
 "use client";
 
-import * as React from "react";
-
-import { cn } from "@/lib/utils";
 import { ChevronDown } from "lucide-react";
-import Link, { LinkProps } from "next/link";
+import Link, { type LinkProps } from "next/link";
 import { usePathname } from "next/navigation";
+import * as React from "react";
+import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
 const Sidebar = React.forwardRef<
@@ -78,7 +77,7 @@ const SidebarLink = React.forwardRef<
   const pathname = usePathname();
 
   const active =
-    isActive != undefined
+    isActive !== undefined
       ? isActive
       : highlightSublinks
         ? pathname.startsWith(href.toString())

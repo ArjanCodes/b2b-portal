@@ -1,10 +1,10 @@
 "use client";
 
-import { deleteOrganizationAction } from "@/features/organizations/actions/admin";
+import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { deleteOrganizationAction } from "@/features/organizations/actions/admin";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { Trash2Icon } from "lucide-react";
 
 type Props = {
   organizationId: string;
@@ -31,7 +31,12 @@ export const DeleteOrganization = (props: Props) => {
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId })}
       trigger={
-        <Button size="icon" variant="destructive">
+        // Stop the click from bubbling to the table row's navigation handler.
+        <Button
+          size="icon"
+          variant="destructive"
+          onClick={(e) => e.stopPropagation()}
+        >
           <Trash2Icon className="size-4" />
         </Button>
       }

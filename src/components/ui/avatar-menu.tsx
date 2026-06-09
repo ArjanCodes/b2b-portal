@@ -1,6 +1,10 @@
 "use client";
 
-import { logoutAction } from "@/features/auth/actions";
+import { Loader2Icon } from "lucide-react";
+import Link from "next/link";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
 import {
@@ -21,11 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import Link from "next/link";
-import { useState } from "react";
-import { toast } from "sonner";
+import { logoutAction } from "@/features/auth/actions";
 
 export const AvatarMenu = (props: {
   name: string;

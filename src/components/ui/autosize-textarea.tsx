@@ -1,7 +1,7 @@
 "use client";
-import { cn } from "@/lib/utils";
 import * as React from "react";
 import { useImperativeHandle } from "react";
+import { cn } from "@/lib/utils";
 
 interface UseAutosizeTextAreaProps {
   textAreaRef: React.MutableRefObject<HTMLTextAreaElement | null>;
@@ -16,6 +16,7 @@ export const useAutosizeTextArea = ({
   maxHeight = Number.MAX_SAFE_INTEGER,
   minHeight = 0,
 }: UseAutosizeTextAreaProps) => {
+  // biome-ignore lint/correctness/useExhaustiveDependencies: triggerAutoSize is intentionally a re-run trigger — the effect re-measures the live DOM rather than reading the string, so it must re-run whenever the content changes.
   React.useEffect(() => {
     // We need to reset the height momentarily to get the correct scrollHeight for the textarea
     const offsetBorder = 6;

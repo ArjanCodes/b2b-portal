@@ -1,7 +1,7 @@
 "use client";
 
-import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { useRouter } from "next/navigation";
+import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { columns } from "./columns";
 import { DataTableFacetedFilter } from "./filter";
 

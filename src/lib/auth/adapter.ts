@@ -1,10 +1,10 @@
-import { logger } from "@/lib/helpers/logger";
-import {
+import type {
   PrismaClient,
   Session as PrismaSession,
   User as PrismaUser,
 } from "@prisma/client";
-import {
+import { logger } from "@/lib/helpers/logger";
+import type {
   RegisteredDatabaseSessionAttributes,
   RegisteredDatabaseUserAttributes,
   UserId,

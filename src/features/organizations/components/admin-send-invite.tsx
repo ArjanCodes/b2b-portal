@@ -1,10 +1,10 @@
 "use client";
 
-import { sendPasswordResetAction } from "@/features/organizations/actions/admin";
+import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
+import { sendPasswordResetAction } from "@/features/organizations/actions/admin";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
-import { Send } from "lucide-react";
 
 type Props = {
   organizationId: string;
@@ -37,7 +37,9 @@ export const SendInviteToAdmin = (props: Props) => {
       }
       confirmVariant="default"
       isExecuting={isExecuting}
-      onConfirm={() => executeAsync({ users: [{ organizationId, adminEmail }] })}
+      onConfirm={() =>
+        executeAsync({ users: [{ organizationId, adminEmail }] })
+      }
       trigger={
         <Button size="icon" variant="outline">
           <Send className="size-4" />

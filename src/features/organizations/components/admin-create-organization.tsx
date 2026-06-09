@@ -1,6 +1,7 @@
 "use client";
 
-import { createOrganizationAction } from "@/features/organizations/actions/admin";
+import { Loader2Icon, PlusIcon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -22,10 +23,9 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
+import { createOrganizationAction } from "@/features/organizations/actions/admin";
 import { addOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
-import { Loader2Icon, PlusIcon } from "lucide-react";
-import { useState } from "react";
 
 export const CreateOrganization = () => {
   const [isOpen, setIsOpen] = useState(false);
@@ -64,11 +64,7 @@ export const CreateOrganization = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form
-            onSubmit={onSubmit}
-            className="space-y-6"
-            id="add-org"
-          >
+          <form onSubmit={onSubmit} className="space-y-6" id="add-org">
             {/* Organization Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Organization Details</h3>

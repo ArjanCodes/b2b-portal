@@ -1,6 +1,6 @@
-import { config } from "@/config";
 import { Tem } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
+import { config } from "@/config";
 import { logger } from "@/lib/helpers/logger";
 
 let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =

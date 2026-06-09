@@ -1,14 +1,14 @@
-import { type Session, type User } from "@/lib/auth/core";
-import { auth } from "@/lib/authenticator";
+import type { Organization } from "@prisma/client";
+import { ObjectId } from "bson";
+import { cookies } from "next/headers";
+import type { NextRequest } from "next/server";
+import { cache } from "react";
 import {
   getOrganizationByAppId,
   getOrganizationById,
 } from "@/features/organizations/db";
-import { Organization } from "@prisma/client";
-import { ObjectId } from "bson";
-import { cookies } from "next/headers";
-import { NextRequest } from "next/server";
-import { cache } from "react";
+import type { Session, User } from "@/lib/auth/core";
+import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
 

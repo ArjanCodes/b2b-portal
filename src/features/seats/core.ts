@@ -1,3 +1,4 @@
+import type { Course, Learner, Seat } from "@prisma/client";
 import { config } from "@/config";
 import { getCourseById } from "@/features/courses/db";
 import { getLearnerById, upsertLearner } from "@/features/learners/db";
@@ -9,9 +10,8 @@ import {
   updateSeatById,
 } from "@/features/seats/db";
 import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
-import { logger } from "@/lib/helpers/logger";
 import { DomainError } from "@/lib/errors";
-import { Course, Learner, Seat } from "@prisma/client";
+import { logger } from "@/lib/helpers/logger";
 
 export type SeatAssignmentInput = {
   name: string;
@@ -280,8 +280,7 @@ export async function unassignSeat({
   }
 
   if (
-    seat.assignedAt.getTime() +
-      config.seats.gracePeriodHours * 60 * 60 * 1000 <
+    seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
     Date.now()
   ) {
     throw new SeatUnassignmentError(
@@ -336,7 +335,10 @@ export async function unassignSeat({
   );
 
   if (!unassignedSeat) {
-    logger.error("Failed to unassign seat", { seatId: seat.id, organizationId });
+    logger.error("Failed to unassign seat", {
+      seatId: seat.id,
+      organizationId,
+    });
     throw new SeatUnassignmentError(
       "An unexpected error occurred. Failed to unassign seat",
       "failed",
