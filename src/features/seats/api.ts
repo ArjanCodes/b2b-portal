@@ -141,12 +141,12 @@ const createHandler = factory.createHandlers(
       .union([
         z.object({
           name: z.string(),
-          email: z.email({ message: "Please provide a valid email address" }),
+          email: z.email({ error: "Please provide a valid email address" }),
         }),
         z.array(
           z.object({
             name: z.string(),
-            email: z.email({ message: "Please provide a valid email address" }),
+            email: z.email({ error: "Please provide a valid email address" }),
           }),
         ),
       ])

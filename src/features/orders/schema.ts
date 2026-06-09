@@ -6,7 +6,7 @@ export const createOrderActionSchema = z.object({
     .number()
     .int()
     .min(1, {
-      message: "Quantity is required and must be at least 1",
+      error: "Quantity is required and must be at least 1",
     })
     .max(100),
   reference: z.string().optional(),

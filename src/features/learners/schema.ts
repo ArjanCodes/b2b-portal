@@ -6,7 +6,7 @@ export const createLearnerActionSchema = z
     learners: z.array(
       z.object({
         name: z.string(),
-        email: z.email({ message: "Please provide a valid email address" }),
+        email: z.email({ error: "Please provide a valid email address" }),
         courseIds: z.array(z.string()),
       }),
     ),
@@ -68,17 +68,17 @@ export const unassignSeatFromLearnerSchema = z.object({
 
 export const createLearnerSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
-  email: z.email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
   name: z.string().min(2, {
-    message: "Name is required and must be at least 2 characters",
+    error: "Name is required and must be at least 2 characters",
   }),
 });
 
 export const deleteLearnersSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
-  email: z.email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
 });
