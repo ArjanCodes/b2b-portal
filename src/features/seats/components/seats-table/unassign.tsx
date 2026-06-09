@@ -18,8 +18,11 @@ export const UnassignSeat = (props: Props) => {
 
   const params = useParams();
 
+  // Reading the wall clock to decide whether the grace period has elapsed is an
+  // intentional render-time check.
   const gracePeriodEnded =
     seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
+    // eslint-disable-next-line react-hooks/purity
     Date.now();
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(

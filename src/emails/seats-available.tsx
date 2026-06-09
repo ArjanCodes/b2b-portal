@@ -60,12 +60,12 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
             </Heading>
             <Section className="mx-auto my-0">
               <Text className="text-left text-base">
-                Thank you for placing your order. We're happy to confirm that
+                Thank you for placing your order. We&apos;re happy to confirm that
                 the course seats you ordered are now available to you in the
                 ArjanCodes business portal.
               </Text>
               <Text className="text-left text-base">
-                You'll receive a separate email with the invoice. For a
+                You&apos;ll receive a separate email with the invoice. For a
                 walkthrough of the portal and how to assign a course seat to a
                 team member, check out this{" "}
                 <Link
