@@ -8,9 +8,7 @@ export const assignSeatActionSchema = z
     seats: z.array(
       z.object({
         name: z.string(),
-        email: z
-          .string()
-          .email({ message: "Please provide a valid email address" }),
+        email: z.email({ error: "Please provide a valid email address" }),
       }),
     ),
     courseId: z.string(),
@@ -18,7 +16,7 @@ export const assignSeatActionSchema = z
   .superRefine((data, ctx) => {
     if (data.seats.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "At least one seat must be assigned",
       });
     }
@@ -28,7 +26,7 @@ export const assignSeatActionSchema = z
     for (const seat of data.seats) {
       if (emails.has(seat.email)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Duplicate email addresses found",
 
           path: ["seats"],
@@ -57,50 +55,50 @@ export const unassignSeatActionSchema = z.object({
 
 export const createEmptySeatsSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
   courseId: z.string().min(1, {
-    message: "Course ID is required",
+    error: "Course ID is required",
   }),
   seats: z.coerce
     .number()
     .int()
     .min(1, {
-      message: "Please provide a valid number of seats",
+      error: "Please provide a valid number of seats",
     })
     .max(100),
 });
 
 export const assignSeatSchema = z.object({
   seatId: z.string().min(1, {
-    message: "Seat ID is required",
+    error: "Seat ID is required",
   }),
   courseId: z.string().min(1, {
-    message: "Course ID is required",
+    error: "Course ID is required",
   }),
   name: z.string().min(2, {
-    message: "Name is required and must be at least 2 characters",
+    error: "Name is required and must be at least 2 characters",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
 });
 
 export const revokeSeatSchema = z.object({
   seatId: z.string().min(1, {
-    message: "Seat ID is required",
+    error: "Seat ID is required",
   }),
 });
 
 export const deleteSeatsSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
   seats: z.array(
     z.object({
       id: z.string().min(1, {
-        message: "Seat ID is required",
+        error: "Seat ID is required",
       }),
       courseId: z.string().min(1, {
-        message: "Course ID is required",
+        error: "Course ID is required",
       }),
     }),
   ),

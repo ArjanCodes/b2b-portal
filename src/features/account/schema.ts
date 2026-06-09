@@ -1,18 +1,18 @@
 import { z } from "zod";
 
 const baseEmailSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
 });
 
 const passwordSchema = baseEmailSchema.extend({
   password: z.string().min(1, {
-    message: "Password is required",
+    error: "Password is required",
   }),
 });
 
 const codeSchema = baseEmailSchema.extend({
   code: z.string().length(6, {
-    message: "Code must be 6 characters long",
+    error: "Code must be 6 characters long",
   }),
 });
 
@@ -35,7 +35,7 @@ export const changePasswordSchema = z
   .superRefine(({ confirmPassword, newPassword, currentPassword }, ctx) => {
     if (newPassword === currentPassword) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "New password must be different from the current password",
         path: ["newPassword"],
       });
@@ -43,7 +43,7 @@ export const changePasswordSchema = z
 
     if (confirmPassword !== newPassword) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "The passwords do not match",
         path: ["confirmPassword"],
       });

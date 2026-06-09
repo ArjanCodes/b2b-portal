@@ -141,16 +141,12 @@ const createHandler = factory.createHandlers(
       .union([
         z.object({
           name: z.string(),
-          email: z
-            .string()
-            .email({ message: "Please provide a valid email address" }),
+          email: z.email({ error: "Please provide a valid email address" }),
         }),
         z.array(
           z.object({
             name: z.string(),
-            email: z
-              .string()
-              .email({ message: "Please provide a valid email address" }),
+            email: z.email({ error: "Please provide a valid email address" }),
           }),
         ),
       ])
@@ -158,7 +154,7 @@ const createHandler = factory.createHandlers(
         if (Array.isArray(data)) {
           if (data.length === 0) {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: "custom",
               message: "At least one seat must be assigned",
             });
           }
@@ -166,7 +162,7 @@ const createHandler = factory.createHandlers(
           for (const seat of data) {
             if (emails.has(seat.email)) {
               ctx.addIssue({
-                code: z.ZodIssueCode.custom,
+                code: "custom",
                 message:
                   "Duplicate email addresses found, please remove them before continuing",
               });
@@ -305,7 +301,7 @@ const updateOneHandler = factory.createHandlers(
   validator(
     "json",
     z.object({
-      metadata: z.record(z.any()).optional(),
+      metadata: z.record(z.string(), z.any()).optional(),
     }),
     (result, c) => {
       if (!result.success) {

@@ -2,31 +2,29 @@ import { z } from "zod";
 
 export const acceptInvitationSchema = z
   .object({
-    email: z
-      .string()
-      .email({ message: "Please provide a valid email address" }),
+    email: z.email({ error: "Please provide a valid email address" }),
     password: z
       .string()
       .min(8, {
-        message: "Password must be at least 8 characters long",
+        error: "Password must be at least 8 characters long",
       })
       .max(255, {
-        message: "Password must be at most 255 characters long",
+        error: "Password must be at most 255 characters long",
       }),
     confirmPassword: z
       .string()
       .min(8, {
-        message: "Password must be at least 8 characters long",
+        error: "Password must be at least 8 characters long",
       })
       .max(255, {
-        message: "Password must be at most 255 characters long",
+        error: "Password must be at most 255 characters long",
       }),
-    code: z.string().min(1, { message: "Code is required" }),
+    code: z.string().min(1, { error: "Code is required" }),
   })
   .superRefine((data, ctx) => {
     if (data.password !== data.confirmPassword) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "Passwords do not match",
         path: ["confirmPassword"],
       });
@@ -38,7 +36,7 @@ export const changePasswordSchema = z
     password: z.string().min(8).max(255),
     confirmPassword: z.string().min(8).max(255),
     token: z.string().min(1, {
-      message: "Token is required",
+      error: "Token is required",
     }),
   })
   .superRefine(({ confirmPassword, password }, ctx) => {
@@ -52,107 +50,106 @@ export const changePasswordSchema = z
   });
 
 export const loginSchema = z.object({
-  email: z.string().email({
-    message: "Please provide a valid email address",
+  email: z.email({
+    error: "Please provide a valid email address",
   }),
   password: z
     .string()
     .min(8, {
-      message: "Password must be at least 8 characters long",
+      error: "Password must be at least 8 characters long",
     })
     .max(255, {
-      message: "Password must be less than 255 characters long",
+      error: "Password must be less than 255 characters long",
     }),
 });
 
 export const requestResetPasswordSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
 });
 
 export const signupSchema = z.object({
   email: z
-    .string()
-    .email({ message: "Please provide a valid email address" })
+    .email({ error: "Please provide a valid email address" })
     .refine((email) => !email.endsWith("@gmail.com"), {
-      message: "Provide your business email address",
+      error: "Provide your business email address",
     }),
   name: z
     .string()
     .min(1, {
-      message: "This field is required",
+      error: "This field is required",
     })
     .max(255, {
-      message: "Name must be less than 255 characters",
+      error: "Name must be less than 255 characters",
     }),
   organizationName: z
     .string()
     .min(1, {
-      message: "This field is required",
+      error: "This field is required",
     })
     .max(255, {
-      message: "Organization name must be less than 255 characters",
+      error: "Organization name must be less than 255 characters",
     }),
   password: z
     .string()
     .min(6, {
-      message: "Password must be at least 6 characters",
+      error: "Password must be at least 6 characters",
     })
     .max(255, {
-      message: "Password must be less than 255 characters",
+      error: "Password must be less than 255 characters",
     }),
   taxId: z.string().optional(),
   billingAddress: z.object({
     line1: z
       .string()
       .min(1, {
-        message: "This field is required",
+        error: "This field is required",
       })
       .max(255, {
-        message: "Address line 1 must be less than 255 characters",
+        error: "Address line 1 must be less than 255 characters",
       }),
     line2: z.string().optional(),
     city: z
       .string()
       .min(1, {
-        message: "This field is required",
+        error: "This field is required",
       })
       .max(255, {
-        message: "City must be less than 255 characters",
+        error: "City must be less than 255 characters",
       }),
     state: z.string().optional(),
     postalCode: z
       .string()
       .min(1, {
-        message: "This field is required",
+        error: "This field is required",
       })
       .max(255, {
-        message: "Postal code must be less than 255 characters",
+        error: "Postal code must be less than 255 characters",
       }),
     country: z
       .string()
       .min(1, {
-        message: "This field is required",
+        error: "This field is required",
       })
       .max(255, {
-        message: "Country must be less than 255 characters",
+        error: "Country must be less than 255 characters",
       }),
   }),
 });
 
 export const verifyEmailSchema = z.object({
   code: z.string().length(6, {
-    message: "Code must be 6 characters long",
+    error: "Code must be 6 characters long",
   }),
 });
 
 export const verifyTotpSchema = z.object({
   code: z.string().length(6, {
-    message: "Code must be 6 characters long",
+    error: "Code must be 6 characters long",
   }),
 });
 
 export const impersonateUserSchema = z.object({
   userId: z.string().min(1, {
-    message: "User ID is required",
+    error: "User ID is required",
   }),
 });

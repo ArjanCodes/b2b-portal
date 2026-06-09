@@ -6,9 +6,7 @@ export const createLearnerActionSchema = z
     learners: z.array(
       z.object({
         name: z.string(),
-        email: z
-          .string()
-          .email({ message: "Please provide a valid email address" }),
+        email: z.email({ error: "Please provide a valid email address" }),
         courseIds: z.array(z.string()),
       }),
     ),
@@ -16,7 +14,7 @@ export const createLearnerActionSchema = z
   .superRefine((data, ctx) => {
     if (data.learners.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "At least one learner must be assigned",
       });
     }
@@ -26,7 +24,7 @@ export const createLearnerActionSchema = z
     for (const learner of data.learners) {
       if (emails.has(learner.email)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Duplicate email addresses found",
 
           path: ["learners"],
@@ -54,7 +52,7 @@ export const bulkDeleteLearnersActionSchema = z.object({
 export const updateLearnerDetailsSchema = z.object({
   learnerId: z.string().min(1, "Learner ID is required"),
   name: z.string().min(1, "Name is required"),
-  email: z.string().email("Please provide a valid email address"),
+  email: z.email("Please provide a valid email address"),
 });
 
 export const assignSeatToLearnerSchema = z.object({
@@ -70,17 +68,17 @@ export const unassignSeatFromLearnerSchema = z.object({
 
 export const createLearnerSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
   name: z.string().min(2, {
-    message: "Name is required and must be at least 2 characters",
+    error: "Name is required and must be at least 2 characters",
   }),
 });
 
 export const deleteLearnersSchema = z.object({
   organizationId: z.string().min(1, {
-    message: "Organization ID is required",
+    error: "Organization ID is required",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ error: "Please provide a valid email address" }),
 });
