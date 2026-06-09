@@ -1,9 +1,10 @@
+import type { Prisma } from "@prisma/client";
+import { redirect } from "next/navigation";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
 import { validateBrowserSession } from "@/lib/auth/session";
-import { Prisma } from "@prisma/client";
-import { redirect } from "next/navigation";
 import { CourseCard } from "./course-card";
+
 type Props = {
   filterOwned?: boolean;
 };
@@ -70,9 +71,9 @@ export const CoursesList = async (props: Props) => {
           </p>
         </div>
       )}
-      {(courses || []).map((course, index) => (
+      {(courses || []).map((course) => (
         <CourseCard
-          key={index}
+          key={course.id}
           id={course.id}
           imageUrl={course.imageUrl!}
           name={course.name}

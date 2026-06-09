@@ -1,18 +1,24 @@
 export { TimeSpan } from "@/lib/helpers/date";
-export { DatabaseAdapter } from "./adapter";
 export type { Adapter, DatabaseSession, DatabaseUser } from "./adapter";
+export { DatabaseAdapter } from "./adapter";
 export { Cookie, type CookieAttributes } from "./cookie";
-export { Authenticator } from "./core";
 export type {
   Session,
   SessionCookieAttributesOptions,
   SessionCookieOptions,
   User,
 } from "./core";
-export { generateId, generateIdFromEntropySize } from "./crypto";
+export { Authenticator } from "./core";
 export type { PasswordHashingAlgorithm } from "./crypto";
+export { generateId, generateIdFromEntropySize } from "./crypto";
+
 import type { Authenticator } from "./core";
 
+// Intentionally an interface (not a type alias): it is augmented via
+// declaration merging in authenticator.ts (`declare module "@/lib/auth"`),
+// which only works on interfaces. Converting to a type collapses the
+// User/Session attribute inference and drops fields like organizationId.
+// biome-ignore lint/suspicious/noEmptyInterface: augmentable empty interface — do not convert to a type alias
 export interface Register {}
 
 export type UserId = Register extends {

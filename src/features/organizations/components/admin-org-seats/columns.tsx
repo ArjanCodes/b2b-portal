@@ -1,11 +1,11 @@
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import type { ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
 import { formatLocalDateTime } from "@/lib/helpers/date";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
 import { AssignSeat } from "./assign";
 import { RevokeSeat } from "./revoke";
-import { Seat } from "./table";
+import type { Seat } from "./table";
 
 export const columns: ColumnDef<Seat>[] = [
   {
@@ -97,9 +97,7 @@ export const columns: ColumnDef<Seat>[] = [
         return <div />;
       }
 
-      return (
-        <div>{formatLocalDateTime(assignedAt)}</div>
-      );
+      return <div>{formatLocalDateTime(assignedAt)}</div>;
     },
   },
   {
@@ -120,7 +118,7 @@ export const columns: ColumnDef<Seat>[] = [
 
       return (
         <div className="text-right">
-          <AssignSeat seatId={original.id} courseId={original.course?.id!} />
+          <AssignSeat seatId={original.id} courseId={original.course!.id} />
         </div>
       );
     },

@@ -1,18 +1,19 @@
-import { Button } from "@/components/ui/button";
-import { useCopyToClipboard } from "@/hooks/copy-to-clipboard";
 import { CaretSortIcon } from "@radix-ui/react-icons";
-import { ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 import { toast } from "sonner";
+import { Button } from "@/components/ui/button";
 import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
+import { useCopyToClipboard } from "@/hooks/copy-to-clipboard";
 import { DeleteUser } from "./delete";
 import { ImpersonateUser } from "./impersonate";
-import { TableUser } from "./table";
+import type { TableUser } from "./table";
 
 function EmailCell({ user }: { user: TableUser }) {
   const { copyToClipboard } = useCopyToClipboard();
 
   return (
-    <div
+    <button
+      type="button"
       className="lowercase hover:cursor-pointer"
       onClick={() => {
         copyToClipboard(user.email);
@@ -20,7 +21,7 @@ function EmailCell({ user }: { user: TableUser }) {
       }}
     >
       {user.email}
-    </div>
+    </button>
   );
 }
 

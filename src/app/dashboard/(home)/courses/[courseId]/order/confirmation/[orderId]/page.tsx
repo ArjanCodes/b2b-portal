@@ -1,3 +1,6 @@
+import { CheckCircle } from "lucide-react";
+import { notFound, redirect } from "next/navigation";
+import type Stripe from "stripe";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -16,15 +19,12 @@ import {
 } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
 import { getCourseById } from "@/features/courses/db";
-import { getInvoiceById } from "@/features/orders/stripe";
 import { toOrderConfirmation } from "@/features/orders/core";
-import { formatCurrencyFromCents } from "@/lib/helpers/string";
+import { getInvoiceById } from "@/features/orders/stripe";
+import { validateBrowserSession } from "@/lib/auth/session";
 import { formatUnixDateLong } from "@/lib/helpers/date";
-import { CheckCircle } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
-import Stripe from "stripe";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 type Props = {
   params: Promise<{ courseId: string; orderId: string }>;
@@ -114,8 +114,11 @@ export default async function Page(props: Props) {
             <div>
               <h3 className="mb-2 font-semibold">Items:</h3>
               <ul className="space-y-2">
-                {order.lineItems.map((item, index) => (
-                  <li key={index} className="flex justify-between">
+                {order.lineItems.map((item) => (
+                  <li
+                    key={`${item.description}-${item.amount}`}
+                    className="flex justify-between"
+                  >
                     <span>
                       {item.description} x {item.quantity}
                     </span>
@@ -124,11 +127,15 @@ export default async function Page(props: Props) {
                     </span>
                   </li>
                 ))}
-                {order.discounts.map((discount, index) => (
-                  <li key={index} className="flex justify-between">
+                {order.discounts.map((discount) => (
+                  <li
+                    key={`discount-${discount.amount}`}
+                    className="flex justify-between"
+                  >
                     <span>Discount</span>
                     <span>
-                      - {formatCurrencyFromCents(discount.amount, order.currency)}
+                      -{" "}
+                      {formatCurrencyFromCents(discount.amount, order.currency)}
                     </span>
                   </li>
                 ))}
@@ -145,7 +152,9 @@ export default async function Page(props: Props) {
             <Separator />
             <div className="flex items-center justify-between font-bold">
               <span>Total:</span>
-              <span>{formatCurrencyFromCents(order.total, order.currency)}</span>
+              <span>
+                {formatCurrencyFromCents(order.total, order.currency)}
+              </span>
             </div>
           </CardContent>
           <CardFooter className="flex justify-center">

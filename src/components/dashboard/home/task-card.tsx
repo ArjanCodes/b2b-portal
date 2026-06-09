@@ -1,5 +1,10 @@
 "use client";
 
+import { Check, ChevronRight } from "lucide-react";
+import type { IconName } from "lucide-react/dynamic";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,11 +20,6 @@ import {
   TooltipTrigger,
 } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
-import { Check, ChevronRight } from "lucide-react";
-import { type IconName } from "lucide-react/dynamic";
-import dynamic from "next/dynamic";
-import Link from "next/link";
-import { useRouter } from "next/navigation";
 
 const DynamicIcon = dynamic(
   () => import("lucide-react/dynamic").then((mod) => mod.DynamicIcon),
@@ -53,7 +53,9 @@ export const TaskCard = (props: Props) => {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          <div tabIndex={0}>
+          {/* The inner chevron Link already provides the keyboard navigation
+              path, so this wrapper is a non-interactive tooltip anchor only. */}
+          <div>
             <Card
               className={cn(
                 "flex w-full items-center justify-between hover:cursor-pointer hover:bg-muted/30",

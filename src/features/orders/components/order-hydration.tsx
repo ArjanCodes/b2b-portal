@@ -1,8 +1,8 @@
 "use client";
 
-import { Provider, createStore } from "jotai";
+import { createStore, Provider } from "jotai";
 import { useHydrateAtoms } from "jotai/react/utils";
-import { ReactNode, useMemo } from "react";
+import { type ReactNode, useMemo } from "react";
 import {
   countryAtom,
   organizationDiscountAtom,
@@ -39,17 +39,15 @@ function HydrateAtoms({
 }
 
 export function OrderHydration({
-  stripeProductId,
   children,
   unitPrice = 0,
   country = "NL",
   organizationDiscount = 0,
   quantity = 2,
 }: OrderHydrationProps) {
-  const store = useMemo(
-    () => createStore(),
-    [stripeProductId, country, organizationDiscount, quantity],
-  );
+  // The order props are fixed for the lifetime of this component (a fresh
+  // OrderHydration mounts per order page), so the store only needs creating once.
+  const store = useMemo(() => createStore(), []);
 
   return (
     <Provider store={store}>
