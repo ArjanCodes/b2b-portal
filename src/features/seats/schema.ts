@@ -16,7 +16,7 @@ export const assignSeatActionSchema = z
   .superRefine((data, ctx) => {
     if (data.seats.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "At least one seat must be assigned",
       });
     }
@@ -26,7 +26,7 @@ export const assignSeatActionSchema = z
     for (const seat of data.seats) {
       if (emails.has(seat.email)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Duplicate email addresses found",
 
           path: ["seats"],

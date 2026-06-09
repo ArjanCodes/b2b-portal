@@ -154,7 +154,7 @@ const createHandler = factory.createHandlers(
         if (Array.isArray(data)) {
           if (data.length === 0) {
             ctx.addIssue({
-              code: z.ZodIssueCode.custom,
+              code: "custom",
               message: "At least one seat must be assigned",
             });
           }
@@ -162,7 +162,7 @@ const createHandler = factory.createHandlers(
           for (const seat of data) {
             if (emails.has(seat.email)) {
               ctx.addIssue({
-                code: z.ZodIssueCode.custom,
+                code: "custom",
                 message:
                   "Duplicate email addresses found, please remove them before continuing",
               });

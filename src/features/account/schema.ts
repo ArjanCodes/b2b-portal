@@ -35,7 +35,7 @@ export const changePasswordSchema = z
   .superRefine(({ confirmPassword, newPassword, currentPassword }, ctx) => {
     if (newPassword === currentPassword) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "New password must be different from the current password",
         path: ["newPassword"],
       });
@@ -43,7 +43,7 @@ export const changePasswordSchema = z
 
     if (confirmPassword !== newPassword) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "The passwords do not match",
         path: ["confirmPassword"],
       });

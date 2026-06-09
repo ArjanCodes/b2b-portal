@@ -14,7 +14,7 @@ export const createLearnerActionSchema = z
   .superRefine((data, ctx) => {
     if (data.learners.length === 0) {
       ctx.addIssue({
-        code: z.ZodIssueCode.custom,
+        code: "custom",
         message: "At least one learner must be assigned",
       });
     }
@@ -24,7 +24,7 @@ export const createLearnerActionSchema = z
     for (const learner of data.learners) {
       if (emails.has(learner.email)) {
         ctx.addIssue({
-          code: z.ZodIssueCode.custom,
+          code: "custom",
           message: "Duplicate email addresses found",
 
           path: ["learners"],
