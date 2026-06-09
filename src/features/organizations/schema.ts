@@ -2,16 +2,16 @@ import { z } from "zod";
 
 export const inviteMemberSchema = z.object({
   name: z.string().min(1, { message: "Name is required" }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
   role: z.enum(["ADMIN", "USER"]).default("ADMIN").optional(),
 });
 
 export const reinviteOrganizationMemberSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
 });
 
 export const uninviteOrganizationMemberSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
 });
 
 export const removeOrganizationMemberSchema = z.object({
@@ -29,7 +29,7 @@ export const addOrganizationSchema = z.object({
     message: "Organization name must be at least 2 characters.",
   }),
   contactPerson: z.object({
-    email: z.string().email({
+    email: z.email({
       message: "Invalid email address",
     }),
     name: z.string().min(2, {
@@ -43,7 +43,7 @@ export const addOrganizationSchema = z.object({
       message: "Invalid Stripe customer ID",
     })
     .optional(),
-  billingEmail: z.string().email({
+  billingEmail: z.email({
     message: "Invalid email address",
   }),
 });
@@ -63,7 +63,6 @@ export const adminUpdateOrganizationSchema = z.object({
     message: "Organization name must be at least 2 characters.",
   }),
   billingEmail: z
-    .string()
     .email({
       message: "Invalid email address",
     })
@@ -112,7 +111,7 @@ export const createUserSchema = z.object({
   organizationId: z.string().min(1, {
     message: "Organization ID is required",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
   name: z.string().min(2, {
     message: "Name is required and must be at least 2 characters",
   }),
@@ -123,14 +122,14 @@ export const deleteUserSchema = z.object({
   organizationId: z.string().min(1, {
     message: "Organization ID is required",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
 });
 
 export const sendPasswordResetSchema = z.object({
   users: z.array(
     z.object({
       organizationId: z.string(),
-      adminEmail: z.string().email(),
+      adminEmail: z.email(),
     }),
   ),
 });

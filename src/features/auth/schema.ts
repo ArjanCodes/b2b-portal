@@ -2,9 +2,7 @@ import { z } from "zod";
 
 export const acceptInvitationSchema = z
   .object({
-    email: z
-      .string()
-      .email({ message: "Please provide a valid email address" }),
+    email: z.email({ message: "Please provide a valid email address" }),
     password: z
       .string()
       .min(8, {
@@ -52,7 +50,7 @@ export const changePasswordSchema = z
   });
 
 export const loginSchema = z.object({
-  email: z.string().email({
+  email: z.email({
     message: "Please provide a valid email address",
   }),
   password: z
@@ -66,12 +64,11 @@ export const loginSchema = z.object({
 });
 
 export const requestResetPasswordSchema = z.object({
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
 });
 
 export const signupSchema = z.object({
   email: z
-    .string()
     .email({ message: "Please provide a valid email address" })
     .refine((email) => !email.endsWith("@gmail.com"), {
       message: "Provide your business email address",

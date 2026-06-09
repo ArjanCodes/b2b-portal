@@ -178,10 +178,8 @@ const createHandler = factory.createHandlers(
     "json",
     z.object({
       name: z.string(),
-      email: z
-        .string()
-        .email({ message: "Please provide a valid email address" }),
-      metadata: z.record(z.any()).optional(),
+      email: z.email({ message: "Please provide a valid email address" }),
+      metadata: z.record(z.string(), z.any()).optional(),
     }),
     (result, c) => {
       if (!result.success) {
@@ -271,10 +269,9 @@ const updateHandler = factory.createHandlers(
     z.object({
       name: z.string().optional(),
       email: z
-        .string()
         .email({ message: "Please provide a valid email address" })
         .optional(),
-      metadata: z.record(z.any()).optional(),
+      metadata: z.record(z.string(), z.any()).optional(),
     }),
     (result, c) => {
       if (!result.success) {

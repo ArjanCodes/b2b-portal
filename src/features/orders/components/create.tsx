@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useAtomValue, useSetAtom } from "jotai";
 import { useParams, useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useForm } from "react-hook-form";
+import { type Resolver, useForm } from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import {
@@ -66,8 +66,10 @@ export const CreateOrderForm = (props: Props) => {
     },
   });
 
-  const form = useForm<z.infer<typeof createOrderActionSchema>>({
-    resolver: zodResolver(createOrderActionSchema),
+  const form = useForm<z.output<typeof createOrderActionSchema>>({
+    resolver: zodResolver(createOrderActionSchema) as Resolver<
+      z.output<typeof createOrderActionSchema>
+    >,
     mode: "onChange",
     defaultValues: {
       stripeProductId,

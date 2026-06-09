@@ -8,9 +8,7 @@ export const assignSeatActionSchema = z
     seats: z.array(
       z.object({
         name: z.string(),
-        email: z
-          .string()
-          .email({ message: "Please provide a valid email address" }),
+        email: z.email({ message: "Please provide a valid email address" }),
       }),
     ),
     courseId: z.string(),
@@ -81,7 +79,7 @@ export const assignSeatSchema = z.object({
   name: z.string().min(2, {
     message: "Name is required and must be at least 2 characters",
   }),
-  email: z.string().email({ message: "Please provide a valid email address" }),
+  email: z.email({ message: "Please provide a valid email address" }),
 });
 
 export const revokeSeatSchema = z.object({

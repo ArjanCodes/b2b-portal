@@ -3,9 +3,7 @@ import { z } from "zod";
 export const updateBillingInformationSchema = z.object({
   stripeCustomerId: z.string(),
   name: z.string().min(2),
-  billingEmail: z
-    .string()
-    .email({ message: "Please provide a valid email address" }),
+  billingEmail: z.email({ message: "Please provide a valid email address" }),
   taxId: z.string({ message: "Tax ID is required" }),
   address: z.object({
     line1: z.string().min(1, {
