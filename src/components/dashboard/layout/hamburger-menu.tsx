@@ -34,7 +34,7 @@ export const HamburgerMenu = () => {
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <nav className="grid gap-2 text-lg font-medium">
           <SheetClose asChild>
-            <Brand width={160} height={70} className="mb-4" />
+            <Brand width={160} className="mb-4" />
           </SheetClose>
           <SheetClose asChild>
             <HamburgerMenuLink href={basePath} basePath={basePath}>
