@@ -3,10 +3,10 @@ import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
 import { searchUsers } from "@/features/auth/db";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
+import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
-import { ActionError } from "@/lib/safe-action";
 
 export async function getAndValidateAdminUser(organizationId: string) {
   const users = await searchUsers({
@@ -16,7 +16,7 @@ export async function getAndValidateAdminUser(organizationId: string) {
   const adminUser = users.find((user) => user.role === "ADMIN");
 
   if (!adminUser) {
-    throw new ActionError("Organization must have an admin user");
+    throw new DomainError("Organization must have an admin user");
   }
 
   return adminUser;
@@ -113,7 +113,7 @@ export async function updateStripeCustomer(
       const { success, message } = await updateTaxIdForCustomer(
         stripeCustomerId,
         newTaxId,
-        stripeCustomer.address!.country!,
+        stripeCustomer.address?.country!,
       );
 
       if (!success) {

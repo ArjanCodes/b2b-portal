@@ -2,117 +2,23 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
-import { render } from "react-email";
-import RequestEmailChangeMail from "@/emails/request-email-change";
-import VerifyChangeEmail from "@/emails/verify-email-change";
+import { changeEmail } from "@/features/account/core";
 import {
   changeEmailSchema,
   changePasswordSchema,
   twoFactorVerifySchema,
   updateUserSchema,
 } from "@/features/account/schema";
-import {
-  getUserByEmail,
-  getUserById,
-  updateUserById,
-} from "@/features/auth/db";
+import { getUserById, updateUserById } from "@/features/auth/db";
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
-import {
-  emailVerificationUrl,
-  generateEmailVerificationCode,
-} from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { auth } from "@/lib/authenticator";
-import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 
 export const changeEmailAction = authActionClient
   .schema(changeEmailSchema)
   .action(async ({ parsedInput, ctx }) => {
-    const { user } = ctx;
-
-    const newEmail = parsedInput.email;
-
-    if (newEmail === user.email) {
-      throw new ActionError("Cannot change to the same email");
-    }
-
-    const existingUser = await getUserByEmail(newEmail);
-
-    if (existingUser) {
-      throw new ActionError("Email already in use");
-    }
-
-    // Verify the credential matching the user's auth method. The schema is a
-    // union of `{ email, code }` (2FA) and `{ email, password }`; narrow on the
-    // discriminating key rather than casting away the union.
-    if (user.twoFactorEnabled) {
-      if (!("code" in parsedInput)) {
-        throw new ActionError("Invalid code");
-      }
-
-      const verified = await verifyTwoFactorCode(user, parsedInput.code);
-
-      if (!verified) {
-        throw new ActionError("Invalid code");
-      }
-    } else {
-      if (!("password" in parsedInput)) {
-        throw new ActionError("Invalid password");
-      }
-
-      const dbUser = await getUserByEmail(user.email);
-
-      if (!dbUser) {
-        throw new ActionError("User not found");
-      }
-
-      const validPassword = await verifyPassword(
-        dbUser.passwordHash,
-        parsedInput.password,
-      );
-
-      if (!validPassword) {
-        throw new ActionError("Invalid password");
-      }
-    }
-
-    await updateUserById(user.id, {
-      email: newEmail,
-      emailVerified: false,
-    });
-
-    // Create email verification token
-    const verificationCode = await generateEmailVerificationCode(
-      user.id,
-      newEmail,
-    );
-
-    const oldEmailHtml = await render(
-      VerifyChangeEmail({
-        oldEmail: user.email,
-        newEmail,
-      }),
-    );
-
-    const newEmailHtml = await render(
-      RequestEmailChangeMail({
-        verificationCode,
-        verificationUrl: emailVerificationUrl(verificationCode),
-      }),
-    );
-
-    await sendMail({
-      to: user.email,
-      subject: "Your email has been changed",
-      html: oldEmailHtml,
-    });
-
-    await sendMail({
-      to: newEmail,
-      subject: "Verify your email change",
-      html: newEmailHtml,
-    });
+    await changeEmail(ctx.user, parsedInput);
 
     revalidatePath("/dashboard/profile");
   });

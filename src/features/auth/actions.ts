@@ -1,6 +1,5 @@
 "use server";
 
-import { generateRandomString } from "@oslojs/crypto/random";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import { ObjectId } from "bson";
@@ -11,8 +10,8 @@ import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
+import { acceptInvitation, provisionOrganization } from "@/features/auth/core";
 import {
-  createUser,
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
   findPasswordResetToken,
@@ -33,18 +32,10 @@ import {
   verifyTotpSchema,
 } from "@/features/auth/schema";
 import {
-  createCustomer,
-  updateTaxIdForCustomer,
-} from "@/features/billing/stripe";
-import {
-  createOrganization,
-  deleteInvitationById,
-  getInvitationByCode,
   getOrganizationById,
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
-import { random } from "@/lib/auth/crypto";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
@@ -61,7 +52,6 @@ import {
 import { auth } from "@/lib/authenticator";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
-import { alphabet } from "@/lib/helpers/random";
 import { sendMail } from "@/lib/integrations/scaleway";
 import {
   handleAccountCreatedEvent,
@@ -143,68 +133,37 @@ export const signupAction = publicActionClient
         throw new ActionError("A user with this email already exists.");
       }
 
-      logger.info(`Creating stripe customer for ${email}`);
-
-      const stripeCustomer = await createCustomer({
-        email: email,
-        name: organizationName,
-        address: {
-          line1: billingAddress.line1,
-          line2: billingAddress.line2,
-          city: billingAddress.city,
-          state: billingAddress.state,
-          postal_code: billingAddress.postalCode,
-          country: billingAddress.country,
+      const { organization, user } = await provisionOrganization({
+        stripeCustomer: {
+          create: {
+            email: email,
+            name: organizationName,
+            address: {
+              line1: billingAddress.line1,
+              line2: billingAddress.line2,
+              city: billingAddress.city,
+              state: billingAddress.state,
+              postal_code: billingAddress.postalCode,
+              country: billingAddress.country,
+            },
+          },
+        },
+        taxId: taxId ? { value: taxId, country: billingAddress.country } : null,
+        organization: {
+          name: organizationName,
+          billingEmail: email.toLowerCase(),
+          taxId: taxId,
+          billingAddress: billingAddress,
+          active: config.featureFlags.automaticAccountApproval,
+        },
+        adminUser: {
+          email: email.toLowerCase(),
+          name: name,
+          passwordHash: await hashPassword(password),
+          emailVerified: false,
+          twoFactorSecret: null,
         },
       });
-
-      if (!stripeCustomer) {
-        logger.error("Failed to create stripe customer", {
-          email: email,
-        });
-        throw new ActionError("Failed to sign up. Please try again later.");
-      }
-
-      if (taxId) {
-        const { success, message } = await updateTaxIdForCustomer(
-          stripeCustomer.id,
-          taxId,
-          billingAddress.country,
-        );
-
-        if (!success) {
-          throw new ActionError(message);
-        }
-      }
-
-      logger.info(`Creating organization for ${organizationName}`);
-
-      const organization = await createOrganization({
-        name: organizationName,
-        appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
-        stripeCustomerId: stripeCustomer.id,
-        billingEmail: email.toLowerCase(),
-        taxId: taxId,
-        billingAddress: billingAddress,
-        active: config.featureFlags.automaticAccountApproval,
-      });
-
-      logger.info(`Created organization: ${organization.id}`);
-
-      logger.info(`Creating admin user for ${organization.id}`);
-
-      const passwordHash = await hashPassword(password);
-
-      const user = await createUser({
-        email: email.toLowerCase(),
-        name: name,
-        passwordHash: passwordHash,
-        organizationId: organization.id,
-        emailVerified: false,
-        twoFactorSecret: null,
-      });
-
-      logger.info(`Created admin user: ${user.id}`);
 
       const accountInReviewHtml = await render(AccountInReviewMail());
 
@@ -248,33 +207,8 @@ export const signupAction = publicActionClient
 
 export const acceptInvitationAction = publicActionClient
   .schema(acceptInvitationSchema)
-  .action(async ({ parsedInput: { email, password, code } }) => {
-    const invitation = await getInvitationByCode(code);
-
-    if (!invitation || invitation.email !== email) {
-      throw new ActionError("Invalid invitation code");
-    }
-
-    if (invitation.status !== "PENDING") {
-      throw new ActionError("Invitation has already been accepted");
-    }
-
-    if (invitation.expiresAt < new Date()) {
-      throw new ActionError("Invitation has expired");
-    }
-
-    await deleteInvitationById(invitation.id);
-
-    const hashedPassword = await hashPassword(password);
-
-    const user = await createUser({
-      organizationId: invitation.organizationId,
-      name: invitation.name || "",
-      email,
-      emailVerified: true,
-      passwordHash: hashedPassword,
-      role: invitation.role || "ADMIN",
-    });
+  .action(async ({ parsedInput }) => {
+    const user = await acceptInvitation(parsedInput);
 
     await startSession(user.id);
 

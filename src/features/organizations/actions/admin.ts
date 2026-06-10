@@ -5,15 +5,15 @@ import { revalidatePath } from "next/cache";
 import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
-import { createUser, deleteUserById, searchUsers } from "@/features/auth/db";
-import { createCustomer, deleteCustomer } from "@/features/billing/stripe";
+import { provisionOrganization } from "@/features/auth/core";
+import { deleteUserById, searchUsers } from "@/features/auth/db";
+import { deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
   sendAccountApprovalEmailIfNeeded,
   updateStripeCustomer,
 } from "@/features/organizations/core";
 import {
-  createOrganization,
   deleteInvitationById,
   deleteOrganization,
   getOrganizationById,
@@ -62,63 +62,33 @@ export const createOrganizationAction = sysAdminActionClient
       }
     }
 
-    logger.info(`Creating stripe customer for ${contactPerson.email}`);
-
-    let stripeCustomerId = parsedInput.stripeCustomerId || "";
-
-    if (!stripeCustomerId) {
-      const stripeCustomer = await createCustomer({
-        email: billingEmail || contactPerson.email,
+    const { organization } = await provisionOrganization({
+      stripeCustomer: parsedInput.stripeCustomerId
+        ? { existingId: parsedInput.stripeCustomerId }
+        : { create: { email: billingEmail || contactPerson.email, name } },
+      organization: {
         name,
-      });
-
-      if (!stripeCustomer) {
-        logger.error("Failed to create stripe customer", {
-          email: contactPerson.email,
-        });
-        throw new ActionError("Failed to sign up. Please try again later.");
-      }
-
-      stripeCustomerId = stripeCustomer.id;
-    }
-
-    logger.info(`Stripe customer created ${stripeCustomerId}`);
-
-    logger.info(`Creating organization ${name}`);
-
-    const organization = await createOrganization({
-      name,
-      appId: generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
-      stripeCustomerId,
-      billingEmail: billingEmail || contactPerson.email,
-      billingAddress: {
-        line1: "",
-        line2: "",
-        city: "",
-        state: "",
-        postalCode: "",
-        country: "",
+        billingEmail: billingEmail || contactPerson.email,
+        billingAddress: {
+          line1: "",
+          line2: "",
+          city: "",
+          state: "",
+          postalCode: "",
+          country: "",
+        },
+        taxId: "",
       },
-      taxId: "",
+      adminUser: {
+        email: contactPerson.email,
+        role: "ADMIN",
+        name: contactPerson.name,
+        passwordHash: await hashPassword(
+          generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
+        ),
+        emailVerified: true,
+      },
     });
-
-    logger.info(`Organization ${name} created ${organization.id}`);
-
-    const hashedPassword = await hashPassword(
-      generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
-    );
-
-    // Create an admin user for the organization
-    await createUser({
-      organizationId: organization.id,
-      email: contactPerson.email,
-      role: "ADMIN",
-      name: contactPerson.name,
-      passwordHash: hashedPassword,
-      emailVerified: true,
-    });
-
-    logger.info(`Admin user created for organization ${organization.id}`);
 
     revalidatePath("/admin");
 
