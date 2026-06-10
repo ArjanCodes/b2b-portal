@@ -1,12 +1,21 @@
 import type { RandomReader } from "@oslojs/crypto/random";
 import { generateRandomString } from "@oslojs/crypto/random";
 import { encodeBase32LowerCaseNoPadding } from "@oslojs/encoding";
+import { alphabet } from "@/lib/helpers/random";
 
 export const random: RandomReader = {
   read(bytes: Uint8Array): void {
     crypto.getRandomValues(bytes);
   },
 };
+
+/**
+ * A random mixed-case alphanumeric (a-z, A-Z, 0-9) token of `length` characters.
+ * Used for app ids and throwaway passwords.
+ */
+export function randomToken(length = 32): string {
+  return generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), length);
+}
 
 export function generateId(length: number): string {
   const alphabet = "abcdefghijklmnopqrstuvwxyz0123456789";
