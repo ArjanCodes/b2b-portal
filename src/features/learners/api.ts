@@ -11,86 +11,33 @@ import {
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
-import { logger } from "@/lib/helpers/logger";
 import { mergeMetadata } from "@/lib/helpers/metadata";
 
-// --- helpers (was api/helpers/v0/learners.ts) ---
-
-const getOrCreateLearners = async (
-  input: { name: string; email: string }[],
-  organizationId: string,
-) => {
-  const learners = await searchLearners(
-    {
-      organizationId: organizationId,
-      email: {
-        in: input.map((seat) => seat.email),
+/**
+ * The canonical learner shape returned by every public API handler. Defined once
+ * so a field change happens in a single place; `satisfies` keeps the literal type
+ * so `getLearner`'s generic payload inference (e.g. `learner.seats`) still works.
+ */
+const learnerApiSelect = {
+  id: true,
+  name: true,
+  email: true,
+  seats: {
+    select: {
+      id: true,
+      course: {
+        select: {
+          id: true,
+          name: true,
+        },
       },
+      assignedAt: true,
     },
-    {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-        metadata: true,
-      },
-    },
-  );
+  },
+  metadata: true,
+} satisfies Prisma.LearnerSelect;
 
-  if (learners.length < input.length) {
-    // Create learners that do not exist
-    logger.info(`Not all learners exist for ${organizationId}, creating them`);
-    const newLearners = input.filter(
-      (seat) => !learners.some((learner) => learner.email === seat.email),
-    );
 
-    for (const learner of newLearners) {
-      const newLearner = await createLearner(
-        {
-          organizationId: organizationId,
-          email: learner.email,
-          name: learner.name,
-        },
-        {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-            seats: {
-              select: {
-                id: true,
-                course: {
-                  select: {
-                    id: true,
-                    name: true,
-                  },
-                },
-                assignedAt: true,
-              },
-            },
-            metadata: true,
-          },
-        },
-      );
-      logger.info(`Created learner ${newLearner.id} for ${organizationId}`);
-      learners.push(newLearner);
-    }
-  }
-
-  return learners;
-};
 
 // Metadata helpers
 const updateLearner = async (
@@ -118,26 +65,7 @@ const updateLearner = async (
       email: data.email ?? learner.email,
       metadata: updatedMetadata as Prisma.InputJsonValue,
     },
-    {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        metadata: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-      },
-    },
+    { select: learnerApiSelect },
   );
 };
 
@@ -148,26 +76,7 @@ const listHandler = factory.createHandlers(async (c) => {
     {
       organizationId: c.get("organization").id,
     },
-    {
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-        metadata: true,
-      },
-    },
+    { select: learnerApiSelect },
   );
 
   return c.json(learners ?? []);
@@ -226,26 +135,7 @@ const createHandler = factory.createHandlers(
         email,
         organizationId: c.get("organization").id,
       },
-      {
-        select: {
-          id: true,
-          name: true,
-          email: true,
-          seats: {
-            select: {
-              id: true,
-              course: {
-                select: {
-                  id: true,
-                  name: true,
-                },
-              },
-              assignedAt: true,
-            },
-          },
-          metadata: true,
-        },
-      },
+      { select: learnerApiSelect },
     );
 
     return c.json(learner, 200);
@@ -302,24 +192,7 @@ const updateHandler = factory.createHandlers(
         id,
         organizationId: c.get("organization").id,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-        metadata: true,
-      },
+      select: learnerApiSelect,
     });
 
     if (!learner) {
@@ -361,24 +234,7 @@ const getOneHandler = factory.createHandlers(
         id,
         organizationId: c.get("organization").id,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-        metadata: true,
-      },
+      select: learnerApiSelect,
     });
 
     if (!learner) {
@@ -414,24 +270,7 @@ const deleteOneHandler = factory.createHandlers(
         id,
         organizationId: c.get("organization").id,
       },
-      select: {
-        id: true,
-        name: true,
-        email: true,
-        seats: {
-          select: {
-            id: true,
-            course: {
-              select: {
-                id: true,
-                name: true,
-              },
-            },
-            assignedAt: true,
-          },
-        },
-        metadata: true,
-      },
+      select: learnerApiSelect,
     });
 
     if (!learner) {
