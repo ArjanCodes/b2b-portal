@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -21,7 +22,6 @@ import {
   AddLearnersManual,
 } from "@/features/learners/components/add-learners";
 import { LearnersTable } from "@/features/learners/components/learners-table";
-import { Onboarding } from "@/features/learners/components/onboarding";
 import { toLearnerTableRows } from "@/features/learners/core";
 import { getLearnersWithSeats } from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
@@ -113,7 +113,7 @@ export default async function Page() {
           <LearnersTable data={data} />
         </CardContent>
       </Card>
-      {showOnboarding ? <Onboarding /> : null}
+      {showOnboarding ? <StartTour tour="LEARNER" /> : null}
     </main>
   );
 }

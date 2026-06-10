@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { Suspense } from "react";
+import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -11,7 +12,6 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
-import { Onboarding } from "@/features/courses/components/onboarding";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { searchSeats } from "@/features/seats/db";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -78,7 +78,7 @@ export default async function Page({
       >
         <CoursesList filterOwned={filterOwned} />
       </Suspense>
-      {showOnboarding ? <Onboarding /> : null}
+      {showOnboarding ? <StartTour tour="ORDER" /> : null}
     </main>
   );
 }

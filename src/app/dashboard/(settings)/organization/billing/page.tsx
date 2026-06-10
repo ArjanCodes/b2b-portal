@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -14,7 +15,6 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { Onboarding } from "@/features/billing/components/onboarding";
 import { UpdateBillingForm } from "@/features/billing/components/update";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
@@ -70,7 +70,7 @@ export default async function Page() {
           </CardContent>
         </Card>
       </div>
-      {showOnboarding ? <Onboarding /> : null}
+      {showOnboarding ? <StartTour tour="BILLING" /> : null}
     </main>
   );
 }

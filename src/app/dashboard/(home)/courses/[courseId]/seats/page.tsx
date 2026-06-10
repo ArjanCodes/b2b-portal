@@ -1,5 +1,6 @@
 import { UserCheckIcon, UserIcon } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
+import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -24,7 +25,6 @@ import { getLearnerById, searchLearners } from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
-import { Onboarding } from "@/features/seats/components/onboarding";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { searchSeats } from "@/features/seats/db";
 import { validateBrowserSession } from "@/lib/auth/session";
@@ -205,7 +205,7 @@ export default async function Page(props: Props) {
           </CardContent>
         </Card>
       </div>
-      {showOnboarding ? <Onboarding /> : null}
+      {showOnboarding ? <StartTour tour="SEAT" /> : null}
     </main>
   );
 }
