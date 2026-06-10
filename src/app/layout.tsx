@@ -1,9 +1,7 @@
 import type { Metadata } from "next";
 import { Inter as FontSans } from "next/font/google";
 import { Tour } from "@/components/tour";
-import TourCard from "@/components/tour/card";
 import { Toaster } from "@/components/ui/sonner";
-import { config } from "@/config";
 import { cn } from "@/lib/utils";
 import "./globals.css";
 import { Providers } from "./providers";
@@ -28,14 +26,7 @@ export default function RootLayout({
         className={cn("bg-background font-sans antialiased", fontSans.variable)}
       >
         <Providers>
-          <Tour
-            cardComponent={TourCard}
-            shadowOpacity="0.8"
-            shadowRgb="53,53,53"
-            cardTransition={{ type: "spring", stiffness: 100, damping: 18 }}
-            showTour={config.featureFlags.onboardingEnabled}
-            interact
-          >
+          <Tour>
             {children}
             <Toaster
               toastOptions={{

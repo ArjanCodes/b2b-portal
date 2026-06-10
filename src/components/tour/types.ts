@@ -1,20 +1,7 @@
 import type { OnboardingTour } from "@prisma/client";
-import type { Transition } from "framer-motion";
 
 // The side a tour card/arrow sits on relative to the highlighted element.
-export type Side =
-  | "top"
-  | "bottom"
-  | "left"
-  | "right"
-  | "top-left"
-  | "top-right"
-  | "bottom-left"
-  | "bottom-right"
-  | "left-top"
-  | "left-bottom"
-  | "right-top"
-  | "right-bottom";
+export type Side = "top" | "bottom" | "left" | "right";
 
 // Step
 export interface Step {
@@ -66,16 +53,4 @@ export interface TourContextType {
 export interface TourProviderProps {
   children: React.ReactNode;
   steps: TourDefinition[];
-}
-
-// The presentational overlay. The card is injected but receives no props — it
-// reads everything it needs from the tour context.
-export interface TourProps {
-  children: React.ReactNode;
-  interact?: boolean;
-  showTour?: boolean;
-  shadowRgb?: string;
-  shadowOpacity?: string;
-  cardTransition?: Transition;
-  cardComponent?: React.ComponentType;
 }

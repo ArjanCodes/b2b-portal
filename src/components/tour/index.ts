@@ -6,7 +6,6 @@ export type {
   TourActions,
   TourContextType,
   TourDefinition,
-  TourProps,
   TourProviderProps,
   TourState,
 } from "./types";

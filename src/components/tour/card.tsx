@@ -81,7 +81,7 @@ const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
       viewBox="0 0 54 54"
       data-name="tour-arrow"
       className="absolute h-6 w-6 origin-center"
-      style={getArrowStyle(side)}
+      style={side ? arrowStyle[side] : {}}
       aria-hidden="true"
     >
       <path id="triangle" d="M27 27L0 0V54L27 27Z" fill="currentColor" />
@@ -89,84 +89,28 @@ const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
   );
 };
 
-// Arrow position based on card side
-const getArrowStyle = (side?: Side) => {
-  switch (side) {
-    case "bottom":
-      return {
-        transform: `translate(-50%, 0) rotate(270deg)`,
-        left: "50%",
-        top: "-23px",
-      };
-    case "top":
-      return {
-        transform: `translate(-50%, 0) rotate(90deg)`,
-        left: "50%",
-        bottom: "-23px",
-      };
-    case "right":
-      return {
-        transform: `translate(0, -50%) rotate(180deg)`,
-        top: "50%",
-        left: "-23px",
-      };
-    case "left":
-      return {
-        transform: `translate(0, -50%) rotate(0deg)`,
-        top: "50%",
-        right: "-23px",
-      };
-    case "top-left":
-      return {
-        transform: `rotate(90deg)`,
-        left: "10px",
-        bottom: "-23px",
-      };
-    case "top-right":
-      return {
-        transform: `rotate(90deg)`,
-        right: "10px",
-        bottom: "-23px",
-      };
-    case "bottom-left":
-      return {
-        transform: `rotate(270deg)`,
-        left: "10px",
-        top: "-23px",
-      };
-    case "bottom-right":
-      return {
-        transform: `rotate(270deg)`,
-        right: "10px",
-        top: "-23px",
-      };
-    case "right-bottom":
-      return {
-        transform: `rotate(180deg)`,
-        left: "-23px",
-        bottom: "10px",
-      };
-    case "right-top":
-      return {
-        transform: `rotate(180deg)`,
-        left: "-23px",
-        top: "10px",
-      };
-    case "left-bottom":
-      return {
-        transform: `rotate(0deg)`,
-        right: "-23px",
-        bottom: "10px",
-      };
-    case "left-top":
-      return {
-        transform: `rotate(0deg)`,
-        right: "-23px",
-        top: "10px",
-      };
-    default:
-      return {}; // Default case if no side is specified
-  }
+// Arrow rotation/offset by the card's side, mirroring `cardStyle` in Tour.tsx.
+const arrowStyle: Record<Side, React.CSSProperties> = {
+  bottom: {
+    transform: "translate(-50%, 0) rotate(270deg)",
+    left: "50%",
+    top: "-23px",
+  },
+  top: {
+    transform: "translate(-50%, 0) rotate(90deg)",
+    left: "50%",
+    bottom: "-23px",
+  },
+  right: {
+    transform: "translate(0, -50%) rotate(180deg)",
+    top: "50%",
+    left: "-23px",
+  },
+  left: {
+    transform: "translate(0, -50%) rotate(0deg)",
+    top: "50%",
+    right: "-23px",
+  },
 };
 
 export default TourCard;
