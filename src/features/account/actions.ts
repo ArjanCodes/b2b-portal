@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { render } from "react-email";
-import { config } from "@/config";
 import RequestEmailChangeMail from "@/emails/request-email-change";
 import VerifyChangeEmail from "@/emails/verify-email-change";
 import {
@@ -18,7 +17,10 @@ import {
   updateUserById,
 } from "@/features/auth/db";
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
-import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
+import {
+  emailVerificationUrl,
+  generateEmailVerificationCode,
+} from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { auth } from "@/lib/authenticator";
 import { sendMail } from "@/lib/integrations/scaleway";
@@ -96,7 +98,7 @@ export const changeEmailAction = authActionClient
     const newEmailHtml = await render(
       RequestEmailChangeMail({
         verificationCode,
-        verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
+        verificationUrl: emailVerificationUrl(verificationCode),
       }),
     );
 

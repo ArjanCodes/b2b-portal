@@ -46,6 +46,7 @@ import {
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { random } from "@/lib/auth/crypto";
 import {
+  emailVerificationUrl,
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
@@ -224,7 +225,7 @@ export const signupAction = publicActionClient
         VerifyMail({
           name: user.name,
           verificationCode,
-          verificationUrl: `${config.url}/auth/email-verification?code=${verificationCode}`,
+          verificationUrl: emailVerificationUrl(verificationCode),
         }),
       );
 
@@ -436,7 +437,7 @@ export const resendEmailVerificationAction = publicActionClient.action(
     const emailHtml = await render(
       VerifyMail({
         verificationCode,
-        verificationUrl: `${config.url}/email-verification?code=${verificationCode}`,
+        verificationUrl: emailVerificationUrl(verificationCode),
         name: user.name,
       }),
     );
