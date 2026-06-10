@@ -1,18 +1,17 @@
-import { apiReference } from "@scalar/hono-api-reference";
-import { factory } from "@/api/factory";
-import { spec } from "./spec";
+import { Scalar } from "@scalar/hono-api-reference";
+import { Hono } from "hono";
 
-const referenceRouter = factory.createApp();
+const referenceRouter = new Hono();
 
 referenceRouter.get(
   "/",
-  apiReference({
+  Scalar({
     theme: "deepSpace" as const,
     hideDownloadButton: false,
     defaultOpenAllTags: true,
-    spec: {
-      content: spec,
-    },
+    // Points at the document generated from the route definitions instead of a
+    // hand-maintained spec object.
+    sources: [{ url: "/api/v0/openapi.json" }],
     metaData: {
       title: "ArjanCodes Business API Reference",
       description:

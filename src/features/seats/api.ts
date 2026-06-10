@@ -1,23 +1,38 @@
-import { zValidator as validator } from "@hono/zod-validator";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Prisma } from "@prisma/client";
-import { z } from "zod";
-import { factory } from "@/api/factory";
+import { HTTPException } from "hono/http-exception";
+import { ErrorSchema, ValidationErrorSchema } from "@/api/errors";
 import { authMiddleware } from "@/api/middleware/v0/auth";
+import type { Env } from "@/api/types";
 import { getCourseById } from "@/features/courses/db";
 import { getLearnerById } from "@/features/learners/db";
-import {
-  assignSeatsToCourse,
-  SeatAssignmentError,
-  SeatUnassignmentError,
-  unassignSeat,
-} from "@/features/seats/core";
+import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
   getSeat,
   getSeatById,
   searchSeats,
   updateSeatById,
 } from "@/features/seats/db";
+import {
+  SeatAssignBodySchema,
+  SeatAssignResultSchema,
+  SeatDetailSchema,
+  SeatItemParamsSchema,
+  SeatListParamsSchema,
+  SeatSchema,
+  SeatUpdateSchema,
+} from "@/features/seats/schema";
 import { mergeMetadata } from "@/lib/helpers/metadata";
+
+/**
+ * The single localized cast where Prisma's free-form `JsonValue` metadata meets
+ * the strict `SeatDetail` response schema; only `metadata` is narrowed to the
+ * documented record, everything else stays type-checked against the `select`.
+ */
+const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(seat: T) => ({
+  ...seat,
+  metadata: seat.metadata as Record<string, unknown> | null,
+});
 
 const updateSeatMetadata = async (
   id: string,
@@ -61,30 +76,148 @@ const updateSeatMetadata = async (
   );
 };
 
-const listHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid course id" }, 400);
-      }
+const listRoute = createRoute({
+  method: "get",
+  path: "/",
+  tags: ["Seats"],
+  summary: "Get seats",
+  description: "Retrieves the seats for a course in your organization.",
+  request: { params: SeatListParamsSchema },
+  responses: {
+    200: {
+      description: "A list of seats",
+      content: { "application/json": { schema: SeatSchema.array() } },
     },
-  ),
-  async (c) => {
+    400: {
+      description: "Invalid course id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    404: {
+      description: "Course not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const createRoute_ = createRoute({
+  method: "post",
+  path: "/",
+  tags: ["Seats"],
+  summary: "Assign seats",
+  description:
+    "Assigns one or more seats for a course to learners in your organization.",
+  request: {
+    params: SeatListParamsSchema,
+    body: {
+      description: "The learner or learners to assign seats to",
+      content: { "application/json": { schema: SeatAssignBodySchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "Seats assigned successfully",
+      content: { "application/json": { schema: SeatAssignResultSchema } },
+    },
+    400: {
+      description: "Invalid request body",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    404: {
+      description: "Course not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const getOneRoute = createRoute({
+  method: "get",
+  path: "/{seatId}",
+  tags: ["Seats"],
+  summary: "Get a single seat",
+  description: "Retrieves a single seat by its id.",
+  request: { params: SeatItemParamsSchema },
+  responses: {
+    200: {
+      description: "A single seat",
+      content: { "application/json": { schema: SeatSchema } },
+    },
+    400: {
+      description: "Invalid course id or seat id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    404: {
+      description: "Course or seat not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const updateRoute = createRoute({
+  method: "put",
+  path: "/{seatId}",
+  tags: ["Seats"],
+  summary: "Update a seat",
+  description: "Updates a seat's metadata.",
+  request: {
+    params: SeatItemParamsSchema,
+    body: {
+      description: "The seat fields to update",
+      content: { "application/json": { schema: SeatUpdateSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "Seat updated successfully",
+      content: { "application/json": { schema: SeatDetailSchema } },
+    },
+    400: {
+      description: "Invalid request body or seat id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    404: {
+      description: "Course or seat not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const deleteRoute = createRoute({
+  method: "delete",
+  path: "/{seatId}",
+  tags: ["Seats"],
+  summary: "Unassign a seat",
+  description: "Unassigns a seat from its learner.",
+  request: { params: SeatItemParamsSchema },
+  responses: {
+    200: {
+      description: "Seat unassigned successfully",
+      content: { "application/json": { schema: SeatDetailSchema } },
+    },
+    400: {
+      description: "Invalid seat id or seat cannot be unassigned",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    404: {
+      description: "Course, seat, or learner not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const seatsRouter = new OpenAPIHono<Env>();
+
+seatsRouter.use(authMiddleware);
+
+seatsRouter
+  .openapi(listRoute, async (c) => {
     const { id: courseId } = c.req.valid("param");
 
     const course = await getCourseById(courseId);
 
     if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${courseId} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Course with id ${courseId} not found`,
+      });
     }
 
     const dbSeats = await searchSeats(
@@ -107,142 +240,51 @@ const listHandler = factory.createHandlers(
 
         const learner = await getLearnerById(seat.learnerId);
 
+        if (!learner) {
+          return {
+            id: seat.id,
+            learner: null,
+            assignedAt: null,
+          };
+        }
+
         return {
           id: seat.id,
           learner: {
-            id: learner?.id,
-            name: learner?.name,
-            email: learner?.email,
+            id: learner.id,
+            name: learner.name,
+            email: learner.email,
           },
           assignedAt: seat.assignedAt,
         };
       }),
     );
 
-    return c.json(seats);
-  },
-);
-
-const createHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid course id" }, 400);
-      }
-    },
-  ),
-  validator(
-    "json",
-    z
-      .union([
-        z.object({
-          name: z.string(),
-          email: z.email({ error: "Please provide a valid email address" }),
-        }),
-        z.array(
-          z.object({
-            name: z.string(),
-            email: z.email({ error: "Please provide a valid email address" }),
-          }),
-        ),
-      ])
-      .superRefine((data, ctx) => {
-        if (Array.isArray(data)) {
-          if (data.length === 0) {
-            ctx.addIssue({
-              code: "custom",
-              message: "At least one seat must be assigned",
-            });
-          }
-          const emails = new Set<string>();
-          for (const seat of data) {
-            if (emails.has(seat.email)) {
-              ctx.addIssue({
-                code: "custom",
-                message:
-                  "Duplicate email addresses found, please remove them before continuing",
-              });
-            }
-
-            emails.add(seat.email);
-          }
-        }
-      }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            message: "Invalid request body",
-            fields: {
-              ...result.error.issues.reduce(
-                (acc, issue) => {
-                  acc[issue.path.join(".")] = issue.message;
-                  return acc;
-                },
-                {} as Record<string, string>,
-              ),
-            },
-          },
-          400,
-        );
-      }
-    },
-  ),
-  async (c) => {
+    return c.json(seats, 200);
+  })
+  .openapi(createRoute_, async (c) => {
     const { id: courseId } = c.req.valid("param");
 
     const validated = c.req.valid("json");
     const input = Array.isArray(validated) ? validated : [validated];
 
-    try {
-      const { seats } = await assignSeatsToCourse({
-        organizationId: c.get("organization").id,
-        courseId,
-        learners: input,
-      });
+    const { seats } = await assignSeatsToCourse({
+      organizationId: c.get("organization").id,
+      courseId,
+      learners: input,
+    });
 
-      return c.json(seats);
-    } catch (error) {
-      if (error instanceof SeatAssignmentError) {
-        return c.json(
-          { message: error.message },
-          error.reason === "course_not_found" ? 404 : 400,
-        );
-      }
-      throw error;
-    }
-  },
-);
-
-const getOneHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-      seatId: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid course id or seat id" }, 400);
-      }
-    },
-  ),
-  async (c) => {
+    return c.json(seats, 200);
+  })
+  .openapi(getOneRoute, async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
     const course = await getCourseById(courseId);
 
     if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${courseId} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Course with id ${courseId} not found`,
+      });
     }
 
     const seat = await getSeat({
@@ -252,174 +294,88 @@ const getOneHandler = factory.createHandlers(
     });
 
     if (!seat) {
-      return c.json(
-        {
-          message: `Seat with id ${seatId} not found`,
-        },
-        404,
-      );
-    }
-
-    if (!seat.learnerId) {
-      return c.json({
-        id: seat.id,
-        learner: null,
-        assignedAt: null,
+      throw new HTTPException(404, {
+        message: `Seat with id ${seatId} not found`,
       });
     }
 
+    if (!seat.learnerId) {
+      return c.json(
+        {
+          id: seat.id,
+          learner: null,
+          assignedAt: null,
+        },
+        200,
+      );
+    }
+
     const learner = await getLearnerById(seat.learnerId);
+
+    if (!learner) {
+      return c.json(
+        {
+          id: seat.id,
+          learner: null,
+          assignedAt: null,
+        },
+        200,
+      );
+    }
 
     return c.json(
       {
         id: seat.id,
         learner: {
-          id: learner?.id,
-          name: learner?.name,
-          email: learner?.email,
+          id: learner.id,
+          name: learner.name,
+          email: learner.email,
         },
         assignedAt: seat.assignedAt,
       },
       200,
     );
-  },
-);
-
-const updateOneHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-      seatId: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid course id or seat id" }, 400);
-      }
-    },
-  ),
-  validator(
-    "json",
-    z.object({
-      metadata: z.record(z.string(), z.any()).optional(),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            message: "Invalid request body",
-            fields: {
-              ...result.error.issues.reduce(
-                (acc, issue) => {
-                  acc[issue.path.join(".")] = issue.message;
-                  return acc;
-                },
-                {} as Record<string, string>,
-              ),
-            },
-          },
-          400,
-        );
-      }
-    },
-  ),
-  async (c) => {
-    const { id } = c.req.valid("param");
+  })
+  .openapi(updateRoute, async (c) => {
+    const { id, seatId } = c.req.valid("param");
     const { metadata } = c.req.valid("json");
 
     const course = await getCourseById(id);
 
     if (!course) {
-      return c.json(
-        {
-          message: `Course with id ${id} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Course with id ${id} not found`,
+      });
     }
 
     const seat = await getSeat({
-      id: c.req.valid("param").seatId,
+      id: seatId,
       courseId: id,
       organizationId: c.get("organization").id,
     });
 
     if (!seat) {
-      return c.json(
-        {
-          message: `Seat with id ${c.req.valid("param").seatId} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Seat with id ${seatId} not found`,
+      });
     }
 
     const updatedSeat = await updateSeatMetadata(seat.id, {
       metadata: metadata || {},
     });
 
-    return c.json(updatedSeat, 200);
-  },
-);
-
-const deleteOneHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-      seatId: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid course id or seat id" }, 400);
-      }
-    },
-  ),
-  async (c) => {
+    return c.json(withSeatMetadata(updatedSeat), 200);
+  })
+  .openapi(deleteRoute, async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
 
-    try {
-      const unassignedSeat = await unassignSeat({
-        organizationId: c.get("organization").id,
-        courseId,
-        seatId,
-      });
+    const unassignedSeat = await unassignSeat({
+      organizationId: c.get("organization").id,
+      courseId,
+      seatId,
+    });
 
-      return c.json(unassignedSeat, 200);
-    } catch (error) {
-      if (error instanceof SeatUnassignmentError) {
-        return c.json({ message: error.message }, unassignErrorStatus(error));
-      }
-      throw error;
-    }
-  },
-);
-
-/**
- * Maps a seat-unassignment failure reason to the HTTP status the public API
- * returns. The reason→status decision is the HTTP adapter's job; `core` only
- * knows the reason.
- */
-const unassignErrorStatus = (error: SeatUnassignmentError) => {
-  switch (error.reason) {
-    case "course_not_found":
-    case "seat_not_found":
-    case "learner_not_found":
-      return 404;
-    case "not_assigned":
-    case "grace_period_expired":
-      return 400;
-    case "failed":
-      return 500;
-  }
-};
-
-const seatsRouter = factory
-  .createApp()
-  .use(authMiddleware)
-  .get("/", ...listHandler)
-  .post("/", ...createHandler)
-  .get("/:seatId", ...getOneHandler)
-  .put("/:seatId", ...updateOneHandler)
-  .delete("/:seatId", ...deleteOneHandler);
+    return c.json(withSeatMetadata(unassignedSeat), 200);
+  });
 
 export { seatsRouter };
