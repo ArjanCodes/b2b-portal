@@ -1,11 +1,12 @@
-import { factory } from "@/api/factory";
+import { createMiddleware } from "hono/factory";
+import type { Env } from "@/api/types";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
   validateApiCredentialsSession,
   validateBrowserSession,
 } from "@/lib/auth/session";
 
-export const authMiddleware = factory.createMiddleware(async (c, next) => {
+export const authMiddleware = createMiddleware<Env>(async (c, next) => {
   const { user } = await validateBrowserSession();
   if (user) {
     const organization = await getOrganizationById(user.organizationId);
