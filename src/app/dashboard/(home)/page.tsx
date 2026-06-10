@@ -16,7 +16,7 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (!user.emailVerified && !session.impersonatedBy && !session.impersonatedBy)
+  if (!user.emailVerified && !session.impersonatedBy)
     redirect("/auth/email-verification");
 
   const [seats, learners] = await Promise.all([
