@@ -32,7 +32,10 @@ import {
   searchSeats,
   updateSeatById,
 } from "@/features/seats/db";
-import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
+import {
+  grantStripeOffer,
+  revokeStripeOffer,
+} from "@/features/seats/offer-fulfillment";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
@@ -431,22 +434,17 @@ export const adminDeleteLearnerAction = sysAdminActionClient
       throw new ActionError("Learner not found");
     }
 
-    if (existingLearners.length > 0) {
-      logger.info(`Deleting learner ${existingLearners[0].id}`);
-      const learnerId = existingLearners[0].id;
+    const learnerId = existingLearners[0].id;
+    logger.info(`Deleting learner ${learnerId}`);
 
-      // Invalidate all user sessions
-      await auth.invalidateUserSessions(learnerId);
-      // Delete user
-      const deletedLearner = await deleteLearnerById(learnerId);
+    // Invalidate all user sessions
+    await auth.invalidateUserSessions(learnerId);
+    // Delete user
+    const deletedLearner = await deleteLearnerById(learnerId);
 
-      logger.info(`Learner deleted ${learnerId}`);
-
-      revalidatePath("/dashboard");
-
-      return { user: deletedLearner };
-    }
+    logger.info(`Learner deleted ${learnerId}`);
 
     revalidatePath("/dashboard");
-    return {};
+
+    return { user: deletedLearner };
   });

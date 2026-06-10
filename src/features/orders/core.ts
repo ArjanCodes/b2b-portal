@@ -1,4 +1,44 @@
 import type { Stripe } from "stripe";
+import { euCountries } from "@/lib/helpers/country";
+
+const NL_VAT_RATE = 0.21;
+
+export type TaxCalculation = {
+  amountTotal: number;
+  tax: {
+    amount: number;
+    type: "exclusive" | "reverse-charge" | "zero-rated";
+  };
+};
+
+/**
+ * Computes VAT for an order from the customer's billing country:
+ * - NL: 21% exclusive VAT.
+ * - Other EU: reverse-charge (0).
+ * - Outside EU: zero-rated (0).
+ * Amounts are in minor units (cents).
+ */
+export function calculateTax(country: string, amount: number): TaxCalculation {
+  if (country === "NL") {
+    const taxAmount = Math.round(amount * NL_VAT_RATE);
+    return {
+      amountTotal: amount + taxAmount,
+      tax: { amount: taxAmount, type: "exclusive" },
+    };
+  }
+
+  if (euCountries.includes(country)) {
+    return {
+      amountTotal: amount,
+      tax: { amount: 0, type: "reverse-charge" },
+    };
+  }
+
+  return {
+    amountTotal: amount,
+    tax: { amount: 0, type: "zero-rated" },
+  };
+}
 
 /**
  * Maps a Stripe invoice into a render-ready order confirmation view model.

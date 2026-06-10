@@ -7,6 +7,24 @@ import {
 } from "@/lib/integrations/kajabi";
 import stripe from "@/lib/integrations/stripe";
 
+/**
+ * Resolves the Kajabi `offer_id` stored on a Stripe product's metadata.
+ * Throws if the product or its offer mapping is missing.
+ */
+async function resolveOfferId(stripeProductId: string): Promise<string> {
+  const stripeProduct = await stripe.products.retrieve(stripeProductId);
+  if (!stripeProduct) {
+    throw new Error(`Stripe product not found for ${stripeProductId}`);
+  }
+
+  const { offer_id } = stripeProduct.metadata;
+  if (!offer_id) {
+    throw new Error(`Offer ID not found for ${stripeProductId}`);
+  }
+
+  return offer_id;
+}
+
 export async function grantStripeOffer({
   stripeProductId,
   name,
@@ -16,18 +34,10 @@ export async function grantStripeOffer({
   name: string;
   email: string;
 }): Promise<{ success: boolean }> {
-  const stripeProduct = await stripe.products.retrieve(stripeProductId);
-  if (!stripeProduct) {
-    throw new Error(`Stripe product not found for ${stripeProductId}`);
-  }
-
-  const { offer_id } = stripeProduct.metadata;
-  if (!offer_id) {
-    throw new Error(`Offer ID not found for ${stripeProductId}`);
-  }
+  const offerId = await resolveOfferId(stripeProductId);
 
   const contactId = await findOrCreateContact(name, email);
-  return grantOffer(contactId, offer_id);
+  return grantOffer(contactId, offerId);
 }
 
 export async function revokeStripeOffer({
@@ -37,15 +47,7 @@ export async function revokeStripeOffer({
   stripeProductId: string;
   email: string;
 }): Promise<{ success: boolean }> {
-  const stripeProduct = await stripe.products.retrieve(stripeProductId);
-  if (!stripeProduct) {
-    throw new Error(`Stripe product not found for ${stripeProductId}`);
-  }
-
-  const { offer_id } = stripeProduct.metadata;
-  if (!offer_id) {
-    throw new Error(`Offer ID not found for ${stripeProductId}`);
-  }
+  const offerId = await resolveOfferId(stripeProductId);
 
   const contactId = await findContactByEmail(email);
   if (!contactId) {
@@ -53,5 +55,5 @@ export async function revokeStripeOffer({
     return { success: false };
   }
 
-  return revokeOffer(contactId, offer_id);
+  return revokeOffer(contactId, offerId);
 }

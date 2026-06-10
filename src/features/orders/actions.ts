@@ -8,8 +8,8 @@ import {
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
 } from "@/features/billing/core";
+import { calculateTax } from "@/features/orders/core";
 import { createOrderActionSchema } from "@/features/orders/schema";
-import { euCountries } from "@/lib/helpers/country";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 import {
@@ -97,16 +97,11 @@ export const calculateTaxAction = authActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { customerId, productId, amount } = parsedInput;
+    const { customerId, amount } = parsedInput;
 
-    const product = await stripe.products.retrieve(productId);
     const customer = (await stripe.customers.retrieve(
       customerId,
     )) as Stripe.Customer;
-
-    if (!product) {
-      throw new ActionError("Product not found");
-    }
 
     if (!customer) {
       throw new ActionError("Customer not found");
@@ -114,37 +109,7 @@ export const calculateTaxAction = authActionClient
 
     const country = customer.address?.country || "NL";
 
-    if (country === "NL") {
-      logger.info(`Calculating tax for customer in NL`);
-      const taxRate = 0.21;
-      const taxAmount = Math.round(amount * taxRate);
-
-      return {
-        amountTotal: amount + taxAmount,
-        tax: {
-          amount: taxAmount,
-          type: "exclusive" as const,
-        },
-      };
-    } else if (euCountries.includes(country)) {
-      logger.info(`Calculating tax for customer in EU`);
-      return {
-        amountTotal: amount,
-        tax: {
-          amount: 0,
-          type: "reverse-charge" as const,
-        },
-      };
-    } else {
-      logger.info(`Calculating tax for customer outside EU`);
-      return {
-        amountTotal: amount,
-        tax: {
-          amount: 0,
-          type: "zero-rated" as const,
-        },
-      };
-    }
+    return calculateTax(country, amount);
   });
 
 // --- promo code (was actions/order/validate-promo-code.ts) ---
@@ -209,15 +174,6 @@ export const validatePromoCodeAction = authActionClient
             "This promotion code is only valid for first-time purchases",
           );
         }
-      }
-
-      // Check minimum amount if specified
-      if (
-        promotionCode.restrictions?.minimum_amount &&
-        promotionCode.restrictions.minimum_amount_currency
-      ) {
-        // We'll validate this on the client side when we have the total amount
-        // For now, just return the info
       }
 
       // Return the discount information

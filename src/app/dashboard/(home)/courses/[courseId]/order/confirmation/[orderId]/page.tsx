@@ -1,6 +1,5 @@
 import { CheckCircle } from "lucide-react";
 import { notFound, redirect } from "next/navigation";
-import type Stripe from "stripe";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -50,15 +49,9 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  let invoice: Stripe.Invoice | null = null;
+  const invoice = await getInvoiceById(`in_${orderId}`);
 
-  try {
-    invoice = await getInvoiceById(`in_${orderId}`);
-
-    if (!invoice) {
-      notFound();
-    }
-  } catch (error) {
+  if (!invoice) {
     notFound();
   }
 

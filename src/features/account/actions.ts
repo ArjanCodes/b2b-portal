@@ -20,7 +20,6 @@ import {
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { generateEmailVerificationCode } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { validateBrowserSession } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, authActionClient } from "@/lib/safe-action";
@@ -29,10 +28,6 @@ export const changeEmailAction = authActionClient
   .schema(changeEmailSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { user } = ctx;
-
-    if (!user) {
-      throw new ActionError("User not found");
-    }
 
     const newEmail = parsedInput.email;
 
@@ -46,24 +41,23 @@ export const changeEmailAction = authActionClient
       throw new ActionError("Email already in use");
     }
 
+    // Verify the credential matching the user's auth method. The schema is a
+    // union of `{ email, code }` (2FA) and `{ email, password }`; narrow on the
+    // discriminating key rather than casting away the union.
     if (user.twoFactorEnabled) {
-      const { code, email } = parsedInput as { email: string; code: string };
+      if (!("code" in parsedInput)) {
+        throw new ActionError("Invalid code");
+      }
 
-      const verified = await verifyTwoFactorCode(user, code);
+      const verified = await verifyTwoFactorCode(user, parsedInput.code);
 
       if (!verified) {
         throw new ActionError("Invalid code");
       }
-
-      await updateUserById(user.id, {
-        email,
-        emailVerified: false,
-      });
     } else {
-      const { email, password } = parsedInput as {
-        email: string;
-        password: string;
-      };
+      if (!("password" in parsedInput)) {
+        throw new ActionError("Invalid password");
+      }
 
       const dbUser = await getUserByEmail(user.email);
 
@@ -71,17 +65,20 @@ export const changeEmailAction = authActionClient
         throw new ActionError("User not found");
       }
 
-      const validPassword = await verifyPassword(dbUser.passwordHash, password);
+      const validPassword = await verifyPassword(
+        dbUser.passwordHash,
+        parsedInput.password,
+      );
 
       if (!validPassword) {
         throw new ActionError("Invalid password");
       }
-
-      await updateUserById(user.id, {
-        email,
-        emailVerified: false,
-      });
     }
+
+    await updateUserById(user.id, {
+      email: newEmail,
+      emailVerified: false,
+    });
 
     // Create email verification token
     const verificationCode = await generateEmailVerificationCode(
@@ -175,37 +172,45 @@ export const changePasswordAction = authActionClient
     },
   );
 
-export const twoFactorEnableAction = authActionClient.action(async () => {
-  const { user, session } = await validateBrowserSession();
-  if (!session || !user || user?.twoFactorEnabled) {
-    throw new ActionError("You already have two factor authentication enabled");
-  }
+export const twoFactorEnableAction = authActionClient.action(
+  async ({ ctx }) => {
+    const { user } = ctx;
+    if (user.twoFactorEnabled) {
+      throw new ActionError(
+        "You already have two factor authentication enabled",
+      );
+    }
 
-  await createTwoFactorCode(user);
+    await createTwoFactorCode(user);
 
-  return redirect("/dashboard/profile/2fa");
-});
+    return redirect("/dashboard/profile/2fa");
+  },
+);
 
-export const twoFactorDisableAction = authActionClient.action(async () => {
-  const { user, session } = await validateBrowserSession();
-  if (!session || !user || !user.twoFactorEnabled) {
-    throw new ActionError("You do not have two factor authentication enabled");
-  }
+export const twoFactorDisableAction = authActionClient.action(
+  async ({ ctx }) => {
+    const { user } = ctx;
+    if (!user.twoFactorEnabled) {
+      throw new ActionError(
+        "You do not have two factor authentication enabled",
+      );
+    }
 
-  await updateUserById(user.id, {
-    twoFactorEnabled: false,
-    twoFactorSecret: null,
-  });
+    await updateUserById(user.id, {
+      twoFactorEnabled: false,
+      twoFactorSecret: null,
+    });
 
-  revalidatePath("/dashboard/profile");
-});
+    revalidatePath("/dashboard/profile");
+  },
+);
 
 export const twoFactorVerifyAction = authActionClient
   .schema(twoFactorVerifySchema)
-  .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateBrowserSession();
+  .action(async ({ parsedInput: { code }, ctx }) => {
+    const { user } = ctx;
 
-    if (!session || !user || user.twoFactorEnabled) {
+    if (user.twoFactorEnabled) {
       throw new ActionError("Two factor authentication already enabled");
     }
 
@@ -224,11 +229,8 @@ export const twoFactorVerifyAction = authActionClient
 
 export const updateUserAction = authActionClient
   .schema(updateUserSchema)
-  .action(async ({ parsedInput: { name } }) => {
-    const { user, session } = await validateBrowserSession();
-    if (!session || !user) {
-      throw new ActionError("Unauthorized");
-    }
+  .action(async ({ parsedInput: { name }, ctx }) => {
+    const { user } = ctx;
 
     const updatedUser = await updateUserById(user.id, {
       name,

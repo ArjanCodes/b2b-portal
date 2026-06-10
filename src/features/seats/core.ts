@@ -9,7 +9,7 @@ import {
   searchSeats,
   updateSeatById,
 } from "@/features/seats/db";
-import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/kajabi";
+import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/offer-fulfillment";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 

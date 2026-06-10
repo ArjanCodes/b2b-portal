@@ -1,5 +1,5 @@
 import { cache } from "react";
-import type { Stripe } from "stripe";
+import Stripe from "stripe";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import stripe from "@/lib/integrations/stripe";
 
@@ -39,9 +39,20 @@ export const getOrderStripeData = cache(
 );
 
 export const getInvoiceById = async (invoiceId: string) => {
-  const invoice = await stripe.invoices.retrieve(invoiceId, {
-    expand: ["lines.data"],
-  });
-
-  return invoice;
+  try {
+    return await stripe.invoices.retrieve(invoiceId, {
+      expand: ["lines.data"],
+    });
+  } catch (error) {
+    // A missing invoice is an expected "not found" — surface it as null so the
+    // caller can render a 404. Any other error (e.g. a Stripe outage) propagates
+    // to the error boundary instead of being masked as a 404.
+    if (
+      error instanceof Stripe.errors.StripeInvalidRequestError &&
+      error.statusCode === 404
+    ) {
+      return null;
+    }
+    throw error;
+  }
 };
