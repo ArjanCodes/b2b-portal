@@ -1,8 +1,11 @@
+
 import { render } from "react-email";
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
 import { searchUsers } from "@/features/auth/db";
-import { updateTaxIdForCustomer } from "@/features/billing/stripe";
+import {
+  updateTaxIdForCustomer,
+} from "@/features/billing/stripe";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
@@ -110,10 +113,19 @@ export async function updateStripeCustomer(
 
     // Only touch the tax id when it actually changed.
     if (newTaxId && newTaxId !== taxId) {
+      const country = stripeCustomer.address?.country;
+
+      if (!country) {
+        logger.error(
+          `Stripe customer ${stripeCustomerId} has no country; skipping tax id update`,
+        );
+        return;
+      }
+
       const { success, message } = await updateTaxIdForCustomer(
         stripeCustomerId,
         newTaxId,
-        stripeCustomer.address?.country!,
+        country,
       );
 
       if (!success) {
