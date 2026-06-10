@@ -2,7 +2,7 @@ import { render } from "react-email";
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
 import { searchUsers } from "@/features/auth/db";
-import { countryTaxIdMap } from "@/lib/helpers/country";
+import { updateTaxIdForCustomer } from "@/features/billing/stripe";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
@@ -80,80 +80,6 @@ export async function updateStripeCustomerInfo(
   });
 }
 
-async function removeExistingTaxIds(stripeCustomerId: string) {
-  const taxIds = await stripe.customers.listTaxIds(stripeCustomerId);
-
-  if (taxIds.data.length) {
-    logger.info(`Removing existing tax ids for customer ${stripeCustomerId}`);
-    for (const taxId of taxIds.data) {
-      await stripe.customers.deleteTaxId(stripeCustomerId, taxId.id);
-    }
-  }
-}
-
-async function createTaxIdForCustomer(
-  stripeCustomerId: string,
-  country: string,
-  taxId: string,
-) {
-  const taxIdTypes = countryTaxIdMap.get(country);
-
-  if (!taxIdTypes || !taxIdTypes.length) {
-    logger.error(
-      `Failed to update tax id ${taxId} for customer ${stripeCustomerId} with error: country not supported`,
-    );
-    throw new ActionError(
-      "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
-    );
-  }
-
-  for (const taxIdType of taxIdTypes) {
-    try {
-      await stripe.customers.createTaxId(stripeCustomerId, {
-        type: taxIdType,
-        value: taxId,
-      });
-
-      logger.info(
-        `Successfully updated tax id for customer ${stripeCustomerId}`,
-      );
-      return; // Success, exit early
-    } catch (error) {
-      // If this is the last tax id type, throw the error
-      if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
-        logger.error(
-          `Failed to update tax id ${taxId} for customer ${stripeCustomerId} with error: ${error}`,
-        );
-        throw new ActionError(
-          "Failed to update tax id. Please check the tax id and try again.",
-        );
-      } else {
-        logger.info(
-          `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
-        );
-      }
-    }
-  }
-}
-
-export async function updateTaxIdIfChanged(
-  customer: {
-    id: string;
-    currentTaxId: string | null | undefined;
-    country: string;
-  },
-  newTaxId: string | null | undefined,
-) {
-  const { id: stripeCustomerId, currentTaxId, country } = customer;
-  // Only update if tax ID has changed
-  if (!newTaxId || newTaxId === currentTaxId) {
-    return;
-  }
-
-  await removeExistingTaxIds(stripeCustomerId);
-  await createTaxIdForCustomer(stripeCustomerId, country, newTaxId);
-}
-
 export async function updateStripeCustomer(
   organization: {
     stripeCustomerId: string;
@@ -182,14 +108,20 @@ export async function updateStripeCustomer(
       billingEmail,
     });
 
-    await updateTaxIdIfChanged(
-      {
-        id: stripeCustomerId,
-        currentTaxId: taxId,
-        country: stripeCustomer.address!.country!,
-      },
-      newTaxId,
-    );
+    // Only touch the tax id when it actually changed.
+    if (newTaxId && newTaxId !== taxId) {
+      const { success, message } = await updateTaxIdForCustomer(
+        stripeCustomerId,
+        newTaxId,
+        stripeCustomer.address!.country!,
+      );
+
+      if (!success) {
+        logger.error(
+          `Failed to update tax id for customer ${stripeCustomerId}: ${message}`,
+        );
+      }
+    }
   } catch (error) {
     logger.error(`Failed to update Stripe customer: ${error}`);
   }

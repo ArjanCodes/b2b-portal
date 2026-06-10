@@ -15,6 +15,38 @@ import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
 
+/**
+ * Resolves the organization for a Stripe customer and runs `handler` with it,
+ * wrapping the lookup and handler in the uniform webhook error contract: a
+ * missing organization is a `200` (Stripe should stop retrying), a thrown
+ * `Error` is a `400`, anything else a `500`. Shared by every customer-scoped
+ * webhook handler so that contract lives in one place.
+ */
+const withOrganizationForCustomer = async (
+  customerId: string,
+  handler: (organization: Organization) => Promise<NextResponse>,
+): Promise<NextResponse> => {
+  try {
+    const organization = await getOrganizationByStripeCustomerId(customerId);
+    if (!organization) {
+      logger.warn(`Organization not found for customer ID: ${customerId}`);
+      return new NextResponse("Webhook: Organization not found", {
+        status: 200,
+      });
+    }
+    return await handler(organization);
+  } catch (error) {
+    if (error instanceof Error) {
+      logger.error(`Webhook Error: ${error.message}`);
+      return new NextResponse(`Webhook Error: ${error.message}`, {
+        status: 400,
+      });
+    }
+    logger.error("Webhook Error: Unknown error");
+    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
+  }
+};
+
 export const handleCustomerUpdated = async (
   event: Stripe.CustomerUpdatedEvent,
 ): Promise<NextResponse | null> => {
@@ -27,16 +59,8 @@ export const handleCustomerUpdated = async (
     });
   }
 
-  try {
-    const organization = await getOrganizationByStripeCustomerId(customer.id);
-    if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customer.id}`);
-      return new NextResponse("Webhook: Organization not found", {
-        status: 200,
-      });
-    }
-
-    // Extract relevant fields from Stripe customer to update organization
+  return withOrganizationForCustomer(customer.id, async (organization) => {
+    // Mirror the editable Stripe customer fields back onto the organization.
     const updateData: Prisma.OrganizationUpdateInput = {};
 
     if (customer.name) {
@@ -58,153 +82,61 @@ export const handleCustomerUpdated = async (
       };
     }
 
-    // Update organization with Stripe customer data
     await updateOrganizationById(organization.id, updateData);
 
     logger.info(
       `Organization ${organization.id} updated from Stripe customer ${customer.id}`,
     );
     return new NextResponse("Webhook processed successfully", { status: 200 });
-  } catch (error) {
-    if (error instanceof Error) {
-      logger.error(`Webhook Error: ${error.message}`);
-      return new NextResponse(`Webhook Error: ${error.message}`, {
-        status: 400,
-      });
-    }
-    logger.error("Webhook Error: Unknown error");
-    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
-  }
+  });
 };
 
-export const handleCustomerTaxIdCreated = async (
+/**
+ * Created/updated/deleted tax-id events all write the new value (or `null` on
+ * delete) back onto the organization. `clear` distinguishes the delete case.
+ */
+const handleTaxIdEvent = async (
+  event:
+    | Stripe.CustomerTaxIdCreatedEvent
+    | Stripe.CustomerTaxIdUpdatedEvent
+    | Stripe.CustomerTaxIdDeletedEvent,
+  { clear = false }: { clear?: boolean } = {},
+): Promise<NextResponse | null> => {
+  const taxId = event.data.object;
+
+  if (!taxId || !taxId.customer) {
+    logger.error("Tax ID data is missing");
+    return new NextResponse("Webhook Error: Invalid tax ID data", {
+      status: 400,
+    });
+  }
+
+  const customerId = taxId.customer as string;
+  const value = clear ? null : taxId.value;
+
+  return withOrganizationForCustomer(customerId, async (organization) => {
+    await updateOrganizationById(organization.id, { taxId: value });
+
+    logger.info(
+      `Organization ${organization.id} tax ID ${
+        value === null ? "cleared" : `set to ${value}`
+      } from Stripe customer ${customerId}`,
+    );
+    return new NextResponse("Webhook processed successfully", { status: 200 });
+  });
+};
+
+export const handleCustomerTaxIdCreated = (
   event: Stripe.CustomerTaxIdCreatedEvent,
-): Promise<NextResponse | null> => {
-  const taxId = event.data.object;
+) => handleTaxIdEvent(event);
 
-  if (!taxId || !taxId.customer) {
-    logger.error("Tax ID data is missing");
-    return new NextResponse("Webhook Error: Invalid tax ID data", {
-      status: 400,
-    });
-  }
-
-  try {
-    const customerId = taxId.customer as string;
-    const organization = await getOrganizationByStripeCustomerId(customerId);
-    if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customerId}`);
-      return new NextResponse("Webhook: Organization not found", {
-        status: 200,
-      });
-    }
-
-    // Update organization with tax ID
-    await updateOrganizationById(organization.id, {
-      taxId: taxId.value,
-    });
-
-    logger.info(
-      `Organization ${organization.id} updated with tax ID from Stripe customer ${customerId}`,
-    );
-    return new NextResponse("Webhook processed successfully", { status: 200 });
-  } catch (error) {
-    if (error instanceof Error) {
-      logger.error(`Webhook Error: ${error.message}`);
-      return new NextResponse(`Webhook Error: ${error.message}`, {
-        status: 400,
-      });
-    }
-    logger.error("Webhook Error: Unknown error");
-    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
-  }
-};
-
-export const handleCustomerTaxIdUpdated = async (
+export const handleCustomerTaxIdUpdated = (
   event: Stripe.CustomerTaxIdUpdatedEvent,
-): Promise<NextResponse | null> => {
-  const taxId = event.data.object;
+) => handleTaxIdEvent(event);
 
-  if (!taxId || !taxId.customer) {
-    logger.error("Tax ID data is missing");
-    return new NextResponse("Webhook Error: Invalid tax ID data", {
-      status: 400,
-    });
-  }
-
-  try {
-    const customerId = taxId.customer as string;
-    const organization = await getOrganizationByStripeCustomerId(customerId);
-    if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customerId}`);
-      return new NextResponse("Webhook: Organization not found", {
-        status: 200,
-      });
-    }
-
-    // Update organization with tax ID
-    await updateOrganizationById(organization.id, {
-      taxId: taxId.value,
-    });
-
-    logger.info(
-      `Organization ${organization.id} updated with tax ID from Stripe customer ${customerId}`,
-    );
-    return new NextResponse("Webhook processed successfully", { status: 200 });
-  } catch (error) {
-    if (error instanceof Error) {
-      logger.error(`Webhook Error: ${error.message}`);
-      return new NextResponse(`Webhook Error: ${error.message}`, {
-        status: 400,
-      });
-    }
-    logger.error("Webhook Error: Unknown error");
-    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
-  }
-};
-
-export const handleCustomerTaxIdDeleted = async (
+export const handleCustomerTaxIdDeleted = (
   event: Stripe.CustomerTaxIdDeletedEvent,
-): Promise<NextResponse | null> => {
-  const taxId = event.data.object;
-
-  if (!taxId || !taxId.customer) {
-    logger.error("Tax ID data is missing");
-    return new NextResponse("Webhook Error: Invalid tax ID data", {
-      status: 400,
-    });
-  }
-
-  try {
-    const customerId = taxId.customer as string;
-    const organization = await getOrganizationByStripeCustomerId(customerId);
-    if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customerId}`);
-      return new NextResponse("Webhook: Organization not found", {
-        status: 200,
-      });
-    }
-
-    // Clear tax ID from organization
-    await updateOrganizationById(organization.id, {
-      taxId: null,
-    });
-
-    logger.info(
-      `Organization ${organization.id} tax ID cleared after deletion from Stripe customer ${customerId}`,
-    );
-    return new NextResponse("Webhook processed successfully", { status: 200 });
-  } catch (error) {
-    if (error instanceof Error) {
-      logger.error(`Webhook Error: ${error.message}`);
-      return new NextResponse(`Webhook Error: ${error.message}`, {
-        status: 400,
-      });
-    }
-    logger.error("Webhook Error: Unknown error");
-    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
-  }
-};
+) => handleTaxIdEvent(event, { clear: true });
 
 const sendSeatsAvailableEmail = async (
   organization: Organization,
@@ -306,11 +238,16 @@ const fulfillSeats = async (
   return null;
 };
 
-export const handleInvoiceFinalized = async (
-  event: Stripe.InvoiceFinalizedEvent,
+/**
+ * Fulfills an invoice's seats when the organization's seat-access policy matches
+ * the event that fired (invoice finalized vs. payment received). Already-fulfilled
+ * invoices and policy mismatches short-circuit with a `200`. Shared by both
+ * invoice webhook handlers, which differ only in the policy they require.
+ */
+const handleInvoiceFulfillment = async (
+  invoice: Stripe.Invoice,
+  requiredPolicy: Organization["seatAccessPolicy"],
 ): Promise<NextResponse | null> => {
-  const invoice = event.data.object;
-
   if (!invoice || !invoice.customer) {
     logger.error("Invoice data is missing");
     return new NextResponse("Webhook Error: Invalid invoice data", {
@@ -338,12 +275,12 @@ export const handleInvoiceFinalized = async (
       });
     }
 
-    if (organization.seatAccessPolicy !== "INVOICE_FINALIZED") {
+    if (organization.seatAccessPolicy !== requiredPolicy) {
       logger.info(
-        `Seat access policy is not set to INVOICE_FINALIZED for organization ${organization.id}`,
+        `Seat access policy is not set to ${requiredPolicy} for organization ${organization.id}`,
       );
       return new NextResponse(
-        `Webhook: Seat access policy not set to INVOICE_FINALIZED`,
+        `Webhook: Seat access policy not set to ${requiredPolicy}`,
         {
           status: 200,
         },
@@ -361,57 +298,8 @@ export const handleInvoiceFinalized = async (
   }
 };
 
-export const handleInvoicePaid = async (
-  event: Stripe.InvoicePaidEvent,
-): Promise<NextResponse | null> => {
-  const invoice = event.data.object;
+export const handleInvoiceFinalized = (event: Stripe.InvoiceFinalizedEvent) =>
+  handleInvoiceFulfillment(event.data.object, "INVOICE_FINALIZED");
 
-  if (invoice.metadata?.fulfilled === "true") {
-    logger.info(`Invoice ${invoice.id} has already been fulfilled`);
-    return new NextResponse(
-      `Webhook: Invoice ${invoice.id} has already been fulfilled`,
-      {
-        status: 200,
-      },
-    );
-  }
-
-  if (!invoice || !invoice.customer) {
-    logger.error("Invoice data is missing");
-    return new NextResponse("Webhook Error: Invalid invoice data", {
-      status: 400,
-    });
-  }
-
-  try {
-    const customerId = invoice.customer as string;
-    const organization = await getOrganizationByStripeCustomerId(customerId);
-    if (!organization) {
-      logger.error("Organization not found for customer ID:", customerId);
-      return new NextResponse("Webhook Error: Organization not found", {
-        status: 400,
-      });
-    }
-
-    if (organization.seatAccessPolicy !== "PAYMENT_RECEIVED") {
-      logger.info(
-        `Seat access policy is not set to PAYMENT_RECEIVED for organization ${organization.id}`,
-      );
-      return new NextResponse(
-        `Webhook: Seat access policy not set to PAYMENT_RECEIVED`,
-        {
-          status: 200,
-        },
-      );
-    }
-
-    return await fulfillSeats(invoice, organization);
-  } catch (error) {
-    if (error instanceof Error) {
-      return new NextResponse(`Webhook Error: ${error.message}`, {
-        status: 400,
-      });
-    }
-    return new NextResponse("Webhook Error: Unknown error", { status: 500 });
-  }
-};
+export const handleInvoicePaid = (event: Stripe.InvoicePaidEvent) =>
+  handleInvoiceFulfillment(event.data.object, "PAYMENT_RECEIVED");
