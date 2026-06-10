@@ -1,15 +1,14 @@
 "use server";
 
-import { generateRandomString } from "@oslojs/crypto/random";
 import { revalidatePath } from "next/cache";
 import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
-import { provisionOrganization } from "@/features/auth/core";
 import { deleteUserById, searchUsers } from "@/features/auth/db";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
+  provisionOrganization,
   sendAccountApprovalEmailIfNeeded,
   updateStripeCustomer,
 } from "@/features/organizations/core";
@@ -31,12 +30,11 @@ import {
   sendPasswordResetSchema,
 } from "@/features/organizations/schema";
 import { searchSeats } from "@/features/seats/db";
-import { random } from "@/lib/auth/crypto";
+import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
 import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
-import { alphabet } from "@/lib/helpers/random";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 
@@ -83,9 +81,7 @@ export const createOrganizationAction = sysAdminActionClient
         email: contactPerson.email,
         role: "ADMIN",
         name: contactPerson.name,
-        passwordHash: await hashPassword(
-          generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), 32),
-        ),
+        passwordHash: await hashPassword(randomToken()),
         emailVerified: true,
       },
     });

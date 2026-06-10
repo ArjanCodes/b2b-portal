@@ -10,7 +10,7 @@ import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
-import { acceptInvitation, provisionOrganization } from "@/features/auth/core";
+import { acceptInvitation } from "@/features/auth/core";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
@@ -31,6 +31,7 @@ import {
   verifyEmailSchema,
   verifyTotpSchema,
 } from "@/features/auth/schema";
+import { provisionOrganization } from "@/features/organizations/core";
 import {
   getOrganizationById,
   updateOrganizationById,

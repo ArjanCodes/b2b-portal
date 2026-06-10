@@ -1,15 +1,20 @@
-
+import type { Prisma } from "@prisma/client";
 import { render } from "react-email";
+import type Stripe from "stripe";
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
-import { searchUsers } from "@/features/auth/db";
+import { createUser, searchUsers } from "@/features/auth/db";
 import {
+  createCustomer,
+  deleteCustomer,
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
+import { randomToken } from "@/lib/auth/crypto";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
+import { createOrganization, deleteOrganization } from "./db";
 
 export async function getAndValidateAdminUser(organizationId: string) {
   const users = await searchUsers({
@@ -136,5 +141,105 @@ export async function updateStripeCustomer(
     }
   } catch (error) {
     logger.error(`Failed to update Stripe customer: ${error}`);
+  }
+}
+
+/**
+ * Either reuse an existing Stripe customer, or create a new one. Only a customer
+ * this call creates is eligible for rollback — an existing one is never deleted.
+ */
+type StripeCustomerInput =
+  | { create: Stripe.CustomerCreateParams }
+  | { existingId: string };
+
+/**
+ * Provision a new organization together with its first admin user.
+ *
+ * This is the single home for the Stripe-customer → organization → admin-user
+ * saga that both signup (self-serve) and the sys-admin "create organization"
+ * flow perform. Because the steps span Stripe and the database — which cannot
+ * share a transaction — failures are unwound with compensating cleanup, run in
+ * reverse order of the work done so far:
+ *
+ *   - a Stripe customer is rolled back only when *this* call created it (an
+ *     existing, caller-supplied customer is left alone);
+ *   - the organization row is dropped if the admin user cannot be created, so we
+ *     never strand an org with no admin.
+ *
+ * The caller owns everything *after* provisioning (emails, sessions, events).
+ */
+export async function provisionOrganization(input: {
+  stripeCustomer: StripeCustomerInput;
+  /** When set, the customer's tax id is registered after creation. */
+  taxId?: { value: string; country: string } | null;
+  organization: Omit<
+    Prisma.OrganizationCreateInput,
+    "appId" | "stripeCustomerId"
+  >;
+  adminUser: Omit<Prisma.UserUncheckedCreateInput, "organizationId">;
+}) {
+  // Compensating cleanups, applied in reverse on any failure. Each step pushes
+  // its undo only after it succeeds, so we never roll back work we didn't do.
+  const rollbacks: Array<() => Promise<unknown>> = [];
+  const unwind = async () => {
+    for (const rollback of rollbacks.reverse()) {
+      await rollback().catch((cleanupError) => {
+        logger.error(`Provisioning rollback step failed: ${cleanupError}`);
+      });
+    }
+  };
+
+  try {
+    let stripeCustomerId: string;
+
+    if ("existingId" in input.stripeCustomer) {
+      stripeCustomerId = input.stripeCustomer.existingId;
+    } else {
+      logger.info(
+        `Creating stripe customer for ${input.stripeCustomer.create.email}`,
+      );
+      const customer = await createCustomer(input.stripeCustomer.create);
+
+      if (!customer) {
+        throw new DomainError("Failed to sign up. Please try again later.");
+      }
+
+      stripeCustomerId = customer.id;
+      rollbacks.push(() => deleteCustomer(stripeCustomerId));
+    }
+
+    if (input.taxId) {
+      const { success, message } = await updateTaxIdForCustomer(
+        stripeCustomerId,
+        input.taxId.value,
+        input.taxId.country,
+      );
+
+      if (!success) {
+        throw new DomainError(message);
+      }
+    }
+
+    logger.info(`Creating organization ${input.organization.name}`);
+    const organization = await createOrganization({
+      ...input.organization,
+      appId: randomToken(),
+      stripeCustomerId,
+    });
+    logger.info(`Created organization ${organization.id}`);
+    rollbacks.push(() => deleteOrganization(organization.id));
+
+    logger.info(`Creating admin user for organization ${organization.id}`);
+    const user = await createUser({
+      ...input.adminUser,
+      organizationId: organization.id,
+    });
+    logger.info(`Created admin user ${user.id}`);
+
+    return { stripeCustomerId, organization, user };
+  } catch (error) {
+    logger.error("Provisioning failed; rolling back");
+    await unwind();
+    throw error;
   }
 }

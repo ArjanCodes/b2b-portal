@@ -1,6 +1,8 @@
 import { render } from "react-email";
+import type { z } from "zod";
 import RequestEmailChangeMail from "@/emails/request-email-change";
 import VerifyChangeEmail from "@/emails/verify-email-change";
+import type { changeEmailSchema } from "@/features/account/schema";
 import { getUserByEmail, updateUserById } from "@/features/auth/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import type { User } from "@/lib/auth/core";
@@ -22,7 +24,7 @@ import { sendMail } from "@/lib/integrations/scaleway";
  */
 export async function changeEmail(
   user: User,
-  input: { email: string; password: string } | { email: string; code: string },
+  input: z.infer<typeof changeEmailSchema>,
 ) {
   const newEmail = input.email;
 
