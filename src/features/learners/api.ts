@@ -7,7 +7,6 @@ import {
   createLearner,
   deleteLearnerById,
   getLearner,
-  getLearnerById,
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
@@ -37,33 +36,30 @@ const learnerApiSelect = {
   metadata: true,
 } satisfies Prisma.LearnerSelect;
 
-
-
 // Metadata helpers
 const updateLearner = async (
   id: string,
-  data: Prisma.XOR<
-    Prisma.LearnerUpdateInput,
-    Prisma.LearnerUncheckedUpdateInput
-  >,
+  existing: { name: string; email: string; metadata: Prisma.JsonValue },
+  patch: { name?: string; email?: string; metadata?: Record<string, unknown> },
 ) => {
-  const learner = await getLearnerById(id);
-
-  if (!learner) {
-    throw new Error(`Learner with id ${id} not found`);
-  }
-
-  // `data.metadata` is a Prisma JSON value; treat it as a key/value patch.
-  const updatedMetadata = data.metadata
-    ? mergeMetadata(learner.metadata, data.metadata as Record<string, unknown>)
-    : {};
+  // Only touch metadata when the request actually sent it. A partial update
+  // (e.g. a name-only PUT) carries no `metadata`, so we leave `metadata`
+  // `undefined` — Prisma then omits the column from the write rather than
+  // overwriting it with `{}` and silently wiping the learner's metadata.
+  const metadata =
+    patch.metadata !== undefined
+      ? (mergeMetadata(
+          existing.metadata,
+          patch.metadata,
+        ) as Prisma.InputJsonValue)
+      : undefined;
 
   return await updateLearnerById(
     id,
     {
-      name: data.name ?? learner.name,
-      email: data.email ?? learner.email,
-      metadata: updatedMetadata as Prisma.InputJsonValue,
+      name: patch.name ?? existing.name,
+      email: patch.email ?? existing.email,
+      metadata,
     },
     { select: learnerApiSelect },
   );
@@ -204,7 +200,7 @@ const updateHandler = factory.createHandlers(
       );
     }
 
-    const updatedLearner = await updateLearner(id, {
+    const updatedLearner = await updateLearner(id, learner, {
       name,
       email,
       metadata,
