@@ -1,21 +1,18 @@
 import type { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
-export const searchLearners = async (
+export const searchLearners = async <
+  T extends Omit<Prisma.LearnerFindManyArgs, "where"> = object,
+>(
   where: Prisma.LearnerWhereInput,
-  options?: {
-    select?: Prisma.LearnerSelect;
-    take?: Prisma.LearnerCountArgs["take"];
-    skip?: Prisma.LearnerCountArgs["skip"];
-    orderBy?: Prisma.LearnerCountArgs["orderBy"];
-  },
+  options?: Prisma.SelectSubset<T, Omit<Prisma.LearnerFindManyArgs, "where">>,
 ) => {
   const learners = await db.learner.findMany({
     where,
-    ...options,
+    ...(options as Prisma.LearnerFindManyArgs),
   });
 
-  return learners;
+  return learners as Prisma.LearnerGetPayload<T>[];
 };
 
 export const getLearnerById = async (
@@ -97,21 +94,26 @@ export const getLearnerWithAssignedSeats = async (
   return learner;
 };
 
-export const updateLearnerById = async (
+export const updateLearnerById = async <
+  T extends Omit<Prisma.LearnerUpdateArgs, "where" | "data"> = object,
+>(
   id: string,
   data: Prisma.XOR<
     Prisma.LearnerUpdateInput,
     Prisma.LearnerUncheckedUpdateInput
   >,
-  options?: { select?: Prisma.LearnerSelect },
+  options?: Prisma.SelectSubset<
+    T,
+    Omit<Prisma.LearnerUpdateArgs, "where" | "data">
+  >,
 ) => {
   const learner = await db.learner.update({
     where: { id },
     data,
-    ...options,
+    ...(options as Omit<Prisma.LearnerUpdateArgs, "where" | "data">),
   });
 
-  return learner;
+  return learner as Prisma.LearnerGetPayload<T>;
 };
 
 export const upsertLearner = async (args: Prisma.LearnerUpsertArgs) => {
@@ -136,19 +138,21 @@ export const updateLearnersById = async (
   return learners;
 };
 
-export const createLearner = async (
+export const createLearner = async <
+  T extends Omit<Prisma.LearnerCreateArgs, "data"> = object,
+>(
   data: Prisma.XOR<
     Prisma.LearnerCreateInput,
     Prisma.LearnerUncheckedCreateInput
   >,
-  options?: { select?: Prisma.LearnerSelect },
+  options?: Prisma.SelectSubset<T, Omit<Prisma.LearnerCreateArgs, "data">>,
 ) => {
   const learner = await db.learner.create({
     data,
-    ...options,
+    ...(options as Omit<Prisma.LearnerCreateArgs, "data">),
   });
 
-  return learner;
+  return learner as Prisma.LearnerGetPayload<T>;
 };
 
 export const createLearners = async (data: Prisma.LearnerCreateManyInput[]) => {

@@ -1,4 +1,5 @@
-import { factory } from "@/api/factory";
+import { createMiddleware } from "hono/factory";
+import type { Env } from "@/api/types";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 
 // Per-identity request budget (per trailing minute) for the public `/api/v0`
@@ -12,7 +13,7 @@ const API_LIMIT = 60;
  * client IP for unauthenticated requests. Runs before auth so credential-guessing
  * floods are braked too. With no key and no trustworthy IP it does not limit.
  */
-export const rateLimitMiddleware = factory.createMiddleware(async (c, next) => {
+export const rateLimitMiddleware = createMiddleware<Env>(async (c, next) => {
   const apiKey = c.req.header("X-API-KEY");
   const ip = getClientIp(c.req.header("x-forwarded-for"));
   const identity = apiKey ? `key:${apiKey}` : ip ? `ip:${ip}` : null;

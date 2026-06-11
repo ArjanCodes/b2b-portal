@@ -1,8 +1,13 @@
-import { zValidator as validator } from "@hono/zod-validator";
+import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Prisma } from "@prisma/client";
-import { z } from "zod";
-import { factory } from "@/api/factory";
+import { HTTPException } from "hono/http-exception";
+import {
+  ErrorSchema,
+  unauthorizedResponse,
+  ValidationErrorSchema,
+} from "@/api/errors";
 import { authMiddleware } from "@/api/middleware/v0/auth";
+import type { Env } from "@/api/types";
 import {
   createLearner,
   deleteLearnerById,
@@ -10,6 +15,12 @@ import {
   searchLearners,
   updateLearnerById,
 } from "@/features/learners/db";
+import {
+  LearnerCreateSchema,
+  LearnerIdParamSchema,
+  LearnerSchema,
+  LearnerUpdateSchema,
+} from "@/features/learners/schema";
 import { mergeMetadata } from "@/lib/helpers/metadata";
 
 /**
@@ -35,6 +46,15 @@ const learnerApiSelect = {
   },
   metadata: true,
 } satisfies Prisma.LearnerSelect;
+
+/**
+ * The single localized cast where Prisma's free-form `JsonValue` metadata meets
+ * the strict response schema. Everything else stays type-checked against the
+ * `select`; only `metadata` is narrowed to the documented record.
+ */
+const withMetadata = <T extends { metadata: Prisma.JsonValue | null }>(
+  row: T,
+) => ({ ...row, metadata: row.metadata as Record<string, unknown> | null });
 
 // Metadata helpers
 const updateLearner = async (
@@ -65,139 +85,187 @@ const updateLearner = async (
   );
 };
 
-// --- handlers (was api/handlers/v0/learners.ts) ---
-
-const listHandler = factory.createHandlers(async (c) => {
-  const learners = await searchLearners(
-    {
-      organizationId: c.get("organization").id,
+const listRoute = createRoute({
+  method: "get",
+  path: "/",
+  tags: ["Learners"],
+  summary: "Get learners",
+  description: "Retrieves the learners in your organization.",
+  responses: {
+    200: {
+      description: "A list of learners",
+      content: { "application/json": { schema: LearnerSchema.array() } },
     },
-    { select: learnerApiSelect },
-  );
-
-  return c.json(learners ?? []);
+    401: unauthorizedResponse,
+  },
 });
 
-const createHandler = factory.createHandlers(
-  validator(
-    "json",
-    z.object({
-      name: z.string(),
-      email: z.email({ error: "Please provide a valid email address" }),
-      metadata: z.record(z.string(), z.any()).optional(),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            message: "Invalid request body",
-            fields: {
-              ...result.error.issues.reduce(
-                (acc, issue) => {
-                  acc[issue.path.join(".")] = issue.message;
-                  return acc;
-                },
-                {} as Record<string, string>,
-              ),
-            },
-          },
-          400,
-        );
-      }
+const createLearnerRoute = createRoute({
+  method: "post",
+  path: "/",
+  tags: ["Learners"],
+  summary: "Create a learner",
+  description: "Creates a learner in your organization.",
+  request: {
+    body: {
+      description: "Learner to be created",
+      content: { "application/json": { schema: LearnerCreateSchema } },
     },
-  ),
-  async (c) => {
-    const { name, email } = c.req.valid("json");
+  },
+  responses: {
+    200: {
+      description: "Learner created successfully",
+      content: { "application/json": { schema: LearnerSchema } },
+    },
+    400: {
+      description: "Invalid request body or learner already exists",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+  },
+});
 
-    const existingLearner = await getLearner({
-      where: {
-        email,
-        organizationId: c.get("organization").id,
-      },
-    });
+const getOneRoute = createRoute({
+  method: "get",
+  path: "/{id}",
+  tags: ["Learners"],
+  summary: "Get a single learner",
+  description: "Retrieves a single learner by its id.",
+  request: { params: LearnerIdParamSchema },
+  responses: {
+    200: {
+      description: "A single learner",
+      content: { "application/json": { schema: LearnerSchema } },
+    },
+    400: {
+      description: "Invalid learner id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+    404: {
+      description: "Learner not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
 
-    if (existingLearner) {
-      return c.json(
-        {
-          message: `Learner with email ${email} already exists`,
-        },
-        400,
-      );
-    }
+const updateRoute = createRoute({
+  method: "put",
+  path: "/{id}",
+  tags: ["Learners"],
+  summary: "Update a learner",
+  description: "Updates a learner in your organization.",
+  request: {
+    params: LearnerIdParamSchema,
+    body: {
+      description: "Learner fields to be updated",
+      content: { "application/json": { schema: LearnerUpdateSchema } },
+    },
+  },
+  responses: {
+    200: {
+      description: "Learner updated successfully",
+      content: { "application/json": { schema: LearnerSchema } },
+    },
+    400: {
+      description: "Invalid request body or learner id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+    404: {
+      description: "Learner not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
 
-    const learner = await createLearner(
-      {
-        name,
-        email,
-        organizationId: c.get("organization").id,
-      },
+const deleteRoute = createRoute({
+  method: "delete",
+  path: "/{id}",
+  tags: ["Learners"],
+  summary: "Delete a learner",
+  description:
+    "Deletes a learner from your organization. Learners with assigned seats cannot be deleted.",
+  request: { params: LearnerIdParamSchema },
+  responses: {
+    200: {
+      description: "Learner deleted successfully",
+      content: { "application/json": { schema: LearnerSchema } },
+    },
+    400: {
+      description: "Invalid learner id or learner has active seats",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+    404: {
+      description: "Learner not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+  },
+});
+
+const learnersRouter = new OpenAPIHono<Env>();
+
+learnersRouter.use(authMiddleware);
+
+learnersRouter
+  .openapi(listRoute, async (c) => {
+    const learners = await searchLearners(
+      { organizationId: c.get("organization").id },
       { select: learnerApiSelect },
     );
 
-    return c.json(learner, 200);
-  },
-);
+    return c.json((learners ?? []).map(withMetadata), 200);
+  })
+  .openapi(createLearnerRoute, async (c) => {
+    const { name, email } = c.req.valid("json");
 
-const updateHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid learner id" }, 400);
-      }
-    },
-  ),
-  validator(
-    "json",
-    z.object({
-      name: z.string().optional(),
-      email: z
-        .email({ error: "Please provide a valid email address" })
-        .optional(),
-      metadata: z.record(z.string(), z.any()).optional(),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json(
-          {
-            message: "Invalid request body",
-            fields: {
-              ...result.error.issues.reduce(
-                (acc, issue) => {
-                  acc[issue.path.join(".")] = issue.message;
-                  return acc;
-                },
-                {} as Record<string, string>,
-              ),
-            },
-          },
-          400,
-        );
-      }
-    },
-  ),
-  async (c) => {
+    const existingLearner = await getLearner({
+      where: { email, organizationId: c.get("organization").id },
+    });
+
+    if (existingLearner) {
+      throw new HTTPException(400, {
+        message: `Learner with email ${email} already exists`,
+      });
+    }
+
+    const learner = await createLearner(
+      { name, email, organizationId: c.get("organization").id },
+      { select: learnerApiSelect },
+    );
+
+    return c.json(withMetadata(learner), 200);
+  })
+  .openapi(getOneRoute, async (c) => {
     const { id } = c.req.valid("param");
-    const { name, email, metadata } = c.req.valid("json");
 
     const learner = await getLearner({
-      where: {
-        id,
-        organizationId: c.get("organization").id,
-      },
+      where: { id, organizationId: c.get("organization").id },
       select: learnerApiSelect,
     });
 
     if (!learner) {
-      return c.json(
-        {
-          message: `Learner with id ${id} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Learner with id ${id} not found`,
+      });
+    }
+
+    return c.json(withMetadata(learner), 200);
+  })
+  .openapi(updateRoute, async (c) => {
+    const { id } = c.req.valid("param");
+    const { name, email, metadata } = c.req.valid("json");
+
+    const learner = await getLearner({
+      where: { id, organizationId: c.get("organization").id },
+      select: learnerApiSelect,
+    });
+
+    if (!learner) {
+      throw new HTTPException(404, {
+        message: `Learner with id ${id} not found`,
+      });
     }
 
     const updatedLearner = await updateLearner(id, learner, {
@@ -206,102 +274,31 @@ const updateHandler = factory.createHandlers(
       metadata,
     });
 
-    return c.json(updatedLearner, 200);
-  },
-);
-
-const getOneHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid learner id" }, 400);
-      }
-    },
-  ),
-  async (c) => {
+    return c.json(withMetadata(updatedLearner), 200);
+  })
+  .openapi(deleteRoute, async (c) => {
     const { id } = c.req.valid("param");
 
     const learner = await getLearner({
-      where: {
-        id,
-        organizationId: c.get("organization").id,
-      },
+      where: { id, organizationId: c.get("organization").id },
       select: learnerApiSelect,
     });
 
     if (!learner) {
-      return c.json(
-        {
-          message: `Learner with id ${id} not found`,
-        },
-        404,
-      );
+      throw new HTTPException(404, {
+        message: `Learner with id ${id} not found`,
+      });
     }
 
-    return c.json(learner, 200);
-  },
-);
-
-const deleteOneHandler = factory.createHandlers(
-  validator(
-    "param",
-    z.object({
-      id: z.string().regex(/^[0-9a-f]{24}$/),
-    }),
-    (result, c) => {
-      if (!result.success) {
-        return c.json({ message: "Invalid learner id" }, 400);
-      }
-    },
-  ),
-  async (c) => {
-    const { id } = c.req.valid("param");
-
-    const learner = await getLearner({
-      where: {
-        id,
-        organizationId: c.get("organization").id,
-      },
-      select: learnerApiSelect,
-    });
-
-    if (!learner) {
-      return c.json(
-        {
-          message: `Learner with id ${id} not found`,
-        },
-        404,
-      );
-    }
-
-    if ((learner?.seats || []).length > 0) {
-      return c.json(
-        {
-          message: `Learner with id ${id} has active seats and cannot be deleted`,
-        },
-        400,
-      );
+    if ((learner.seats ?? []).length > 0) {
+      throw new HTTPException(400, {
+        message: `Learner with id ${id} has active seats and cannot be deleted`,
+      });
     }
 
     await deleteLearnerById(id);
 
-    return c.json(learner, 200);
-  },
-);
-
-// --- router (was api/routers/v0/learners.ts) ---
-
-const learnersRouter = factory
-  .createApp()
-  .use(authMiddleware)
-  .get("/", ...listHandler)
-  .post("/", ...createHandler)
-  .get("/:id", ...getOneHandler)
-  .put("/:id", ...updateHandler) // Assuming update uses the same handler as create
-  .delete("/:id", ...deleteOneHandler);
+    return c.json(withMetadata(learner), 200);
+  });
 
 export { learnersRouter };

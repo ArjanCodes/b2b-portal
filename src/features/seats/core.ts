@@ -20,10 +20,10 @@ export type SeatAssignmentInput = {
 
 /**
  * Raised when seat assignment fails for an expected business reason. Extends
- * `DomainError` so server actions surface the message to the user automatically;
- * the HTTP handler reads `reason` to pick a status code. This keeps the core
- * surface-agnostic — it knows nothing about HTTP status, `c.json`, or the
- * action layer.
+ * `DomainError` so server actions surface the message to the user automatically.
+ * It also exposes the HTTP `status` its `reason` maps to, so the public API's
+ * central `onError` can render it without a per-handler try/catch — the
+ * reason→status decision lives here next to the reasons it describes.
  */
 export class SeatAssignmentError extends DomainError {
   constructor(
@@ -35,6 +35,10 @@ export class SeatAssignmentError extends DomainError {
       | "not_enough_seats",
   ) {
     super(message);
+  }
+
+  get status() {
+    return this.reason === "course_not_found" ? 404 : 400;
   }
 }
 
@@ -54,6 +58,20 @@ export class SeatUnassignmentError extends DomainError {
       | "failed",
   ) {
     super(message);
+  }
+
+  get status() {
+    switch (this.reason) {
+      case "course_not_found":
+      case "seat_not_found":
+      case "learner_not_found":
+        return 404;
+      case "not_assigned":
+      case "grace_period_expired":
+        return 400;
+      case "failed":
+        return 500;
+    }
   }
 }
 

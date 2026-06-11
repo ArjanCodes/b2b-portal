@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "@hono/zod-openapi";
 import { formData } from "@/lib/helpers/form-data";
 
 // --- dashboard (was validations/seat/index.ts) ---
@@ -102,4 +102,130 @@ export const deleteSeatsSchema = z.object({
       }),
     }),
   ),
+});
+
+// --- public v0 API (drives both request validation and the OpenAPI doc) ---
+
+const OBJECT_ID = /^[0-9a-f]{24}$/;
+
+const courseIdParam = z
+  .string()
+  .regex(OBJECT_ID)
+  .openapi({
+    param: { name: "id", in: "path" },
+    example: "5f9f1b3b4f3c4b001f3c4b00",
+  });
+
+/** Params for the collection routes (`/courses/{id}/seats`). */
+export const SeatListParamsSchema = z.object({ id: courseIdParam });
+
+/**
+ * Params for the item routes (`/courses/{id}/seats/{seatId}`). The parent-mount
+ * `id` must be declared here too, or it would not render in the generated doc.
+ */
+export const SeatItemParamsSchema = z.object({
+  id: courseIdParam,
+  seatId: z
+    .string()
+    .regex(OBJECT_ID)
+    .openapi({
+      param: { name: "seatId", in: "path" },
+      example: "5f9f1b3b4f3c4b001f3c4b01",
+    }),
+});
+
+/** A single learner to assign a seat to. */
+const SeatCreateInputSchema = z
+  .object({
+    name: z
+      .string()
+      .openapi({ description: "The name of the user to assign the seat to." }),
+    email: z.email({ error: "Please provide a valid email address" }).openapi({
+      description: "The email address of the user to assign the seat to.",
+    }),
+  })
+  .openapi("Seat Create");
+
+/**
+ * Request body for `POST /courses/{id}/seats`: a single learner or an array.
+ * The `superRefine` rejects an empty array and duplicate emails — moved here
+ * verbatim from the old inline handler validator so behavior is preserved.
+ */
+export const SeatAssignBodySchema = z
+  .union([SeatCreateInputSchema, z.array(SeatCreateInputSchema)])
+  .superRefine((data, ctx) => {
+    if (Array.isArray(data)) {
+      if (data.length === 0) {
+        ctx.addIssue({
+          code: "custom",
+          message: "At least one seat must be assigned",
+        });
+      }
+      const emails = new Set<string>();
+      for (const seat of data) {
+        if (emails.has(seat.email)) {
+          ctx.addIssue({
+            code: "custom",
+            message:
+              "Duplicate email addresses found, please remove them before continuing",
+          });
+        }
+        emails.add(seat.email);
+      }
+    }
+  });
+
+/** Request body for `PUT /courses/{id}/seats/{seatId}`. */
+export const SeatUpdateSchema = z.object({
+  metadata: z.record(z.string(), z.unknown()).optional(),
+});
+
+const SeatLearnerSchema = z.object({
+  id: z.string().openapi({ example: "5f9f1b3b4f3c4b001f3c4b00" }),
+  name: z.string().openapi({ example: "John Doe" }),
+  email: z.string().openapi({ example: "info@example.com" }),
+});
+
+const CourseRefSchema = z.object({
+  id: z.string().openapi({ example: "5f9f1b3b4f3c4b001f3c4b00" }),
+  name: z.string().openapi({ example: "Course Name" }),
+});
+
+// `z.any()` (not `z.unknown()`) so the inferred value is assignable to the JSON
+// value the response serializer expects.
+const MetadataSchema = z.record(z.string(), z.any());
+
+/**
+ * The `Seat` response component returned by list / get-one / assign. `learner`
+ * and `assignedAt` are nullable (an unassigned seat). Strict against the
+ * handler's `select`.
+ */
+export const SeatSchema = z
+  .object({
+    id: z.string().openapi({ example: "5f9f1b3b4f3c4b001f3c4b00" }),
+    learner: SeatLearnerSchema.nullable(),
+    assignedAt: z
+      .date()
+      .nullable()
+      .openapi({ example: "2021-01-01T00:00:00Z" }),
+  })
+  .openapi("Seat");
+
+/**
+ * `POST` returns one entry per requested learner; a skipped learner (seat taken
+ * concurrently) yields `null`, so the array items are nullable.
+ */
+export const SeatAssignResultSchema = z.array(SeatSchema.nullable());
+
+/**
+ * The richer seat shape returned by update and delete: it additionally carries
+ * `course` and `metadata`. Left unnamed (inline) so it documents these handlers
+ * accurately without adding a new top-level component.
+ */
+export const SeatDetailSchema = z.object({
+  id: z.string().openapi({ example: "5f9f1b3b4f3c4b001f3c4b00" }),
+  learner: SeatLearnerSchema.nullable(),
+  course: CourseRefSchema,
+  assignedAt: z.date().nullable().openapi({ example: "2021-01-01T00:00:00Z" }),
+  metadata: MetadataSchema.nullable(),
 });

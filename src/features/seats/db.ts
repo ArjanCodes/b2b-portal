@@ -18,16 +18,18 @@ export const searchSeats = async (
   return seats;
 };
 
-export const getSeatById = async (
+export const getSeatById = async <
+  T extends Omit<Prisma.SeatFindUniqueArgs, "where"> = object,
+>(
   id: string,
-  options?: { select?: Prisma.SeatSelect },
+  options?: Prisma.SelectSubset<T, Omit<Prisma.SeatFindUniqueArgs, "where">>,
 ) => {
   const seat = await db.seat.findUnique({
     where: { id },
-    ...options,
+    ...(options as Omit<Prisma.SeatFindUniqueArgs, "where">),
   });
 
-  return seat;
+  return seat as Prisma.SeatGetPayload<T> | null;
 };
 
 export const getSeat = async (
@@ -42,18 +44,23 @@ export const getSeat = async (
   return seat;
 };
 
-export const updateSeatById = async (
+export const updateSeatById = async <
+  T extends Omit<Prisma.SeatUpdateArgs, "where" | "data"> = object,
+>(
   id: string,
   data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
-  options?: { select?: Prisma.SeatSelect },
+  options?: Prisma.SelectSubset<
+    T,
+    Omit<Prisma.SeatUpdateArgs, "where" | "data">
+  >,
 ) => {
   const seat = await db.seat.update({
     where: { id },
     data,
-    ...options,
+    ...(options as Omit<Prisma.SeatUpdateArgs, "where" | "data">),
   });
 
-  return seat;
+  return seat as Prisma.SeatGetPayload<T>;
 };
 
 /**
