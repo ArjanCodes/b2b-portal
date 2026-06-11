@@ -1,7 +1,11 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Prisma } from "@prisma/client";
 import { HTTPException } from "hono/http-exception";
-import { ErrorSchema, ValidationErrorSchema } from "@/api/errors";
+import {
+  ErrorSchema,
+  unauthorizedResponse,
+  ValidationErrorSchema,
+} from "@/api/errors";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import type { Env } from "@/api/types";
 import { getCourseById } from "@/features/courses/db";
@@ -29,7 +33,9 @@ import { mergeMetadata } from "@/lib/helpers/metadata";
  * the strict `SeatDetail` response schema; only `metadata` is narrowed to the
  * documented record, everything else stays type-checked against the `select`.
  */
-const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(seat: T) => ({
+const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(
+  seat: T,
+) => ({
   ...seat,
   metadata: seat.metadata as Record<string, unknown> | null,
 });
@@ -122,6 +128,7 @@ const createRoute_ = createRoute({
       description: "Invalid request body",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Course not found",
       content: { "application/json": { schema: ErrorSchema } },
@@ -145,6 +152,7 @@ const getOneRoute = createRoute({
       description: "Invalid course id or seat id",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Course or seat not found",
       content: { "application/json": { schema: ErrorSchema } },
@@ -174,6 +182,7 @@ const updateRoute = createRoute({
       description: "Invalid request body or seat id",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Course or seat not found",
       content: { "application/json": { schema: ErrorSchema } },
@@ -197,6 +206,7 @@ const deleteRoute = createRoute({
       description: "Invalid seat id or seat cannot be unassigned",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Course, seat, or learner not found",
       content: { "application/json": { schema: ErrorSchema } },

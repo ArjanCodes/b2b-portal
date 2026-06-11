@@ -140,11 +140,9 @@ const SeatCreateInputSchema = z
     name: z
       .string()
       .openapi({ description: "The name of the user to assign the seat to." }),
-    email: z
-      .email({ error: "Please provide a valid email address" })
-      .openapi({
-        description: "The email address of the user to assign the seat to.",
-      }),
+    email: z.email({ error: "Please provide a valid email address" }).openapi({
+      description: "The email address of the user to assign the seat to.",
+    }),
   })
   .openapi("Seat Create");
 

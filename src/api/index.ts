@@ -3,10 +3,7 @@ import { Hono } from "hono";
 import { cors } from "hono/cors";
 import { errorToResponse, formatValidationError } from "@/api/errors";
 import { rateLimitMiddleware } from "@/api/middleware/v0/rate-limit";
-import {
-  openApiDocument,
-  registerSecuritySchemes,
-} from "@/api/openapi-config";
+import { openApiDocument, registerSecuritySchemes } from "@/api/openapi-config";
 import { referenceRouter } from "@/api/routers/v0/reference";
 import type { Env } from "@/api/types";
 import { courseRouter } from "@/features/courses/api";
@@ -26,10 +23,7 @@ import { learnersRouter } from "@/features/learners/api";
 const v0 = new OpenAPIHono<Env>({
   defaultHook: (result, c) => {
     if (!result.success) {
-      return c.json(
-        formatValidationError(result.error, result.target),
-        400,
-      );
+      return c.json(formatValidationError(result.error, result.target), 400);
     }
   },
 });

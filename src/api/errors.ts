@@ -44,6 +44,17 @@ export const ValidationErrorSchema = z
 export type ValidationErrorBody = z.infer<typeof ValidationErrorSchema>;
 
 /**
+ * The shared `401` response every authenticated route declares. The auth
+ * middleware short-circuits before a handler runs, so the response never flows
+ * through a route handler — but it is part of the documented surface, so each
+ * authed route lists it. Kept as a single constant so the shape stays uniform.
+ */
+export const unauthorizedResponse = {
+  description: "Unauthorized - User is not authenticated",
+  content: { "application/json": { schema: ErrorSchema } },
+} as const;
+
+/**
  * Turns a Zod validation failure into the public `{ message, fields }` shape.
  * Pure and target-aware: a bad path param reads as a parameter error, a bad
  * body as a body error. This is the single formatter the global `defaultHook`

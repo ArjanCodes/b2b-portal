@@ -19,7 +19,6 @@
   },
   "dependencies": {
     "@hono/zod-openapi": "^1.4.0",
-    "@hono/zod-validator": "^0.8.0",
     "@hookform/resolvers": "^5.4.0",
     "@next/env": "^16.2.7",
     "@node-rs/argon2": "^2.0.2",

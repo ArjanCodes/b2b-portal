@@ -1,7 +1,11 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
 import type { Prisma } from "@prisma/client";
 import { HTTPException } from "hono/http-exception";
-import { ErrorSchema, ValidationErrorSchema } from "@/api/errors";
+import {
+  ErrorSchema,
+  unauthorizedResponse,
+  ValidationErrorSchema,
+} from "@/api/errors";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import type { Env } from "@/api/types";
 import {
@@ -92,6 +96,7 @@ const listRoute = createRoute({
       description: "A list of learners",
       content: { "application/json": { schema: LearnerSchema.array() } },
     },
+    401: unauthorizedResponse,
   },
 });
 
@@ -116,6 +121,7 @@ const createLearnerRoute = createRoute({
       description: "Invalid request body or learner already exists",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
   },
 });
 
@@ -135,6 +141,7 @@ const getOneRoute = createRoute({
       description: "Invalid learner id",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Learner not found",
       content: { "application/json": { schema: ErrorSchema } },
@@ -164,6 +171,7 @@ const updateRoute = createRoute({
       description: "Invalid request body or learner id",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Learner not found",
       content: { "application/json": { schema: ErrorSchema } },
@@ -188,6 +196,7 @@ const deleteRoute = createRoute({
       description: "Invalid learner id or learner has active seats",
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
+    401: unauthorizedResponse,
     404: {
       description: "Learner not found",
       content: { "application/json": { schema: ErrorSchema } },

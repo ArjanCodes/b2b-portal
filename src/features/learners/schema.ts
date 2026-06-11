@@ -114,10 +114,7 @@ const LearnerSeatSchema = z.object({
   }),
   // `z.date()` documents as `string`/`date-time` while accepting the Prisma
   // `Date` the handler returns, so no `.toISOString()` mapping is needed.
-  assignedAt: z
-    .date()
-    .nullable()
-    .openapi({ example: "2021-01-01T00:00:00Z" }),
+  assignedAt: z.date().nullable().openapi({ example: "2021-01-01T00:00:00Z" }),
 });
 
 /**
