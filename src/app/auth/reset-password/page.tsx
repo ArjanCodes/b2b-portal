@@ -1,18 +1,10 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
-import { getCurrentSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const authed = await getCurrentSession();
+  await redirectIfAuthenticated();
 
-  if (authed) {
-    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-      redirect("/auth/login/2fa");
-    } else {
-      redirect("/dashboard");
-    }
-  }
   return (
     <div className="mx-auto grid w-[350px] gap-6 xl:w-[410px]">
       <div className="grid gap-2">

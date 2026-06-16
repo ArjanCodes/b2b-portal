@@ -1,7 +1,6 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
-import { getCurrentSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
 type Props = {
   params: Promise<{
@@ -10,15 +9,7 @@ type Props = {
 };
 
 export default async function Page(_props: Props) {
-  const authed = await getCurrentSession();
-
-  if (authed) {
-    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-      redirect("/auth/login/2fa");
-    } else {
-      redirect("/dashboard");
-    }
-  }
+  await redirectIfAuthenticated();
 
   return (
     <div className="mx-auto grid w-[350px] gap-6 xl:w-[420px]">

@@ -1,25 +1,18 @@
 import { AlertCircle } from "lucide-react";
 import Link from "next/link";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { config } from "@/config";
 import SignupForm from "@/features/auth/components/signup-form";
-import { getCurrentSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
 export default async function Page() {
   if (!config.featureFlags.signUpEnabled) {
     notFound();
   }
 
-  const authed = await getCurrentSession();
+  await redirectIfAuthenticated();
 
-  if (authed) {
-    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-      redirect("/auth/login/2fa");
-    } else {
-      redirect("/dashboard");
-    }
-  }
   return (
     <div className="mx-auto w-full max-w-[650px]">
       <div className="grid gap-4">

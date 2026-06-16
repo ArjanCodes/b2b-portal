@@ -1,19 +1,10 @@
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { config } from "@/config";
 import { LoginForm } from "@/features/auth/components/login-form";
-import { getCurrentSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const authed = await getCurrentSession();
-
-  if (authed) {
-    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-      redirect("/auth/login/2fa");
-    } else {
-      redirect("/dashboard");
-    }
-  }
+  await redirectIfAuthenticated();
 
   return (
     <div className="mx-auto grid w-[360px] gap-6 xl:w-[450px]">

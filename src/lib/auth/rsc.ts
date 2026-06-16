@@ -87,3 +87,22 @@ export const requireSysAdmin = cache(async (): Promise<AuthedContext> => {
 
   return authed;
 });
+
+/**
+ * The inverse of `requireUser`, for public auth pages (login, signup, password
+ * reset, account activation): if there is already a session, redirect away — to
+ * the pending 2FA step when one is outstanding, otherwise to the dashboard.
+ */
+export const redirectIfAuthenticated = cache(async (): Promise<void> => {
+  const authed = await getCurrentSession();
+
+  if (!authed) {
+    return;
+  }
+
+  if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
+    redirect("/auth/login/2fa");
+  }
+
+  redirect("/dashboard");
+});
