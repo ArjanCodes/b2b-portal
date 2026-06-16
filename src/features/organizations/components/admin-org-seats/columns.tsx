@@ -118,7 +118,10 @@ export const columns: ColumnDef<Seat>[] = [
 
       return (
         <div className="text-right">
-          <AssignSeat seatId={original.id} courseId={original.course!.id} />
+          <AssignSeat
+            seatId={original.id}
+            courseId={original.course?.id ?? ""}
+          />
         </div>
       );
     },

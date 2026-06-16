@@ -33,14 +33,19 @@ export default async function Page({
   );
 
   // Format current seats for the SeatsManagement component
-  const currentSeats = learner.seats.map((seat) => ({
-    id: seat.id,
-    course: {
-      id: seat.course.id,
-      name: seat.course.name,
-    },
-    assignedAt: seat.assignedAt!,
-  }));
+  const currentSeats = learner.seats
+    .filter(
+      (seat): seat is typeof seat & { assignedAt: Date } =>
+        seat.assignedAt !== null,
+    )
+    .map((seat) => ({
+      id: seat.id,
+      course: {
+        id: seat.course.id,
+        name: seat.course.name,
+      },
+      assignedAt: seat.assignedAt,
+    }));
 
   const hasAssignedSeats = currentSeats.length > 0;
 

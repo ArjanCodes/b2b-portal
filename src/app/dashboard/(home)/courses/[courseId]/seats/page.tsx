@@ -51,19 +51,20 @@ export default async function Page(props: Props) {
   });
 
   const assignedSeats = seats.filter(
-    (seat) => seat.learnerId && seat.assignedAt,
+    (seat): seat is typeof seat & { learnerId: string; assignedAt: Date } =>
+      Boolean(seat.learnerId && seat.assignedAt),
   );
 
   const availableSeats = seats.length - assignedSeats.length;
 
   const tableData = await Promise.all(
     assignedSeats.map(async (seat) => {
-      const learner = await getLearnerById(seat.learnerId!);
+      const learner = await getLearnerById(seat.learnerId);
       return {
         id: seat.id,
         name: learner?.name || "Unknown",
         email: learner?.email || "Unknown",
-        assignedAt: seat.assignedAt || new Date(),
+        assignedAt: seat.assignedAt,
       };
     }),
   );
@@ -142,7 +143,7 @@ export default async function Page(props: Props) {
         </div>
         <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
           <LoadingImage
-            src={course.imageUrl!}
+            src={course.imageUrl ?? ""}
             width={1280}
             height={720}
             alt={course.name}

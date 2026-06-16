@@ -102,7 +102,7 @@ export async function validateApiCredentialsSession(
     return null;
   }
 
-  const validApiKey = await verifyApiKey(dbOrganization.apiKey!, apiKey);
+  const validApiKey = await verifyApiKey(dbOrganization.apiKey, apiKey);
 
   if (!validApiKey) {
     return null;

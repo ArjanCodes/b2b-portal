@@ -9,7 +9,10 @@ import {
   searchSeats,
   updateSeatById,
 } from "@/features/seats/db";
-import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/offer-fulfillment";
+import {
+  grantStripeOffer,
+  revokeStripeOffer,
+} from "@/features/seats/offer-fulfillment";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 
@@ -69,7 +72,7 @@ export class SeatUnassignmentError extends DomainError {
       case "not_assigned":
       case "grace_period_expired":
         return 400;
-      case "failed":
+      default:
         return 500;
     }
   }

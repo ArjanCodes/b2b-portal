@@ -3,10 +3,7 @@ import { HTTPException } from "hono/http-exception";
 import { ErrorSchema, ValidationErrorSchema } from "@/api/errors";
 import type { Env } from "@/api/types";
 import { searchCourses } from "@/features/courses/db";
-import {
-  CourseIdParamSchema,
-  CourseSchema,
-} from "@/features/courses/schema";
+import { CourseIdParamSchema, CourseSchema } from "@/features/courses/schema";
 import { seatsRouter } from "@/features/seats/api";
 
 // The single `select` shared by both course handlers. Its shape is what

@@ -20,9 +20,9 @@ import { requireOrganization } from "@/lib/auth/rsc";
 const Page = async () => {
   const { organization } = await requireOrganization();
 
-  const invoices = await getInvoicesByCustomerId(
-    organization.stripeCustomerId!,
-  );
+  const invoices = organization.stripeCustomerId
+    ? await getInvoicesByCustomerId(organization.stripeCustomerId)
+    : null;
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -50,7 +50,7 @@ const Page = async () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <InvoicesTable data={invoices.data} />
+          <InvoicesTable data={invoices?.data ?? []} />
         </CardContent>
       </Card>
     </main>

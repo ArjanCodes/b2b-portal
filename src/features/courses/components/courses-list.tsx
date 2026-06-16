@@ -70,9 +70,9 @@ export const CoursesList = async (props: Props) => {
         <CourseCard
           key={course.id}
           id={course.id}
-          imageUrl={course.imageUrl!}
+          imageUrl={course.imageUrl ?? ""}
           name={course.name}
-          description={course.description!}
+          description={course.description ?? ""}
           archived={course.archived}
         />
       ))}

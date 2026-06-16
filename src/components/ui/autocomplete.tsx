@@ -23,6 +23,7 @@ type ComboboxOption = {
 };
 
 type ComboboxFormInputProps = React.InputHTMLAttributes<HTMLInputElement> & {
+  name: string;
   options: ComboboxOption[];
   emptyText?: string;
 };
@@ -32,7 +33,7 @@ export const ComboboxInput = React.forwardRef<
   ComboboxFormInputProps
 >(({ options, emptyText = "", className, ...props }, ref) => {
   const { setValue, watch } = useFormContext();
-  const watchedValue = watch(props.name!);
+  const watchedValue = watch(props.name);
 
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -97,7 +98,7 @@ export const ComboboxInput = React.forwardRef<
                   onMouseDown={(e) => e.preventDefault()}
                   onSelect={(currentValue) => {
                     setValue(
-                      props.name!,
+                      props.name,
                       currentValue === watchedValue ? "" : currentValue,
                       {
                         shouldValidate: true,
