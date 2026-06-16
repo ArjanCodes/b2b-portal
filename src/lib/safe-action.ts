@@ -79,24 +79,21 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     );
   }
 
-  const organization = await getOrganizationById(user.organizationId);
-
-  return next({
-    ctx: { user, session, organization: organization! },
-  });
+  return next({ ctx: { user, session } });
 });
 
-// Requires the user to belong to an organization. Narrows `ctx.organization` to
-// non-null so handlers can drop the repetitive `if (!organization)` guard. Does
+// Requires the user to belong to an organization. Loads the org here (the auth
+// client no longer does — it only authenticates) and adds it to `ctx` as
+// non-null, so handlers can drop the repetitive `if (!organization)` guard. Does
 // *not* require the organization to be active — use this for flows an org needs
 // before approval (e.g. inviting members, renaming the org).
 export const organizationActionClient = authActionClient.use(
   async ({ ctx, next }) => {
-    const { user, organization } = ctx;
+    const organization = await getOrganizationById(ctx.user.organizationId);
 
     if (!organization) {
       logger.error(
-        `Organization not found for user ${user.id} (organizationId: ${user.organizationId})`,
+        `Organization not found for user ${ctx.user.id} (organizationId: ${ctx.user.organizationId})`,
       );
       throw new ActionError(ORGANIZATION_NOT_FOUND_MESSAGE);
     }
