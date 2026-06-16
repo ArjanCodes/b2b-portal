@@ -18,17 +18,14 @@ import {
 import { UpdateBillingForm } from "@/features/billing/components/update";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, organization, session } = await validateBrowserSession();
+  const { user, organization, session } = await requireOrganization();
 
-  if (!user || !session || !organization.stripeCustomerId) {
+  if (!organization.stripeCustomerId) {
     redirect("/auth/login");
   }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
 
   const customer = await getCustomerWithTaxIds(organization.stripeCustomerId);
 

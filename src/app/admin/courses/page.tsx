@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,14 +15,10 @@ import {
 } from "@/components/ui/card";
 import { CoursesForm } from "@/features/courses/components/admin-courses-form";
 import { searchCourses } from "@/features/courses/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
-
-  if (!user || !session || !user.isSysAdmin) {
-    notFound();
-  }
+  await requireSysAdmin();
 
   const data = await searchCourses({
     orderBy: {

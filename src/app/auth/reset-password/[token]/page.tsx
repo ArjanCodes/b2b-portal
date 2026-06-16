@@ -1,11 +1,10 @@
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
 import { findPasswordResetToken } from "@/features/auth/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 
 type Props = {
@@ -16,15 +15,8 @@ type Props = {
 
 export default async function Page(props: Props) {
   const { token } = await props.params;
-  const { user, session, organization } = await validateBrowserSession();
 
-  if (user && session) {
-    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
-      redirect("/auth/login/2fa");
-    } else {
-      redirect("/dashboard");
-    }
-  }
+  await redirectIfAuthenticated();
 
   const verificationToken = await findPasswordResetToken({
     tokenHash: encodeHexLowerCase(sha256(new TextEncoder().encode(token))),

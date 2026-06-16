@@ -46,9 +46,9 @@ import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import {
   clearSessionCookie,
+  getCurrentSession,
   setSessionCookie,
   startSession,
-  validateBrowserSession,
 } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
@@ -120,9 +120,9 @@ export const signupAction = publicActionClient
         taxId,
       },
     }) => {
-      const existingSession = await validateBrowserSession();
+      const existingSession = await getCurrentSession();
 
-      if (existingSession.user || existingSession.session) {
+      if (existingSession) {
         logger.error("User is already logged in");
         throw new ActionError("User is already logged in");
       }
@@ -316,13 +316,15 @@ export const requestResetPasswordAction = publicActionClient
 export const verifyEmailAction = publicActionClient
   .schema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user } = await validateBrowserSession();
+    const authed = await getCurrentSession();
 
-    if (!user) {
+    if (!authed) {
       throw new ActionError(
         "You are not authorized to perform this action. Please log in.",
       );
     }
+
+    const { user } = authed;
 
     const validCode = await verifyEmailVerificationCode(user, code);
     if (!validCode) {
@@ -344,13 +346,15 @@ export const verifyEmailAction = publicActionClient
 
 export const resendEmailVerificationAction = publicActionClient.action(
   async () => {
-    const { user } = await validateBrowserSession();
+    const authed = await getCurrentSession();
 
-    if (!user) {
+    if (!authed) {
       throw new ActionError(
         "You are not authorized to perform this action. Please log in.",
       );
     }
+
+    const { user } = authed;
 
     if (user.emailVerified) {
       throw new ActionError("Your email is already verified");
@@ -392,12 +396,14 @@ export const resendEmailVerificationAction = publicActionClient.action(
 export const verifyTotpAction = publicActionClient
   .schema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
-    const { user, session } = await validateBrowserSession();
+    const authed = await getCurrentSession();
 
-    if (!session || !user) {
+    if (!authed) {
       logger.error(`Unauthorized`);
       throw new ActionError("Unauthorized");
     }
+
+    const { user, session } = authed;
 
     if (!user.twoFactorEnabled || session.twoFactorVerified) {
       logger.error(`User ${user.id} does not have two-factor enabled`);

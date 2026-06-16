@@ -1,8 +1,7 @@
 import type { Prisma } from "@prisma/client";
-import { redirect } from "next/navigation";
 import { searchCourses } from "@/features/courses/db";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
 type Props = {
@@ -10,11 +9,7 @@ type Props = {
 };
 
 export const CoursesList = async (props: Props) => {
-  const { user } = await validateBrowserSession();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
+  const { user } = await requireUser();
 
   await new Promise((resolve) => setTimeout(resolve, 300));
 

@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -15,17 +14,10 @@ import {
 } from "@/components/ui/card";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { organization } = await requireOrganization();
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

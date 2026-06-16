@@ -5,12 +5,12 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 import { DisableTFA } from "./disable";
 import { EnableTFA } from "./enable";
 
 export const TwoFactorAuth = async () => {
-  const { user } = await validateBrowserSession();
+  const user = (await getCurrentSession())?.user;
 
   return (
     <div>

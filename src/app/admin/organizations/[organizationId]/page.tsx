@@ -14,7 +14,7 @@ import { OrganizationSeats } from "@/features/organizations/components/admin-org
 import { OrganizationUsers } from "@/features/organizations/components/admin-org-users";
 import { OrganizationDetails } from "@/features/organizations/components/admin-organization-details";
 import { getOrganizationById } from "@/features/organizations/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page({
   params,
@@ -22,11 +22,7 @@ export default async function Page({
   params: Promise<{ organizationId: string }>;
 }) {
   const { organizationId } = await params;
-  const { user, session } = await validateBrowserSession();
-
-  if (!user || !session || !user.isSysAdmin) {
-    notFound();
-  }
+  await requireSysAdmin();
 
   const organization = await getOrganizationById(organizationId);
 

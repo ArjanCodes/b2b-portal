@@ -15,7 +15,7 @@ import stripe from "@/lib/integrations/stripe";
 import {
   ActionError,
   activeOrganizationActionClient,
-  authActionClient,
+  organizationActionClient,
 } from "@/lib/safe-action";
 
 export const createOrderAction = activeOrganizationActionClient
@@ -86,7 +86,7 @@ const calculateTaxSchema = z.object({
   currency: z.string().length(3),
 });
 
-export const calculateTaxAction = authActionClient
+export const calculateTaxAction = organizationActionClient
   .schema(calculateTaxSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
@@ -119,7 +119,7 @@ const validatePromoCodeSchema = z.object({
   customerId: z.string().optional(),
 });
 
-export const validatePromoCodeAction = authActionClient
+export const validatePromoCodeAction = organizationActionClient
   .schema(validatePromoCodeSchema)
   .action(async ({ parsedInput: { promoCode, customerId }, ctx }) => {
     try {
@@ -161,7 +161,7 @@ export const validatePromoCodeAction = authActionClient
       if (
         customerId &&
         promotionCode.restrictions?.first_time_transaction &&
-        ctx.organization?.stripeCustomerId
+        ctx.organization.stripeCustomerId
       ) {
         // Check if customer has previous invoices
         const invoices = await stripe.invoices.list({

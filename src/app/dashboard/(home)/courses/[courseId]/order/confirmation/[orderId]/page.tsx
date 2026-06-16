@@ -1,5 +1,5 @@
 import { CheckCircle } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
   Breadcrumb,
@@ -21,7 +21,7 @@ import { config } from "@/config";
 import { getCourseById } from "@/features/courses/db";
 import { toOrderConfirmation } from "@/features/orders/core";
 import { getInvoiceById } from "@/features/orders/stripe";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireActiveOrganization } from "@/lib/auth/rsc";
 import { formatUnixDateLong } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
@@ -30,16 +30,7 @@ type Props = {
 };
 
 export default async function Page(props: Props) {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
-
-  if (!organization.active) redirect("/dashboard/courses");
+  await requireActiveOrganization("/dashboard/courses");
 
   const { courseId, orderId } = await props.params;
 

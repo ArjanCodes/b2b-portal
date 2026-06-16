@@ -1,16 +1,8 @@
-import { redirect } from "next/navigation";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/rsc";
 import { ChangeEmailModal } from "./modal";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { user } = await requireUser();
 
   return (
     <ChangeEmailModal email={user.email} tfaEnabled={user.twoFactorEnabled} />

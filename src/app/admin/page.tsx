@@ -1,4 +1,3 @@
-import { notFound } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -19,14 +18,10 @@ import { CreateOrganization } from "@/features/organizations/components/admin-cr
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
 import { searchOrganizations } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
-
-  if (!user || !session || !user.isSysAdmin) {
-    notFound();
-  }
+  await requireSysAdmin();
 
   const organizations = await searchOrganizations({});
 

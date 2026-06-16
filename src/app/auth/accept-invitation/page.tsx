@@ -1,11 +1,11 @@
 import { redirect } from "next/navigation";
 import { AcceptInvitationForm } from "@/features/auth/components/accept-invitation-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
-  const { user } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (user) {
+  if (authed) {
     redirect("/dashboard");
   }
 

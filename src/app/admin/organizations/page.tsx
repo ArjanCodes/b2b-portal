@@ -1,13 +1,8 @@
-import { validateBrowserSession } from "@/lib/auth/session";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
+import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
+  await requireSysAdmin();
 
-  if (!user || !session || !user.isSysAdmin) {
-    notFound();
-  }
-
-  
   redirect("/admin");
 }

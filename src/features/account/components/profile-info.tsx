@@ -5,15 +5,17 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 import { UpdateProfileForm } from "./update-profile-form";
 
 export const ProfileInfo = async () => {
-  const { user } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!user) {
+  if (!authed) {
     return null;
   }
+
+  const { user } = authed;
 
   return (
     <div>

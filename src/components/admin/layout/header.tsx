@@ -4,10 +4,10 @@ import { Brand } from "@/components/ui/brand";
 
 import { Button } from "@/components/ui/button";
 import { config } from "@/config";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export const Header = async () => {
-  const { user } = await validateBrowserSession();
+  const user = (await getCurrentSession())?.user;
 
   return (
     <header className="flex h-16 min-h-16 items-center gap-4 border-b bg-muted/40 px-4 lg:px-6">

@@ -42,11 +42,11 @@ import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,
-  authActionClient,
+  organizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
-export const createLearnerAction = authActionClient
+export const createLearnerAction = organizationActionClient
   .schema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
@@ -99,7 +99,7 @@ export const createLearnerAction = authActionClient
 // string in the cell (e.g. "id1,id2"); the action splits it into an array.
 const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
 
-export const bulkCreateLearnersAction = authActionClient
+export const bulkCreateLearnersAction = organizationActionClient
   .schema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
     const { organization } = ctx;
