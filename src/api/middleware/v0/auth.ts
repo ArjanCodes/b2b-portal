@@ -2,6 +2,11 @@ import { createMiddleware } from "hono/factory";
 import type { Env } from "@/api/types";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
+  isActiveOrg,
+  ORGANIZATION_NOT_ACTIVE_MESSAGE,
+  ORGANIZATION_NOT_FOUND_MESSAGE,
+} from "@/lib/auth/policy";
+import {
   getCurrentSession,
   validateApiCredentialsSession,
 } from "@/lib/auth/session";
@@ -11,17 +16,11 @@ export const authMiddleware = createMiddleware<Env>(async (c, next) => {
   if (authed) {
     const organization = await getOrganizationById(authed.user.organizationId);
     if (!organization) {
-      return c.json({ message: "Organization not found" }, 404);
+      return c.json({ message: ORGANIZATION_NOT_FOUND_MESSAGE }, 404);
     }
 
-    if (!organization.active) {
-      return c.json(
-        {
-          message:
-            "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-        },
-        403,
-      );
+    if (!isActiveOrg(organization)) {
+      return c.json({ message: ORGANIZATION_NOT_ACTIVE_MESSAGE }, 403);
     }
 
     c.set("organization", organization);

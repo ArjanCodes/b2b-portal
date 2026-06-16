@@ -3,6 +3,7 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getOrganizationById } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
+import { isActiveOrg, isVerifiedOrImpersonating } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 /**
@@ -31,7 +32,7 @@ export const requireUser = cache(async (): Promise<AuthedContext> => {
     redirect("/auth/login");
   }
 
-  if (!authed.user.emailVerified && !authed.session.impersonatedBy) {
+  if (!isVerifiedOrImpersonating(authed.user, authed.session)) {
     redirect("/auth/email-verification");
   }
 
@@ -65,7 +66,7 @@ export const requireActiveOrganization = cache(
   async (redirectTo = "/dashboard"): Promise<OrganizationContext> => {
     const context = await requireOrganization();
 
-    if (!context.organization.active) {
+    if (!isActiveOrg(context.organization)) {
       redirect(redirectTo);
     }
 

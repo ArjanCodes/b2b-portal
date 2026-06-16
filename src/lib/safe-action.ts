@@ -7,6 +7,12 @@ import { getOrganizationById } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
+import {
+  isActiveOrg,
+  isVerifiedOrImpersonating,
+  ORGANIZATION_NOT_ACTIVE_MESSAGE,
+  ORGANIZATION_NOT_FOUND_MESSAGE,
+} from "./auth/policy";
 import { getCurrentSession } from "./auth/session";
 
 // `ActionError` stays as the action-layer's user-facing error, but it is just a
@@ -59,7 +65,7 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 
   const { user, session } = authed;
 
-  if (!user.emailVerified && !session.impersonatedBy) {
+  if (!isVerifiedOrImpersonating(user, session)) {
     logger.error(
       `User ${user.id} attempted to perform an action without verifying their email`,
     );
@@ -92,7 +98,7 @@ export const organizationActionClient = authActionClient.use(
       logger.error(
         `Organization not found for user ${user.id} (organizationId: ${user.organizationId})`,
       );
-      throw new ActionError("Organization not found");
+      throw new ActionError(ORGANIZATION_NOT_FOUND_MESSAGE);
     }
 
     return next({ ctx: { ...ctx, organization } });
@@ -103,13 +109,11 @@ export const organizationActionClient = authActionClient.use(
 // that should be blocked until an account is approved.
 export const activeOrganizationActionClient = organizationActionClient.use(
   async ({ ctx, next }) => {
-    if (!ctx.organization.active) {
+    if (!isActiveOrg(ctx.organization)) {
       logger.warning(
         `User ${ctx.user.id} attempted action with inactive organization ${ctx.organization.id}`,
       );
-      throw new ActionError(
-        "Your organization is not active yet. Please wait for your account to be approved to take this action.",
-      );
+      throw new ActionError(ORGANIZATION_NOT_ACTIVE_MESSAGE);
     }
 
     return next({ ctx });

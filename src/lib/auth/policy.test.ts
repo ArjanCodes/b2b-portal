@@ -1,0 +1,59 @@
+import type { Organization } from "@prisma/client";
+import { describe, expect, it } from "vitest";
+import type { Session, User } from "@/lib/auth/core";
+import { isActiveOrg, isVerifiedOrImpersonating } from "@/lib/auth/policy";
+
+// The predicates read only a couple of fields, so the fixtures fill just those
+// and cast — no cookies, Prisma, or React internals are mocked.
+const makeUser = (emailVerified: boolean): User =>
+  ({ id: "user_1", emailVerified }) as unknown as User;
+
+const makeSession = (impersonatedBy?: string): Session =>
+  ({ id: "session_1", userId: "user_1", impersonatedBy }) as unknown as Session;
+
+const makeOrg = (active: boolean): Organization =>
+  ({ id: "org_1", active }) as unknown as Organization;
+
+describe("isVerifiedOrImpersonating", () => {
+  it("allows a verified user with no impersonation", () => {
+    expect(isVerifiedOrImpersonating(makeUser(true), makeSession())).toBe(true);
+  });
+
+  it("blocks an unverified user with no impersonation", () => {
+    expect(isVerifiedOrImpersonating(makeUser(false), makeSession())).toBe(
+      false,
+    );
+  });
+
+  it("allows an unverified user when the session is impersonated", () => {
+    expect(
+      isVerifiedOrImpersonating(makeUser(false), makeSession("admin_1")),
+    ).toBe(true);
+  });
+
+  it("allows an unverified user impersonated by their own id (self edge)", () => {
+    expect(
+      isVerifiedOrImpersonating(makeUser(false), makeSession("user_1")),
+    ).toBe(true);
+  });
+
+  it("allows a verified user regardless of impersonation", () => {
+    expect(
+      isVerifiedOrImpersonating(makeUser(true), makeSession("admin_1")),
+    ).toBe(true);
+  });
+});
+
+describe("isActiveOrg", () => {
+  it("is true for an active organization", () => {
+    expect(isActiveOrg(makeOrg(true))).toBe(true);
+  });
+
+  it("is false for an inactive organization", () => {
+    expect(isActiveOrg(makeOrg(false))).toBe(false);
+  });
+
+  it("is false for an absent organization", () => {
+    expect(isActiveOrg(null)).toBe(false);
+  });
+});
