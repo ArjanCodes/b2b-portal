@@ -1,53 +1,53 @@
 "use server";
 
-import type { Course } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
 import {
-  categorizeLearnersByCourse,
-  createAllLearners,
+    categorizeLearnersByCourse,
+    createAllLearners,
 } from "@/features/learners/core";
 import {
-  createLearner,
-  deleteLearnerById,
-  getLearnerByEmail,
-  getLearnerById,
-  searchLearners,
-  updateLearnerById,
+    createLearner,
+    deleteLearnerById,
+    getLearnerByEmail,
+    getLearnerById,
+    searchLearners,
+    updateLearnerById,
 } from "@/features/learners/db";
 import {
-  assignSeatToLearnerSchema,
-  bulkCreateLearnersSchema,
-  createLearnerActionSchema,
-  createLearnerSchema,
-  deleteLearnerActionSchema,
-  deleteLearnersSchema,
-  unassignSeatFromLearnerSchema,
-  updateLearnerDetailsSchema,
+    assignSeatToLearnerSchema,
+    bulkCreateLearnersSchema,
+    createLearnerActionSchema,
+    createLearnerSchema,
+    deleteLearnerActionSchema,
+    deleteLearnersSchema,
+    unassignSeatFromLearnerSchema,
+    updateLearnerDetailsSchema,
 } from "@/features/learners/schema";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
-  claimSeatById,
-  getSeatById,
-  searchSeats,
-  updateSeatById,
+    claimSeatById,
+    getSeatById,
+    searchSeats,
+    updateSeatById,
 } from "@/features/seats/db";
 import {
-  grantStripeOffer,
-  revokeStripeOffer,
+    grantStripeOffer,
+    revokeStripeOffer,
 } from "@/features/seats/offer-fulfillment";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
-  ActionError,
-  activeOrganizationActionClient,
-  organizationActionClient,
-  sysAdminActionClient,
+    ActionError,
+    activeOrganizationActionClient,
+    organizationActionClient,
+    sysAdminActionClient,
 } from "@/lib/safe-action";
+import type { Course } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 
 export const createLearnerAction = organizationActionClient
-  .schema(createLearnerActionSchema)
+  .inputSchema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
 
@@ -100,7 +100,7 @@ export const createLearnerAction = organizationActionClient
 const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
 
 export const bulkCreateLearnersAction = organizationActionClient
-  .schema(bulkCreateLearnersSchema)
+  .inputSchema(bulkCreateLearnersSchema)
   .action(async ({ parsedInput: { bulkUpload }, ctx }) => {
     const { organization } = ctx;
 
@@ -165,7 +165,7 @@ export const bulkCreateLearnersAction = organizationActionClient
   });
 
 export const deleteLearnerAction = activeOrganizationActionClient
-  .schema(deleteLearnerActionSchema)
+  .inputSchema(deleteLearnerActionSchema)
   .action(async ({ parsedInput: { learnerId }, ctx }) => {
     logger.info(`Deleting learner: ${learnerId}`);
     const learner = await getLearnerById(learnerId);
@@ -194,7 +194,7 @@ export const deleteLearnerAction = activeOrganizationActionClient
   });
 
 export const updateLearnerDetailsAction = activeOrganizationActionClient
-  .schema(updateLearnerDetailsSchema)
+  .inputSchema(updateLearnerDetailsSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { learnerId, name, email } = parsedInput;
 
@@ -231,7 +231,7 @@ export const updateLearnerDetailsAction = activeOrganizationActionClient
   });
 
 export const assignSeatToLearnerAction = activeOrganizationActionClient
-  .schema(assignSeatToLearnerSchema)
+  .inputSchema(assignSeatToLearnerSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { learnerId, courseId } = parsedInput;
 
@@ -324,7 +324,7 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
   });
 
 export const unassignSeatFromLearnerAction = activeOrganizationActionClient
-  .schema(unassignSeatFromLearnerSchema)
+  .inputSchema(unassignSeatFromLearnerSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { seatId } = parsedInput;
 
@@ -376,7 +376,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
 // --- admin (was actions/admin/learners.ts) ---
 
 export const adminCreateLearnerAction = sysAdminActionClient
-  .schema(createLearnerSchema)
+  .inputSchema(createLearnerSchema)
   .action(async ({ parsedInput }) => {
     const { email, name, organizationId } = parsedInput;
 
@@ -410,7 +410,7 @@ export const adminCreateLearnerAction = sysAdminActionClient
   });
 
 export const adminDeleteLearnerAction = sysAdminActionClient
-  .schema(deleteLearnersSchema)
+  .inputSchema(deleteLearnersSchema)
   .action(async ({ parsedInput }) => {
     const { organizationId, email } = parsedInput;
 

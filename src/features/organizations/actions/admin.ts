@@ -1,33 +1,31 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
 import { deleteUserById, searchUsers } from "@/features/auth/db";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
-  getAndValidateAdminUser,
-  provisionOrganization,
-  sendAccountApprovalEmailIfNeeded,
-  updateStripeCustomer,
+    getAndValidateAdminUser,
+    provisionOrganization,
+    sendAccountApprovalEmailIfNeeded,
+    updateStripeCustomer,
 } from "@/features/organizations/core";
 import {
-  deleteInvitationById,
-  deleteOrganization,
-  getOrganizationById,
-  searchInvitations,
-  searchOrganizations,
-  updateOrganizationById,
+    deleteInvitationById,
+    deleteOrganization,
+    getOrganizationById,
+    searchInvitations,
+    searchOrganizations,
+    updateOrganizationById,
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
-  addOrganizationSchema,
-  adminUpdateOrganizationSchema,
-  createUserSchema,
-  deleteOrganizationSchema,
-  deleteUserSchema,
-  sendPasswordResetSchema,
+    addOrganizationSchema,
+    adminUpdateOrganizationSchema,
+    createUserSchema,
+    deleteOrganizationSchema,
+    deleteUserSchema,
+    sendPasswordResetSchema,
 } from "@/features/organizations/schema";
 import { searchSeats } from "@/features/seats/db";
 import { randomToken } from "@/lib/auth/crypto";
@@ -37,12 +35,14 @@ import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
+import { revalidatePath } from "next/cache";
+import { render } from "react-email";
 
 /**
  * This action allows a sys admin to create a new organization.
  */
 export const createOrganizationAction = sysAdminActionClient
-  .schema(addOrganizationSchema)
+  .inputSchema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {
     const { name, contactPerson, billingEmail } = parsedInput;
 
@@ -94,7 +94,7 @@ export const createOrganizationAction = sysAdminActionClient
   });
 
 export const adminUpdateOrganizationAction = sysAdminActionClient
-  .schema(adminUpdateOrganizationSchema)
+  .inputSchema(adminUpdateOrganizationSchema)
   .action(async ({ parsedInput }) => {
     const {
       organizationId,
@@ -168,7 +168,7 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
   });
 
 export const deleteOrganizationAction = sysAdminActionClient
-  .schema(deleteOrganizationSchema)
+  .inputSchema(deleteOrganizationSchema)
   .action(async ({ parsedInput }) => {
     const { organizationId } = parsedInput;
 
@@ -214,7 +214,7 @@ export const deleteOrganizationAction = sysAdminActionClient
   });
 
 export const createUserAction = sysAdminActionClient
-  .schema(createUserSchema)
+  .inputSchema(createUserSchema)
   .action(async ({ parsedInput }) => {
     const { email, name, role, organizationId } = parsedInput;
 
@@ -239,7 +239,7 @@ export const createUserAction = sysAdminActionClient
   });
 
 export const deleteUserAction = sysAdminActionClient
-  .schema(deleteUserSchema)
+  .inputSchema(deleteUserSchema)
   .action(async ({ parsedInput }) => {
     const { organizationId, email } = parsedInput;
 
@@ -309,7 +309,7 @@ export const deleteUserAction = sysAdminActionClient
   });
 
 export const sendPasswordResetAction = sysAdminActionClient
-  .schema(sendPasswordResetSchema)
+  .inputSchema(sendPasswordResetSchema)
   .action(async ({ parsedInput }) => {
     const { users } = parsedInput;
     for (const u of users) {

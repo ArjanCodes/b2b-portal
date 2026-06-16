@@ -1,43 +1,43 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
 import {
-  createLearner,
-  getLearnerByEmail,
-  getLearnerById,
+    createLearner,
+    getLearnerByEmail,
+    getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
 import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
-  createSeats,
-  deleteSeats,
-  getSeatById,
-  searchSeats,
-  updateSeatById,
+    createSeats,
+    deleteSeats,
+    getSeatById,
+    searchSeats,
+    updateSeatById,
 } from "@/features/seats/db";
 import { grantStripeOffer, revokeStripeOffer } from "@/features/seats/offer-fulfillment";
 import {
-  assignSeatActionSchema,
-  assignSeatSchema,
-  bulkSeatAssignmentSchema,
-  createEmptySeatsSchema,
-  deleteSeatsSchema,
-  revokeSeatSchema,
-  unassignSeatActionSchema,
+    assignSeatActionSchema,
+    assignSeatSchema,
+    bulkSeatAssignmentSchema,
+    createEmptySeatsSchema,
+    deleteSeatsSchema,
+    revokeSeatSchema,
+    unassignSeatActionSchema,
 } from "@/features/seats/schema";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
-  ActionError,
-  activeOrganizationActionClient,
-  sysAdminActionClient,
+    ActionError,
+    activeOrganizationActionClient,
+    sysAdminActionClient,
 } from "@/lib/safe-action";
+import { revalidatePath } from "next/cache";
 
 // --- dashboard (was actions/seat/index.ts) ---
 
 export const assignSeatAction = activeOrganizationActionClient
-  .schema(assignSeatActionSchema)
+  .inputSchema(assignSeatActionSchema)
   .action(async ({ parsedInput: { seats, courseId }, ctx }) => {
     const { seats: assignedSeats } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
@@ -53,7 +53,7 @@ export const assignSeatAction = activeOrganizationActionClient
   });
 
 export const bulkSeatAssignmentAction = activeOrganizationActionClient
-  .schema(bulkSeatAssignmentSchema)
+  .inputSchema(bulkSeatAssignmentSchema)
   .action(async ({ parsedInput: { bulkUpload, courseId }, ctx }) => {
     const rows = await parseUploadedFile(bulkUpload, {
       selectedColumns: ["name", "email"],
@@ -84,7 +84,7 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
   });
 
 export const unassignSeatAction = activeOrganizationActionClient
-  .schema(unassignSeatActionSchema)
+  .inputSchema(unassignSeatActionSchema)
   .action(async ({ parsedInput: { seatId, courseId }, ctx }) => {
     await unassignSeat({
       organizationId: ctx.organization.id,
@@ -102,7 +102,7 @@ export const unassignSeatAction = activeOrganizationActionClient
 // --- admin (was actions/admin/seats.ts) ---
 
 export const createEmptySeatsAction = sysAdminActionClient
-  .schema(createEmptySeatsSchema)
+  .inputSchema(createEmptySeatsSchema)
   .action(async ({ parsedInput }) => {
     const { organizationId, courseId, seats } = parsedInput;
 
@@ -140,7 +140,7 @@ export const createEmptySeatsAction = sysAdminActionClient
   });
 
 export const deleteSeatsAction = sysAdminActionClient
-  .schema(deleteSeatsSchema)
+  .inputSchema(deleteSeatsSchema)
   .action(async ({ parsedInput }) => {
     const { organizationId, seats } = parsedInput;
 
@@ -218,7 +218,7 @@ export const deleteSeatsAction = sysAdminActionClient
   });
 
 export const revokeSeatAction = sysAdminActionClient
-  .schema(revokeSeatSchema)
+  .inputSchema(revokeSeatSchema)
   .action(async ({ parsedInput }) => {
     const { seatId } = parsedInput;
 
@@ -267,7 +267,7 @@ export const revokeSeatAction = sysAdminActionClient
   });
 
 export const adminAssignSeatAction = sysAdminActionClient
-  .schema(assignSeatSchema)
+  .inputSchema(assignSeatSchema)
   .action(async ({ parsedInput }) => {
     const { seatId, name, email, courseId } = parsedInput;
 

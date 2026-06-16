@@ -1,8 +1,5 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
-import type Stripe from "stripe";
-import { z } from "zod";
 import {
   constructInvoice,
   finalizeAndSendInvoiceIfNeeded,
@@ -17,9 +14,12 @@ import {
   activeOrganizationActionClient,
   organizationActionClient,
 } from "@/lib/safe-action";
+import { revalidatePath } from "next/cache";
+import type Stripe from "stripe";
+import { z } from "zod";
 
 export const createOrderAction = activeOrganizationActionClient
-  .schema(createOrderActionSchema)
+  .inputSchema(createOrderActionSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
     const { stripeCustomerId } = organization;
@@ -87,7 +87,7 @@ const calculateTaxSchema = z.object({
 });
 
 export const calculateTaxAction = organizationActionClient
-  .schema(calculateTaxSchema)
+  .inputSchema(calculateTaxSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
 
@@ -120,7 +120,7 @@ const validatePromoCodeSchema = z.object({
 });
 
 export const validatePromoCodeAction = organizationActionClient
-  .schema(validatePromoCodeSchema)
+  .inputSchema(validatePromoCodeSchema)
   .action(async ({ parsedInput: { promoCode, customerId }, ctx }) => {
     try {
       // Search for the promotion code in Stripe

@@ -1,25 +1,25 @@
 "use server";
 
-import { revalidatePath } from "next/cache";
 import { deleteUserById, searchUsers } from "@/features/auth/db";
 import {
-  deleteInvitationById,
-  getInvitationByEmail,
-  updateOrganizationById,
+    deleteInvitationById,
+    getInvitationByEmail,
+    updateOrganizationById,
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
-  inviteMemberSchema,
-  reinviteOrganizationMemberSchema,
-  removeOrganizationMemberSchema,
-  uninviteOrganizationMemberSchema,
-  updateOrganizationSchema,
+    inviteMemberSchema,
+    reinviteOrganizationMemberSchema,
+    removeOrganizationMemberSchema,
+    uninviteOrganizationMemberSchema,
+    updateOrganizationSchema,
 } from "@/features/organizations/schema";
 import { logger } from "@/lib/helpers/logger";
 import { ActionError, organizationActionClient } from "@/lib/safe-action";
+import { revalidatePath } from "next/cache";
 
 export const inviteMemberAction = organizationActionClient
-  .schema(inviteMemberSchema)
+  .inputSchema(inviteMemberSchema)
   .action(async ({ parsedInput, ctx: { organization } }) => {
     const { email, name, role } = parsedInput;
 
@@ -37,7 +37,7 @@ export const inviteMemberAction = organizationActionClient
   });
 
 export const removeOrganizationMemberAction = organizationActionClient
-  .schema(removeOrganizationMemberSchema)
+  .inputSchema(removeOrganizationMemberSchema)
   .action(
     async ({ parsedInput: { memberUserId }, ctx: { user, organization } }) => {
       const members = await searchUsers({
@@ -78,7 +78,7 @@ export const removeOrganizationMemberAction = organizationActionClient
   );
 
 export const uninviteOrganizationMemberAction = organizationActionClient
-  .schema(uninviteOrganizationMemberSchema)
+  .inputSchema(uninviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
     // If member is not in the organization, don't uninvite
     const invitation = await getInvitationByEmail({
@@ -116,7 +116,7 @@ export const uninviteOrganizationMemberAction = organizationActionClient
   });
 
 export const reinviteOrganizationMemberAction = organizationActionClient
-  .schema(reinviteOrganizationMemberSchema)
+  .inputSchema(reinviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
     // If member is not in the organization, don't reinvite
     const invitation = await getInvitationByEmail({
@@ -151,7 +151,7 @@ export const reinviteOrganizationMemberAction = organizationActionClient
   });
 
 export const updateOrganizationAction = organizationActionClient
-  .schema(updateOrganizationSchema)
+  .inputSchema(updateOrganizationSchema)
   .action(
     async ({ parsedInput: { organizationName }, ctx: { organization } }) => {
       logger.info(`Updating organization ${organization.id}`);

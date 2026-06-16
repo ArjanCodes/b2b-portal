@@ -1,19 +1,19 @@
 "use server";
 
-import type { Prisma } from "@prisma/client";
-import { revalidatePath } from "next/cache";
 import { updateUserById } from "@/features/auth/db";
 import {
-  completeOnboardingSchema,
-  onboardingSettingsSchema,
-  restartOnboardingSchema,
+    completeOnboardingSchema,
+    onboardingSettingsSchema,
+    restartOnboardingSchema,
 } from "@/features/onboarding/schema";
 import { getCurrentSession } from "@/lib/auth/session";
 import { logger } from "@/lib/helpers/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
+import type { Prisma } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 
 export const restartOnboardingAction = authActionClient
-  .schema(restartOnboardingSchema)
+  .inputSchema(restartOnboardingSchema)
   .action(async ({ ctx, parsedInput }) => {
     const { user } = ctx;
 
@@ -41,7 +41,7 @@ export const restartOnboardingAction = authActionClient
   });
 
 export const completeOnboardingAction = authActionClient
-  .schema(completeOnboardingSchema)
+  .inputSchema(completeOnboardingSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { user } = ctx;
 
@@ -67,7 +67,7 @@ export const completeOnboardingAction = authActionClient
 // --- settings (was actions/onboarding/update-settings.ts) ---
 
 export const updateOnboardingSettingsAction = authActionClient
-  .schema(onboardingSettingsSchema)
+  .inputSchema(onboardingSettingsSchema)
   .action(
     async ({
       parsedInput: { isOnboardingEnabled, completedOnboardingTours },

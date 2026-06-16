@@ -1,72 +1,72 @@
 "use server";
 
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
-import { ObjectId } from "bson";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
-import { render } from "react-email";
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
 import { acceptInvitation } from "@/features/auth/core";
 import {
-  deleteEmailVerificationCodesByUserId,
-  deletePasswordResetToken,
-  findPasswordResetToken,
-  getUserByEmail,
-  getUserById,
-  searchEmailVerificationCodes,
-  updateSessionById,
-  updateUserById,
+    deleteEmailVerificationCodesByUserId,
+    deletePasswordResetToken,
+    findPasswordResetToken,
+    getUserByEmail,
+    getUserById,
+    searchEmailVerificationCodes,
+    updateSessionById,
+    updateUserById,
 } from "@/features/auth/db";
 import {
-  acceptInvitationSchema,
-  changePasswordSchema,
-  impersonateUserSchema,
-  loginSchema,
-  requestResetPasswordSchema,
-  signupSchema,
-  verifyEmailSchema,
-  verifyTotpSchema,
+    acceptInvitationSchema,
+    changePasswordSchema,
+    impersonateUserSchema,
+    loginSchema,
+    requestResetPasswordSchema,
+    signupSchema,
+    verifyEmailSchema,
+    verifyTotpSchema,
 } from "@/features/auth/schema";
 import { provisionOrganization } from "@/features/organizations/core";
 import {
-  getOrganizationById,
-  updateOrganizationById,
+    getOrganizationById,
+    updateOrganizationById,
 } from "@/features/organizations/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import {
-  emailVerificationUrl,
-  generateEmailVerificationCode,
-  verifyEmailVerificationCode,
+    emailVerificationUrl,
+    generateEmailVerificationCode,
+    verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import {
-  clearSessionCookie,
-  getCurrentSession,
-  setSessionCookie,
-  startSession,
+    clearSessionCookie,
+    getCurrentSession,
+    setSessionCookie,
+    startSession,
 } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import {
-  handleAccountCreatedEvent,
-  handleActivateAccountEvent,
+    handleAccountCreatedEvent,
+    handleActivateAccountEvent,
 } from "@/lib/integrations/teams";
 import {
-  ActionError,
-  authActionClient,
-  publicActionClient,
-  sysAdminActionClient,
+    ActionError,
+    authActionClient,
+    publicActionClient,
+    sysAdminActionClient,
 } from "@/lib/safe-action";
+import { sha256 } from "@oslojs/crypto/sha2";
+import { encodeHexLowerCase } from "@oslojs/encoding";
+import { ObjectId } from "bson";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import { render } from "react-email";
 
 export const loginAction = publicActionClient
-  .schema(loginSchema)
+  .inputSchema(loginSchema)
   .action(async ({ parsedInput: { email, password } }) => {
     const existingUser = await getUserByEmail(email);
     if (!existingUser) {
@@ -108,7 +108,7 @@ export const logoutAction = authActionClient.action(async ({ ctx }) => {
 });
 
 export const signupAction = publicActionClient
-  .schema(signupSchema)
+  .inputSchema(signupSchema)
   .action(
     async ({
       parsedInput: {
@@ -207,7 +207,7 @@ export const signupAction = publicActionClient
   );
 
 export const acceptInvitationAction = publicActionClient
-  .schema(acceptInvitationSchema)
+  .inputSchema(acceptInvitationSchema)
   .action(async ({ parsedInput }) => {
     const user = await acceptInvitation(parsedInput);
 
@@ -219,7 +219,7 @@ export const acceptInvitationAction = publicActionClient
   });
 
 export const changePasswordAction = publicActionClient
-  .schema(changePasswordSchema)
+  .inputSchema(changePasswordSchema)
   .action(async ({ parsedInput: { password, confirmPassword, token } }) => {
     if (password !== confirmPassword) {
       throw new ActionError("The passwords do not match");
@@ -281,7 +281,7 @@ export const changePasswordAction = publicActionClient
   });
 
 export const requestResetPasswordAction = publicActionClient
-  .schema(requestResetPasswordSchema)
+  .inputSchema(requestResetPasswordSchema)
   .action(async ({ parsedInput: { email } }) => {
     const user = await getUserByEmail(email);
 
@@ -314,7 +314,7 @@ export const requestResetPasswordAction = publicActionClient
   });
 
 export const verifyEmailAction = publicActionClient
-  .schema(verifyEmailSchema)
+  .inputSchema(verifyEmailSchema)
   .action(async ({ parsedInput: { code } }) => {
     const authed = await getCurrentSession();
 
@@ -394,7 +394,7 @@ export const resendEmailVerificationAction = publicActionClient.action(
 );
 
 export const verifyTotpAction = publicActionClient
-  .schema(verifyTotpSchema)
+  .inputSchema(verifyTotpSchema)
   .action(async ({ parsedInput: { code } }) => {
     const authed = await getCurrentSession();
 
@@ -425,7 +425,7 @@ export const verifyTotpAction = publicActionClient
   });
 
 export const impersonateUser = sysAdminActionClient
-  .schema(impersonateUserSchema)
+  .inputSchema(impersonateUserSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { userId } = parsedInput;
     logger.info(`Impersonating user ${userId} as sys admin ${ctx.user.id}`);
