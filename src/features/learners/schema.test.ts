@@ -9,7 +9,9 @@ const OBJECT_ID = "5f9f1b3b4f3c4b001f3c4b00";
 
 describe("LearnerIdParamSchema", () => {
   it("accepts a valid 24-char hex id", () => {
-    expect(LearnerIdParamSchema.safeParse({ id: OBJECT_ID }).success).toBe(true);
+    expect(LearnerIdParamSchema.safeParse({ id: OBJECT_ID }).success).toBe(
+      true,
+    );
   });
 
   it("rejects a non-hex or wrong-length id", () => {

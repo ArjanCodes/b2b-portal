@@ -1,19 +1,19 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { changeEmail } from "@/features/account/core";
 import {
-    changeEmailSchema,
-    changePasswordSchema,
-    twoFactorVerifySchema,
-    updateUserSchema,
+  changeEmailSchema,
+  changePasswordSchema,
+  twoFactorVerifySchema,
+  updateUserSchema,
 } from "@/features/account/schema";
 import { getUserById, updateUserById } from "@/features/auth/db";
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { auth } from "@/lib/authenticator";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 
 export const changeEmailAction = authActionClient
   .inputSchema(changeEmailSchema)

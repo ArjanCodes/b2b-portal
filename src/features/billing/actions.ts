@@ -1,12 +1,12 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 import { ActionError, authActionClient } from "@/lib/safe-action";
-import { revalidatePath } from "next/cache";
 
 export const updateBillingInformationAction = authActionClient
   .inputSchema(updateBillingInformationSchema)

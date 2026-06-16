@@ -35,17 +35,19 @@ describe("formatValidationError", () => {
     expect(body.fields?.["profile.age"]).toBeDefined();
   });
 
-  it.each(["param", "query", "header", "cookie"] as const)(
-    "uses the parameter message for the %s target",
-    (target) => {
-      const schema = z.object({ id: z.string() });
-      const result = schema.safeParse({ id: 1 });
-      if (result.success) throw new Error("expected failure");
+  it.each([
+    "param",
+    "query",
+    "header",
+    "cookie",
+  ] as const)("uses the parameter message for the %s target", (target) => {
+    const schema = z.object({ id: z.string() });
+    const result = schema.safeParse({ id: 1 });
+    if (result.success) throw new Error("expected failure");
 
-      const body = formatValidationError(result.error, target);
-      expect(body.message).toBe("Invalid request parameters");
-    },
-  );
+    const body = formatValidationError(result.error, target);
+    expect(body.message).toBe("Invalid request parameters");
+  });
 
   it("defaults to the body message when no target is given", () => {
     const schema = z.object({ id: z.string() });
@@ -77,13 +79,10 @@ describe("errorToResponse", () => {
     ["not_assigned", 400],
     ["grace_period_expired", 400],
     ["failed", 500],
-  ] as const)(
-    "maps SeatUnassignmentError reason %s to status %i",
-    (reason, status) => {
-      const err = new SeatUnassignmentError("boom", reason);
-      expect(errorToResponse(err).status).toBe(status);
-    },
-  );
+  ] as const)("maps SeatUnassignmentError reason %s to status %i", (reason, status) => {
+    const err = new SeatUnassignmentError("boom", reason);
+    expect(errorToResponse(err).status).toBe(status);
+  });
 
   it("falls back to 400 for a DomainError without a numeric status", () => {
     const err = new DomainError("plain domain error");

@@ -29,9 +29,9 @@ describe("SeatAssignBodySchema", () => {
     const result = SeatAssignBodySchema.safeParse([]);
     expect(result.success).toBe(false);
     if (result.success) return;
-    expect(result.error.issues.some((i) => /at least one seat/i.test(i.message))).toBe(
-      true,
-    );
+    expect(
+      result.error.issues.some((i) => /at least one seat/i.test(i.message)),
+    ).toBe(true);
   });
 
   it("rejects duplicate email addresses in an array", () => {
@@ -57,7 +57,9 @@ describe("SeatAssignBodySchema", () => {
 
 describe("seat param schemas", () => {
   it("accepts a valid 24-char hex course id", () => {
-    expect(SeatListParamsSchema.safeParse({ id: OBJECT_ID }).success).toBe(true);
+    expect(SeatListParamsSchema.safeParse({ id: OBJECT_ID }).success).toBe(
+      true,
+    );
   });
 
   it("rejects a malformed course id", () => {
