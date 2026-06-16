@@ -161,7 +161,7 @@ export const validatePromoCodeAction = organizationActionClient
       if (
         customerId &&
         promotionCode.restrictions?.first_time_transaction &&
-        ctx.organization?.stripeCustomerId
+        ctx.organization.stripeCustomerId
       ) {
         // Check if customer has previous invoices
         const invoices = await stripe.invoices.list({
