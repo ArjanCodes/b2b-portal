@@ -38,7 +38,7 @@ export const CourseInfo = (props: Props) => {
 
       <div className="order-1 w-full max-w-xl xl:order-2">
         <LoadingImage
-          src={imageUrl!}
+          src={imageUrl ?? ""}
           width={1280}
           height={720}
           alt={name}

@@ -38,12 +38,12 @@ export const CourseCard = async (props: Props) => {
 
   const organization = await getOrganizationById(user.organizationId);
 
-  if (!organization) {
+  if (!organization || !organization.stripeCustomerId) {
     return null;
   }
 
   const customer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId!,
+    organization.stripeCustomerId,
     {
       expand: ["tax_ids"],
     },

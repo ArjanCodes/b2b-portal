@@ -18,6 +18,7 @@ import { cn } from "@/lib/utils";
 
 type LearnerComboboxFormInputProps =
   React.InputHTMLAttributes<HTMLInputElement> & {
+    name: string;
     learners?: Learner[];
     emptyText?: string;
     onCreateNew?: () => void;
@@ -28,7 +29,7 @@ export const LearnerComboboxInput = React.forwardRef<
   LearnerComboboxFormInputProps
 >(({ learners, emptyText = "", className, onCreateNew, ...props }, ref) => {
   const { setValue, watch } = useFormContext();
-  const watchedValue = watch(props.name!);
+  const watchedValue = watch(props.name);
 
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
@@ -117,7 +118,7 @@ export const LearnerComboboxInput = React.forwardRef<
                   onMouseDown={(e) => e.preventDefault()}
                   onSelect={(currentValue) => {
                     setValue(
-                      props.name!,
+                      props.name,
                       currentValue === watchedValue ? "" : currentValue,
                       {
                         shouldValidate: true,

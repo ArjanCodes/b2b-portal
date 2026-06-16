@@ -26,7 +26,9 @@ const TourCard: React.FC = () => {
 
   const handleFinish = async () => {
     closeTour();
-    await executeAsync({ tourName: currentTour! });
+    if (currentTour) {
+      await executeAsync({ tourName: currentTour });
+    }
   };
 
   if (!currentStepData) {

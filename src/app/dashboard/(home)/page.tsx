@@ -53,8 +53,8 @@ export default async function Page() {
                   key={course.id}
                   id={course.id}
                   name={course.name}
-                  imageUrl={course.imageUrl!}
-                  description={course.description!}
+                  imageUrl={course.imageUrl ?? ""}
+                  description={course.description ?? ""}
                   archived={course.archived}
                 />
               );

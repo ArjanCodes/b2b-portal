@@ -87,8 +87,14 @@ export function prepareInvoiceData(
   quantity: number,
   reference?: string,
 ): Stripe.InvoiceCreateParams {
+  if (!organization.stripeCustomerId) {
+    throw new Error(
+      `Organization ${organization.id} has no Stripe customer ID`,
+    );
+  }
+
   const invoiceData: Stripe.InvoiceCreateParams = {
-    customer: organization.stripeCustomerId!,
+    customer: organization.stripeCustomerId,
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
     description: `${quantity} x ${stripeProduct.name}`,
