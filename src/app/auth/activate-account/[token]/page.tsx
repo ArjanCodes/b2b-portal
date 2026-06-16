@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 type Props = {
   params: Promise<{
@@ -10,10 +10,10 @@ type Props = {
 };
 
 export default async function Page(_props: Props) {
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (user && session) {
-    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
+  if (authed) {
+    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
       redirect("/auth/login/2fa");
     } else {
       redirect("/dashboard");

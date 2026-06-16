@@ -5,7 +5,7 @@ import { redirect } from "next/navigation";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
 import { findPasswordResetToken } from "@/features/auth/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 
 type Props = {
@@ -16,10 +16,10 @@ type Props = {
 
 export default async function Page(props: Props) {
   const { token } = await props.params;
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (user && session) {
-    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
+  if (authed) {
+    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
       redirect("/auth/login/2fa");
     } else {
       redirect("/dashboard");

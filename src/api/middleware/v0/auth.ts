@@ -2,14 +2,14 @@ import { createMiddleware } from "hono/factory";
 import type { Env } from "@/api/types";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
+  getCurrentSession,
   validateApiCredentialsSession,
-  validateBrowserSession,
 } from "@/lib/auth/session";
 
 export const authMiddleware = createMiddleware<Env>(async (c, next) => {
-  const { user } = await validateBrowserSession();
-  if (user) {
-    const organization = await getOrganizationById(user.organizationId);
+  const authed = await getCurrentSession();
+  if (authed) {
+    const organization = await getOrganizationById(authed.user.organizationId);
     if (!organization) {
       return c.json({ message: "Organization not found" }, 404);
     }

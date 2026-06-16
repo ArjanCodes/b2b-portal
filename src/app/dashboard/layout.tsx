@@ -3,7 +3,7 @@ import { ImpersonationBanner } from "@/components/admin/impersonation/banner";
 import { Header } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
 import { FloatingBanner } from "@/components/ui/floating-banner";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -13,7 +13,7 @@ type Props = {
 const Layout = async (props: Props) => {
   const { children } = props;
 
-  const { organization } = await validateBrowserSession();
+  const { organization } = await requireOrganization();
 
   return (
     <div className="flex h-screen w-full">

@@ -1,13 +1,17 @@
 import { UserCheck } from "lucide-react";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getOrganizationById } from "@/features/organizations/db";
+import { getCurrentSession } from "@/lib/auth/session";
 import { EndImpersonation } from "./end";
 
 export const ImpersonationBanner = async () => {
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!session || !session?.impersonatedBy) {
+  if (!authed?.session.impersonatedBy) {
     return null;
   }
+
+  const { user } = authed;
+  const organization = await getOrganizationById(user.organizationId);
 
   return (
     <div className="sticky inset-x-0 bottom-0 m-2 rounded border bg-destructive p-2 shadow-lg">
@@ -15,7 +19,7 @@ export const ImpersonationBanner = async () => {
         <div className="flex items-center space-x-2 text-destructive-foreground">
           <UserCheck className="size-5" />
           <span className="font-medium">
-            You are now impersonating {user.name} ({organization.name})
+            You are now impersonating {user.name} ({organization?.name})
           </span>
         </div>
         <EndImpersonation />

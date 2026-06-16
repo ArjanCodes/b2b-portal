@@ -13,7 +13,7 @@ import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { getOrganizationById } from "@/features/organizations/db";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
 
@@ -28,11 +28,13 @@ type Props = {
 export const CourseCard = async (props: Props) => {
   const { id, imageUrl, name, description, archived } = props;
 
-  const { user } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!user) {
+  if (!authed) {
     return null;
   }
+
+  const { user } = authed;
 
   const organization = await getOrganizationById(user.organizationId);
 

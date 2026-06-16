@@ -1,12 +1,12 @@
 import { redirect } from "next/navigation";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!user || !session) {
+  if (!authed) {
     return redirect("/auth/login");
-  } else if (!user.emailVerified && !session.impersonatedBy) {
+  } else if (!authed.user.emailVerified && !authed.session.impersonatedBy) {
     return redirect("/auth/email-verification");
   } else {
     return redirect("/dashboard");

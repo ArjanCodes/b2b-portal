@@ -23,23 +23,14 @@ import { OrganizationDetails } from "@/features/orders/components/organization-d
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
 import { getOrderStripeData } from "@/features/orders/stripe";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
   params: Promise<{ courseId: string }>;
 };
 
 export default async function Page(props: Props) {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
-
-  if (!organization.active) redirect("/dashboard/");
+  const { organization } = await requireActiveOrganization();
 
   if (!organization.stripeCustomerId)
     redirect("/dashboard/organization/billing");

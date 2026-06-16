@@ -1,15 +1,15 @@
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
-  const { user, session } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!session) {
+  if (!authed) {
     redirect("/auth/login");
   }
 
-  if (user.twoFactorEnabled && session.twoFactorVerified) {
+  if (authed.user.twoFactorEnabled && authed.session.twoFactorVerified) {
     redirect("/dashboard");
   }
 

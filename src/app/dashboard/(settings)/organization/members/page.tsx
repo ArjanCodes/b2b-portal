@@ -1,6 +1,5 @@
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
-import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -24,17 +23,10 @@ import {
   type TableMember,
 } from "@/features/organizations/components/members-table";
 import { searchInvitations } from "@/features/organizations/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { organization } = await requireOrganization();
 
   const members = await searchUsers({
     organizationId: organization.id,

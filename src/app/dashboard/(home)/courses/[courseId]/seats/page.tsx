@@ -1,5 +1,5 @@
 import { UserCheckIcon, UserIcon } from "lucide-react";
-import { notFound, redirect } from "next/navigation";
+import { notFound } from "next/navigation";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -27,23 +27,15 @@ import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
   params: Promise<{ courseId: string }>;
 };
 
 export default async function Page(props: Props) {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
-
-  if (!organization.active) redirect("/dashboard/courses");
+  const { user, organization, session } =
+    await requireActiveOrganization("/dashboard/courses");
 
   const { courseId } = await props.params;
 

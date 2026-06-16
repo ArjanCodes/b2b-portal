@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -16,17 +15,10 @@ import {
 } from "@/components/ui/card";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
 import { getInvoicesByCustomerId } from "@/features/billing/stripe";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 const Page = async () => {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { organization } = await requireOrganization();
 
   const invoices = await getInvoicesByCustomerId(
     organization.stripeCustomerId!,

@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import { Suspense } from "react";
 import { StartTour } from "@/components/tour/start-tour";
 import {
@@ -14,7 +13,7 @@ import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page({
   searchParams,
@@ -23,20 +22,9 @@ export default async function Page({
     filterOwned?: boolean;
   }>;
 }) {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { user, organization, session } = await requireOrganization();
 
   const filterOwned = (await searchParams)?.filterOwned;
-
-  if (!organization) {
-    redirect("/auth/login");
-  }
 
   const seats = await searchSeats({ organizationId: user.organizationId });
 

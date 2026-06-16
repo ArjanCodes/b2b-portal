@@ -3,10 +3,11 @@ import {
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
+import { getOrganizationById } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
-import { validateBrowserSession } from "./auth/session";
+import { getCurrentSession } from "./auth/session";
 
 // `ActionError` stays as the action-layer's user-facing error, but it is just a
 // `DomainError` — so a domain error raised by a surface-agnostic `core` module
@@ -49,12 +50,14 @@ export const publicActionClient = actionClient.use(async ({ next }) => {
 });
 
 export const authActionClient = actionClient.use(async ({ next }) => {
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (!user) {
+  if (!authed) {
     logger.error("User not found in session");
     throw new ActionError("Unauthorized");
   }
+
+  const { user, session } = authed;
 
   if (!user.emailVerified && !session.impersonatedBy) {
     logger.error(
@@ -70,8 +73,10 @@ export const authActionClient = actionClient.use(async ({ next }) => {
     );
   }
 
+  const organization = await getOrganizationById(user.organizationId);
+
   return next({
-    ctx: { user, session, organization },
+    ctx: { user, session, organization: organization! },
   });
 });
 

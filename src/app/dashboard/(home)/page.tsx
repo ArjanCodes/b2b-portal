@@ -1,5 +1,4 @@
 import { OnboardingTour } from "@prisma/client";
-import { redirect } from "next/navigation";
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { CourseCard } from "@/features/courses/components/course-card";
@@ -7,17 +6,10 @@ import { searchCourses } from "@/features/courses/db";
 import { searchLearners } from "@/features/learners/db";
 import { Video } from "@/features/onboarding/video";
 import { searchSeats } from "@/features/seats/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { user, organization, session } = await validateBrowserSession();
-
-  if (!user) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { user, organization } = await requireOrganization();
 
   const [seats, learners] = await Promise.all([
     searchSeats({ organizationId: organization.id }),

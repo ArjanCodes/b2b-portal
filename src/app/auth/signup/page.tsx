@@ -4,17 +4,17 @@ import { notFound, redirect } from "next/navigation";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { config } from "@/config";
 import SignupForm from "@/features/auth/components/signup-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
   if (!config.featureFlags.signUpEnabled) {
     notFound();
   }
 
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (user && session) {
-    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
+  if (authed) {
+    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
       redirect("/auth/login/2fa");
     } else {
       redirect("/dashboard");

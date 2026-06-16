@@ -8,7 +8,7 @@ import {
   onboardingSettingsSchema,
   restartOnboardingSchema,
 } from "@/features/onboarding/schema";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 import { logger } from "@/lib/helpers/logger";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 
@@ -72,10 +72,12 @@ export const updateOnboardingSettingsAction = authActionClient
     async ({
       parsedInput: { isOnboardingEnabled, completedOnboardingTours },
     }) => {
-      const { user, session } = await validateBrowserSession();
-      if (!session || !user) {
+      const authed = await getCurrentSession();
+      if (!authed) {
         throw new ActionError("Unauthorized");
       }
+
+      const { user } = authed;
 
       const data: Prisma.XOR<
         Prisma.UserUpdateInput,

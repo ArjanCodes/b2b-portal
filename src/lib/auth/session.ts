@@ -1,16 +1,20 @@
 import type { Organization } from "@prisma/client";
 import { ObjectId } from "bson";
 import { cookies } from "next/headers";
-import type { NextRequest } from "next/server";
 import { cache } from "react";
-import {
-  getOrganizationByAppId,
-  getOrganizationById,
-} from "@/features/organizations/db";
+import { getOrganizationByAppId } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
 import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
+
+/**
+ * The authenticated identity for a browser request. `user` and `session` are
+ * present or absent together — there is no shape where one is set and the other
+ * is null — so a single `AuthedSession | null` replaces the old union that
+ * typed them as independently nullable.
+ */
+export type AuthedSession = { user: User; session: Session };
 
 /**
  * Writes the session cookie for an existing session id.
@@ -52,19 +56,19 @@ export async function startSession(
   return session;
 }
 
-export const validateBrowserSession = cache(
-  async (): Promise<
-    | { user: User; session: Session; organization: Organization }
-    | { user: null; session: null; organization: null }
-  > => {
+/**
+ * Authenticates the browser request: reads the session cookie, validates it,
+ * and rotates/clears the cookie as needed. Returns just the identity — loading
+ * the organization is a separate concern handled by the RSC `require*` helpers
+ * (see `auth/rsc`) or by callers that fetch it explicitly. `cache()`-wrapped so
+ * the layout, page, and header on one request share a single resolution.
+ */
+export const getCurrentSession = cache(
+  async (): Promise<AuthedSession | null> => {
     const sessionId =
       (await cookies()).get(auth.sessionCookieName)?.value ?? null;
     if (!sessionId) {
-      return {
-        user: null,
-        session: null,
-        organization: null,
-      };
+      return null;
     }
 
     const result = await auth.validateSession(sessionId);
@@ -81,20 +85,10 @@ export const validateBrowserSession = cache(
     }
 
     if (!result.user || !result.session) {
-      return {
-        user: null,
-        session: null,
-        organization: null,
-      };
+      return null;
     }
 
-    const organization = await getOrganizationById(result.user.organizationId);
-
-    return {
-      user: result.user!,
-      session: result.session!,
-      organization: organization!,
-    };
+    return { user: result.user, session: result.session };
   },
 );
 
@@ -115,17 +109,4 @@ export async function validateApiCredentialsSession(
   }
 
   return dbOrganization;
-}
-
-export async function validateSession(request: NextRequest) {
-  // Check browser session
-  const { user } = await validateBrowserSession();
-  if (user) {
-    return getOrganizationById(user.organizationId);
-  }
-
-  // If browser session is invalid, check API session
-  const appId = request.headers.get("X-APP-ID") || "";
-  const apiKey = request.headers.get("X-API-KEY") || "";
-  return validateApiCredentialsSession(appId, apiKey);
 }

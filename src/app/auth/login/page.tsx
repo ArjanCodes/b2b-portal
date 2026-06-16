@@ -2,13 +2,13 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { config } from "@/config";
 import { LoginForm } from "@/features/auth/components/login-form";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
-  const { user, session, organization } = await validateBrowserSession();
+  const authed = await getCurrentSession();
 
-  if (user && session) {
-    if (user.twoFactorEnabled && !session?.twoFactorVerified) {
+  if (authed) {
+    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
       redirect("/auth/login/2fa");
     } else {
       redirect("/dashboard");

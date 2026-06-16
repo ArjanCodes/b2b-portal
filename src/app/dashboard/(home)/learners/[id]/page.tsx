@@ -11,7 +11,7 @@ import { SeatsManagement } from "@/features/learners/components/seat-management"
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
 import { getAvailableCoursesForLearner } from "@/features/learners/core";
 import { getLearnerWithAssignedSeats } from "@/features/learners/db";
-import { validateBrowserSession } from "@/lib/auth/session";
+import { requireUser } from "@/lib/auth/rsc";
 
 export default async function Page({
   params,
@@ -19,14 +19,7 @@ export default async function Page({
   params: Promise<{ id: string }>;
 }) {
   const { id } = await params;
-  const { user, session } = await validateBrowserSession();
-
-  if (!user || !session) {
-    redirect("/auth/login");
-  }
-
-  if (!user.emailVerified && !session.impersonatedBy)
-    redirect("/auth/email-verification");
+  const { user } = await requireUser();
 
   const learner = await getLearnerWithAssignedSeats(id, user.organizationId);
 
