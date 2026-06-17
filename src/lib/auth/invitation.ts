@@ -1,17 +1,15 @@
+import type { Invitation } from "@prisma/client";
 import {
   createInvitation,
   deleteInvitationById,
-  getInvitationByEmail
+  getInvitationByEmail,
 } from "@/features/organizations/db";
 import {
   createDate,
   isWithinExpirationDate,
   TimeSpan,
 } from "@/lib/helpers/date";
-import { alphabet } from "@/lib/helpers/random";
-import { generateRandomString } from "@oslojs/crypto/random";
-import type { Invitation } from "@prisma/client";
-import { random } from "./crypto";
+import { readableCode } from "./crypto";
 
 export const generateInvitation = async ({
   name,
@@ -38,7 +36,7 @@ export const generateInvitation = async ({
     await deleteInvitationById(existingInvitation.id);
   }
 
-  const code = generateRandomString(random, alphabet("0-9"), 6);
+  const code = readableCode(8);
 
   const invitation = await createInvitation({
     name,
@@ -51,4 +49,3 @@ export const generateInvitation = async ({
   });
   return invitation;
 };
-
