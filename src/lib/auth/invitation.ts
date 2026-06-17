@@ -1,10 +1,7 @@
-import { generateRandomString } from "@oslojs/crypto/random";
-import type { Invitation } from "@prisma/client";
 import {
   createInvitation,
   deleteInvitationById,
-  getInvitationByEmail,
-  getInvitationById,
+  getInvitationByEmail
 } from "@/features/organizations/db";
 import {
   createDate,
@@ -12,6 +9,8 @@ import {
   TimeSpan,
 } from "@/lib/helpers/date";
 import { alphabet } from "@/lib/helpers/random";
+import { generateRandomString } from "@oslojs/crypto/random";
+import type { Invitation } from "@prisma/client";
 import { random } from "./crypto";
 
 export const generateInvitation = async ({
@@ -53,19 +52,3 @@ export const generateInvitation = async ({
   return invitation;
 };
 
-export const verifyInvitationCode = async (
-  invitationId: string,
-  code: string,
-): Promise<boolean> => {
-  const invitation = await getInvitationById(invitationId);
-
-  if (!invitation || invitation.code !== code) {
-    return false;
-  }
-
-  if (!isWithinExpirationDate(invitation.expiresAt)) {
-    return false;
-  }
-
-  return true;
-};
