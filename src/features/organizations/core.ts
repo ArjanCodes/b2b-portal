@@ -107,40 +107,36 @@ export async function updateStripeCustomer(
     billingEmail?: string;
   },
 ) {
-  try {
-    const { stripeCustomerId, taxId } = organization;
-    const { name, billingAddress, taxId: newTaxId, billingEmail } = input;
-    const stripeCustomer = await updateStripeCustomerInfo(stripeCustomerId, {
-      name,
-      billingAddress,
-      billingEmail,
-    });
+  const { stripeCustomerId, taxId } = organization;
+  const { name, billingAddress, taxId: newTaxId, billingEmail } = input;
+  const stripeCustomer = await updateStripeCustomerInfo(stripeCustomerId, {
+    name,
+    billingAddress,
+    billingEmail,
+  });
 
-    // Only touch the tax id when it actually changed.
-    if (newTaxId && newTaxId !== taxId) {
-      const country = stripeCustomer.address?.country;
+  // Only touch the tax id when it actually changed.
+  if (newTaxId && newTaxId !== taxId) {
+    const country = stripeCustomer.address?.country;
 
-      if (!country) {
-        logger.error(
-          `Stripe customer ${stripeCustomerId} has no country; skipping tax id update`,
-        );
-        return;
-      }
-
-      const { success, message } = await updateTaxIdForCustomer(
-        stripeCustomerId,
-        newTaxId,
-        country,
+    if (!country) {
+      throw new DomainError(
+        "The Stripe customer has no billing country; set the billing address country before updating the tax ID.",
       );
-
-      if (!success) {
-        logger.error(
-          `Failed to update tax id for customer ${stripeCustomerId}: ${message}`,
-        );
-      }
     }
-  } catch (error) {
-    logger.error(`Failed to update Stripe customer: ${error}`);
+
+    const { success, message } = await updateTaxIdForCustomer(
+      stripeCustomerId,
+      newTaxId,
+      country,
+    );
+
+    if (!success) {
+      logger.error(
+        `Failed to update tax id for customer ${stripeCustomerId}: ${message}`,
+      );
+      throw new DomainError(message);
+    }
   }
 }
 
