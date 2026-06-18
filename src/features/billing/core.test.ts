@@ -1,0 +1,239 @@
+import type { Organization } from "@prisma/client";
+import type Stripe from "stripe";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  calculateDueDate,
+  constructInvoice,
+  findApplicableCoupon,
+  prepareInvoiceData,
+} from "@/features/billing/core";
+import {
+  addInvoiceLine,
+  createCoupon,
+  createInvoice,
+  retrieveCoupon,
+} from "@/features/billing/stripe";
+
+vi.mock("@/features/billing/stripe", () => ({
+  retrieveCoupon: vi.fn(),
+  createCoupon: vi.fn(),
+  createInvoice: vi.fn(),
+  addInvoiceLine: vi.fn(),
+  finalizeAndSendInvoice: vi.fn(),
+}));
+
+// core.ts imports the teams integration at module load; stub it so nothing
+// reaches the real MS Teams webhook.
+vi.mock("@/lib/integrations/teams", () => ({
+  handleOrderPlacedEvent: vi.fn(),
+}));
+
+const mockRetrieveCoupon = vi.mocked(retrieveCoupon);
+const mockCreateCoupon = vi.mocked(createCoupon);
+const mockCreateInvoice = vi.mocked(createInvoice);
+const mockAddInvoiceLine = vi.mocked(addInvoiceLine);
+
+function makeOrganization(overrides: Partial<Organization> = {}): Organization {
+  return {
+    id: "org_1",
+    stripeCustomerId: "cus_123",
+    discountPercentage: 0,
+    paymentTermDays: null,
+    ...overrides,
+  } as Organization;
+}
+
+function makeCoupon(
+  id: string,
+  percentOff: number,
+): Stripe.Response<Stripe.Coupon> {
+  return {
+    id,
+    percent_off: percentOff,
+  } as unknown as Stripe.Response<Stripe.Coupon>;
+}
+
+function makeInvoice(id: string): Stripe.Response<Stripe.Invoice> {
+  return { id } as unknown as Stripe.Response<Stripe.Invoice>;
+}
+
+const stripeProduct = {
+  name: "Pro Course",
+  default_price: { id: "price_123" },
+} as unknown as Stripe.Product;
+
+beforeEach(() => {
+  vi.clearAllMocks();
+});
+
+describe("findApplicableCoupon", () => {
+  it("returns undefined when no discount applies", async () => {
+    const result = await findApplicableCoupon(makeOrganization(), 1);
+
+    expect(result).toBeUndefined();
+    expect(mockRetrieveCoupon).not.toHaveBeenCalled();
+    expect(mockCreateCoupon).not.toHaveBeenCalled();
+  });
+
+  it("returns an existing coupon without creating one", async () => {
+    mockRetrieveCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
+
+    const result = await findApplicableCoupon(
+      makeOrganization({ discountPercentage: 20 }),
+      1,
+    );
+
+    expect(result?.id).toBe("org-discount-20");
+    expect(mockCreateCoupon).not.toHaveBeenCalled();
+  });
+
+  it("derives a deterministic dotted-percentage coupon id", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-12-5", 12.5));
+
+    await findApplicableCoupon(
+      makeOrganization({ discountPercentage: 12.5 }),
+      1,
+    );
+
+    expect(mockCreateCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "org-discount-12-5", percent_off: 12.5 }),
+    );
+  });
+
+  it("picks the larger of the organization and volume discounts", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
+
+    // org discount 10 vs volume discount 20 (at quantity 25) -> 20 wins.
+    await findApplicableCoupon(
+      makeOrganization({ discountPercentage: 10 }),
+      25,
+    );
+
+    expect(mockCreateCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "org-discount-20", percent_off: 20 }),
+    );
+  });
+
+  it("recovers the raced coupon when the create loses a concurrent race", async () => {
+    mockRetrieveCoupon
+      .mockResolvedValueOnce(null)
+      .mockResolvedValueOnce(makeCoupon("org-discount-15", 15));
+    mockCreateCoupon.mockRejectedValue(new Error("coupon already exists"));
+
+    const result = await findApplicableCoupon(
+      makeOrganization({ discountPercentage: 15 }),
+      1,
+    );
+
+    expect(result?.id).toBe("org-discount-15");
+    expect(mockRetrieveCoupon).toHaveBeenCalledTimes(2);
+  });
+
+  it("rethrows when the create fails and no raced coupon appears", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockRejectedValue(new Error("stripe down"));
+
+    await expect(
+      findApplicableCoupon(makeOrganization({ discountPercentage: 15 }), 1),
+    ).rejects.toThrow("stripe down");
+  });
+});
+
+describe("calculateDueDate", () => {
+  beforeEach(() => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("defaults to 30 days (config.stripe.paymentTermsDays) when null", () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect(calculateDueDate(null)).toBe(now + 30 * 24 * 60 * 60);
+  });
+
+  it("honors an explicit payment term", () => {
+    const now = Math.floor(Date.now() / 1000);
+    expect(calculateDueDate(14)).toBe(now + 14 * 24 * 60 * 60);
+  });
+});
+
+describe("prepareInvoiceData", () => {
+  it("sets send_invoice collection and disables auto_advance", () => {
+    const data = prepareInvoiceData(makeOrganization(), stripeProduct, 3);
+
+    expect(data.collection_method).toBe("send_invoice");
+    expect(data.auto_advance).toBe(false);
+    expect(data.customer).toBe("cus_123");
+    expect(data.description).toBe("3 x Pro Course");
+  });
+
+  it("omits the Reference custom field when no reference is given", () => {
+    const data = prepareInvoiceData(makeOrganization(), stripeProduct, 3);
+    expect(data.custom_fields).toBeUndefined();
+  });
+
+  it("adds a Reference custom field only when provided", () => {
+    const data = prepareInvoiceData(
+      makeOrganization(),
+      stripeProduct,
+      3,
+      "PO-42",
+    );
+    expect(data.custom_fields).toEqual([{ name: "Reference", value: "PO-42" }]);
+  });
+
+  it("throws when the organization has no Stripe customer id", () => {
+    expect(() =>
+      prepareInvoiceData(
+        makeOrganization({ stripeCustomerId: null }),
+        stripeProduct,
+        3,
+      ),
+    ).toThrow(/no Stripe customer ID/);
+  });
+});
+
+describe("constructInvoice", () => {
+  it("wires the coupon into discounts and adds the line item", async () => {
+    mockRetrieveCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
+    mockCreateInvoice.mockResolvedValue(makeInvoice("in_123"));
+    mockAddInvoiceLine.mockResolvedValue(
+      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
+    );
+
+    const invoice = await constructInvoice({
+      organization: makeOrganization({ discountPercentage: 20 }),
+      stripeProduct,
+      quantity: 25,
+    });
+
+    expect(invoice.id).toBe("in_123");
+    expect(mockCreateInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ discounts: [{ coupon: "org-discount-20" }] }),
+    );
+    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_123", "price_123", 25);
+  });
+
+  it("creates an invoice without discounts when none apply", async () => {
+    mockCreateInvoice.mockResolvedValue(makeInvoice("in_456"));
+    mockAddInvoiceLine.mockResolvedValue(
+      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
+    );
+
+    await constructInvoice({
+      organization: makeOrganization(),
+      stripeProduct,
+      quantity: 1,
+    });
+
+    expect(mockCreateInvoice).toHaveBeenCalledWith(
+      expect.not.objectContaining({ discounts: expect.anything() }),
+    );
+    expect(mockRetrieveCoupon).not.toHaveBeenCalled();
+  });
+});
