@@ -1,5 +1,5 @@
-import db from "@/lib/db";
 import type { Prisma } from "@prisma/client";
+import db from "@/lib/db";
 
 export const getOrganizationById = async (id: string) => {
   const organization = await db.organization.findUnique({
