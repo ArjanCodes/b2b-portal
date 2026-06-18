@@ -1,0 +1,17 @@
+# Dependencies and build output (reinstalled/rebuilt inside the image)
+node_modules
+.next
+tsconfig.tsbuildinfo
+
+# Version control and CI
+.git
+.github
+
+# Secrets — never copy local env files into the build context
+.env*
+
+# Repo docs and planning material not needed to build the app
+*.md
+
+# OS cruft
+.DS_Store

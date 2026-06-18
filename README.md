@@ -1,13 +1,24 @@
 # B2B Sales Portal
 
-This project is a web application that allows business customers to login, order courses, and fill seats that they bought. The application is fully self-service, so that we don’t deal directly anymore with B2B customers.
+This project is a web application that lets business customers log in, order courses, and assign the seats they bought to learners. It is fully self-service, so we no longer deal with B2B customers directly.
 
 ## Getting Started
 
-First, run install the dependencies:
+### Prerequisites
+
+- [Node.js](https://nodejs.org/) 22+
+- [pnpm](https://pnpm.io/) 10 — the repo pins `pnpm@10.22.0` via the `packageManager` field, so `corepack enable` will select the right version automatically.
+
+First, install the dependencies:
 
 ```bash
 pnpm install
+```
+
+Copy `.env.example` to `.env` and fill in the values (the app validates these on startup and won't run without them):
+
+```bash
+cp .env.example .env
 ```
 
 Generate prisma types:
@@ -26,22 +37,24 @@ Open [http://localhost:3000](http://localhost:3000) with your browser to see the
 
 ## General Architecture
 
-The application is built with Next.js, Prisma, and MongoDB. The application is a monolithic application, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS. The application uses server components to fetch data from the database and server actions to mutate data in the database. Server actions are remote procedures that are called from the frontend to mutate data in the database. The `"use server"` directive is used to identify that the code should be run on the server. Client components are used to add interactivity and client-side state to the application. To denote that the code should be run on the client, the `"use client"` directive is used. See more about server components, client components and server actions [here](https://nextjs.org/docs/app/building-your-application/data-fetching).
+The application is a Next.js monolith built with Prisma and MongoDB, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS.
 
-A public API is created for users to interact with the application without the frontend. The API routes are rate limited to prevent abuse. Users need to authenticate with an API key to access the API. This API key can be generated in the organization settings.
+Server components fetch data from the database, and server actions mutate it — remote procedures called from the frontend, marked with the `"use server"` directive. Client components add interactivity and client-side state, and are marked with `"use client"`. See more about server components, client components, and server actions [here](https://nextjs.org/docs/app/building-your-application/data-fetching).
+
+A public REST API (`/api/v0`) lets users interact with the application without the frontend. The routes are rate limited to prevent abuse, and callers authenticate with an API key generated in the organization settings. Interactive documentation is served via Scalar at [`/api/v0/reference`](http://localhost:3000/api/v0/reference), generated from the OpenAPI document at `/api/v0/openapi.json`.
 
 ## Technology Stack
 
 - [Next.js](https://nextjs.org/): A React framework for building full-stack web applications.
 - [Tailwind CSS](https://tailwindcss.com/): A utility-first CSS framework for rapidly building custom designs.
-- [shadncn/ui](https://ui.shadcn.com): A collection of UI components for React.
+- [shadcn/ui](https://ui.shadcn.com): A collection of UI components for React.
 - [React Hook Form](https://react-hook-form.com/): A performant, flexible and extensible forms library for React.
 - [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
 - [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
 - [Stripe](https://stripe.com/): A suite of payment APIs that powers commerce for online businesses of all sizes.
 - [Scaleway Email Service](https://www.scaleway.com/en/email-service/): A scalable and reliable email service that provides a REST API for sending emails.
 - [Scalar](https://docs.scalar.com/): An API reference platform that helps you build, manage, and distribute your API documentation.
-- [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user courses, such as Google Search, Gmail, file storage, and YouTube.
+- [GCP](https://cloud.google.com/): Google Cloud Platform, offered by Google, is a suite of cloud computing services that runs on the same infrastructure that Google uses internally for its end-user products, such as Google Search, Gmail, file storage, and YouTube.
 - [GitHub Actions](https://github.com/features/actions): Automate, customize, and execute your software development workflows right in your repository.
 - [Knip](https://knip.dev/): A dev tool to find unused files, dependencies and exports in JavaScript and TypeScript projects.
 
@@ -70,7 +83,7 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Billing
   - [x] Members
     - [x] Invite
-    - [ ] Remove
+    - [x] Remove
     - [ ] Roles
   - [x] Billing History
 - [x] Courses
@@ -99,7 +112,7 @@ This is a list of features that are implemented and planned to be implemented in
 
 ## Authentication
 
-The application uses a email and password to authenticate users with an optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
+The application uses an email and password to authenticate users, with optional two-factor authentication. A session cookie is used to keep the user logged in, and session information is stored in the database. The login is throttled to prevent brute force attacks, and all authentication API routes are rate limited.
 
 ### Registration
 
@@ -107,7 +120,7 @@ The user can register with an email and password and an organization name. This 
 
 ### Login
 
-The user can login with their email and password.The email needs to be verified before the user can login. The user will receive an email with a code to verify their email address.
+The user can log in with their email and password. The email needs to be verified before the user can log in. The user will receive an email with a code to verify their email address.
 
 If the user has two-factor authentication enabled, they will need to enter a code from their authenticator app after they enter their password.
 
@@ -129,7 +142,7 @@ The application is built for business customers, so the organization is the main
 
 ### Settings
 
-You can update the organization name and generate an API credentials to access the public API.
+You can update the organization name and generate API credentials to access the public API.
 If you choose to generate API credentials, you will be given an APP ID and an API Key. You can use these credentials to access the public API. The API key is only shown once, so make sure to save it in a safe place. Otherwise, you will need to regenerate it. If you don't want to use the API anymore, you can revoke the API credentials by deleting them.
 
 ### Seats
@@ -154,12 +167,29 @@ You can view all members of the organization, and you can add new members to the
 
 ## Useful Commands
 
-- `pnpm dev`: Run the development server.
+Development:
+
+- `pnpm dev`: Run the development server (Turbopack) on port 3000.
 - `pnpm build`: Build the application for production.
 - `pnpm start`: Start the production server.
-- `pnpm db:generate`: Generate prisma types.
-- `pnpm db:studio`: Open prisma studio.
-- `pnpm dev:scripts`: Run development scripts.
-- `pnpm dev:email`: Run React Email development server.
-- `pnpm dev:knip`: Run Knip to find unused files and dependencies.
-- `UNSET DATABASE_URL`: Clear the `DATABASE_URL` environment variable from the current shell. Useful for resetting Prisma to use the `.env` file.
+
+Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck` → `test` → `build`):
+
+- `pnpm lint`: Lint with Biome.
+- `pnpm format`: Format the codebase with Biome.
+- `pnpm typecheck`: Type-check with `tsc --noEmit`.
+- `pnpm test`: Run the test suite once (Vitest).
+- `pnpm test:watch`: Run the tests in watch mode.
+
+Database (Prisma + MongoDB):
+
+- `pnpm db:generate`: Generate the Prisma client. Required after editing `schema.prisma` or on a fresh clone.
+- `pnpm db:push`: Push the schema to MongoDB.
+- `pnpm db:studio`: Open Prisma Studio.
+
+Tooling:
+
+- `pnpm dev:scripts`: Run a maintenance script via `src/scripts/runner.ts`.
+- `pnpm dev:email`: Run the React Email preview server on port 3001.
+- `pnpm dev:knip`: Run Knip to find unused files, dependencies, and exports.
+- `unset DATABASE_URL`: Clear the `DATABASE_URL` environment variable from the current shell. Useful for resetting Prisma to use the `.env` file.
