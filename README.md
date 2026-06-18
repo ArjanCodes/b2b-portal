@@ -4,10 +4,16 @@ This project is a web application that allows business customers to login, order
 
 ## Getting Started
 
-First, run install the dependencies:
+First, install the dependencies:
 
 ```bash
 pnpm install
+```
+
+Copy `.env.example` to `.env` and fill in the values (the app validates these on startup and won't run without them):
+
+```bash
+cp .env.example .env
 ```
 
 Generate prisma types:
@@ -34,7 +40,7 @@ A public API is created for users to interact with the application without the f
 
 - [Next.js](https://nextjs.org/): A React framework for building full-stack web applications.
 - [Tailwind CSS](https://tailwindcss.com/): A utility-first CSS framework for rapidly building custom designs.
-- [shadncn/ui](https://ui.shadcn.com): A collection of UI components for React.
+- [shadcn/ui](https://ui.shadcn.com): A collection of UI components for React.
 - [React Hook Form](https://react-hook-form.com/): A performant, flexible and extensible forms library for React.
 - [Prisma](https://www.prisma.io/): A modern database toolkit for TypeScript and Node.js.
 - [MongoDB](https://www.mongodb.com/): A general purpose, document-based, distributed database built for modern application developers and for the cloud era.
@@ -70,7 +76,7 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Billing
   - [x] Members
     - [x] Invite
-    - [ ] Remove
+    - [x] Remove
     - [ ] Roles
   - [x] Billing History
 - [x] Courses
