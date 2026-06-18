@@ -19,7 +19,12 @@ export const acceptInvitationSchema = z
       .max(255, {
         error: "Password must be at most 255 characters long",
       }),
-    code: z.string().min(1, { error: "Code is required" }),
+    code: z
+      .string()
+      .min(1, { error: "Code is required" })
+      // Invitation codes are uppercase and drawn from an unambiguous alphabet;
+      // normalize hand-typed input so case/whitespace don't break the lookup.
+      .transform((value) => value.trim().toUpperCase()),
   })
   .superRefine((data, ctx) => {
     if (data.password !== data.confirmPassword) {

@@ -78,28 +78,10 @@ export const deleteOrganization = async (id: string) => {
   return organization;
 };
 
-export const getInvitationById = async (id: string) => {
-  return db.invitation.findUnique({
-    where: {
-      id,
-    },
-  });
-};
-
 export const getInvitationByCode = async (code: string) => {
   return db.invitation.findUnique({
     where: {
       code,
-    },
-  });
-};
-
-export const getInvitationsByOrganizationId = async (
-  organizationId: string,
-) => {
-  return db.invitation.findMany({
-    where: {
-      organizationId,
     },
   });
 };
@@ -150,28 +132,5 @@ export const deleteInvitationById = async (id: string) => {
     where: {
       id,
     },
-  });
-};
-
-export const deleteInvitationByEmail = async (email: string) => {
-  return db.invitation.deleteMany({
-    where: {
-      email,
-    },
-  });
-};
-
-export const updateInvitationById = async (
-  id: string,
-  data: Prisma.XOR<
-    Prisma.InvitationUpdateInput,
-    Prisma.InvitationUncheckedUpdateInput
-  >,
-) => {
-  return db.invitation.update({
-    where: {
-      id,
-    },
-    data,
   });
 };

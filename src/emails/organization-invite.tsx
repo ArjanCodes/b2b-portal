@@ -93,7 +93,7 @@ const OrganizationInviteMail = (props: OrganizationInviteMailProps) => {
 OrganizationInviteMail.PreviewProps = {
   inviteeName: "John Doe",
   organizationName: "Acme Corporation",
-  invitationCode: "564871",
+  invitationCode: "K7P49XQM",
   invitationUrl: "",
 };
 
