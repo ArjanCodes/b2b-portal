@@ -2,7 +2,7 @@
 import { useAtomValue } from "jotai";
 import { config } from "@/config";
 import { discountInfoAtom, unitPriceAtom } from "@/features/orders/atoms";
-import { formatPrice } from "@/lib/helpers/string";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
 export const UnitPrice = () => {
@@ -26,18 +26,21 @@ export const UnitPrice = () => {
             : "",
         )}
       >
-        {formatPrice(unitPrice / 100, config.stripe.baseCurrency)}
+        {formatCurrencyFromCents(unitPrice, config.stripe.baseCurrency)}
       </span>
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
         <span className="ml-2 text-2xl font-semibold text-primary dark:font-normal">
-          {formatPrice(discountedUnitPrice / 100, config.stripe.baseCurrency)}
+          {formatCurrencyFromCents(
+            discountedUnitPrice,
+            config.stripe.baseCurrency,
+          )}
         </span>
       ) : null}
       {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
         <div className="mt-1 text-base font-semibold text-primary dark:font-normal">
           You save{" "}
-          {formatPrice(
-            (unitPrice - discountedUnitPrice) / 100,
+          {formatCurrencyFromCents(
+            unitPrice - discountedUnitPrice,
             config.stripe.baseCurrency,
           )}{" "}
           per unit!

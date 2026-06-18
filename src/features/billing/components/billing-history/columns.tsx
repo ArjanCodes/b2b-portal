@@ -4,7 +4,7 @@ import Link from "next/link";
 import type Stripe from "stripe";
 import { Button } from "@/components/ui/button";
 import { formatUnixDateShort } from "@/lib/helpers/date";
-import { formatEuroAmountFromCents } from "@/lib/helpers/string";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 export const columns: ColumnDef<Stripe.Invoice>[] = [
   {
@@ -43,7 +43,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const amountDue = (row.getValue("amount_due") as number) || 0;
       if (!amountDue) return null;
       return (
-        <div className="lowercase">{formatEuroAmountFromCents(amountDue)}</div>
+        <div>{formatCurrencyFromCents(amountDue, row.original.currency)}</div>
       );
     },
   },

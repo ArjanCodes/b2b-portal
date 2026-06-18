@@ -5,7 +5,7 @@ import { Separator } from "@/components/ui/separator";
 import { config } from "@/config";
 import { getDiscountLabel } from "@/features/billing/discount";
 import { priceBreakdownAtom, quantityAtom } from "@/features/orders/atoms";
-import { formatPrice } from "@/lib/helpers/string";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 type Props = {
   productName: string;
@@ -33,7 +33,12 @@ export const PriceBreakdown = (props: Props) => {
           {productName} x {quantity}{" "}
           {tax.type === "exclusive" ? "(excl. tax)" : ""}
         </span>
-        <span>{formatPrice(lineItemAmount, config.stripe.baseCurrency)}</span>
+        <span>
+          {formatCurrencyFromCents(
+            lineItemAmount * 100,
+            config.stripe.baseCurrency,
+          )}
+        </span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
@@ -42,21 +47,36 @@ export const PriceBreakdown = (props: Props) => {
             ? `(${discount.percentage}%)`
             : ""}
         </span>
-        <span>-{formatPrice(discount.amount, config.stripe.baseCurrency)}</span>
+        <span>
+          -
+          {formatCurrencyFromCents(
+            discount.amount * 100,
+            config.stripe.baseCurrency,
+          )}
+        </span>
       </li>
       <Separator />
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>
-        <span>{formatPrice(subtotal, config.stripe.baseCurrency)}</span>
+        <span>
+          {formatCurrencyFromCents(subtotal * 100, config.stripe.baseCurrency)}
+        </span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Tax ({tax.percentage}%)</span>
-        <span>{formatPrice(tax.amount, config.stripe.baseCurrency)}</span>
+        <span>
+          {formatCurrencyFromCents(
+            tax.amount * 100,
+            config.stripe.baseCurrency,
+          )}
+        </span>
       </li>
       <Separator />
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
-        <span>{formatPrice(total, config.stripe.baseCurrency)}</span>
+        <span>
+          {formatCurrencyFromCents(total * 100, config.stripe.baseCurrency)}
+        </span>
       </li>
     </ul>
   );
