@@ -1,13 +1,15 @@
 import type { Learner } from "@prisma/client";
 import type { z } from "zod";
+import { config } from "@/config";
 import { searchCourses } from "@/features/courses/db";
 import {
   createLearner,
   type getLearnersWithSeats,
 } from "@/features/learners/db";
 import type { createLearnerActionSchema } from "@/features/learners/schema";
-import { assignSeatsToCourse } from "@/features/seats/core";
+import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import { searchSeats } from "@/features/seats/db";
+import { DomainError } from "@/lib/errors";
 
 /**
  * Categorizes learners by their associated course IDs.
@@ -23,11 +25,11 @@ export const categorizeLearnersByCourse = (
   return learners.reduce(
     (acc, learner) => {
       if (!learner.courseIds.length) {
-        if (!acc["noCourse"]) {
-          acc["noCourse"] = [];
+        if (!acc.noCourse) {
+          acc.noCourse = [];
         }
 
-        acc["noCourse"].push({
+        acc.noCourse.push({
           email: learner.email,
           name: learner.name,
         });
@@ -162,6 +164,44 @@ export async function createLearnersWithSeats(
   });
 
   return createdLearners;
+}
+
+/**
+ * Frees every seat assigned to a learner so the learner can be safely deleted
+ * without stranding a paid-for, still-enrolled seat. Each assigned seat must
+ * still be within its unassignment grace period; if any is past it, the deletion
+ * is refused before any side effects run. Otherwise each seat is unassigned via
+ * `unassignSeat`, which revokes the Kajabi grant and clears `learnerId` +
+ * `assignedAt`, returning the seat to the available pool.
+ *
+ * Surface-agnostic: raises `DomainError` on a grace-period violation; callers
+ * translate it to a user-facing message.
+ */
+export async function releaseSeatsForLearnerDeletion(
+  learnerId: string,
+  organizationId: string,
+) {
+  const seats = await searchSeats({ learnerId, organizationId });
+
+  const graceMs = config.seats.gracePeriodHours * 60 * 60 * 1000;
+  const hasSeatPastGrace = seats.some(
+    (seat) =>
+      seat.assignedAt && seat.assignedAt.getTime() + graceMs < Date.now(),
+  );
+
+  if (hasSeatPastGrace) {
+    throw new DomainError(
+      "Cannot delete learner: one or more assigned seats are past the unassignment grace period",
+    );
+  }
+
+  for (const seat of seats) {
+    await unassignSeat({
+      organizationId,
+      courseId: seat.courseId,
+      seatId: seat.id,
+    });
+  }
 }
 
 /**

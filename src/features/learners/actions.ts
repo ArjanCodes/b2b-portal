@@ -6,6 +6,7 @@ import { getCourseById } from "@/features/courses/db";
 import {
   categorizeLearnersByCourse,
   createAllLearners,
+  releaseSeatsForLearnerDeletion,
 } from "@/features/learners/core";
 import {
   createLearner,
@@ -174,14 +175,7 @@ export const deleteLearnerAction = activeOrganizationActionClient
       throw new ActionError("Learner not found");
     }
 
-    const seats = await searchSeats({
-      learnerId,
-      organizationId: ctx.user.organizationId,
-    });
-
-    if (seats.length > 0) {
-      throw new ActionError("Cannot delete learner with assigned seats");
-    }
+    await releaseSeatsForLearnerDeletion(learnerId, ctx.user.organizationId);
 
     await deleteLearnerById(learnerId);
     logger.info(`Deleted learner: ${learner.email}`);
@@ -436,6 +430,10 @@ export const adminDeleteLearnerAction = sysAdminActionClient
 
     const learnerId = existingLearners[0].id;
     logger.info(`Deleting learner ${learnerId}`);
+
+    // Free any assigned seats (revoking Kajabi grants) before deleting, so the
+    // admin path matches the dashboard delete and never orphans a seat.
+    await releaseSeatsForLearnerDeletion(learnerId, organizationId);
 
     // Invalidate all user sessions
     await auth.invalidateUserSessions(learnerId);
