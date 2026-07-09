@@ -70,6 +70,11 @@ const nextConfig = {
         hostname: "files.stripe.com",
         port: "",
       },
+      {
+        protocol: "https",
+        hostname: "kajabi-storefronts-production.kajabi-cdn.com",
+        port: "",
+      },
     ],
     qualities: [75, 85],
   },

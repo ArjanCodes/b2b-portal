@@ -54,6 +54,142 @@ async function kajabiRequest(
   });
 }
 
+export interface KajabiProduct {
+  id: string;
+  title: string;
+  description: string | null;
+  thumbnailUrl: string | null;
+  url: string | null;
+}
+
+export interface KajabiOffer {
+  id: string;
+  title: string;
+  description: string | null;
+  currency: string;
+  priceInCents: number;
+  imageUrl: string | null;
+  productIds: string[];
+  products: KajabiProduct[];
+}
+
+interface JsonApiResource {
+  id: string;
+  type: string;
+  attributes: Record<string, unknown>;
+  relationships?: Record<string, { data?: { id: string }[] | { id: string } }>;
+}
+
+function toKajabiProduct(resource: JsonApiResource): KajabiProduct {
+  return {
+    id: resource.id,
+    title: resource.attributes.title as string,
+    description: (resource.attributes.description as string | null) ?? null,
+    thumbnailUrl: (resource.attributes.thumbnail_url as string | null) ?? null,
+    url: (resource.attributes.url as string | null) ?? null,
+  };
+}
+
+export async function getOffer(offerId: string): Promise<KajabiOffer> {
+  const response = await kajabiRequest(`/offers/${offerId}?include=products`);
+
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `Kajabi offer fetch failed for ${offerId}: ${response.status} ${text}`,
+    );
+  }
+
+  const { data, included } = (await response.json()) as {
+    data: JsonApiResource;
+    included?: JsonApiResource[];
+  };
+  const attributes = data.attributes;
+
+  const relationshipProducts = data.relationships?.products?.data;
+  const productIds = Array.isArray(relationshipProducts)
+    ? relationshipProducts.map((resource) => resource.id)
+    : [];
+
+  const products: KajabiProduct[] = (included ?? [])
+    .filter((resource) => resource.type === "products")
+    .map(toKajabiProduct);
+
+  return {
+    id: data.id,
+    title: attributes.title as string,
+    description: (attributes.description as string | null) ?? null,
+    currency: attributes.currency as string,
+    priceInCents: attributes.price_in_cents as number,
+    imageUrl: (attributes.image_url as string | null) ?? null,
+    productIds,
+    products,
+  };
+}
+
+export interface KajabiCourse {
+  id: string;
+  title: string;
+  description: string | null;
+  thumbnailUrl: string | null;
+  offerIds: string[];
+}
+
+function toKajabiCourse(resource: JsonApiResource): KajabiCourse {
+  const offers = resource.relationships?.offers?.data;
+  return {
+    id: resource.id,
+    title: resource.attributes.title as string,
+    description: (resource.attributes.description as string | null) ?? null,
+    thumbnailUrl: (resource.attributes.thumbnail_url as string | null) ?? null,
+    offerIds: Array.isArray(offers) ? offers.map((offer) => offer.id) : [],
+  };
+}
+
+async function listResource<T>(
+  resource: string,
+  params: Record<string, string>,
+  map: (resource: JsonApiResource) => T,
+): Promise<T[]> {
+  const results: T[] = [];
+  let path: string | null = `/${resource}?${new URLSearchParams({
+    "filter[site_id]": KAJABI_SITE_ID,
+    "page[size]": "100",
+    ...params,
+  }).toString()}`;
+
+  // Follow JSON:API pagination until there are no more pages.
+  while (path) {
+    const response = await kajabiRequest(path);
+
+    if (!response.ok) {
+      const text = await response.text();
+      throw new Error(
+        `Kajabi ${resource} list failed: ${response.status} ${text}`,
+      );
+    }
+
+    const { data, links } = (await response.json()) as {
+      data: JsonApiResource[];
+      links?: { next?: string | null };
+    };
+    results.push(...(data ?? []).map(map));
+
+    // `links.next` is an absolute URL; strip the API base to reuse kajabiRequest.
+    path = links?.next ? links.next.replace(KAJABI_API_BASE, "") : null;
+  }
+
+  return results;
+}
+
+export function listCourses(): Promise<KajabiCourse[]> {
+  return listResource("courses", { include: "offers" }, toKajabiCourse);
+}
+
+export function listProducts(): Promise<KajabiProduct[]> {
+  return listResource("products", {}, toKajabiProduct);
+}
+
 export async function findContactByEmail(
   email: string,
 ): Promise<string | null> {
