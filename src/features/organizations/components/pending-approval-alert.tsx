@@ -20,15 +20,19 @@ export const PendingApprovalAlert = () => (
     </span>
     <div>
       <h2 className="mb-1 text-lg font-semibold tracking-tight">
-        Your account is active and under review
+        Your account is set up and under review
       </h2>
       <p className="text-sm leading-relaxed text-muted-foreground">
-        You can add learners and invite your team right away.{" "}
+        Our team is reviewing your account now. In the meantime you can{" "}
         <span className="font-medium text-foreground">
-          Ordering courses and assigning seats
-        </span>{" "}
-        unlock once you&apos;re approved, and we&apos;ll email you the moment
-        that happens. There&apos;s no need to create another account.
+          add learners and invite your team
+        </span>
+        . Ordering courses and assigning seats{" "}
+        <span className="font-medium text-foreground">
+          stay locked until you&apos;re approved
+        </span>
+        , and we&apos;ll email you the moment that happens. There&apos;s no need
+        to create another account.
       </p>
     </div>
   </div>
