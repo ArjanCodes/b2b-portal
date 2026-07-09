@@ -1,10 +1,9 @@
-import { AlertCircle } from "lucide-react";
 import { ImpersonationBanner } from "@/components/admin/impersonation/banner";
 import { Header } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
-import { FloatingBanner } from "@/components/ui/floating-banner";
+import { PendingApprovalAlert } from "@/features/organizations/components/pending-approval-alert";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
-import { cn } from "@/lib/utils";
 
 type Props = {
   children: React.ReactNode;
@@ -23,28 +22,10 @@ const Layout = async (props: Props) => {
       <div className="flex w-full flex-col overflow-y-auto">
         <Header />
         <ImpersonationBanner />
-        <div
-          className={cn("flex-1", !organization?.active ? "relative pb-8" : "")}
-        >
-          {children}
-        </div>
-        {!organization?.active ? (
-          <FloatingBanner
-            position="bottom"
-            showCloseButton={false}
-            variant="primary"
-          >
-            <div className="flex items-center gap-3">
-              <div>
-                <AlertCircle className="size-5" />
-              </div>
-              <p className="text-sm font-medium md:text-base">
-                Your organization is currently in review. You can use the
-                platform but some features are disabled.
-              </p>
-            </div>
-          </FloatingBanner>
+        {organization && !isActiveOrg(organization) ? (
+          <PendingApprovalAlert />
         ) : null}
+        <div className="flex-1">{children}</div>
       </div>
     </div>
   );
