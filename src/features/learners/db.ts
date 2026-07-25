@@ -1,48 +1,73 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
-export const searchLearners = async <
-  T extends Omit<Prisma.LearnerFindManyArgs, "where"> = object,
->(
-  where: Prisma.LearnerWhereInput,
-  options?: Prisma.SelectSubset<T, Omit<Prisma.LearnerFindManyArgs, "where">>,
-) => {
-  const learners = await db.learner.findMany({
-    where,
-    ...(options as Prisma.LearnerFindManyArgs),
-  });
+/**
+ * The canonical learner shape returned by every public API handler. Defined
+ * once so a field change happens in a single place; the validator keeps the
+ * literal type so payload inference (e.g. `learner.seats`) still works.
+ */
+export const learnerApiSelect = Prisma.validator<Prisma.LearnerSelect>()({
+  id: true,
+  name: true,
+  email: true,
+  seats: {
+    select: {
+      id: true,
+      course: {
+        select: {
+          id: true,
+          name: true,
+        },
+      },
+      assignedAt: true,
+    },
+  },
+  metadata: true,
+});
 
-  return learners as Prisma.LearnerGetPayload<T>[];
+export type LearnerApiPayload = Prisma.LearnerGetPayload<{
+  select: typeof learnerApiSelect;
+}>;
+
+export const getLearnersByOrganization = async (organizationId: string) => {
+  return db.learner.findMany({
+    where: { organizationId },
+  });
 };
 
-export const getLearnerById = async (
-  id: string,
-  options?: { select?: Prisma.LearnerSelect },
-) => {
-  const learner = await db.learner.findUnique({
+export const getLearnersByEmail = async (email: string) => {
+  return db.learner.findMany({
+    where: { email },
+  });
+};
+
+export const getLearnerById = async (id: string) => {
+  return db.learner.findUnique({
     where: { id },
-    ...options,
   });
-
-  return learner;
 };
 
-export const getLearner = async <T extends Prisma.LearnerFindFirstArgs>(
-  args: Prisma.SelectSubset<T, Prisma.LearnerFindFirstArgs>,
-) => {
-  const learner = await db.learner.findFirst(args);
-
-  return learner;
-};
 export const getLearnerByEmail = async (
   email: string,
   organizationId: string,
 ) => {
-  const learner = await db.learner.findUnique({
+  return db.learner.findUnique({
     where: { email_organizationId: { email, organizationId } },
   });
+};
 
-  return learner;
+export const getLearnersForApi = async (organizationId: string) => {
+  return db.learner.findMany({
+    where: { organizationId },
+    select: learnerApiSelect,
+  });
+};
+
+export const getLearnerForApi = async (id: string, organizationId: string) => {
+  return db.learner.findFirst({
+    where: { id, organizationId },
+    select: learnerApiSelect,
+  });
 };
 
 export const getLearnersWithSeats = async (organizationId: string) => {
@@ -94,87 +119,76 @@ export const getLearnerWithAssignedSeats = async (
   return learner;
 };
 
-export const updateLearnerById = async <
-  T extends Omit<Prisma.LearnerUpdateArgs, "where" | "data"> = object,
->(
+export const createLearner = async (data: {
+  name: string;
+  email: string;
+  organizationId: string;
+}) => {
+  return db.learner.create({
+    data,
+  });
+};
+
+export const createLearnerForApi = async (data: {
+  name: string;
+  email: string;
+  organizationId: string;
+}) => {
+  return db.learner.create({
+    data,
+    select: learnerApiSelect,
+  });
+};
+
+export const updateLearnerById = async (
   id: string,
   data: Prisma.XOR<
     Prisma.LearnerUpdateInput,
     Prisma.LearnerUncheckedUpdateInput
   >,
-  options?: Prisma.SelectSubset<
-    T,
-    Omit<Prisma.LearnerUpdateArgs, "where" | "data">
-  >,
 ) => {
-  const learner = await db.learner.update({
+  return db.learner.update({
     where: { id },
     data,
-    ...(options as Omit<Prisma.LearnerUpdateArgs, "where" | "data">),
   });
-
-  return learner as Prisma.LearnerGetPayload<T>;
 };
 
-export const upsertLearner = async (args: Prisma.LearnerUpsertArgs) => {
-  const learner = await db.learner.upsert(args);
-
-  return learner;
-};
-
-export const updateLearnersById = async (
-  ids: string[],
-  data: Prisma.LearnerUpdateInput,
-) => {
-  const learners = await db.learner.updateMany({
-    where: {
-      id: {
-        in: ids,
-      },
-    },
-    data,
-  });
-
-  return learners;
-};
-
-export const createLearner = async <
-  T extends Omit<Prisma.LearnerCreateArgs, "data"> = object,
->(
+/** Updates a learner and returns it in the `learnerApiSelect` shape. */
+export const updateLearnerForApi = async (
+  id: string,
   data: Prisma.XOR<
-    Prisma.LearnerCreateInput,
-    Prisma.LearnerUncheckedCreateInput
+    Prisma.LearnerUpdateInput,
+    Prisma.LearnerUncheckedUpdateInput
   >,
-  options?: Prisma.SelectSubset<T, Omit<Prisma.LearnerCreateArgs, "data">>,
 ) => {
-  const learner = await db.learner.create({
+  return db.learner.update({
+    where: { id },
     data,
-    ...(options as Omit<Prisma.LearnerCreateArgs, "data">),
+    select: learnerApiSelect,
   });
-
-  return learner as Prisma.LearnerGetPayload<T>;
 };
 
-export const createLearners = async (data: Prisma.LearnerCreateManyInput[]) => {
-  const learners = await db.learner.createMany({
-    data,
+/** Creates the learner, or refreshes the name if the email already exists. */
+export const upsertLearner = async ({
+  name,
+  email,
+  organizationId,
+}: {
+  name: string;
+  email: string;
+  organizationId: string;
+}) => {
+  return db.learner.upsert({
+    where: {
+      email_organizationId: { email, organizationId },
+    },
+    create: { name, email, organizationId },
+    update: { name },
   });
-
-  return learners;
 };
 
 export const deleteLearnerById = async (id: string) => {
-  const learner = await db.learner.delete({
+  return db.learner.delete({
     where: { id },
   });
-
-  return learner;
-};
-
-export const deleteLearners = async (where: Prisma.LearnerWhereInput) => {
-  const learners = await db.learner.deleteMany({
-    where,
-  });
-
-  return learners;
 };
