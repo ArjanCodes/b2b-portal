@@ -11,6 +11,7 @@ import { createOrderActionSchema } from "@/features/orders/schema";
 import {
   getProductWithDefaultPrice,
   resolvePromoCode,
+  resolvePromoDiscountPct,
 } from "@/features/orders/stripe";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
@@ -40,19 +41,11 @@ export const createOrderAction = activeOrganizationActionClient
     }
 
     // Resolve the promo code server-side; the client's percentage is never
-    // trusted. An invalid or expired code mirrors the preview's rejection:
-    // the order proceeds without a promo discount.
-    let promoDiscountPct = 0;
-    if (promoCode?.trim()) {
-      try {
-        const promo = await resolvePromoCode(promoCode, stripeCustomerId);
-        promoDiscountPct = promo?.percentOff ?? 0;
-      } catch (error) {
-        if (!(error instanceof DomainError)) {
-          throw error;
-        }
-      }
-    }
+    // trusted.
+    const promoDiscountPct = await resolvePromoDiscountPct(
+      promoCode,
+      stripeCustomerId,
+    );
 
     logger.info(
       `Creating order for ${quantity} x ${stripeProduct.name} for organization ${organization.id}`,
@@ -105,17 +98,8 @@ export const validatePromoCodeAction = organizationActionClient
         ctx.organization.stripeCustomerId ?? undefined,
       );
 
-      if (!resolved) {
-        throw new ActionError("Invalid promotion code");
-      }
-
       return {
-        valid: true,
-        promotionCodeId: resolved.promotionCodeId,
-        couponId: resolved.couponId,
         discountPercentage: resolved.percentOff,
-        discountAmount: resolved.amountOff,
-        currency: resolved.currency,
         code: resolved.code,
       };
     } catch (error) {

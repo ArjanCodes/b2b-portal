@@ -30,11 +30,7 @@ export const getOrderCustomer = cache(async (customerId: string) => {
 });
 
 export type ResolvedPromoCode = {
-  promotionCodeId: string;
-  couponId: string;
-  percentOff: number | null;
-  amountOff: number | null;
-  currency: string | null;
+  percentOff: number;
   code: string;
 };
 
@@ -43,17 +39,21 @@ export type ResolvedPromoCode = {
  * promo validity: both the validation action and order creation call this, so
  * the server never trusts a discount percentage from the client.
  *
- * Returns null for an empty code. Throws DomainError with a user-facing
- * message when the code is invalid, expired, or restricted.
+ * Percent-only by contract: pricing applies percentage discounts exclusively
+ * (see getEffectiveDiscountWithPromo), so an amount-off coupon is rejected
+ * rather than validated into a silent zero discount.
+ *
+ * Throws DomainError with a user-facing message when the code is empty,
+ * invalid, expired, restricted, or not a percentage discount.
  */
 export const resolvePromoCode = async (
   code: string,
   customerId?: string,
-): Promise<ResolvedPromoCode | null> => {
+): Promise<ResolvedPromoCode> => {
   const trimmed = code.trim();
 
   if (!trimmed) {
-    return null;
+    throw new DomainError("Invalid promotion code");
   }
 
   const promotionCodes = await stripe.promotionCodes.list({
@@ -94,14 +94,38 @@ export const resolvePromoCode = async (
     }
   }
 
+  if (coupon.percent_off == null) {
+    throw new DomainError("This promotion code is not supported");
+  }
+
   return {
-    promotionCodeId: promotionCode.id,
-    couponId: coupon.id,
-    percentOff: coupon.percent_off ?? null,
-    amountOff: coupon.amount_off ?? null,
-    currency: coupon.currency ?? null,
+    percentOff: coupon.percent_off,
     code: promotionCode.code,
   };
+};
+
+/**
+ * Resolves a promo code to its discount percentage for order creation, which
+ * deliberately proceeds without a discount when the code no longer resolves
+ * (a code can legitimately expire between preview validation and submission).
+ */
+export const resolvePromoDiscountPct = async (
+  code: string | undefined,
+  customerId?: string,
+): Promise<number> => {
+  if (!code?.trim()) {
+    return 0;
+  }
+
+  try {
+    const resolved = await resolvePromoCode(code, customerId);
+    return resolved.percentOff;
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return 0;
+    }
+    throw error;
+  }
 };
 
 export const getInvoiceById = async (invoiceId: string) => {

@@ -158,24 +158,40 @@ export function OrderFormProvider(props: Props) {
     [unitPriceCents, quantity, country, orgDiscountPct, promoDiscountPct],
   );
 
-  const value: OrderFormContextValue = {
-    form,
-    pricing,
-    orgDiscountPct,
-    submitStatus,
-    submit: async (values) => {
-      await executeCreateOrder(values);
-    },
-    promo: {
-      ...promoState,
-      validate: async (code) => {
-        await executeValidatePromoCode({ promoCode: code.trim() });
+  const value = useMemo<OrderFormContextValue>(
+    () => ({
+      form,
+      pricing,
+      orgDiscountPct,
+      submitStatus,
+      submit: async (values) => {
+        // The invoice must never apply a promo discount the preview did not show.
+        await executeCreateOrder({
+          ...values,
+          promoCode:
+            promoState.status === "valid" ? values.promoCode : undefined,
+        });
       },
-      reset: () => {
-        setPromoState({ status: "idle", discountPercentage: 0 });
+      promo: {
+        ...promoState,
+        validate: async (code) => {
+          await executeValidatePromoCode({ promoCode: code.trim() });
+        },
+        reset: () => {
+          setPromoState({ status: "idle", discountPercentage: 0 });
+        },
       },
-    },
-  };
+    }),
+    [
+      form,
+      pricing,
+      orgDiscountPct,
+      submitStatus,
+      promoState,
+      executeCreateOrder,
+      executeValidatePromoCode,
+    ],
+  );
 
   return (
     <OrderFormContext.Provider value={value}>
