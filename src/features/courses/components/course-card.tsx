@@ -38,7 +38,7 @@ export const CourseCard = async (props: Props) => {
 
   const organization = await getOrganizationById(user.organizationId);
 
-  if (!organization || !organization.stripeCustomerId) {
+  if (!organization?.stripeCustomerId) {
     return null;
   }
 

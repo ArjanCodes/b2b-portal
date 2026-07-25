@@ -297,8 +297,7 @@ export const requestResetPasswordAction = publicActionClient
 
     const emailHtml = await render(
       ResetPasswordMail({
-        resetPasswordUrl:
-          config.url + "/auth/reset-password/" + verificationCode,
+        resetPasswordUrl: `${config.url}/auth/reset-password/${verificationCode}`,
       }),
     );
 

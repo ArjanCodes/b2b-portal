@@ -65,7 +65,7 @@ export const columns: ColumnDef<TableInvoice>[] = [
     accessorKey: "actions",
     header: () => <div className="text-right">Actions</div>,
     cell: ({ row }) => {
-      const original = row.original;
+      const _original = row.original;
 
       return <div className="text-right"></div>;
     },

@@ -35,6 +35,16 @@
   },
   "overrides": [
     {
+      "includes": ["src/lib/auth/core.ts", "src/lib/auth/index.ts"],
+      "linter": {
+        "rules": {
+          "complexity": {
+            "noBannedTypes": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["src/components/ui/**", "src/components/data-table/**"],
       "linter": {
         "rules": {

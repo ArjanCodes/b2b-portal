@@ -50,13 +50,13 @@ export const DashboardSidebar = () => {
           </SidebarItem>
 
           <SidebarItem>
-            <SidebarLink href={basePath + "/courses"} highlightSublinks>
+            <SidebarLink href={`${basePath}/courses`} highlightSublinks>
               <BookOpenText className="size-4" />
               Courses
             </SidebarLink>
           </SidebarItem>
           <SidebarItem>
-            <SidebarLink href={basePath + "/learners"} highlightSublinks>
+            <SidebarLink href={`${basePath}/learners`} highlightSublinks>
               <GraduationCap className="size-4" />
               Learners
             </SidebarLink>
@@ -69,7 +69,7 @@ export const DashboardSidebar = () => {
           </h3>
 
           <SidebarItem>
-            <SidebarLink href={basePath + "/profile"}>
+            <SidebarLink href={`${basePath}/profile`}>
               <User2 className="size-4" />
               Profile
             </SidebarLink>
@@ -77,28 +77,28 @@ export const DashboardSidebar = () => {
           <SidebarExpandableItem
             icon={<Building className="size-4" />}
             label="Organization"
-            href={basePath + "/organization"}
+            href={`${basePath}/organization`}
           >
             <SidebarItem>
-              <SidebarLink href={basePath + "/organization"}>
+              <SidebarLink href={`${basePath}/organization`}>
                 <Settings2Icon className="mr-2 size-4" />
                 General
               </SidebarLink>
             </SidebarItem>
             <SidebarItem>
-              <SidebarLink href={basePath + "/organization/billing"}>
+              <SidebarLink href={`${basePath}/organization/billing`}>
                 <ReceiptText className="mr-2 size-4" />
                 Billing
               </SidebarLink>
             </SidebarItem>
             <SidebarItem>
-              <SidebarLink href={basePath + "/organization/members"}>
+              <SidebarLink href={`${basePath}/organization/members`}>
                 <Users2Icon className="mr-2 size-4" />
                 Members
               </SidebarLink>
             </SidebarItem>
             <SidebarItem>
-              <SidebarLink href={basePath + "/organization/billing-history"}>
+              <SidebarLink href={`${basePath}/organization/billing-history`}>
                 <Package2Icon className="mr-2 size-4" />
                 Billing history
               </SidebarLink>

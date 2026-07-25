@@ -74,7 +74,7 @@ export const getCurrentSession = cache(
     const result = await auth.validateSession(sessionId);
     // next.js throws when you attempt to set cookie when rendering page
     try {
-      if (result.session && result.session.fresh) {
+      if (result.session?.fresh) {
         await setSessionCookie(result.session.id);
       }
       if (!result.session) {
@@ -98,7 +98,7 @@ export async function validateApiCredentialsSession(
 ): Promise<Organization | null> {
   const dbOrganization = await getOrganizationByAppId(appId);
 
-  if (!dbOrganization || !dbOrganization.apiKey) {
+  if (!dbOrganization?.apiKey) {
     return null;
   }
 

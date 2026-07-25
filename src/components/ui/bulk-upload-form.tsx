@@ -26,6 +26,7 @@ const fileSchema = z.object({ bulkUpload: z.instanceof(File) });
  * constraint type is no longer re-exported, so we accept any concrete action and
  * let the call site fix the parameters via inference.
  */
+// biome-ignore lint/suspicious/noExplicitAny: the schema constraint type is not re-exported by next-safe-action
 type AnyUploadAction = SingleInputActionFn<unknown, any, unknown, unknown>;
 
 type Props<Action extends AnyUploadAction> = {
@@ -107,9 +108,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
                   accept={accept}
                   className="w-full"
                   required
-                  onChange={(event) =>
-                    onChange(event.target.files && event.target.files[0])
-                  }
+                  onChange={(event) => onChange(event.target.files?.[0])}
                   id={inputId}
                 />
               </FormControl>

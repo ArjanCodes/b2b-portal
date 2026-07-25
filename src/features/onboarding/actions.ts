@@ -91,7 +91,7 @@ export const updateOnboardingSettingsAction = authActionClient
         data.completedOnboardingTours = [];
       }
 
-      const updatedUser = await updateUserById(user.id, data);
+      const _updatedUser = await updateUserById(user.id, data);
 
       revalidatePath("/dashboard");
       return {

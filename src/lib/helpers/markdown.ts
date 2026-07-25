@@ -1,4 +1,4 @@
-import fs from "fs/promises";
+import fs from "node:fs/promises";
 import { logger } from "./logger";
 
 export async function loadMarkdownFile(filePath: string) {

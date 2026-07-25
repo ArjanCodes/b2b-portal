@@ -94,7 +94,7 @@ export const updateTaxIdForCustomer = async (
 ) => {
   const taxIdTypes = countryTaxIdMap.get(country);
 
-  if (!taxIdTypes || !taxIdTypes.length) {
+  if (!taxIdTypes?.length) {
     logger.error(
       `Failed to update tax id ${taxId} for customer ${customerId} with error: country not supported`,
     );

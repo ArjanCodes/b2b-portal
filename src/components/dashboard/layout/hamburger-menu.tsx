@@ -44,14 +44,14 @@ export const HamburgerMenu = () => {
           </SheetClose>
 
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/courses"} basePath={basePath}>
+            <HamburgerMenuLink href={`${basePath}/courses`} basePath={basePath}>
               <BookOpenText className="size-5" />
               Courses
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
             <HamburgerMenuLink
-              href={basePath + "/learners"}
+              href={`${basePath}/learners`}
               basePath={basePath}
             >
               <GraduationCap className="size-5" />
@@ -60,14 +60,14 @@ export const HamburgerMenu = () => {
           </SheetClose>
           <Separator />
           <SheetClose asChild>
-            <HamburgerMenuLink href={basePath + "/profile"} basePath={basePath}>
+            <HamburgerMenuLink href={`${basePath}/profile`} basePath={basePath}>
               <User2 className="size-5" />
               Profile
             </HamburgerMenuLink>
           </SheetClose>
           <SheetClose asChild>
             <HamburgerMenuLink
-              href={basePath + "/organization"}
+              href={`${basePath}/organization`}
               basePath={basePath}
             >
               <Building className="size-5" />

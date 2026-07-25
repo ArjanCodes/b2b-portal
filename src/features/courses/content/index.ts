@@ -1,4 +1,4 @@
-import path from "path";
+import path from "node:path";
 import { loadMarkdownFile } from "@/lib/helpers/markdown";
 
 export async function loadCourseContent(slug: string) {
