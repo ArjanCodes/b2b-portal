@@ -7,6 +7,8 @@ export type TaxCalculation = {
   amountTotal: number;
   tax: {
     amount: number;
+    /** The applied rate as a display percentage, e.g. 21 for NL VAT. */
+    pct: number;
     type: "exclusive" | "reverse-charge" | "zero-rated";
   };
 };
@@ -23,20 +25,20 @@ export function calculateTax(country: string, amount: number): TaxCalculation {
     const taxAmount = Math.round(amount * NL_VAT_RATE);
     return {
       amountTotal: amount + taxAmount,
-      tax: { amount: taxAmount, type: "exclusive" },
+      tax: { amount: taxAmount, pct: NL_VAT_RATE * 100, type: "exclusive" },
     };
   }
 
   if (euCountries.includes(country)) {
     return {
       amountTotal: amount,
-      tax: { amount: 0, type: "reverse-charge" },
+      tax: { amount: 0, pct: 0, type: "reverse-charge" },
     };
   }
 
   return {
     amountTotal: amount,
-    tax: { amount: 0, type: "zero-rated" },
+    tax: { amount: 0, pct: 0, type: "zero-rated" },
   };
 }
 

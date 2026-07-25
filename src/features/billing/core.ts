@@ -1,7 +1,7 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { config } from "@/config";
-import { getVolumeDiscount } from "@/features/billing/discount";
+import { getEffectiveDiscountWithPromo } from "@/features/billing/discount";
 import {
   addInvoiceLine,
   createCoupon,
@@ -50,23 +50,27 @@ async function getOrCreateCouponForPercentage(
 }
 
 /**
- * Finds the applicable coupon based on organization discount and bulk discount.
+ * Finds the applicable coupon based on organization, volume, and promo
+ * discounts, using the same selection rule as the client-side price preview.
  * Returns the coupon with the highest discount percentage, or undefined when no
  * discount applies.
  */
 export async function findApplicableCoupon(
   organization: Organization,
   quantity: number,
+  promoDiscountPct: number,
 ): Promise<Stripe.Coupon | undefined> {
-  const organizationDiscount = organization.discountPercentage || 0;
-  const volumeDiscount = getVolumeDiscount(quantity) || 0;
-  const maxDiscount = Math.max(organizationDiscount, volumeDiscount);
+  const { discountPercentage } = getEffectiveDiscountWithPromo(
+    quantity,
+    organization.discountPercentage || 0,
+    promoDiscountPct,
+  );
 
-  if (maxDiscount === 0) {
+  if (discountPercentage === 0) {
     return undefined;
   }
 
-  return await getOrCreateCouponForPercentage(maxDiscount);
+  return await getOrCreateCouponForPercentage(discountPercentage);
 }
 
 /**
@@ -126,8 +130,13 @@ export async function applyCouponToInvoice(
   invoiceData: Stripe.InvoiceCreateParams,
   organization: Organization,
   quantity: number,
+  promoDiscountPct: number,
 ) {
-  const coupon = await findApplicableCoupon(organization, quantity);
+  const coupon = await findApplicableCoupon(
+    organization,
+    quantity,
+    promoDiscountPct,
+  );
 
   if (coupon) {
     invoiceData.discounts = [{ coupon: coupon.id }];
@@ -172,8 +181,10 @@ export async function constructInvoice(params: {
   stripeProduct: Stripe.Product;
   quantity: number;
   reference?: string;
+  promoDiscountPct: number;
 }): Promise<Stripe.Invoice> {
-  const { organization, stripeProduct, quantity, reference } = params;
+  const { organization, stripeProduct, quantity, reference, promoDiscountPct } =
+    params;
 
   let invoiceData = prepareInvoiceData(
     organization,
@@ -182,7 +193,12 @@ export async function constructInvoice(params: {
     reference,
   );
 
-  invoiceData = await applyCouponToInvoice(invoiceData, organization, quantity);
+  invoiceData = await applyCouponToInvoice(
+    invoiceData,
+    organization,
+    quantity,
+    promoDiscountPct,
+  );
 
   return await createInvoiceWithLineItems(invoiceData, stripeProduct, quantity);
 }

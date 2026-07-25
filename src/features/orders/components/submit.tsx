@@ -1,28 +1,24 @@
 "use client";
-import { useAtomValue } from "jotai";
+
 import { Loader2, ShoppingCart } from "lucide-react";
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
-import { config } from "@/config";
-import { orderFormStatusAtom } from "@/features/orders/atoms";
+import { useOrderForm } from "@/features/orders/components/order-form-provider";
+import { orderStepId } from "@/features/orders/components/step-id";
 
 export const SubmitButton = () => {
   const params = useParams();
-  const orderFormStatus = useAtomValue(orderFormStatusAtom);
+  const { submitStatus } = useOrderForm();
 
   return (
     <Button
       className="ml-auto"
       type="submit"
-      disabled={orderFormStatus === "submitting"}
+      disabled={submitStatus === "submitting"}
       form="create-order-form"
-      id={
-        params.courseId === config.onboarding.courseId
-          ? "order-step7"
-          : `purchase_${params.courseId}`
-      }
+      id={orderStepId(String(params.courseId), 7, "submit")}
     >
-      {orderFormStatus === "submitting" ? (
+      {submitStatus === "submitting" ? (
         <Loader2 className="mr-2 size-4 animate-spin" />
       ) : (
         <ShoppingCart className="mr-2 size-4" />

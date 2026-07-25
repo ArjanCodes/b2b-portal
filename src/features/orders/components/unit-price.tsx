@@ -1,34 +1,25 @@
 "use client";
-import { useAtomValue } from "jotai";
+
 import { config } from "@/config";
-import { discountInfoAtom, unitPriceAtom } from "@/features/orders/atoms";
+import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
 export const UnitPrice = () => {
-  const unitPrice = useAtomValue(unitPriceAtom);
-  const discountInfo = useAtomValue(discountInfoAtom);
+  const { pricing } = useOrderForm();
+  const { unitPrice, discountedUnitPrice } = pricing;
 
-  const discountedUnitPrice = discountInfo
-    ? Math.round(unitPrice * (1 - discountInfo.discountPercentage / 100))
-    : undefined;
+  const hasDiscount = discountedUnitPrice !== unitPrice;
 
   return (
     <div>
       <span className="mb-1 block text-sm font-semibold text-muted-foreground">
         Unit Price
       </span>
-      <span
-        className={cn(
-          "text-2xl",
-          discountedUnitPrice && discountedUnitPrice !== unitPrice
-            ? "line-through"
-            : "",
-        )}
-      >
+      <span className={cn("text-2xl", hasDiscount ? "line-through" : "")}>
         {formatCurrencyFromCents(unitPrice, config.stripe.baseCurrency)}
       </span>
-      {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+      {hasDiscount ? (
         <span className="ml-2 text-2xl font-semibold text-primary dark:font-normal">
           {formatCurrencyFromCents(
             discountedUnitPrice,
@@ -36,7 +27,7 @@ export const UnitPrice = () => {
           )}
         </span>
       ) : null}
-      {discountedUnitPrice && discountedUnitPrice !== unitPrice ? (
+      {hasDiscount ? (
         <div className="mt-1 text-base font-semibold text-primary dark:font-normal">
           You save{" "}
           {formatCurrencyFromCents(

@@ -1,9 +1,6 @@
 "use client";
-import { useAtom } from "jotai";
+
 import { CheckCircle2, Loader2, XCircle } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { useFormContext } from "react-hook-form";
-import type { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
   FormControl,
@@ -14,50 +11,13 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { validatePromoCodeAction } from "@/features/orders/actions";
-import { promoCodeDiscountAtom } from "@/features/orders/atoms";
-import type { createOrderActionSchema } from "@/features/orders/schema";
+import { useOrderForm } from "@/features/orders/components/order-form-provider";
 
-type Props = {
-  customerId: string;
-};
+export const PromoCode = () => {
+  const { form, promo } = useOrderForm();
 
-export const PromoCode = (props: Props) => {
-  const { customerId } = props;
-  const form = useFormContext<z.infer<typeof createOrderActionSchema>>();
-  const [promoCodeDiscount, setPromoCodeDiscount] = useAtom(
-    promoCodeDiscountAtom,
-  );
+  const isValidating = promo.status === "validating";
 
-  const { executeAsync: validatePromoCode, isExecuting: isValidatingPromo } =
-    useAction(validatePromoCodeAction, {
-      onError: () => {
-        setPromoCodeDiscount({
-          status: "invalid",
-          discountPercentage: 0,
-          errorMessage: "The promotion code is invalid.",
-        });
-      },
-      onSuccess: ({ data }) => {
-        setPromoCodeDiscount({
-          status: "valid",
-          discountPercentage: data?.discountPercentage || 0,
-        });
-      },
-      onExecute: () => {
-        setPromoCodeDiscount({
-          status: "validating",
-          discountPercentage: 0,
-        });
-      },
-    });
-
-  const handleValidatePromoCode = async (code: string) => {
-    await validatePromoCode({
-      promoCode: code.trim(),
-      customerId,
-    });
-  };
   return (
     <FormField
       control={form.control}
@@ -72,10 +32,7 @@ export const PromoCode = (props: Props) => {
                 {...field}
                 onChange={(e) => {
                   field.onChange(e);
-                  setPromoCodeDiscount({
-                    status: "idle",
-                    discountPercentage: 0,
-                  });
+                  promo.reset();
                 }}
                 className="flex-1"
               />
@@ -83,12 +40,12 @@ export const PromoCode = (props: Props) => {
             <Button
               type="button"
               variant="outline"
-              onClick={() => handleValidatePromoCode(field.value || "")}
+              onClick={() => promo.validate(field.value || "")}
               disabled={
-                !field.value || field.value.trim() === "" || isValidatingPromo
+                !field.value || field.value.trim() === "" || isValidating
               }
             >
-              {isValidatingPromo ? (
+              {isValidating ? (
                 <>
                   <Loader2 className="mr-2 size-4 animate-spin" />
                   Validating
@@ -98,18 +55,16 @@ export const PromoCode = (props: Props) => {
               )}
             </Button>
           </div>
-          {promoCodeDiscount.status === "valid" && (
+          {promo.status === "valid" && (
             <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
               <CheckCircle2 className="size-4" />
               <span>Promotion code applied successfully</span>
             </div>
           )}
-          {promoCodeDiscount.status === "invalid" && (
+          {promo.status === "invalid" && (
             <div className="flex items-center gap-2 text-sm text-destructive">
               <XCircle className="size-4" />
-              <span>
-                {promoCodeDiscount.errorMessage || "Invalid promotion code"}
-              </span>
+              <span>{promo.errorMessage || "Invalid promotion code"}</span>
             </div>
           )}
           <FormDescription>

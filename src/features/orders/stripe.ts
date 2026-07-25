@@ -1,6 +1,7 @@
 import { cache } from "react";
 import Stripe from "stripe";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
+import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
 
 export const getProductWithDefaultPrice = async (productId: string) => {
@@ -12,31 +13,120 @@ export const getProductWithDefaultPrice = async (productId: string) => {
 };
 
 /**
- * Fetches the customer (with tax ids) and product (with default price) needed
- * to render the order page. Returns plain serializable objects since the data
- * is passed down to client components.
+ * Fetches the customer (with tax ids) needed to render the order page.
+ * Returns a plain serializable object since it is passed down to client
+ * components. The product is not needed here: the displayed price comes from
+ * the course record, and product existence is validated at order time.
  */
-export const getOrderStripeData = cache(
-  async (customerId: string, productId: string) => {
-    const customer = await getCustomerWithTaxIds(customerId);
+export const getOrderCustomer = cache(async (customerId: string) => {
+  const customer = await getCustomerWithTaxIds(customerId);
 
-    if (!customer) {
-      return null;
+  if (!customer) {
+    return null;
+  }
+
+  // Sanitize since only plain objects can be serialized
+  return JSON.parse(JSON.stringify(customer)) as Stripe.Customer;
+});
+
+export type ResolvedPromoCode = {
+  percentOff: number;
+  code: string;
+};
+
+/**
+ * Resolves a promotion code against Stripe. The single source of truth for
+ * promo validity: both the validation action and order creation call this, so
+ * the server never trusts a discount percentage from the client.
+ *
+ * Percent-only by contract: pricing applies percentage discounts exclusively
+ * (see getEffectiveDiscountWithPromo), so an amount-off coupon is rejected
+ * rather than validated into a silent zero discount.
+ *
+ * Throws DomainError with a user-facing message when the code is empty,
+ * invalid, expired, restricted, or not a percentage discount.
+ */
+export const resolvePromoCode = async (
+  code: string,
+  customerId?: string,
+): Promise<ResolvedPromoCode> => {
+  const trimmed = code.trim();
+
+  if (!trimmed) {
+    throw new DomainError("Invalid promotion code");
+  }
+
+  const promotionCodes = await stripe.promotionCodes.list({
+    code: trimmed,
+    active: true,
+    limit: 1,
+  });
+
+  const promotionCode = promotionCodes.data[0];
+
+  if (!promotionCode) {
+    throw new DomainError("Invalid promotion code");
+  }
+
+  const coupon =
+    typeof promotionCode.coupon === "string"
+      ? await stripe.coupons.retrieve(promotionCode.coupon)
+      : promotionCode.coupon;
+
+  if (!coupon.valid) {
+    throw new DomainError("This promotion code has expired");
+  }
+
+  if (coupon.redeem_by && coupon.redeem_by * 1000 < Date.now()) {
+    throw new DomainError("This promotion code has expired");
+  }
+
+  if (customerId && promotionCode.restrictions?.first_time_transaction) {
+    const invoices = await stripe.invoices.list({
+      customer: customerId,
+      limit: 1,
+    });
+
+    if (invoices.data.length > 0) {
+      throw new DomainError(
+        "This promotion code is only valid for first-time purchases",
+      );
     }
+  }
 
-    const product = await getProductWithDefaultPrice(productId);
+  if (coupon.percent_off == null) {
+    throw new DomainError("This promotion code is not supported");
+  }
 
-    if (!product) {
-      return null;
+  return {
+    percentOff: coupon.percent_off,
+    code: promotionCode.code,
+  };
+};
+
+/**
+ * Resolves a promo code to its discount percentage for order creation, which
+ * deliberately proceeds without a discount when the code no longer resolves
+ * (a code can legitimately expire between preview validation and submission).
+ */
+export const resolvePromoDiscountPct = async (
+  code: string | undefined,
+  customerId?: string,
+): Promise<number> => {
+  if (!code?.trim()) {
+    return 0;
+  }
+
+  try {
+    const resolved = await resolvePromoCode(code, customerId);
+    return resolved.percentOff;
+  } catch (error) {
+    if (error instanceof DomainError) {
+      return 0;
     }
-
-    // Sanitize since only plain objects can be serialized
-    return {
-      customer: JSON.parse(JSON.stringify(customer)) as Stripe.Customer,
-      product: JSON.parse(JSON.stringify(product)) as Stripe.Product,
-    };
-  },
-);
+    throw error;
+  }
+};
 
 export const getInvoiceById = async (invoiceId: string) => {
   try {
