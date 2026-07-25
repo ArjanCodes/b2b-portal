@@ -131,6 +131,45 @@ describe("findApplicableCoupon", () => {
     expect(mockRetrieveCoupon).toHaveBeenCalledTimes(2);
   });
 
+  it("lets the promo discount win when it is the highest", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-25", 25));
+
+    // org 10 vs volume 20 (quantity 25) vs promo 25 -> promo wins.
+    await findApplicableCoupon(
+      makeOrganization({ discountPercentage: 10 }),
+      25,
+      25,
+    );
+
+    expect(mockCreateCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "org-discount-25", percent_off: 25 }),
+    );
+  });
+
+  it("ignores the promo discount when org or volume is higher", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
+
+    // volume 20 (quantity 25) beats promo 5.
+    await findApplicableCoupon(makeOrganization(), 25, 5);
+
+    expect(mockCreateCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "org-discount-20", percent_off: 20 }),
+    );
+  });
+
+  it("applies a promo discount even when org and volume give none", async () => {
+    mockRetrieveCoupon.mockResolvedValue(null);
+    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-15", 15));
+
+    await findApplicableCoupon(makeOrganization(), 1, 15);
+
+    expect(mockCreateCoupon).toHaveBeenCalledWith(
+      expect.objectContaining({ id: "org-discount-15", percent_off: 15 }),
+    );
+  });
+
   it("rethrows when the create fails and no raced coupon appears", async () => {
     mockRetrieveCoupon.mockResolvedValue(null);
     mockCreateCoupon.mockRejectedValue(new Error("stripe down"));

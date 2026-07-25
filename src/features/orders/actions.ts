@@ -1,18 +1,19 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type Stripe from "stripe";
 import { z } from "zod";
 import {
   constructInvoice,
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
 } from "@/features/billing/core";
-import { calculateTax } from "@/features/orders/core";
 import { createOrderActionSchema } from "@/features/orders/schema";
-import { getProductWithDefaultPrice } from "@/features/orders/stripe";
+import {
+  getProductWithDefaultPrice,
+  resolvePromoCode,
+} from "@/features/orders/stripe";
+import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
-import stripe from "@/lib/integrations/stripe";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -29,13 +30,28 @@ export const createOrderAction = activeOrganizationActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const { stripeProductId, quantity, reference } = parsedInput;
+    const { stripeProductId, quantity, reference, promoCode } = parsedInput;
 
     // Retrieve the stripe product
     const stripeProduct = await getProductWithDefaultPrice(stripeProductId);
 
     if (!stripeProduct) {
       throw new ActionError("Course not found");
+    }
+
+    // Resolve the promo code server-side; the client's percentage is never
+    // trusted. An invalid or expired code mirrors the preview's rejection:
+    // the order proceeds without a promo discount.
+    let promoDiscountPct = 0;
+    if (promoCode?.trim()) {
+      try {
+        const promo = await resolvePromoCode(promoCode, stripeCustomerId);
+        promoDiscountPct = promo?.percentOff ?? 0;
+      } catch (error) {
+        if (!(error instanceof DomainError)) {
+          throw error;
+        }
+      }
     }
 
     logger.info(
@@ -48,6 +64,7 @@ export const createOrderAction = activeOrganizationActionClient
       stripeProduct,
       quantity,
       reference,
+      promoDiscountPct,
     });
 
     if (!invoice) {
@@ -75,118 +92,34 @@ export const createOrderAction = activeOrganizationActionClient
     return { invoice: JSON.parse(JSON.stringify(invoice)) };
   });
 
-// --- tax (was actions/order/tax.ts) ---
-
-const calculateTaxSchema = z.object({
-  customerId: z.string(),
-  productId: z.string(),
-  quantity: z.number().int().positive(),
-  amount: z.number().int().positive(),
-  currency: z.string().length(3),
-});
-
-export const calculateTaxAction = organizationActionClient
-  .inputSchema(calculateTaxSchema)
-  .action(async ({ parsedInput, ctx }) => {
-    const { organization } = ctx;
-
-    const { stripeCustomerId } = organization;
-
-    if (!stripeCustomerId) {
-      throw new ActionError("Stripe customer ID not found");
-    }
-
-    const { customerId, amount } = parsedInput;
-
-    const customer = (await stripe.customers.retrieve(
-      customerId,
-    )) as Stripe.Customer;
-
-    if (!customer) {
-      throw new ActionError("Customer not found");
-    }
-
-    const country = customer.address?.country || "NL";
-
-    return calculateTax(country, amount);
-  });
-
-// --- promo code (was actions/order/validate-promo-code.ts) ---
-
 const validatePromoCodeSchema = z.object({
   promoCode: z.string().min(1, "Promotion code is required"),
-  customerId: z.string().optional(),
 });
 
 export const validatePromoCodeAction = organizationActionClient
   .inputSchema(validatePromoCodeSchema)
-  .action(async ({ parsedInput: { promoCode, customerId }, ctx }) => {
+  .action(async ({ parsedInput: { promoCode }, ctx }) => {
     try {
-      // Search for the promotion code in Stripe
-      const promotionCodes = await stripe.promotionCodes.list({
-        code: promoCode,
-        active: true,
-        limit: 1,
-      });
+      const resolved = await resolvePromoCode(
+        promoCode,
+        ctx.organization.stripeCustomerId ?? undefined,
+      );
 
-      if (promotionCodes.data.length === 0) {
+      if (!resolved) {
         throw new ActionError("Invalid promotion code");
       }
 
-      const promotionCode = promotionCodes.data[0];
-
-      // Check if the promotion code is active
-      if (!promotionCode.active) {
-        throw new ActionError("This promotion code is no longer active");
-      }
-
-      // Get the associated coupon
-      const coupon =
-        typeof promotionCode.coupon === "string"
-          ? await stripe.coupons.retrieve(promotionCode.coupon)
-          : promotionCode.coupon;
-
-      // Check if coupon is valid
-      if (!coupon.valid) {
-        throw new ActionError("This promotion code has expired");
-      }
-
-      // Check expiration date
-      if (coupon.redeem_by && coupon.redeem_by * 1000 < Date.now()) {
-        throw new ActionError("This promotion code has expired");
-      }
-
-      // Check if customer-specific restrictions apply
-      if (
-        customerId &&
-        promotionCode.restrictions?.first_time_transaction &&
-        ctx.organization.stripeCustomerId
-      ) {
-        // Check if customer has previous invoices
-        const invoices = await stripe.invoices.list({
-          customer: ctx.organization.stripeCustomerId,
-          limit: 1,
-        });
-
-        if (invoices.data.length > 0) {
-          throw new ActionError(
-            "This promotion code is only valid for first-time purchases",
-          );
-        }
-      }
-
-      // Return the discount information
       return {
         valid: true,
-        promotionCodeId: promotionCode.id,
-        couponId: coupon.id,
-        discountPercentage: coupon.percent_off || null,
-        discountAmount: coupon.amount_off || null,
-        currency: coupon.currency || null,
-        code: promotionCode.code,
+        promotionCodeId: resolved.promotionCodeId,
+        couponId: resolved.couponId,
+        discountPercentage: resolved.percentOff,
+        discountAmount: resolved.amountOff,
+        currency: resolved.currency,
+        code: resolved.code,
       };
     } catch (error) {
-      if (error instanceof ActionError) {
+      if (error instanceof DomainError) {
         throw error;
       }
 
