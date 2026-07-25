@@ -28,6 +28,7 @@ const input = (overrides: Partial<OrderPricingInput>): OrderPricingInput => ({
 describe("buildOrderPricing", () => {
   it("NL, quantity 1, no discount", () => {
     expect(buildOrderPricing(input({ quantity: 1 }))).toEqual<OrderPricing>({
+      quantity: 1,
       unitPrice: UNIT,
       discountedUnitPrice: UNIT,
       lineItem: 10_000,
@@ -40,6 +41,7 @@ describe("buildOrderPricing", () => {
 
   it("NL, quantity 5, 10% volume tier", () => {
     expect(buildOrderPricing(input({ quantity: 5 }))).toEqual<OrderPricing>({
+      quantity: 5,
       unitPrice: UNIT,
       discountedUnitPrice: 9_000,
       lineItem: 50_000,
@@ -81,6 +83,7 @@ describe("buildOrderPricing", () => {
     const taxAmount = taxType === "exclusive" ? Math.round(subtotal * 0.21) : 0;
 
     expect(pricing).toEqual<OrderPricing>({
+      quantity,
       unitPrice: UNIT,
       discountedUnitPrice: Math.round(UNIT * (1 - pct / 100)),
       lineItem,
@@ -99,6 +102,7 @@ describe("buildOrderPricing", () => {
     expect(
       buildOrderPricing(input({ quantity: 5, orgDiscountPct: 30 })),
     ).toEqual<OrderPricing>({
+      quantity: 5,
       unitPrice: UNIT,
       discountedUnitPrice: 7_000,
       lineItem: 50_000,
@@ -113,6 +117,7 @@ describe("buildOrderPricing", () => {
     expect(
       buildOrderPricing(input({ quantity: 5, promoDiscountPct: 25 })),
     ).toEqual<OrderPricing>({
+      quantity: 5,
       unitPrice: UNIT,
       discountedUnitPrice: 7_500,
       lineItem: 50_000,
@@ -143,6 +148,7 @@ describe("buildOrderPricing", () => {
     expect(
       buildOrderPricing(input({ quantity: 1, orgDiscountPct: 12.5 })),
     ).toEqual<OrderPricing>({
+      quantity: 1,
       unitPrice: UNIT,
       discountedUnitPrice: 8_750,
       lineItem: 10_000,
@@ -160,6 +166,7 @@ describe("buildOrderPricing", () => {
     expect(
       buildOrderPricing(input({ unitPriceCents: 9_999, quantity: 5 })),
     ).toEqual<OrderPricing>({
+      quantity: 5,
       unitPrice: 9_999,
       discountedUnitPrice: 8_999,
       lineItem: 49_995,
@@ -183,6 +190,7 @@ describe("buildOrderPricing", () => {
     expect(
       buildOrderPricing(input({ unitPriceCents: 0, quantity: 25 })),
     ).toEqual<OrderPricing>({
+      quantity: 25,
       unitPrice: 0,
       discountedUnitPrice: 0,
       lineItem: 0,

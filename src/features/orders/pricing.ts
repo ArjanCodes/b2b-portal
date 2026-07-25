@@ -2,13 +2,10 @@ import {
   type DiscountType,
   getEffectiveDiscountWithPromo,
 } from "@/features/billing/discount";
-import {
-  calculateTax,
-  NL_VAT_RATE,
-  type TaxCalculation,
-} from "@/features/orders/core";
+import { calculateTax, type TaxCalculation } from "@/features/orders/core";
 
 export type OrderPricing = {
+  quantity: number; // the quantity the math below was computed with
   unitPrice: number; // cents
   discountedUnitPrice: number; // cents
   lineItem: number; // cents, unitPrice * quantity
@@ -54,6 +51,7 @@ export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
   const { tax } = calculateTax(country ?? "NL", subtotal);
 
   return {
+    quantity,
     unitPrice: unitPriceCents,
     discountedUnitPrice: Math.round(
       unitPriceCents * (1 - discountPercentage / 100),
@@ -66,7 +64,7 @@ export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
     },
     tax: {
       type: tax.type,
-      pct: tax.type === "exclusive" ? NL_VAT_RATE * 100 : 0,
+      pct: tax.pct,
       amount: tax.amount,
     },
     subtotal,

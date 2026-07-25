@@ -58,7 +58,7 @@ async function getOrCreateCouponForPercentage(
 export async function findApplicableCoupon(
   organization: Organization,
   quantity: number,
-  promoDiscountPct = 0,
+  promoDiscountPct: number,
 ): Promise<Stripe.Coupon | undefined> {
   const { discountPercentage } = getEffectiveDiscountWithPromo(
     quantity,
@@ -130,7 +130,7 @@ export async function applyCouponToInvoice(
   invoiceData: Stripe.InvoiceCreateParams,
   organization: Organization,
   quantity: number,
-  promoDiscountPct = 0,
+  promoDiscountPct: number,
 ) {
   const coupon = await findApplicableCoupon(
     organization,
@@ -181,7 +181,7 @@ export async function constructInvoice(params: {
   stripeProduct: Stripe.Product;
   quantity: number;
   reference?: string;
-  promoDiscountPct?: number;
+  promoDiscountPct: number;
 }): Promise<Stripe.Invoice> {
   const { organization, stripeProduct, quantity, reference, promoDiscountPct } =
     params;

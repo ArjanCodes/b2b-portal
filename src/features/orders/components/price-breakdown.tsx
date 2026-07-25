@@ -6,7 +6,6 @@ import { config } from "@/config";
 import { getDiscountLabel } from "@/features/billing/discount";
 import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { orderStepId } from "@/features/orders/components/step-id";
-import { clampQuantity } from "@/features/orders/pricing";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 type Props = {
@@ -16,10 +15,9 @@ type Props = {
 export const PriceBreakdown = (props: Props) => {
   const { productName } = props;
   const params = useParams();
-  const { form, pricing } = useOrderForm();
+  const { pricing } = useOrderForm();
 
-  const quantity = clampQuantity(Number(form.watch("quantity")));
-  const { lineItem, discount, tax, subtotal, total } = pricing;
+  const { quantity, lineItem, discount, tax, subtotal, total } = pricing;
 
   return (
     <ul

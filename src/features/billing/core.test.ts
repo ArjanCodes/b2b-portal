@@ -68,7 +68,7 @@ beforeEach(() => {
 
 describe("findApplicableCoupon", () => {
   it("returns undefined when no discount applies", async () => {
-    const result = await findApplicableCoupon(makeOrganization(), 1);
+    const result = await findApplicableCoupon(makeOrganization(), 1, 0);
 
     expect(result).toBeUndefined();
     expect(mockRetrieveCoupon).not.toHaveBeenCalled();
@@ -81,6 +81,7 @@ describe("findApplicableCoupon", () => {
     const result = await findApplicableCoupon(
       makeOrganization({ discountPercentage: 20 }),
       1,
+      0,
     );
 
     expect(result?.id).toBe("org-discount-20");
@@ -94,6 +95,7 @@ describe("findApplicableCoupon", () => {
     await findApplicableCoupon(
       makeOrganization({ discountPercentage: 12.5 }),
       1,
+      0,
     );
 
     expect(mockCreateCoupon).toHaveBeenCalledWith(
@@ -109,6 +111,7 @@ describe("findApplicableCoupon", () => {
     await findApplicableCoupon(
       makeOrganization({ discountPercentage: 10 }),
       25,
+      0,
     );
 
     expect(mockCreateCoupon).toHaveBeenCalledWith(
@@ -125,6 +128,7 @@ describe("findApplicableCoupon", () => {
     const result = await findApplicableCoupon(
       makeOrganization({ discountPercentage: 15 }),
       1,
+      0,
     );
 
     expect(result?.id).toBe("org-discount-15");
@@ -175,7 +179,7 @@ describe("findApplicableCoupon", () => {
     mockCreateCoupon.mockRejectedValue(new Error("stripe down"));
 
     await expect(
-      findApplicableCoupon(makeOrganization({ discountPercentage: 15 }), 1),
+      findApplicableCoupon(makeOrganization({ discountPercentage: 15 }), 1, 0),
     ).rejects.toThrow("stripe down");
   });
 });
@@ -249,6 +253,7 @@ describe("constructInvoice", () => {
       organization: makeOrganization({ discountPercentage: 20 }),
       stripeProduct,
       quantity: 25,
+      promoDiscountPct: 0,
     });
 
     expect(invoice.id).toBe("in_123");
@@ -268,6 +273,7 @@ describe("constructInvoice", () => {
       organization: makeOrganization(),
       stripeProduct,
       quantity: 1,
+      promoDiscountPct: 0,
     });
 
     expect(mockCreateInvoice).toHaveBeenCalledWith(
