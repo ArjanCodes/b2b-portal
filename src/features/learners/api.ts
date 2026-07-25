@@ -9,11 +9,12 @@ import {
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import type { Env } from "@/api/types";
 import {
-  createLearner,
+  createLearnerForApi,
   deleteLearnerById,
-  getLearner,
-  searchLearners,
-  updateLearnerById,
+  getLearnerByEmail,
+  getLearnerForApi,
+  getLearnersForApi,
+  updateLearnerForApi,
 } from "@/features/learners/db";
 import {
   LearnerCreateSchema,
@@ -22,30 +23,6 @@ import {
   LearnerUpdateSchema,
 } from "@/features/learners/schema";
 import { mergeMetadata } from "@/lib/helpers/metadata";
-
-/**
- * The canonical learner shape returned by every public API handler. Defined once
- * so a field change happens in a single place; `satisfies` keeps the literal type
- * so `getLearner`'s generic payload inference (e.g. `learner.seats`) still works.
- */
-const learnerApiSelect = {
-  id: true,
-  name: true,
-  email: true,
-  seats: {
-    select: {
-      id: true,
-      course: {
-        select: {
-          id: true,
-          name: true,
-        },
-      },
-      assignedAt: true,
-    },
-  },
-  metadata: true,
-} satisfies Prisma.LearnerSelect;
 
 /**
  * The single localized cast where Prisma's free-form `JsonValue` metadata meets
@@ -74,15 +51,11 @@ const updateLearner = async (
         ) as Prisma.InputJsonValue)
       : undefined;
 
-  return await updateLearnerById(
-    id,
-    {
-      name: patch.name ?? existing.name,
-      email: patch.email ?? existing.email,
-      metadata,
-    },
-    { select: learnerApiSelect },
-  );
+  return await updateLearnerForApi(id, {
+    name: patch.name ?? existing.name,
+    email: patch.email ?? existing.email,
+    metadata,
+  });
 };
 
 const listRoute = createRoute({
@@ -210,19 +183,17 @@ learnersRouter.use(authMiddleware);
 
 learnersRouter
   .openapi(listRoute, async (c) => {
-    const learners = await searchLearners(
-      { organizationId: c.get("organization").id },
-      { select: learnerApiSelect },
-    );
+    const learners = await getLearnersForApi(c.get("organization").id);
 
     return c.json((learners ?? []).map(withMetadata), 200);
   })
   .openapi(createLearnerRoute, async (c) => {
     const { name, email } = c.req.valid("json");
 
-    const existingLearner = await getLearner({
-      where: { email, organizationId: c.get("organization").id },
-    });
+    const existingLearner = await getLearnerByEmail(
+      email,
+      c.get("organization").id,
+    );
 
     if (existingLearner) {
       throw new HTTPException(400, {
@@ -230,20 +201,18 @@ learnersRouter
       });
     }
 
-    const learner = await createLearner(
-      { name, email, organizationId: c.get("organization").id },
-      { select: learnerApiSelect },
-    );
+    const learner = await createLearnerForApi({
+      name,
+      email,
+      organizationId: c.get("organization").id,
+    });
 
     return c.json(withMetadata(learner), 200);
   })
   .openapi(getOneRoute, async (c) => {
     const { id } = c.req.valid("param");
 
-    const learner = await getLearner({
-      where: { id, organizationId: c.get("organization").id },
-      select: learnerApiSelect,
-    });
+    const learner = await getLearnerForApi(id, c.get("organization").id);
 
     if (!learner) {
       throw new HTTPException(404, {
@@ -257,10 +226,7 @@ learnersRouter
     const { id } = c.req.valid("param");
     const { name, email, metadata } = c.req.valid("json");
 
-    const learner = await getLearner({
-      where: { id, organizationId: c.get("organization").id },
-      select: learnerApiSelect,
-    });
+    const learner = await getLearnerForApi(id, c.get("organization").id);
 
     if (!learner) {
       throw new HTTPException(404, {
@@ -279,10 +245,7 @@ learnersRouter
   .openapi(deleteRoute, async (c) => {
     const { id } = c.req.valid("param");
 
-    const learner = await getLearner({
-      where: { id, organizationId: c.get("organization").id },
-      select: learnerApiSelect,
-    });
+    const learner = await getLearnerForApi(id, c.get("organization").id);
 
     if (!learner) {
       throw new HTTPException(404, {

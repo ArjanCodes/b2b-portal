@@ -1,38 +1,72 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
-export const getCourseById = async (id: string) => {
-  const course = await db.course.findUnique({
-    where: {
-      id,
-    },
-  });
+/**
+ * The course shape the public API's `CourseSchema` documents; the strict
+ * schema turns any divergence into a compile error.
+ */
+export const courseApiSelect = Prisma.validator<Prisma.CourseSelect>()({
+  id: true,
+  name: true,
+  description: true,
+  prices: { select: { amount: true, currency: true } },
+});
 
-  return course;
+export type CourseApiPayload = Prisma.CourseGetPayload<{
+  select: typeof courseApiSelect;
+}>;
+
+export const getCourseById = async (id: string) => {
+  return db.course.findUnique({
+    where: { id },
+  });
 };
 
 export const getCourseByStripeId = async (stripeProductId: string) => {
-  const course = await db.course.findUnique({
-    where: {
-      stripeProductId,
-    },
+  return db.course.findUnique({
+    where: { stripeProductId },
   });
-
-  return course;
 };
 
-export const searchCourses = async <T extends Prisma.CourseFindManyArgs>(
-  options?: Prisma.SelectSubset<T, Prisma.CourseFindManyArgs>,
-) => {
-  const courses = await db.course.findMany(options);
-  return courses as Prisma.CourseGetPayload<T>[];
+export const getCourses = async () => {
+  return db.course.findMany({
+    orderBy: { name: "asc" },
+  });
 };
 
+/** Fetches the given courses, most-seated first. */
+export const getCoursesByIds = async (ids: string[]) => {
+  return db.course.findMany({
+    where: { id: { in: ids } },
+    orderBy: { seats: { _count: "desc" } },
+  });
+};
+
+export const getCoursesForApi = async () => {
+  return db.course.findMany({
+    select: courseApiSelect,
+  });
+};
+
+export const getCourseForApi = async (id: string) => {
+  return db.course.findUnique({
+    where: { id },
+    select: courseApiSelect,
+  });
+};
+
+/**
+ * All courses with the organization's unassigned seats pre-filtered into
+ * `seats`, so `seats.length` is the org's remaining seat count per course.
+ */
 export const getCoursesWithAvailableSeats = async (organizationId: string) => {
-  const courses = await db.course.findMany({
+  return db.course.findMany({
     select: {
       id: true,
       name: true,
+      description: true,
+      imageUrl: true,
+      archived: true,
       seats: {
         where: {
           organizationId,
@@ -42,34 +76,26 @@ export const getCoursesWithAvailableSeats = async (organizationId: string) => {
       },
     },
   });
-
-  return courses;
 };
 
 export const createCourse = async (data: Prisma.CourseCreateInput) => {
-  const course = await db.course.create({
+  return db.course.create({
     data,
   });
-
-  return course;
 };
 
 export const updateCourseById = async (
   id: string,
   data: Prisma.XOR<Prisma.CourseUpdateInput, Prisma.CourseUncheckedUpdateInput>,
 ) => {
-  const course = await db.course.update({
+  return db.course.update({
     where: { id },
     data,
   });
-
-  return course;
 };
 
 export const deleteCourseById = async (id: string) => {
-  const course = await db.course.delete({
+  return db.course.delete({
     where: { id },
   });
-
-  return course;
 };

@@ -1,8 +1,8 @@
 import { render } from "react-email";
 import { config } from "@/config";
 import OrganizationInviteMail from "@/emails/organization-invite";
-import { searchUsers } from "@/features/auth/db";
-import { searchInvitations } from "@/features/organizations/db";
+import { getUserByEmail } from "@/features/auth/db";
+import { getInvitationByEmail } from "@/features/organizations/db";
 import { generateInvitation } from "@/lib/auth/invitation";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
@@ -27,22 +27,20 @@ export async function createAndSendInvitation(params: CreateInvitationParams) {
   const { organizationId, organizationName, email, name, role } = params;
 
   // Check if user already exists
-  const existingUsers = await searchUsers({
-    email,
-  });
+  const existingUser = await getUserByEmail(email);
 
-  if (existingUsers.length > 0) {
+  if (existingUser) {
     logger.error(`User already exists for ${email}`);
     throw new ActionError("A user with this email already exists.");
   }
 
   // Check if invitation already exists
-  const existingInvitations = await searchInvitations({
-    organizationId,
+  const existingInvitation = await getInvitationByEmail({
     email,
+    organizationId,
   });
 
-  if (existingInvitations.length > 0) {
+  if (existingInvitation) {
     logger.error(
       `Invitation already exists for ${email} in organization ${organizationId}`,
     );

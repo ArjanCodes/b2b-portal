@@ -13,7 +13,7 @@ import {
   deleteLearnerById,
   getLearnerByEmail,
   getLearnerById,
-  searchLearners,
+  getLearnersByEmail,
   updateLearnerById,
 } from "@/features/learners/db";
 import {
@@ -30,7 +30,7 @@ import { getOrganizationById } from "@/features/organizations/db";
 import {
   claimSeatById,
   getSeatById,
-  searchSeats,
+  getSeatsForCourse,
   updateSeatById,
 } from "@/features/seats/db";
 import {
@@ -241,24 +241,17 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("Course not found");
     }
 
-    // Check if learner already has a seat for this course
-    const existingSeats = await searchSeats({
-      learnerId,
+    const courseSeats = await getSeatsForCourse(
+      ctx.user.organizationId,
       courseId,
-      organizationId: ctx.user.organizationId,
-    });
+    );
 
-    if (existingSeats.length > 0) {
+    // Check if learner already has a seat for this course
+    if (courseSeats.some((seat) => seat.learnerId === learnerId)) {
       throw new ActionError("Learner already has a seat for this course");
     }
 
-    // Find available seat for this course and organization
-    const availableSeats = await searchSeats({
-      courseId,
-      organizationId: ctx.user.organizationId,
-    });
-
-    const unassignedSeat = availableSeats.find(
+    const unassignedSeat = courseSeats.find(
       (seat) => !seat.learnerId && !seat.assignedAt,
     );
 
@@ -381,9 +374,7 @@ export const adminCreateLearnerAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const existingLearners = await searchLearners({
-      email,
-    });
+    const existingLearners = await getLearnersByEmail(email);
 
     if (existingLearners.length > 0) {
       logger.error(`Learner already exists for ${email}`);
@@ -415,20 +406,14 @@ export const adminDeleteLearnerAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const existingLearners = await searchLearners(
-      {
-        email,
-        organizationId,
-      },
-      { take: 1 },
-    );
+    const existingLearner = await getLearnerByEmail(email, organizationId);
 
-    if (existingLearners.length === 0) {
+    if (!existingLearner) {
       logger.error(`Learner not found for ${email}`);
       throw new ActionError("Learner not found");
     }
 
-    const learnerId = existingLearners[0].id;
+    const learnerId = existingLearner.id;
     logger.info(`Deleting learner ${learnerId}`);
 
     // Free any assigned seats (revoking Kajabi grants) before deleting, so the

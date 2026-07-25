@@ -2,34 +2,23 @@ import { OnboardingTour } from "@prisma/client";
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { CourseCard } from "@/features/courses/components/course-card";
-import { searchCourses } from "@/features/courses/db";
-import { searchLearners } from "@/features/learners/db";
+import { getCoursesByIds } from "@/features/courses/db";
+import { getLearnersByOrganization } from "@/features/learners/db";
 import { Video } from "@/features/onboarding/video";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
   const { user, organization } = await requireOrganization();
 
   const [seats, learners] = await Promise.all([
-    searchSeats({ organizationId: organization.id }),
-    searchLearners({ organizationId: organization.id }),
+    getSeatsByOrganization(organization.id),
+    getLearnersByOrganization(organization.id),
   ]);
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
 
-  const courses = await searchCourses({
-    where: {
-      id: {
-        in: Array.from(courseIds),
-      },
-    },
-    orderBy: {
-      seats: {
-        _count: "desc",
-      },
-    },
-  });
+  const courses = await getCoursesByIds(Array.from(courseIds));
 
   const hideOnboarding =
     !user?.isOnboardingEnabled ||

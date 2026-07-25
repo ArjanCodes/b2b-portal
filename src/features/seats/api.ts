@@ -14,8 +14,8 @@ import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
   getSeat,
   getSeatById,
-  searchSeats,
-  updateSeatById,
+  getSeatsForCourse,
+  updateSeatDetailById,
 } from "@/features/seats/db";
 import {
   SeatAssignBodySchema,
@@ -56,30 +56,9 @@ const updateSeatMetadata = async (
     ? mergeMetadata(seat.metadata, data.metadata)
     : {};
 
-  return await updateSeatById(
-    id,
-    { metadata: updatedMetadata as Prisma.InputJsonValue },
-    {
-      select: {
-        id: true,
-        metadata: true,
-        learner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        course: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        assignedAt: true,
-      },
-    },
-  );
+  return await updateSeatDetailById(id, {
+    metadata: updatedMetadata as Prisma.InputJsonValue,
+  });
 };
 
 const listRoute = createRoute({
@@ -230,13 +209,7 @@ seatsRouter
       });
     }
 
-    const dbSeats = await searchSeats(
-      {
-        organizationId: c.get("organization").id,
-        courseId: courseId,
-      },
-      { select: { id: true, learnerId: true, assignedAt: true } },
-    );
+    const dbSeats = await getSeatsForCourse(c.get("organization").id, courseId);
 
     const seats = await Promise.all(
       dbSeats.map(async (seat) => {

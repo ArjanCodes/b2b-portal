@@ -6,8 +6,8 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchUsers } from "@/features/auth/db";
-import { searchInvitations } from "@/features/organizations/db";
+import { getUsersByOrganization } from "@/features/auth/db";
+import { getInvitationsByOrganization } from "@/features/organizations/db";
 import { CreateUser } from "./create";
 import { Users } from "./table";
 
@@ -25,8 +25,8 @@ export const OrganizationUsers = async (props: Props) => {
   const { organizationId } = props;
 
   const [users, invitations] = await Promise.all([
-    searchUsers({ organizationId }),
-    searchInvitations({ organizationId }),
+    getUsersByOrganization(organizationId),
+    getInvitationsByOrganization(organizationId),
   ]);
 
   const data = (users || [])

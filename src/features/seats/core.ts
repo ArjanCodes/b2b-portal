@@ -5,9 +5,10 @@ import { getLearnerById, upsertLearner } from "@/features/learners/db";
 import {
   claimSeatById,
   getSeat,
-  getSeatById,
-  searchSeats,
+  getSeatsForCourse,
+  getSeatWithLearnerById,
   updateSeatById,
+  updateSeatDetailById,
 } from "@/features/seats/db";
 import {
   grantStripeOffer,
@@ -102,7 +103,7 @@ export async function assignSeatsToCourse({
     );
   }
 
-  const dbSeats = await searchSeats({ organizationId, courseId });
+  const dbSeats = await getSeatsForCourse(organizationId, courseId);
 
   const availableSeats = dbSeats.filter(
     (seat) => !seat.learnerId && !seat.assignedAt,
@@ -122,20 +123,9 @@ export async function assignSeatsToCourse({
   const learners = await Promise.all(
     input.map((learner) =>
       upsertLearner({
-        where: {
-          email_organizationId: {
-            email: learner.email,
-            organizationId,
-          },
-        },
-        create: {
-          name: learner.name,
-          email: learner.email,
-          organizationId,
-        },
-        update: {
-          name: learner.name,
-        },
+        name: learner.name,
+        email: learner.email,
+        organizationId,
       }),
     ),
   );
@@ -240,19 +230,7 @@ export async function assignSeats({
         `Successfully granted Stripe offer for course ${course.id} to learner ${learner.id}`,
       );
 
-      const seat = await getSeatById(candidate.id, {
-        select: {
-          id: true,
-          learner: {
-            select: {
-              id: true,
-              name: true,
-              email: true,
-            },
-          },
-          assignedAt: true,
-        },
-      });
+      const seat = await getSeatWithLearnerById(candidate.id);
 
       logger.info(`Assigned seat ${candidate.id} to learner ${learnerId}`);
 
@@ -327,33 +305,10 @@ export async function unassignSeat({
   logger.info(`Seat for ${learner.email} revoked in Kajabi`);
 
   logger.info(`Unassigning seat for ${seat.id}`);
-  const unassignedSeat = await updateSeatById(
-    seat.id,
-    {
-      learnerId: null,
-      assignedAt: null,
-    },
-    {
-      select: {
-        id: true,
-        learner: {
-          select: {
-            id: true,
-            name: true,
-            email: true,
-          },
-        },
-        course: {
-          select: {
-            id: true,
-            name: true,
-          },
-        },
-        assignedAt: true,
-        metadata: true,
-      },
-    },
-  );
+  const unassignedSeat = await updateSeatDetailById(seat.id, {
+    learnerId: null,
+    assignedAt: null,
+  });
 
   if (!unassignedSeat) {
     logger.error("Failed to unassign seat", {

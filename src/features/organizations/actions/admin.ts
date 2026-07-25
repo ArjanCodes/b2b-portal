@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
-import { deleteUserById, searchUsers } from "@/features/auth/db";
+import { deleteUserById, getUserByEmail } from "@/features/auth/db";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
@@ -15,9 +15,9 @@ import {
 import {
   deleteInvitationById,
   deleteOrganization,
+  getInvitationByEmail,
   getOrganizationById,
-  searchInvitations,
-  searchOrganizations,
+  getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
@@ -29,7 +29,7 @@ import {
   deleteUserSchema,
   sendPasswordResetSchema,
 } from "@/features/organizations/schema";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
@@ -47,13 +47,11 @@ export const createOrganizationAction = sysAdminActionClient
     const { name, contactPerson, billingEmail } = parsedInput;
 
     if (parsedInput.stripeCustomerId) {
-      const existingOrganizations = await searchOrganizations({
-        where: {
-          stripeCustomerId: parsedInput.stripeCustomerId,
-        },
-      });
+      const existingOrganization = await getOrganizationByStripeCustomerId(
+        parsedInput.stripeCustomerId,
+      );
 
-      if (existingOrganizations.length > 0) {
+      if (existingOrganization) {
         throw new ActionError(
           "There is already an organization for this Stripe customer ID",
         );
@@ -178,9 +176,7 @@ export const deleteOrganizationAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const seats = await searchSeats({
-      organizationId,
-    });
+    const seats = await getSeatsByOrganization(organizationId);
 
     if (seats.length > 0) {
       throw new ActionError("Cannot delete organization with existing seats.");
@@ -251,32 +247,25 @@ export const deleteUserAction = sysAdminActionClient
     }
 
     // Check invitations in organization
-    const existingInvitations = await searchInvitations(
-      {
-        organizationId,
-        email,
-      },
-      {
-        take: 1,
-      },
-    );
+    const existingInvitation = await getInvitationByEmail({
+      email,
+      organizationId,
+    });
 
-    const existingUsers = await searchUsers(
-      {
-        email,
-        organizationId,
-      },
-      { take: 1 },
-    );
+    // Email is globally unique on User, so look it up directly and verify it
+    // belongs to this organization.
+    const userByEmail = await getUserByEmail(email);
+    const existingUser =
+      userByEmail?.organizationId === organizationId ? userByEmail : null;
 
-    if (existingUsers.length === 0 && existingInvitations.length === 0) {
+    if (!existingUser && !existingInvitation) {
       logger.error(`User not found for ${email}`);
       throw new ActionError("User not found");
     }
 
-    if (existingUsers.length > 0) {
-      logger.info(`Deleting user ${existingUsers[0].id}`);
-      const userId = existingUsers[0].id;
+    if (existingUser) {
+      logger.info(`Deleting user ${existingUser.id}`);
+      const userId = existingUser.id;
 
       // Invalidate all user sessions
       await auth.invalidateUserSessions(userId);
@@ -290,9 +279,9 @@ export const deleteUserAction = sysAdminActionClient
       return { user: deletedUser };
     }
 
-    if (existingInvitations.length > 0) {
-      logger.info(`Deleting invitation ${existingInvitations[0].id}`);
-      const invitationId = existingInvitations[0].id;
+    if (existingInvitation) {
+      logger.info(`Deleting invitation ${existingInvitation.id}`);
+      const invitationId = existingInvitation.id;
 
       // Delete invitation
       const deletedInvitation = await deleteInvitationById(invitationId);
@@ -313,16 +302,14 @@ export const sendPasswordResetAction = sysAdminActionClient
   .action(async ({ parsedInput }) => {
     const { users } = parsedInput;
     for (const u of users) {
-      const users = await searchUsers(
-        {
-          organizationId: u.organizationId,
-          email: u.adminEmail,
-          role: "ADMIN",
-        },
-        { take: 1 },
-      );
-
-      const user = users[0];
+      // Email is globally unique on User; verify the match is this org's admin
+      // so the semantics of the old org+email+role filter are preserved.
+      const candidate = await getUserByEmail(u.adminEmail);
+      const user =
+        candidate?.organizationId === u.organizationId &&
+        candidate.role === "ADMIN"
+          ? candidate
+          : null;
 
       if (!user) {
         logger.error(`User not found for organization: ${u.organizationId}`);

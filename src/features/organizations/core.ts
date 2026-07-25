@@ -3,7 +3,7 @@ import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
 import AccountApprovedMail from "@/emails/account-approved";
-import { createUser, searchUsers } from "@/features/auth/db";
+import { createUser, getUsersByOrganization } from "@/features/auth/db";
 import {
   createCustomer,
   deleteCustomer,
@@ -17,9 +17,7 @@ import stripe from "@/lib/integrations/stripe";
 import { createOrganization, deleteOrganization } from "./db";
 
 export async function getAndValidateAdminUser(organizationId: string) {
-  const users = await searchUsers({
-    organizationId,
-  });
+  const users = await getUsersByOrganization(organizationId);
 
   const adminUser = users.find((user) => user.role === "ADMIN");
 

@@ -13,28 +13,23 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchUsers } from "@/features/auth/db";
+import { getUsersByOrganization } from "@/features/auth/db";
 import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
-import { searchOrganizations } from "@/features/organizations/db";
-import { searchSeats } from "@/features/seats/db";
+import { getOrganizations } from "@/features/organizations/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
   await requireSysAdmin();
 
-  const organizations = await searchOrganizations({});
+  const organizations = await getOrganizations();
 
   const data = await Promise.all(
     organizations.map(async (org) => {
       const [users, seats] = await Promise.all([
-        searchUsers(
-          { organizationId: org.id },
-          {
-            orderBy: { createdAt: "asc" },
-          },
-        ),
-        searchSeats({ organizationId: org.id }),
+        getUsersByOrganization(org.id),
+        getSeatsByOrganization(org.id),
       ]);
 
       return {

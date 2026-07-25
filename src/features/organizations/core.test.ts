@@ -16,7 +16,7 @@ vi.mock("@/features/billing/stripe", () => ({
 vi.mock("@/lib/integrations/scaleway", () => ({ sendMail: vi.fn() }));
 vi.mock("@/features/auth/db", () => ({
   createUser: vi.fn(),
-  searchUsers: vi.fn(),
+  getUsersByOrganization: vi.fn(),
 }));
 vi.mock("./db", () => ({
   createOrganization: vi.fn(),
