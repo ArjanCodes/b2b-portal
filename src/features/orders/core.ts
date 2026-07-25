@@ -1,7 +1,7 @@
 import type { Stripe } from "stripe";
 import { euCountries } from "@/lib/helpers/country";
 
-const NL_VAT_RATE = 0.21;
+export const NL_VAT_RATE = 0.21;
 
 export type TaxCalculation = {
   amountTotal: number;
