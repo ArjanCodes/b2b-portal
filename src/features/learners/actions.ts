@@ -117,10 +117,11 @@ export const bulkCreateLearnersAction = organizationActionClient
 
     // Normalize raw rows into learner input. `courseIds` arrives as a delimited
     // string; split it into an array (and drop it entirely for inactive orgs,
-    // which can't assign seats).
+    // which can't assign seats). CSV emails bypass the Zod schemas, so
+    // normalize them here.
     const learners = rows.map((row) => ({
       name: row.name,
-      email: row.email,
+      email: row.email.trim().toLowerCase(),
       courseIds: organization.active
         ? row.courseIds
             .split(",")

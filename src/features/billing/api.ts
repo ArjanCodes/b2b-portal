@@ -52,7 +52,7 @@ export const handleCustomerUpdated = async (
 ): Promise<NextResponse | null> => {
   const customer = event.data.object;
 
-  if (!customer || !customer.id) {
+  if (!customer?.id) {
     logger.error("Customer data is missing");
     return new NextResponse("Webhook Error: Invalid customer data", {
       status: 400,
@@ -104,7 +104,7 @@ const handleTaxIdEvent = async (
 ): Promise<NextResponse | null> => {
   const taxId = event.data.object;
 
-  if (!taxId || !taxId.customer) {
+  if (!taxId?.customer) {
     logger.error("Tax ID data is missing");
     return new NextResponse("Webhook Error: Invalid tax ID data", {
       status: 400,
@@ -191,7 +191,7 @@ const fulfillSeats = async (
       lineItem.price.product as string,
     );
 
-    if (!product || !product.metadata) {
+    if (!product?.metadata) {
       logger.error("Product data is missing");
       return new NextResponse("Webhook Error: Invalid product data", {
         status: 400,
@@ -243,7 +243,7 @@ const handleInvoiceFulfillment = async (
   invoice: Stripe.Invoice,
   requiredPolicy: Organization["seatAccessPolicy"],
 ): Promise<NextResponse | null> => {
-  if (!invoice || !invoice.customer) {
+  if (!invoice?.customer) {
     logger.error("Invoice data is missing");
     return new NextResponse("Webhook Error: Invalid invoice data", {
       status: 400,

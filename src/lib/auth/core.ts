@@ -72,13 +72,13 @@ export class Authenticator<
     // (which is constrained to `extends {}`) rather than widening the whole
     // function to `any`.
     this.getUserAttributes = (databaseUserAttributes) => {
-      if (options && options.getUserAttributes) {
+      if (options?.getUserAttributes) {
         return options.getUserAttributes(databaseUserAttributes);
       }
       return {} as _UserAttributes;
     };
     this.getSessionAttributes = (databaseSessionAttributes) => {
-      if (options && options.getSessionAttributes) {
+      if (options?.getSessionAttributes) {
         return options.getSessionAttributes(databaseSessionAttributes);
       }
       return {} as _SessionAttributes;

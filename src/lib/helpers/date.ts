@@ -84,5 +84,5 @@ export function formatDateTime(date: Date | string | number): string {
  * (note: no comma separator, unlike toLocaleString()).
  */
 export function formatLocalDateTime(date: Date): string {
-  return date.toLocaleDateString() + " " + date.toLocaleTimeString();
+  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
 }

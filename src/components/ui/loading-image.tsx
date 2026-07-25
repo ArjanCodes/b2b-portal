@@ -14,9 +14,10 @@ import { Skeleton } from "./skeleton";
 
 export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
   const [isLoading, stopLoading] = useReducer(
-    (_: boolean, ev: React.SyntheticEvent<HTMLImageElement>) => (
-      props.onLoad?.(ev), false
-    ),
+    (_: boolean, ev: React.SyntheticEvent<HTMLImageElement>) => {
+      props.onLoad?.(ev);
+      return false;
+    },
     true,
   );
 

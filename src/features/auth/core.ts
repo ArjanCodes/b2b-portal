@@ -19,9 +19,10 @@ export async function acceptInvitation(input: {
   password: string;
   code: string;
 }) {
+  const email = input.email.toLowerCase();
   const invitation = await getInvitationByCode(input.code);
 
-  if (!invitation || invitation.email !== input.email) {
+  if (!invitation || invitation.email.toLowerCase() !== email) {
     throw new DomainError("Invalid invitation code");
   }
 
@@ -36,7 +37,7 @@ export async function acceptInvitation(input: {
   const user = await createUser({
     organizationId: invitation.organizationId,
     name: invitation.name || "",
-    email: input.email,
+    email,
     emailVerified: true,
     passwordHash: await hashPassword(input.password),
     role: invitation.role || "ADMIN",

@@ -18,7 +18,7 @@ export const OrganizationInvoices = async (props: Props) => {
 
   const organization = await getOrganizationById(organizationId);
 
-  if (!organization || !organization.stripeCustomerId) {
+  if (!organization?.stripeCustomerId) {
     return null;
   }
 

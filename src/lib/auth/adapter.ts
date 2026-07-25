@@ -85,7 +85,7 @@ export class DatabaseAdapter implements Adapter {
         transformIntoDatabaseSession(session),
         transformIntoDatabaseUser(userResult),
       ];
-    } catch (error) {
+    } catch (_error) {
       return [null, null];
     }
   }

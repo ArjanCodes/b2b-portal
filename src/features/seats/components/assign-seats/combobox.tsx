@@ -48,7 +48,7 @@ export const LearnerComboboxInput = React.forwardRef<
     <Popover open={open} onOpenChange={setOpen}>
       <Command
         filter={(value, search, keywords) => {
-          const extendValue = value + " " + (keywords || []).join(" ");
+          const extendValue = `${value} ${(keywords || []).join(" ")}`;
           if (extendValue.toLowerCase().includes(search.toLowerCase()))
             return 1;
           return 0;
