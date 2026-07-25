@@ -12,9 +12,10 @@ import {
 import {
   claimSeatById,
   getSeat,
-  getSeatById,
-  searchSeats,
+  getSeatsForCourse,
+  getSeatWithLearnerById,
   updateSeatById,
+  updateSeatDetailById,
 } from "@/features/seats/db";
 import {
   grantStripeOffer,
@@ -29,9 +30,10 @@ vi.mock("@/features/learners/db", () => ({
 vi.mock("@/features/seats/db", () => ({
   claimSeatById: vi.fn(),
   getSeat: vi.fn(),
-  getSeatById: vi.fn(),
-  searchSeats: vi.fn(),
+  getSeatsForCourse: vi.fn(),
+  getSeatWithLearnerById: vi.fn(),
   updateSeatById: vi.fn(),
+  updateSeatDetailById: vi.fn(),
 }));
 vi.mock("@/features/seats/offer-fulfillment", () => ({
   grantStripeOffer: vi.fn(),
@@ -43,9 +45,10 @@ const mockGetLearnerById = vi.mocked(getLearnerById);
 const mockUpsertLearner = vi.mocked(upsertLearner);
 const mockClaimSeatById = vi.mocked(claimSeatById);
 const mockGetSeat = vi.mocked(getSeat);
-const mockGetSeatById = vi.mocked(getSeatById);
-const mockSearchSeats = vi.mocked(searchSeats);
+const mockGetSeatsForCourse = vi.mocked(getSeatsForCourse);
+const mockGetSeatWithLearnerById = vi.mocked(getSeatWithLearnerById);
 const mockUpdateSeatById = vi.mocked(updateSeatById);
+const mockUpdateSeatDetailById = vi.mocked(updateSeatDetailById);
 const mockGrantStripeOffer = vi.mocked(grantStripeOffer);
 const mockRevokeStripeOffer = vi.mocked(revokeStripeOffer);
 
@@ -97,7 +100,7 @@ describe("assignSeatsToCourse validation", () => {
 
   it("throws no_available_seats (400) when no seats are free", async () => {
     mockGetCourseById.mockResolvedValue(course);
-    mockSearchSeats.mockResolvedValue([
+    mockGetSeatsForCourse.mockResolvedValue([
       makeSeat({ learnerId: "other", assignedAt: new Date() }),
     ]);
 
@@ -109,7 +112,7 @@ describe("assignSeatsToCourse validation", () => {
 
   it("throws all_already_assigned when the learner already holds a seat", async () => {
     mockGetCourseById.mockResolvedValue(course);
-    mockSearchSeats.mockResolvedValue([
+    mockGetSeatsForCourse.mockResolvedValue([
       makeSeat({ id: "free" }),
       makeSeat({ id: "taken", learnerId: "learner_1", assignedAt: new Date() }),
     ]);
@@ -122,7 +125,7 @@ describe("assignSeatsToCourse validation", () => {
 
   it("throws not_enough_seats when learners outnumber free seats", async () => {
     mockGetCourseById.mockResolvedValue(course);
-    mockSearchSeats.mockResolvedValue([makeSeat({ id: "free" })]);
+    mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
     mockUpsertLearner
       .mockResolvedValueOnce(makeLearner({ id: "learner_1" }))
       .mockResolvedValueOnce(makeLearner({ id: "learner_2" }));
@@ -140,11 +143,15 @@ describe("assignSeatsToCourse validation", () => {
 
   it("claims a seat before granting the offer on the happy path", async () => {
     mockGetCourseById.mockResolvedValue(course);
-    mockSearchSeats.mockResolvedValue([makeSeat({ id: "free" })]);
+    mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
     mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
     mockClaimSeatById.mockResolvedValue(true);
     mockGrantStripeOffer.mockResolvedValue({ success: true });
-    mockGetSeatById.mockResolvedValue(makeSeat({ id: "free" }));
+    mockGetSeatWithLearnerById.mockResolvedValue({
+      id: "free",
+      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
+      assignedAt: new Date(),
+    });
 
     const { seats, learners } = await assignSeatsToCourse(baseArgs);
 
@@ -261,7 +268,7 @@ describe("unassignSeat", () => {
     );
     mockGetLearnerById.mockResolvedValue(makeLearner());
     mockRevokeStripeOffer.mockResolvedValue({ success: true });
-    mockUpdateSeatById.mockResolvedValue(null as never);
+    mockUpdateSeatDetailById.mockResolvedValue(null as never);
 
     const error = await unassignSeat(baseArgs).catch((e) => e);
     expect(error.reason).toBe("failed");
@@ -275,13 +282,20 @@ describe("unassignSeat", () => {
     );
     mockGetLearnerById.mockResolvedValue(makeLearner());
     mockRevokeStripeOffer.mockResolvedValue({ success: true });
-    mockUpdateSeatById.mockResolvedValue(makeSeat({ id: "seat_1" }));
+    const freedSeat = {
+      id: "seat_1",
+      metadata: {},
+      learner: null,
+      course: { id: "course_1", name: "Course 1" },
+      assignedAt: null,
+    };
+    mockUpdateSeatDetailById.mockResolvedValue(freedSeat);
 
     const result = await unassignSeat(baseArgs);
 
-    expect(result).toEqual(makeSeat({ id: "seat_1" }));
+    expect(result).toEqual(freedSeat);
     expect(mockRevokeStripeOffer.mock.invocationCallOrder[0]).toBeLessThan(
-      mockUpdateSeatById.mock.invocationCallOrder[0],
+      mockUpdateSeatDetailById.mock.invocationCallOrder[0],
     );
   });
 });
