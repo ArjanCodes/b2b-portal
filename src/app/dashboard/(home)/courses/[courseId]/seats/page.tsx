@@ -21,12 +21,15 @@ import { Separator } from "@/components/ui/separator";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { loadCourseContent } from "@/features/courses/content";
 import { getCourseById } from "@/features/courses/db";
-import { getLearnerById, searchLearners } from "@/features/learners/db";
+import {
+  getLearnerById,
+  getLearnersByOrganization,
+} from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsForCourse } from "@/features/seats/db";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
@@ -45,10 +48,7 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const seats = await searchSeats({
-    organizationId: user.organizationId,
-    courseId: course.id,
-  });
+  const seats = await getSeatsForCourse(user.organizationId, course.id);
 
   const assignedSeats = seats.filter(
     (seat): seat is typeof seat & { learnerId: string; assignedAt: Date } =>
@@ -69,9 +69,7 @@ export default async function Page(props: Props) {
     }),
   );
 
-  const learners = await searchLearners({
-    organizationId: user.organizationId,
-  });
+  const learners = await getLearnersByOrganization(user.organizationId);
 
   const showOnboarding =
     shouldShowTour(user, session, "SEAT") &&

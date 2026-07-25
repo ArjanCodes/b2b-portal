@@ -4,7 +4,7 @@ import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
-import { searchUsers } from "@/features/auth/db";
+import { getUsersByOrganization } from "@/features/auth/db";
 import { getCourseByStripeId } from "@/features/courses/db";
 import {
   getOrganizationByStripeCustomerId,
@@ -146,12 +146,7 @@ const sendSeatsAvailableEmail = async (
     `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
   );
 
-  const users = await searchUsers(
-    {
-      organizationId: organization.id,
-    },
-    { orderBy: { createdAt: "asc" } },
-  );
+  const users = await getUsersByOrganization(organization.id);
 
   const adminUser = users.find((user) => user.role === "ADMIN");
 

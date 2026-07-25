@@ -12,7 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
 import { shouldShowTour } from "@/features/onboarding/core";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page({
@@ -26,7 +26,7 @@ export default async function Page({
 
   const filterOwned = (await searchParams)?.filterOwned;
 
-  const seats = await searchSeats({ organizationId: user.organizationId });
+  const seats = await getSeatsByOrganization(user.organizationId);
 
   const showOnboarding =
     shouldShowTour(user, session, "ORDER") &&

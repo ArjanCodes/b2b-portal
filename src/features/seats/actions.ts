@@ -11,9 +11,9 @@ import { getOrganizationById } from "@/features/organizations/db";
 import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
   createSeats,
-  deleteSeats,
+  deleteSeatsByIds,
   getSeatById,
-  searchSeats,
+  getSeatsByIds,
   updateSeatById,
 } from "@/features/seats/db";
 import {
@@ -154,11 +154,7 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const dbSeats = await searchSeats({
-      id: {
-        in: seats.map((seat) => seat.id),
-      },
-    });
+    const dbSeats = await getSeatsByIds(seats.map((seat) => seat.id));
 
     if (dbSeats.length === 0) {
       logger.error(`Seats not found for ${seats.map((seat) => seat.id)}`);
@@ -202,11 +198,7 @@ export const deleteSeatsAction = sysAdminActionClient
       );
     }
 
-    const deletedSeats = await deleteSeats({
-      id: {
-        in: seats.map((seat) => seat.id),
-      },
-    });
+    const deletedSeats = await deleteSeatsByIds(seats.map((seat) => seat.id));
 
     if (deletedSeats.count === 0) {
       logger.error(`Seats not found for ${seats.map((seat) => seat.id)}`);

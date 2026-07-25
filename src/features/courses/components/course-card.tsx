@@ -12,7 +12,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { getOrganizationById } from "@/features/organizations/db";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsForCourse } from "@/features/seats/db";
 import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
@@ -53,10 +53,7 @@ export const CourseCard = async (props: Props) => {
     return null;
   }
 
-  const seats = await searchSeats({
-    organizationId: user.organizationId,
-    courseId: id,
-  });
+  const seats = await getSeatsForCourse(user.organizationId, id);
 
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
 

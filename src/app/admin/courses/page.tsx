@@ -14,17 +14,13 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CoursesForm } from "@/features/courses/components/admin-courses-form";
-import { searchCourses } from "@/features/courses/db";
+import { getCourses } from "@/features/courses/db";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
   await requireSysAdmin();
 
-  const data = await searchCourses({
-    orderBy: {
-      name: "asc",
-    },
-  });
+  const data = await getCourses();
   return (
     <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
       <div>

@@ -6,7 +6,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchLearners } from "@/features/learners/db";
+import { getLearnersByOrganization } from "@/features/learners/db";
 import { CreateLearner } from "./create";
 import { Learners } from "./table";
 
@@ -17,7 +17,7 @@ type Props = {
 export const OrganizationLearners = async (props: Props) => {
   const { organizationId } = props;
 
-  const learners = await searchLearners({ organizationId });
+  const learners = await getLearnersByOrganization(organizationId);
 
   const data = (learners || []).map((learner) => {
     return {

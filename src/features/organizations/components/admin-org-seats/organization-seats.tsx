@@ -6,9 +6,9 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchCourses } from "@/features/courses/db";
+import { getCourses } from "@/features/courses/db";
 import { getLearnerById } from "@/features/learners/db";
-import { searchSeats } from "@/features/seats/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { CreateEmptySeats } from "./create";
 import { SeatsTable } from "./table";
 
@@ -20,8 +20,8 @@ export const OrganizationSeats = async (props: Props) => {
   const { organizationId } = props;
 
   const [seats, courses] = await Promise.all([
-    searchSeats({ organizationId }),
-    searchCourses({}),
+    getSeatsByOrganization(organizationId),
+    getCourses(),
   ]);
 
   const learners = await Promise.all(

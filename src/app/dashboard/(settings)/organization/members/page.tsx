@@ -17,27 +17,22 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { searchUsers } from "@/features/auth/db";
+import { getUsersByOrganization } from "@/features/auth/db";
 import {
   MemberTable,
   type TableMember,
 } from "@/features/organizations/components/members-table";
-import { searchInvitations } from "@/features/organizations/db";
+import { getUnacceptedInvitationsByOrganization } from "@/features/organizations/db";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
   const { organization } = await requireOrganization();
 
-  const members = await searchUsers({
-    organizationId: organization.id,
-  });
+  const members = await getUsersByOrganization(organization.id);
 
-  const invitations = await searchInvitations({
-    organizationId: organization.id,
-    status: {
-      not: "ACCEPTED",
-    },
-  });
+  const invitations = await getUnacceptedInvitationsByOrganization(
+    organization.id,
+  );
 
   const tableData = members
     .map((member) => ({

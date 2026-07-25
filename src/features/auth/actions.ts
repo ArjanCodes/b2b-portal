@@ -14,10 +14,10 @@ import { acceptInvitation } from "@/features/auth/core";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
+  findEmailVerificationCodeByUserId,
   findPasswordResetToken,
   getUserByEmail,
   getUserById,
-  searchEmailVerificationCodes,
   updateSessionById,
   updateUserById,
 } from "@/features/auth/db";
@@ -360,11 +360,9 @@ export const resendEmailVerificationAction = publicActionClient.action(
       throw new ActionError("Your email is already verified");
     }
 
-    const existingCodes = await searchEmailVerificationCodes({
-      userId: user.id,
-    });
+    const existingCode = await findEmailVerificationCodeByUserId(user.id);
 
-    if (existingCodes.length > 0) {
+    if (existingCode) {
       await deleteEmailVerificationCodesByUserId(user.id);
     }
 

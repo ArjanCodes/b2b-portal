@@ -1,8 +1,8 @@
 import { ObjectId } from "bson";
-import { searchUsers, updateUserById } from "@/features/auth/db";
+import { getUsers, updateUserById } from "@/features/auth/db";
 
 export const addCreatedAtToUsers = async () => {
-  const users = await searchUsers({});
+  const users = await getUsers();
 
   for (const user of users) {
     const createdAt = new ObjectId(user.id).getTimestamp();

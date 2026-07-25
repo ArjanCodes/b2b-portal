@@ -1,6 +1,5 @@
-import type { Prisma } from "@prisma/client";
-import { searchCourses } from "@/features/courses/db";
-import { searchSeats } from "@/features/seats/db";
+import { getCoursesWithAvailableSeats } from "@/features/courses/db";
+import { getSeatsByOrganization } from "@/features/seats/db";
 import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
@@ -15,39 +14,21 @@ export const CoursesList = async (props: Props) => {
 
   const filterOwned = props.filterOwned;
 
-  const seats = await searchSeats({
-    organizationId: user.organizationId,
-  });
+  const seats = await getSeatsByOrganization(user.organizationId);
 
-  const ownedCourseIds = [...new Set(seats.map((seat) => seat.courseId))];
+  const ownedCourseIds = new Set(seats.map((seat) => seat.courseId));
+
+  const allCourses = await getCoursesWithAvailableSeats(user.organizationId);
 
   // "Only owned" = the courses this org holds seats in, archived or not.
   // "Show all" = the live catalog (non-archived) *plus* any owned course, so a
   // course never disappears from "Show all" just because it was archived after
   // the org bought into it (which would make "Show all" a non-superset of owned).
-  const where: Prisma.CourseWhereInput = filterOwned
-    ? { id: { in: ownedCourseIds } }
-    : { OR: [{ archived: { not: true } }, { id: { in: ownedCourseIds } }] };
-
-  const courses = await searchCourses({
-    where,
-    select: {
-      id: true,
-      name: true,
-      description: true,
-      imageUrl: true,
-      // Pre-filter to unassigned seats so `seats.length` is the org's remaining
-      // (purchased-but-unassigned) seat count for the course.
-      seats: {
-        where: {
-          organizationId: user.organizationId,
-          assignedAt: null,
-          learnerId: null,
-        },
-      },
-      archived: true,
-    },
-  });
+  const courses = allCourses.filter((course) =>
+    filterOwned
+      ? ownedCourseIds.has(course.id)
+      : !course.archived || ownedCourseIds.has(course.id),
+  );
 
   // Live (non-archived) courses first, then by remaining seat count descending.
   // Prisma can't order by a filtered relation count, so we sort the pre-filtered

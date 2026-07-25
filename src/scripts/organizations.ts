@@ -1,11 +1,11 @@
 import { ObjectId } from "bson";
 import {
-  searchOrganizations,
+  getOrganizations,
   updateOrganizationById,
 } from "@/features/organizations/db";
 
 export const addCreatedAtToOrganizations = async () => {
-  const organizations = await searchOrganizations({});
+  const organizations = await getOrganizations();
 
   for (const organization of organizations) {
     const createdAt = new ObjectId(organization.id).getTimestamp();

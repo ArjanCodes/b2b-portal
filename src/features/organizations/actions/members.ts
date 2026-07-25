@@ -1,7 +1,7 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { deleteUserById, searchUsers } from "@/features/auth/db";
+import { deleteUserById, getUsersByOrganization } from "@/features/auth/db";
 import {
   deleteInvitationById,
   getInvitationByEmail,
@@ -40,9 +40,7 @@ export const removeOrganizationMemberAction = organizationActionClient
   .inputSchema(removeOrganizationMemberSchema)
   .action(
     async ({ parsedInput: { memberUserId }, ctx: { user, organization } }) => {
-      const members = await searchUsers({
-        organizationId: organization.id,
-      });
+      const members = await getUsersByOrganization(organization.id);
 
       // If member is not in the organization, don't remove
       if (!members.find((member) => member.id === memberUserId)) {

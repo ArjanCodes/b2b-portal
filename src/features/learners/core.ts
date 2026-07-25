@@ -1,14 +1,17 @@
 import type { Learner } from "@prisma/client";
 import type { z } from "zod";
 import { config } from "@/config";
-import { searchCourses } from "@/features/courses/db";
+import { getCourses } from "@/features/courses/db";
 import {
   createLearner,
   type getLearnersWithSeats,
 } from "@/features/learners/db";
 import type { createLearnerActionSchema } from "@/features/learners/schema";
 import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
-import { searchSeats } from "@/features/seats/db";
+import {
+  getSeatsByOrganization,
+  getSeatsForLearner,
+} from "@/features/seats/db";
 import { DomainError } from "@/lib/errors";
 
 /**
@@ -72,15 +75,8 @@ export async function getAvailableCoursesForLearner(
   assignedCourseIds: string[],
 ) {
   const [allCourses, organizationSeats] = await Promise.all([
-    searchCourses({
-      select: {
-        id: true,
-        name: true,
-      },
-    }),
-    searchSeats({
-      organizationId,
-    }),
+    getCourses(),
+    getSeatsByOrganization(organizationId),
   ]);
 
   return allCourses
@@ -181,7 +177,7 @@ export async function releaseSeatsForLearnerDeletion(
   learnerId: string,
   organizationId: string,
 ) {
-  const seats = await searchSeats({ learnerId, organizationId });
+  const seats = await getSeatsForLearner(organizationId, learnerId);
 
   const graceMs = config.seats.gracePeriodHours * 60 * 60 * 1000;
   const hasSeatPastGrace = seats.some(
