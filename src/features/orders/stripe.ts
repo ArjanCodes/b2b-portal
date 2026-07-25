@@ -12,31 +12,21 @@ export const getProductWithDefaultPrice = async (productId: string) => {
 };
 
 /**
- * Fetches the customer (with tax ids) and product (with default price) needed
- * to render the order page. Returns plain serializable objects since the data
- * is passed down to client components.
+ * Fetches the customer (with tax ids) needed to render the order page.
+ * Returns a plain serializable object since it is passed down to client
+ * components. The product is not needed here: the displayed price comes from
+ * the course record, and product existence is validated at order time.
  */
-export const getOrderStripeData = cache(
-  async (customerId: string, productId: string) => {
-    const customer = await getCustomerWithTaxIds(customerId);
+export const getOrderCustomer = cache(async (customerId: string) => {
+  const customer = await getCustomerWithTaxIds(customerId);
 
-    if (!customer) {
-      return null;
-    }
+  if (!customer) {
+    return null;
+  }
 
-    const product = await getProductWithDefaultPrice(productId);
-
-    if (!product) {
-      return null;
-    }
-
-    // Sanitize since only plain objects can be serialized
-    return {
-      customer: JSON.parse(JSON.stringify(customer)) as Stripe.Customer,
-      product: JSON.parse(JSON.stringify(product)) as Stripe.Product,
-    };
-  },
-);
+  // Sanitize since only plain objects can be serialized
+  return JSON.parse(JSON.stringify(customer)) as Stripe.Customer;
+});
 
 export const getInvoiceById = async (invoiceId: string) => {
   try {

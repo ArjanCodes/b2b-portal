@@ -10,6 +10,7 @@ import {
 } from "@/features/billing/core";
 import { calculateTax } from "@/features/orders/core";
 import { createOrderActionSchema } from "@/features/orders/schema";
+import { getProductWithDefaultPrice } from "@/features/orders/stripe";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 import {
@@ -31,9 +32,7 @@ export const createOrderAction = activeOrganizationActionClient
     const { stripeProductId, quantity, reference } = parsedInput;
 
     // Retrieve the stripe product
-    const stripeProduct = await stripe.products.retrieve(stripeProductId, {
-      expand: ["default_price"],
-    });
+    const stripeProduct = await getProductWithDefaultPrice(stripeProductId);
 
     if (!stripeProduct) {
       throw new ActionError("Course not found");

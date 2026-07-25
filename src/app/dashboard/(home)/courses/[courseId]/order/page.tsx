@@ -22,7 +22,7 @@ import { OrderHydration } from "@/features/orders/components/order-hydration";
 import { OrganizationDetails } from "@/features/orders/components/organization-details";
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
-import { getOrderStripeData } from "@/features/orders/stripe";
+import { getOrderCustomer } from "@/features/orders/stripe";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
@@ -43,12 +43,19 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const stripeData = await getOrderStripeData(
-    organization.stripeCustomerId,
-    course.stripeProductId,
-  );
+  const customer = await getOrderCustomer(organization.stripeCustomerId);
 
-  if (!stripeData?.customer || !stripeData?.product) {
+  if (!customer) {
+    notFound();
+  }
+
+  const unitPrice = course.prices.find(
+    (p) => p.currency === config.stripe.baseCurrency,
+  )?.amount;
+
+  // A course without a base-currency price cannot be ordered; a zero price
+  // must not silently fall through to the preview.
+  if (unitPrice === undefined) {
     notFound();
   }
 
@@ -76,11 +83,8 @@ export default async function Page(props: Props) {
       <OrderHydration
         key={course.stripeProductId}
         stripeProductId={course.stripeProductId}
-        unitPrice={
-          course.prices.find((p) => p.currency === config.stripe.baseCurrency)
-            ?.amount
-        }
-        country={stripeData.customer.address?.country ?? undefined}
+        unitPrice={unitPrice}
+        country={customer.address?.country ?? undefined}
         organizationDiscount={organization.discountPercentage || 0}
       >
         <Card className="overflow-hidden">
@@ -99,10 +103,10 @@ export default async function Page(props: Props) {
             <PriceBreakdown productName={course.name} />
             <div className="mt-8">
               <OrganizationDetails
-                name={stripeData.customer.name}
-                email={stripeData.customer.email}
-                address={stripeData.customer.address}
-                taxId={stripeData.customer.tax_ids?.data[0]?.value}
+                name={customer.name}
+                email={customer.email}
+                address={customer.address}
+                taxId={customer.tax_ids?.data[0]?.value}
               />
             </div>
           </CardContent>
