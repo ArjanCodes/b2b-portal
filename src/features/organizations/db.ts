@@ -60,12 +60,8 @@ export const updateOrganizationById = async (
   return organization;
 };
 
-export const searchOrganizations = async (
-  query: Prisma.OrganizationFindManyArgs,
-) => {
-  const organizations = await db.organization.findMany(query);
-
-  return organizations;
+export const getOrganizations = async () => {
+  return db.organization.findMany();
 };
 
 export const deleteOrganization = async (id: string) => {
@@ -101,18 +97,21 @@ export const getInvitationByEmail = async ({
   });
 };
 
-export const searchInvitations = async (
-  where: Prisma.InvitationWhereInput,
-  options?: {
-    select?: Prisma.InvitationSelect;
-    take?: Prisma.InvitationCountArgs["take"];
-    skip?: Prisma.InvitationCountArgs["skip"];
-    orderBy?: Prisma.InvitationCountArgs["orderBy"];
-  },
+export const getInvitationsByOrganization = async (organizationId: string) => {
+  return db.invitation.findMany({
+    where: { organizationId },
+  });
+};
+
+/** Invitations that have not been accepted yet (pending or expired). */
+export const getUnacceptedInvitationsByOrganization = async (
+  organizationId: string,
 ) => {
   return db.invitation.findMany({
-    where,
-    ...options,
+    where: {
+      organizationId,
+      status: { not: "ACCEPTED" },
+    },
   });
 };
 

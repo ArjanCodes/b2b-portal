@@ -11,16 +11,6 @@ export const createEmailVerificationCode = async (
   return emailVerificationCode;
 };
 
-export const searchEmailVerificationCodes = async (
-  where: Prisma.EmailVerificationCodeWhereInput,
-) => {
-  const emailVerificationCodes = await db.emailVerificationCode.findMany({
-    where,
-  });
-
-  return emailVerificationCodes;
-};
-
 export const findEmailVerificationCodeByUserId = async (userId: string) => {
   const emailVerificationCode = await db.emailVerificationCode.findFirst({
     where: {
@@ -131,21 +121,16 @@ export const updateUserById = async (
   return user;
 };
 
-export const searchUsers = async (
-  where: Prisma.UserWhereInput,
-  options?: {
-    select?: Prisma.UserSelect;
-    take?: Prisma.UserCountArgs["take"];
-    skip?: Prisma.UserCountArgs["skip"];
-    orderBy?: Prisma.UserCountArgs["orderBy"];
-  },
-) => {
-  const users = await db.user.findMany({
-    where,
-    ...options,
-  });
+export const getUsers = async () => {
+  return db.user.findMany();
+};
 
-  return users;
+/** An organization's users, oldest first (the first admin is the org owner). */
+export const getUsersByOrganization = async (organizationId: string) => {
+  return db.user.findMany({
+    where: { organizationId },
+    orderBy: { createdAt: "asc" },
+  });
 };
 
 export const deleteUserById = async (id: string) => {
