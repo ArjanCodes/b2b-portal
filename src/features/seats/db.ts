@@ -1,66 +1,130 @@
-import type { Prisma } from "@prisma/client";
+import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
-export const searchSeats = async (
-  where: Prisma.SeatWhereInput,
-  options?: {
-    select?: Prisma.SeatSelect;
-    take?: Prisma.SeatCountArgs["take"];
-    skip?: Prisma.SeatCountArgs["skip"];
-    orderBy?: Prisma.SeatCountArgs["orderBy"];
+/**
+ * The seat + learner shape the public API's `SeatSchema` documents. Defined
+ * once so the query shape and its payload type stay in a single place.
+ */
+export const seatWithLearnerSelect = Prisma.validator<Prisma.SeatSelect>()({
+  id: true,
+  learner: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
   },
-) => {
-  const seats = await db.seat.findMany({
-    where,
-    ...options,
-  });
+  assignedAt: true,
+});
 
-  return seats;
+export type SeatWithLearner = Prisma.SeatGetPayload<{
+  select: typeof seatWithLearnerSelect;
+}>;
+
+/**
+ * The seat detail shape the public API's `SeatDetailSchema` documents:
+ * seat + learner + course + metadata.
+ */
+export const seatDetailSelect = Prisma.validator<Prisma.SeatSelect>()({
+  id: true,
+  metadata: true,
+  learner: {
+    select: {
+      id: true,
+      name: true,
+      email: true,
+    },
+  },
+  course: {
+    select: {
+      id: true,
+      name: true,
+    },
+  },
+  assignedAt: true,
+});
+
+export type SeatDetail = Prisma.SeatGetPayload<{
+  select: typeof seatDetailSelect;
+}>;
+
+export const getSeatsByOrganization = async (organizationId: string) => {
+  return db.seat.findMany({
+    where: { organizationId },
+  });
 };
 
-export const getSeatById = async <
-  T extends Omit<Prisma.SeatFindUniqueArgs, "where"> = object,
->(
-  id: string,
-  options?: Prisma.SelectSubset<T, Omit<Prisma.SeatFindUniqueArgs, "where">>,
+export const getSeatsForCourse = async (
+  organizationId: string,
+  courseId: string,
 ) => {
-  const seat = await db.seat.findUnique({
+  return db.seat.findMany({
+    where: { organizationId, courseId },
+  });
+};
+
+export const getSeatsForLearner = async (
+  organizationId: string,
+  learnerId: string,
+) => {
+  return db.seat.findMany({
+    where: { organizationId, learnerId },
+  });
+};
+
+export const getSeatsByIds = async (ids: string[]) => {
+  return db.seat.findMany({
+    where: { id: { in: ids } },
+  });
+};
+
+export const getSeatById = async (id: string) => {
+  return db.seat.findUnique({
     where: { id },
-    ...(options as Omit<Prisma.SeatFindUniqueArgs, "where">),
   });
-
-  return seat as Prisma.SeatGetPayload<T> | null;
 };
 
-export const getSeat = async (
-  where: Prisma.SeatWhereInput,
-  options?: { select?: Prisma.SeatSelect },
-) => {
-  const seat = await db.seat.findFirst({
-    where,
-    ...options,
+export const getSeatWithLearnerById = async (id: string) => {
+  return db.seat.findUnique({
+    where: { id },
+    select: seatWithLearnerSelect,
   });
-
-  return seat;
 };
 
-export const updateSeatById = async <
-  T extends Omit<Prisma.SeatUpdateArgs, "where" | "data"> = object,
->(
+export const getSeat = async ({
+  id,
+  courseId,
+  organizationId,
+}: {
+  id: string;
+  courseId: string;
+  organizationId: string;
+}) => {
+  return db.seat.findFirst({
+    where: { id, courseId, organizationId },
+  });
+};
+
+export const updateSeatById = async (
   id: string,
   data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
-  options?: Prisma.SelectSubset<
-    T,
-    Omit<Prisma.SeatUpdateArgs, "where" | "data">
-  >,
 ) => {
-  const seat = await db.seat.update({
+  return db.seat.update({
     where: { id },
     data,
-    ...(options as Omit<Prisma.SeatUpdateArgs, "where" | "data">),
   });
+};
 
-  return seat as Prisma.SeatGetPayload<T>;
+/** Updates a seat and returns it in the `seatDetailSelect` shape. */
+export const updateSeatDetailById = async (
+  id: string,
+  data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
+) => {
+  return db.seat.update({
+    where: { id },
+    data,
+    select: seatDetailSelect,
+  });
 };
 
 /**
@@ -78,28 +142,10 @@ export const claimSeatById = async (seatId: string, learnerId: string) => {
   return result.count === 1;
 };
 
-export const updateSeatsById = async (
-  ids: string[],
-  data: Prisma.SeatUpdateInput,
-) => {
-  const seats = await db.seat.updateMany({
-    where: {
-      id: {
-        in: ids,
-      },
-    },
-    data,
-  });
-
-  return seats;
-};
-
 export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
-  const seats = await db.seat.createMany({
+  return db.seat.createMany({
     data,
   });
-
-  return seats;
 };
 
 export const createEmptySeatsForCourse = async (
@@ -108,7 +154,7 @@ export const createEmptySeatsForCourse = async (
   quantity: number,
   stripeInvoiceId: string,
 ) => {
-  const seats = await db.seat.createMany({
+  return db.seat.createMany({
     data: Array.from({ length: quantity }, () => ({
       courseId,
       organizationId,
@@ -117,14 +163,10 @@ export const createEmptySeatsForCourse = async (
       stripeInvoiceId,
     })),
   });
-
-  return seats;
 };
 
-export const deleteSeats = async (where: Prisma.SeatWhereInput) => {
-  const seats = await db.seat.deleteMany({
-    where,
+export const deleteSeatsByIds = async (ids: string[]) => {
+  return db.seat.deleteMany({
+    where: { id: { in: ids } },
   });
-
-  return seats;
 };
