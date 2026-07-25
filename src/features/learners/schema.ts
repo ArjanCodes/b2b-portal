@@ -6,7 +6,9 @@ export const createLearnerActionSchema = z
     learners: z.array(
       z.object({
         name: z.string(),
-        email: z.email({ error: "Please provide a valid email address" }),
+        email: z
+          .email({ error: "Please provide a valid email address" })
+          .toLowerCase(),
         courseIds: z.array(z.string()),
       }),
     ),
@@ -52,7 +54,7 @@ export const bulkDeleteLearnersActionSchema = z.object({
 export const updateLearnerDetailsSchema = z.object({
   learnerId: z.string().min(1, "Learner ID is required"),
   name: z.string().min(1, "Name is required"),
-  email: z.email("Please provide a valid email address"),
+  email: z.email("Please provide a valid email address").toLowerCase(),
 });
 
 export const assignSeatToLearnerSchema = z.object({
@@ -70,7 +72,9 @@ export const createLearnerSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",
   }),
-  email: z.email({ error: "Please provide a valid email address" }),
+  email: z
+    .email({ error: "Please provide a valid email address" })
+    .toLowerCase(),
   name: z.string().min(2, {
     error: "Name is required and must be at least 2 characters",
   }),
@@ -80,7 +84,9 @@ export const deleteLearnersSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",
   }),
-  email: z.email({ error: "Please provide a valid email address" }),
+  email: z
+    .email({ error: "Please provide a valid email address" })
+    .toLowerCase(),
 });
 
 // --- public v0 API (drives both request validation and the OpenAPI doc) ---
@@ -141,6 +147,7 @@ export const LearnerCreateSchema = z
     name: z.string().openapi({ description: "The name of the learner." }),
     email: z
       .email({ error: "Please provide a valid email address" })
+      .toLowerCase()
       .openapi({ description: "The email address of the learner." }),
   })
   .openapi("Learner Create");
@@ -154,6 +161,7 @@ export const LearnerUpdateSchema = z
       .openapi({ description: "The name of the learner." }),
     email: z
       .email({ error: "Please provide a valid email address" })
+      .toLowerCase()
       .optional()
       .openapi({
         description:

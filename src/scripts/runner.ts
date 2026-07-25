@@ -17,6 +17,10 @@ loadEnvConfig(process.cwd());
   // const { listKajabiCourses } = await import("./list-courses");
   // await listKajabiCourses();
 
+  // Lowercase all stored emails (pass false to apply):
+  // const { lowercaseEmails } = await import("./lowercase-emails");
+  // await lowercaseEmails(true);
+
   process.exit(0);
 })().catch((err) => {
   console.error(err);

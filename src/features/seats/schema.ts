@@ -8,7 +8,9 @@ export const assignSeatActionSchema = z
     seats: z.array(
       z.object({
         name: z.string(),
-        email: z.email({ error: "Please provide a valid email address" }),
+        email: z
+          .email({ error: "Please provide a valid email address" })
+          .toLowerCase(),
       }),
     ),
     courseId: z.string(),
@@ -79,7 +81,9 @@ export const assignSeatSchema = z.object({
   name: z.string().min(2, {
     error: "Name is required and must be at least 2 characters",
   }),
-  email: z.email({ error: "Please provide a valid email address" }),
+  email: z
+    .email({ error: "Please provide a valid email address" })
+    .toLowerCase(),
 });
 
 export const revokeSeatSchema = z.object({
@@ -140,9 +144,12 @@ const SeatCreateInputSchema = z
     name: z
       .string()
       .openapi({ description: "The name of the user to assign the seat to." }),
-    email: z.email({ error: "Please provide a valid email address" }).openapi({
-      description: "The email address of the user to assign the seat to.",
-    }),
+    email: z
+      .email({ error: "Please provide a valid email address" })
+      .toLowerCase()
+      .openapi({
+        description: "The email address of the user to assign the seat to.",
+      }),
   })
   .openapi("Seat Create");
 

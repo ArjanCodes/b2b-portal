@@ -99,10 +99,12 @@ export const getUserById = async (
   return user;
 };
 
+// Emails are stored lowercase; normalize here too so lookups stay
+// case-insensitive even for callers that bypass the input schemas.
 export const getUserByEmail = async (email: string) => {
   const user = await db.user.findUnique({
     where: {
-      email,
+      email: email.toLowerCase(),
     },
   });
 
