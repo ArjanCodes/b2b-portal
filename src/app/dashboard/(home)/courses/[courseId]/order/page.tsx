@@ -18,7 +18,7 @@ import { loadCourseContent } from "@/features/courses/content";
 import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
-import { OrderHydration } from "@/features/orders/components/order-hydration";
+import { OrderFormProvider } from "@/features/orders/components/order-form-provider";
 import { OrganizationDetails } from "@/features/orders/components/organization-details";
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
@@ -80,12 +80,12 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <OrderHydration
+      <OrderFormProvider
         key={course.stripeProductId}
         stripeProductId={course.stripeProductId}
-        unitPrice={unitPrice}
-        country={customer.address?.country ?? undefined}
-        organizationDiscount={organization.discountPercentage || 0}
+        unitPriceCents={unitPrice}
+        country={customer.address?.country ?? null}
+        orgDiscountPct={organization.discountPercentage || 0}
       >
         <Card className="overflow-hidden">
           <CardHeader />
@@ -96,10 +96,7 @@ export default async function Page(props: Props) {
               imageUrl={course.imageUrl}
               markdownDescription={markdownDescription}
             />
-            <CreateOrderForm
-              stripeProductId={course.stripeProductId}
-              customerId={organization.stripeCustomerId}
-            />
+            <CreateOrderForm />
             <PriceBreakdown productName={course.name} />
             <div className="mt-8">
               <OrganizationDetails
@@ -114,7 +111,7 @@ export default async function Page(props: Props) {
             <SubmitButton />
           </CardFooter>
         </Card>
-      </OrderHydration>
+      </OrderFormProvider>
     </main>
   );
 }

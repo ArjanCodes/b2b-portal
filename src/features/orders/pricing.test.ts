@@ -1,5 +1,8 @@
 import { describe, expect, it } from "vitest";
-import type { OrderPricing, OrderPricingInput } from "@/features/orders/pricing";
+import type {
+  OrderPricing,
+  OrderPricingInput,
+} from "@/features/orders/pricing";
 import { buildOrderPricing, clampQuantity } from "@/features/orders/pricing";
 
 /**
@@ -68,30 +71,29 @@ describe("buildOrderPricing", () => {
     ["GB", "zero-rated", 1, "none", 0],
   ];
 
-  it.each(matrix)(
-    "%s / quantity %s -> %s tax, %s discount at %s%%",
-    (country, taxType, quantity, discountType, pct) => {
-      const pricing = buildOrderPricing(input({ country, quantity }));
-      const lineItem = UNIT * quantity;
-      const discountAmount = Math.round((lineItem * pct) / 100);
-      const subtotal = lineItem - discountAmount;
-      const taxAmount = taxType === "exclusive" ? Math.round(subtotal * 0.21) : 0;
+  it.each(
+    matrix,
+  )("%s / quantity %s -> %s tax, %s discount at %s%%", (country, taxType, quantity, discountType, pct) => {
+    const pricing = buildOrderPricing(input({ country, quantity }));
+    const lineItem = UNIT * quantity;
+    const discountAmount = Math.round((lineItem * pct) / 100);
+    const subtotal = lineItem - discountAmount;
+    const taxAmount = taxType === "exclusive" ? Math.round(subtotal * 0.21) : 0;
 
-      expect(pricing).toEqual<OrderPricing>({
-        unitPrice: UNIT,
-        discountedUnitPrice: Math.round(UNIT * (1 - pct / 100)),
-        lineItem,
-        discount: { type: discountType, pct, amount: discountAmount },
-        tax: {
-          type: taxType,
-          pct: taxType === "exclusive" ? 21 : 0,
-          amount: taxAmount,
-        },
-        subtotal,
-        total: subtotal + taxAmount,
-      });
-    },
-  );
+    expect(pricing).toEqual<OrderPricing>({
+      unitPrice: UNIT,
+      discountedUnitPrice: Math.round(UNIT * (1 - pct / 100)),
+      lineItem,
+      discount: { type: discountType, pct, amount: discountAmount },
+      tax: {
+        type: taxType,
+        pct: taxType === "exclusive" ? 21 : 0,
+        amount: taxAmount,
+      },
+      subtotal,
+      total: subtotal + taxAmount,
+    });
+  });
 
   it("NL, organization discount beats the volume tier", () => {
     expect(

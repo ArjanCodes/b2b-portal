@@ -24,23 +24,21 @@ describe("calculateTax", () => {
     });
   });
 
-  it.each(["DE", "FR", "BE"])(
-    "reverse-charges other EU country %s at 0",
-    (country) => {
-      expect(calculateTax(country, 10_000)).toEqual({
-        amountTotal: 10_000,
-        tax: { amount: 0, type: "reverse-charge" },
-      });
-    },
-  );
+  it.each([
+    "DE",
+    "FR",
+    "BE",
+  ])("reverse-charges other EU country %s at 0", (country) => {
+    expect(calculateTax(country, 10_000)).toEqual({
+      amountTotal: 10_000,
+      tax: { amount: 0, type: "reverse-charge" },
+    });
+  });
 
-  it.each(["US", "GB", "CH"])(
-    "zero-rates non-EU country %s",
-    (country) => {
-      expect(calculateTax(country, 10_000)).toEqual({
-        amountTotal: 10_000,
-        tax: { amount: 0, type: "zero-rated" },
-      });
-    },
-  );
+  it.each(["US", "GB", "CH"])("zero-rates non-EU country %s", (country) => {
+    expect(calculateTax(country, 10_000)).toEqual({
+      amountTotal: 10_000,
+      tax: { amount: 0, type: "zero-rated" },
+    });
+  });
 });
