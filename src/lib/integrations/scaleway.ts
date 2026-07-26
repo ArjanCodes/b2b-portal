@@ -6,6 +6,17 @@ import { logger } from "@/lib/helpers/logger";
 let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
   null;
 
+/**
+ * Optional redirect of the SDK to another origin, used by tests to point it at
+ * a fake Scaleway server. When `SCALEWAY_API_BASE_URL` is unset (production and
+ * development) no override is applied and the SDK keeps its own default of
+ * `https://api.scaleway.com`.
+ */
+const apiUrlOverride = (): { apiURL?: string } => {
+  const baseUrl = process.env.SCALEWAY_API_BASE_URL;
+  return baseUrl ? { apiURL: baseUrl.replace(/\/+$/, "") } : {};
+};
+
 const getClient = () => {
   if (!transactionalEmailClient) {
     const client = createClient({
@@ -15,6 +26,7 @@ const getClient = () => {
       defaultProjectId: process.env.SCALEWAY_PROJECT_ID,
       defaultRegion: "fr-par",
       defaultZone: "fr-par-1",
+      ...apiUrlOverride(),
     });
     transactionalEmailClient = new Tem.v1alpha1.API(client);
   }

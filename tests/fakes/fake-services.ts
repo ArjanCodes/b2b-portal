@@ -14,6 +14,7 @@ import {
   type Route,
   routeKey,
 } from "./router";
+import { SCALEWAY_TEM_PREFIX, ScalewayFake } from "./scaleway-fake";
 import { StripeFake } from "./stripe-fake";
 
 export type { FormValue } from "./encoding";
@@ -23,6 +24,7 @@ export type {
   KajabiOfferSeed,
   KajabiProductSeed,
 } from "./kajabi-fake";
+export type { EmailAddress, RecordedEmail } from "./scaleway-fake";
 export type {
   SeededProduct,
   StripeCouponSeed,
@@ -32,12 +34,12 @@ export type {
 } from "./stripe-fake";
 
 /**
- * One in-process HTTP server emulating both Stripe and Kajabi.
+ * One in-process HTTP server emulating Stripe, Kajabi and Scaleway.
  *
- * Point `STRIPE_API_BASE_URL` at `stripeUrl` and `KAJABI_API_BASE_URL` at
- * `kajabiUrl` and the app talks to this server instead of the real services,
- * with no other production code involved: statefulness, fault injection and
- * traffic recording all live here.
+ * Point `STRIPE_API_BASE_URL` at `stripeUrl`, `KAJABI_API_BASE_URL` at
+ * `kajabiUrl` and `SCALEWAY_API_BASE_URL` at `scalewayUrl` and the app talks to
+ * this server instead of the real services, with no other production code
+ * involved: statefulness, fault injection and traffic recording all live here.
  *
  * Both apps read their base URL when their module is first imported, so set the
  * environment variables before importing anything that pulls in
@@ -78,10 +80,22 @@ function isKajabiRoute(pattern: string): boolean {
   return pattern.startsWith(KAJABI_PREFIX);
 }
 
+function isScalewayRoute(pattern: string): boolean {
+  return pattern.startsWith(SCALEWAY_TEM_PREFIX);
+}
+
 function faultBody(pattern: string, status: number): unknown {
   if (isKajabiRoute(pattern)) {
     return {
       errors: [{ status: String(status), title: "Injected failure" }],
+    };
+  }
+
+  if (isScalewayRoute(pattern)) {
+    return {
+      type: status >= 500 ? "internal_server_error" : "invalid_arguments",
+      message: "Injected failure",
+      status_code: status,
     };
   }
 
@@ -105,10 +119,12 @@ function readBody(request: IncomingMessage): Promise<string> {
 export class FakeServices {
   readonly stripe = new StripeFake();
   readonly kajabi = new KajabiFake();
+  readonly scaleway = new ScalewayFake();
 
   private readonly routes: Route[] = [
     ...this.stripe.routes,
     ...this.kajabi.routes,
+    ...this.scaleway.routes,
   ];
   private readonly host: string;
   private readonly requestedPort: number;
@@ -164,6 +180,7 @@ export class FakeServices {
   reset(): void {
     this.stripe.reset();
     this.kajabi.reset();
+    this.scaleway.reset();
     this.faults.clear();
     this.recorded = [];
   }
@@ -254,6 +271,14 @@ export class FakeServices {
   /** Value for `KAJABI_API_BASE_URL`, including the version prefix. */
   get kajabiUrl(): string {
     return `${this.url}${KAJABI_PREFIX}`;
+  }
+
+  /**
+   * Value for `SCALEWAY_API_BASE_URL`. The SDK appends the full
+   * `/transactional-email/v1alpha1/...` path itself.
+   */
+  get scalewayUrl(): string {
+    return this.url;
   }
 
   /** Base URL of the HTTP control plane, for out-of-process tests. */
@@ -386,7 +411,9 @@ export class FakeServices {
 
     const unauthorized = isKajabiRoute(route.pattern)
       ? this.kajabi.authenticate(request)
-      : this.stripe.authenticate(request);
+      : isScalewayRoute(route.pattern)
+        ? this.scaleway.authenticate(request)
+        : this.stripe.authenticate(request);
 
     return unauthorized ?? route.handler(request);
   }

@@ -31,10 +31,10 @@ export const APP_PORT = portFromEnv("E2E_APP_PORT", 3100);
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
 
 /**
- * Fixed port for the fake Stripe/Kajabi server (`tests/fakes`). The fake runs
- * inside the Playwright test process (see `tests/helpers/fixtures.ts`) so specs
- * can seed state and arm faults programmatically, while the app under test
- * reaches it over HTTP via the two base URL overrides below.
+ * Fixed port for the fake Stripe/Kajabi/Scaleway server (`tests/fakes`). The
+ * fake runs inside the Playwright test process (see `tests/helpers/fixtures.ts`)
+ * so specs can seed state and arm faults programmatically, while the app under
+ * test reaches it over HTTP via the base URL overrides below.
  */
 export const FAKE_PORT = portFromEnv("E2E_FAKE_PORT", 3102);
 
@@ -48,8 +48,9 @@ export const DATABASE_URL = `mongodb://127.0.0.1:${MONGO_PORT}/${MONGO_DB_NAME}?
 
 /**
  * Dummy values for every variable `src/env.ts` requires. Nothing here reaches a
- * real service: the sandbox is offline by design, and any code path that would
- * call Stripe, Scaleway or Kajabi is out of scope for the tests that use it.
+ * real service: the sandbox is offline by design, and every code path that
+ * would call Stripe, Kajabi or Scaleway is redirected at the fake server by the
+ * three base URL overrides below.
  */
 export const sandboxEnv: Record<string, string> = {
   APP_ENV: "development",
@@ -59,6 +60,9 @@ export const sandboxEnv: Record<string, string> = {
   SCALEWAY_SECRET_KEY: "00000000-0000-4000-8000-000000000000",
   SCALEWAY_PROJECT_ID: "00000000-0000-4000-8000-000000000001",
   SCALEWAY_ORGANIZATION_ID: "00000000-0000-4000-8000-000000000002",
+  // The Scaleway SDK appends the full `/transactional-email/v1alpha1/...` path
+  // to this origin, so it carries no prefix of its own.
+  SCALEWAY_API_BASE_URL: FAKE_SERVICES_URL,
   STRIPE_SECRET_KEY: "sk_test_sandbox",
   STRIPE_WEBHOOK_SECRET: "whsec_testsecret",
   NEXT_PUBLIC_STRIPE_ACCOUNT_ID: "acct_sandbox",

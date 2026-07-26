@@ -20,6 +20,7 @@ const envSchema = z.object({
   // where they point the clients at the in-process fake server.
   STRIPE_API_BASE_URL: z.url().optional(),
   KAJABI_API_BASE_URL: z.url().optional(),
+  SCALEWAY_API_BASE_URL: z.url().optional(),
 });
 
 export const validateEnv = () => envSchema.safeParse(process.env);
