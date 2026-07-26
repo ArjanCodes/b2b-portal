@@ -30,6 +30,13 @@ export type SeedCourseOptions = {
   slug?: string;
   /** Defaults to a single 100.00 USD price. */
   prices?: SeedPrice[];
+  /**
+   * Cover image. Defaults to a `files.stripe.com` URL (an allowed remote
+   * pattern in `next.config.mjs`), because `next/image` rejects an empty `src`
+   * and every course card renders one. The image itself never loads in the
+   * offline sandbox, which is fine: the card shows its skeleton.
+   */
+  imageUrl?: string;
 };
 
 export type SeededCourse = {
@@ -62,12 +69,14 @@ export async function seedCourse(
     name = `Test Course ${randomUUID()}`,
     slug = `test-course-${randomUUID()}`,
     prices = [{ amount: 10_000, currency: "usd" as Currency }],
+    imageUrl = "https://files.stripe.com/test-course-cover.png",
   } = options;
 
   const course = await prisma.course.create({
     data: {
       name,
       slug,
+      imageUrl,
       stripeProductId: `prod_test_${randomUUID().replace(/-/g, "")}`,
       prices: prices.map((price) => ({
         amount: price.amount,
