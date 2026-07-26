@@ -49,6 +49,14 @@ export const authMiddleware = createMiddleware<Env>(async (c, next) => {
       401,
     );
   }
+
+  // The org-active rule applies to every surface (see `auth/policy`), so valid
+  // API credentials for an unapproved organization are authenticated but not
+  // authorized — the same 403 the browser-session branch returns above.
+  if (!isActiveOrg(organization)) {
+    return c.json({ message: ORGANIZATION_NOT_ACTIVE_MESSAGE }, 403);
+  }
+
   c.set("organization", organization);
   return next();
 });
