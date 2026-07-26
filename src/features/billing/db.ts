@@ -4,10 +4,11 @@ import db from "@/lib/db";
 /**
  * The exactly-once ledger behind Stripe invoice fulfillment.
  *
- * Every claim here is a single conditional update, which MongoDB applies
- * atomically to one document: the caller learns whether *it* won the claim from
- * the number of documents the update matched, so a redelivered webhook that
- * loses the race does nothing instead of repeating the work.
+ * Every claim here is a single atomic statement (an insert against a unique
+ * index, a conditional update, or a delete), which MongoDB applies atomically
+ * to one document: the caller learns whether *it* won the claim from that one
+ * statement's outcome, so a redelivered webhook that loses the race does
+ * nothing instead of repeating the work.
  */
 
 type InvoiceKey = {
@@ -15,8 +16,15 @@ type InvoiceKey = {
   stripeInvoiceId: string;
 };
 
-const uniqueKey = ({ organizationId, stripeInvoiceId }: InvoiceKey) => ({
-  organizationId_stripeInvoiceId: { organizationId, stripeInvoiceId },
+const lineUniqueKey = (
+  { organizationId, stripeInvoiceId }: InvoiceKey,
+  lineKey: string,
+) => ({
+  organizationId_stripeInvoiceId_lineKey: {
+    organizationId,
+    stripeInvoiceId,
+    lineKey,
+  },
 });
 
 const isUniqueConstraintError = (error: unknown) =>
@@ -24,9 +32,9 @@ const isUniqueConstraintError = (error: unknown) =>
   error.code === "P2002";
 
 /**
- * Creates the ledger row for an invoice if it does not exist yet. Two
- * simultaneous deliveries can both try to create it; the loser gets a unique
- * constraint violation, which means the row it wanted is already there.
+ * Creates the invoice-level ledger row if it does not exist yet. A plain
+ * create, not an upsert: two simultaneous deliveries can both try, and the
+ * loser's unique constraint violation means the row it wanted is already there.
  *
  * `markedAt` is written as an explicit `null` rather than left out: a `null`
  * filter in MongoDB matches a field that holds `null`, not one that is absent,
@@ -34,11 +42,7 @@ const isUniqueConstraintError = (error: unknown) =>
  */
 export const ensureInvoiceFulfillment = async (key: InvoiceKey) => {
   try {
-    await db.invoiceFulfillment.upsert({
-      where: uniqueKey(key),
-      create: { ...key, markedAt: null },
-      update: {},
-    });
+    await db.invoiceFulfillment.create({ data: { ...key, markedAt: null } });
   } catch (error) {
     if (!isUniqueConstraintError(error)) {
       throw error;
@@ -46,68 +50,90 @@ export const ensureInvoiceFulfillment = async (key: InvoiceKey) => {
   }
 };
 
-export const getInvoiceFulfillment = async (key: InvoiceKey) => {
-  return db.invoiceFulfillment.findUnique({
-    where: uniqueKey(key),
-  });
+/**
+ * Atomically claims one invoice line. The claim is the row itself, created
+ * against the unique index, so of two concurrent deliveries exactly one gets
+ * `true` and creates that line's seats; the loser's unique constraint
+ * violation means another delivery holds the line, or already fulfilled it.
+ */
+export const claimInvoiceLine = async (key: InvoiceKey, lineKey: string) => {
+  try {
+    await db.invoiceLineFulfillment.create({
+      data: { ...key, lineKey, fulfilledAt: null },
+    });
+    return true;
+  } catch (error) {
+    if (isUniqueConstraintError(error)) {
+      return false;
+    }
+    throw error;
+  }
 };
 
 /**
- * Atomically claims one invoice line. Returns true only if THIS call added the
- * line to the ledger, so only one delivery ever creates that line's seats.
+ * Records that a claimed line's work is done. Only the delivery holding the
+ * claim calls this, so it is an unconditional update of that one row; the
+ * timestamp is what lets a later delivery tell a fulfilled line from one whose
+ * claim is merely held.
  */
-export const claimInvoiceLine = async (key: InvoiceKey, lineKey: string) => {
-  const result = await db.invoiceFulfillment.updateMany({
-    where: {
-      ...key,
-      NOT: { fulfilledLines: { has: lineKey } },
-    },
-    data: {
-      fulfilledLines: { push: lineKey },
-    },
+export const markInvoiceLineFulfilled = async (
+  key: InvoiceKey,
+  lineKey: string,
+) => {
+  await db.invoiceLineFulfillment.update({
+    where: lineUniqueKey(key, lineKey),
+    data: { fulfilledAt: new Date() },
   });
-
-  return result.count === 1;
 };
 
 /**
  * Gives a claimed line back, so a delivery that failed after claiming it does
- * not leave the line permanently unfulfillable.
+ * not leave the line permanently unfulfillable. The row is the claim, so a
+ * single delete releases it without touching any other line's claim.
  */
 export const releaseInvoiceLine = async (key: InvoiceKey, lineKey: string) => {
-  const fulfillment = await getInvoiceFulfillment(key);
-  if (!fulfillment) {
-    return;
-  }
+  await db.invoiceLineFulfillment.deleteMany({ where: { ...key, lineKey } });
+};
 
-  await db.invoiceFulfillment.updateMany({
-    where: key,
-    data: {
-      fulfilledLines: fulfillment.fulfilledLines.filter(
-        (line) => line !== lineKey,
-      ),
-    },
+/** Whether a line's work is known to be complete, not merely claimed. */
+export const isInvoiceLineFulfilled = async (
+  key: InvoiceKey,
+  lineKey: string,
+) => {
+  const line = await db.invoiceLineFulfillment.findUnique({
+    where: lineUniqueKey(key, lineKey),
   });
+
+  return line?.fulfilledAt != null;
 };
 
 /**
  * Atomically claims the right to write the `fulfilled` marker back to Stripe.
- * Returns true only if THIS call claimed it, so the marker is written — and the
- * invoice considered fulfilled — exactly once.
+ * Returns the claim's timestamp only if THIS call claimed it, so the marker is
+ * written, and the invoice considered fulfilled, exactly once; the timestamp
+ * is the caller's proof of ownership for `releaseInvoiceFulfilledMarker`.
  */
 export const claimInvoiceFulfilledMarker = async (key: InvoiceKey) => {
+  const claimedAt = new Date();
   const result = await db.invoiceFulfillment.updateMany({
     where: { ...key, markedAt: null },
-    data: { markedAt: new Date() },
+    data: { markedAt: claimedAt },
   });
 
-  return result.count === 1;
+  return result.count === 1 ? claimedAt : null;
 };
 
-/** Gives the marker claim back after a failed write, so a retry can mark it. */
-export const releaseInvoiceFulfilledMarker = async (key: InvoiceKey) => {
+/**
+ * Gives the marker claim back after a failed write, so a retry can mark it.
+ * Conditional on the caller's own claim timestamp, so a release that arrives
+ * late can never clear a claim another delivery has since taken.
+ */
+export const releaseInvoiceFulfilledMarker = async (
+  key: InvoiceKey,
+  claimedAt: Date,
+) => {
   await db.invoiceFulfillment.updateMany({
-    where: key,
+    where: { ...key, markedAt: claimedAt },
     data: { markedAt: null },
   });
 };

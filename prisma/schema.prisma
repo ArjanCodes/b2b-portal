@@ -212,10 +212,10 @@ model Seat {
 /// Stripe redelivers webhooks, so the same invoice event can arrive more than
 /// once and the event's own copy of the invoice metadata is a snapshot from
 /// when Stripe created it. This collection is the app's own record instead:
-/// `fulfilledLines` names the invoice lines whose seats already exist, and
-/// `markedAt` records that the `fulfilled` marker was written back to Stripe.
-/// Both are claimed with conditional updates, which MongoDB applies atomically
+/// `markedAt` records that the `fulfilled` marker was written back to Stripe,
+/// and is claimed with a conditional update, which MongoDB applies atomically
 /// per document, so a redelivery loses the race instead of doubling the work.
+/// Per-line progress lives in `InvoiceLineFulfillment` below.
 ///
 /// Keyed by organization *and* invoice: the invoice always resolves to exactly
 /// one organization, and scoping the row to it keeps the ledger tenant-owned
@@ -225,10 +225,30 @@ model InvoiceFulfillment {
   id              String    @id @default(auto()) @map("_id") @db.ObjectId
   organizationId  String    @db.ObjectId
   stripeInvoiceId String
-  fulfilledLines  String[]  @default([])
   markedAt        DateTime?
   createdAt       DateTime  @default(now())
 
   @@unique([organizationId, stripeInvoiceId])
   @@map("invoice_fulfillments")
+}
+
+/// One claimed line of a Stripe invoice, in the same ledger.
+///
+/// The row itself is the claim: creating it is a single insert against the
+/// unique index, so of two concurrent deliveries exactly one creates the row
+/// and does the line's work, and giving a failed claim back is a single
+/// delete. `fulfilledAt` is set once the work behind the claim is done, which
+/// is what lets a later delivery tell a finished line from one still in
+/// flight. Same tenant scoping, and the same deliberate lack of a relation
+/// field, as `InvoiceFulfillment` above.
+model InvoiceLineFulfillment {
+  id              String    @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId  String    @db.ObjectId
+  stripeInvoiceId String
+  lineKey         String
+  fulfilledAt     DateTime?
+  createdAt       DateTime  @default(now())
+
+  @@unique([organizationId, stripeInvoiceId, lineKey])
+  @@map("invoice_line_fulfillments")
 }

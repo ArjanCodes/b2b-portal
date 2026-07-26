@@ -1,14 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { stripeAddressToBillingAddress } from "@/features/billing/core";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
-import { updateTaxIdForCustomer } from "@/features/billing/stripe";
+import { updateStripeCustomer } from "@/features/organizations/core";
 import {
   getOrganizationById,
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { logger } from "@/lib/helpers/logger";
-import stripe from "@/lib/integrations/stripe";
 import { ActionError, authActionClient } from "@/lib/safe-action";
 
 export const updateBillingInformationAction = authActionClient
@@ -26,51 +26,42 @@ export const updateBillingInformationAction = authActionClient
         throw new ActionError("Invalid stripe customer id");
       }
 
-      const updatedCustomer = await stripe.customers.update(stripeCustomerId, {
-        name,
-        email: billingEmail,
-        address,
-        tax: {
-          validate_location: "immediately",
-        },
-        expand: ["tax_ids"],
-      });
-
-      // Stripe accepted the change, so it is the truth now: mirror it onto the
-      // organization straight away instead of waiting for the `customer.updated`
-      // echo. The echo still arrives and writes the same values; without this
-      // the dashboard shows the old address until it does, and forever if the
-      // delivery is lost.
-      await updateOrganizationById(organizationId, {
-        name,
-        billingEmail,
-        billingAddress: {
-          line1: address.line1,
-          line2: address.line2,
-          city: address.city,
-          state: address.state,
-          postalCode: address.postal_code,
-          country: address.country,
-        },
-      });
-
-      if (taxId && taxId !== organization?.taxId) {
-        const { success, message } = await updateTaxIdForCustomer(
-          stripeCustomerId,
+      // Customer update plus tax-id update, throwing DomainError when Stripe
+      // rejects either; the action layer surfaces that message to the user.
+      const updatedCustomer = await updateStripeCustomer(
+        { stripeCustomerId, taxId: organization.taxId },
+        {
+          name,
+          billingEmail,
+          billingAddress: stripeAddressToBillingAddress(address),
           taxId,
-          address.country,
-        );
+        },
+        {
+          tax: { validate_location: "immediately" },
+          expand: ["tax_ids"],
+        },
+      );
 
-        if (!success) {
-          throw new ActionError(message);
-        }
-
-        await updateOrganizationById(organizationId, { taxId });
-
+      const taxIdChanged = Boolean(taxId) && taxId !== organization.taxId;
+      if (taxIdChanged) {
         logger.info(
           `Successfully updated tax id for customer ${stripeCustomerId}`,
         );
       }
+
+      // Stripe accepted every change, so it is the truth now: mirror it onto
+      // the organization in one write instead of waiting for the
+      // `customer.updated` echo. The echo still arrives and writes the same
+      // values; without this the dashboard shows the old address until it
+      // does, and forever if the delivery is lost. Writing only after all
+      // Stripe work succeeded means a rejected tax id leaves no half-written
+      // mirror behind.
+      await updateOrganizationById(organizationId, {
+        name,
+        billingEmail,
+        billingAddress: stripeAddressToBillingAddress(address),
+        ...(taxIdChanged ? { taxId } : {}),
+      });
 
       revalidatePath("/dashboard/organization");
 

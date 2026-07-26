@@ -53,6 +53,15 @@ export async function sendAccountApprovalEmailIfNeeded(
   });
 }
 
+/**
+ * Extra Stripe update params a caller may thread through, such as immediate
+ * tax-location validation or expanding tax ids on the returned customer.
+ */
+type StripeCustomerUpdateExtras = Pick<
+  Stripe.CustomerUpdateParams,
+  "tax" | "expand"
+>;
+
 export async function updateStripeCustomerInfo(
   stripeCustomerId: string,
   {
@@ -71,18 +80,23 @@ export async function updateStripeCustomerInfo(
     };
     billingEmail?: string;
   },
+  extras: StripeCustomerUpdateExtras = {},
 ) {
   return await stripe.customers.update(stripeCustomerId, {
     name,
     email: billingEmail || undefined,
     address: {
       line1: billingAddress.line1,
-      line2: billingAddress.line2 || undefined,
+      // `??`, not `||`: an empty string is a value the caller chose and must
+      // reach Stripe (it clears the field there); only null/undefined means
+      // "nothing to send".
+      line2: billingAddress.line2 ?? undefined,
       city: billingAddress.city,
-      state: billingAddress.state || undefined,
+      state: billingAddress.state ?? undefined,
       postal_code: billingAddress.postalCode,
       country: billingAddress.country,
     },
+    ...extras,
   });
 }
 
@@ -104,14 +118,19 @@ export async function updateStripeCustomer(
     taxId: string | null | undefined;
     billingEmail?: string;
   },
+  extras: StripeCustomerUpdateExtras = {},
 ) {
   const { stripeCustomerId, taxId } = organization;
   const { name, billingAddress, taxId: newTaxId, billingEmail } = input;
-  const stripeCustomer = await updateStripeCustomerInfo(stripeCustomerId, {
-    name,
-    billingAddress,
-    billingEmail,
-  });
+  const stripeCustomer = await updateStripeCustomerInfo(
+    stripeCustomerId,
+    {
+      name,
+      billingAddress,
+      billingEmail,
+    },
+    extras,
+  );
 
   // Only touch the tax id when it actually changed.
   if (newTaxId && newTaxId !== taxId) {
@@ -136,6 +155,8 @@ export async function updateStripeCustomer(
       throw new DomainError(message);
     }
   }
+
+  return stripeCustomer;
 }
 
 /**
