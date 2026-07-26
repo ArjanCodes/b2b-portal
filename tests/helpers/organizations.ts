@@ -1,0 +1,208 @@
+/**
+ * Seeding an organization with a ready-to-use identity.
+ *
+ * `seedOrganization()` writes the rows that self-serve signup would write
+ * (organization, admin user, session), using the very same argon2 helpers the
+ * app uses, and hands back both ways of authenticating against the app:
+ *
+ *   - `sessionCookie` for browser specs, `cookieHeader` for request contexts;
+ *   - `apiHeaders` for the public `/api/v0` surface.
+ *
+ * Going through the signup UI is deliberately not an option here: it would call
+ * Stripe. `stripeCustomerId` is filled with a fake `cus_test_…` string instead,
+ * which is all any test that does not touch billing needs.
+ */
+
+import { randomUUID } from "node:crypto";
+import type { Organization, Role, User } from "@prisma/client";
+import { randomToken } from "@/lib/auth/crypto";
+import { hashPassword } from "@/lib/auth/password";
+import { BASE_URL } from "../setup/sandbox";
+import { hashApiKey } from "./api-key";
+import { prisma } from "./db";
+
+/**
+ * Name of the app's session cookie. Mirrors the default in `src/lib/auth/core`
+ * (`options?.sessionCookie?.name ?? "auth_session"`), which `src/lib/authenticator`
+ * does not override. Hardcoded rather than imported because the authenticator
+ * pulls in the app's database client and env parsing.
+ */
+export const SESSION_COOKIE_NAME = "auth_session";
+
+/** Matches `sessionExpiresIn` in `src/lib/auth/core` (30 days). */
+const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+
+/** Password given to every seeded admin unless a spec asks for another one. */
+export const DEFAULT_ADMIN_PASSWORD = "Sandbox-Passw0rd!";
+
+export type SeedOrganizationOptions = {
+  /**
+   * Whether the organization has been approved. `false` seeds the
+   * pending-approval state that blocks both the dashboard and the API.
+   * Defaults to `true`.
+   */
+  approved?: boolean;
+  /** Organization name. Defaults to a unique `Test Org <uuid>`. */
+  name?: string;
+  /** Admin email. Defaults to a unique `<uuid>@example.com`. Lowercased, as signup does. */
+  adminEmail?: string;
+  /** Admin display name. Defaults to `Test Admin`. */
+  adminName?: string;
+  /** Admin plaintext password. Defaults to `DEFAULT_ADMIN_PASSWORD`. */
+  password?: string;
+  /**
+   * Whether the admin's email counts as verified. Defaults to `true` so the
+   * seeded session can act immediately; pass `false` for verification journeys.
+   */
+  emailVerified?: boolean;
+  /** Admin role. Defaults to `ADMIN`. */
+  role?: Role;
+};
+
+/** A cookie in the shape `BrowserContext.addCookies` accepts. */
+export type SessionCookie = {
+  name: string;
+  value: string;
+  domain: string;
+  path: string;
+  httpOnly: boolean;
+  secure: boolean;
+  sameSite: "Lax";
+};
+
+/** Credential headers for the public API, ready to pass as `{ headers }`. */
+export type ApiHeaders = {
+  "X-APP-ID": string;
+  "X-API-KEY": string;
+};
+
+export type SeededOrganization = {
+  organization: Organization;
+  /** The admin user created alongside the organization. */
+  admin: User;
+  /** The admin's plaintext password, for specs that drive the login form. */
+  password: string;
+  /** Id of the session row; also the value carried by the session cookie. */
+  sessionId: string;
+  /** Pass to `context.addCookies([seeded.sessionCookie])` in browser specs. */
+  sessionCookie: SessionCookie;
+  /** `auth_session=<id>`; pass as the `cookie` header from a request context. */
+  cookieHeader: string;
+  /** Pass as `{ headers: seeded.apiHeaders }` on any `/api/v0` request. */
+  apiHeaders: ApiHeaders;
+  /** The organization's public app id (`X-APP-ID`). */
+  appId: string;
+  /** The organization's plaintext API key (`X-API-KEY`); only ever readable here. */
+  apiKey: string;
+};
+
+/**
+ * Seeds an approved organization, its admin user, an active session and a set
+ * of API credentials, in one call.
+ *
+ * ```ts
+ * const org = await seedOrganization();
+ *
+ * // browser spec
+ * await context.addCookies([org.sessionCookie]);
+ *
+ * // api spec
+ * const res = await request.get("/api/v0/learners", { headers: org.apiHeaders });
+ * ```
+ *
+ * Everything that must be unique (organization name, admin email, app id, API
+ * key) is generated per call, so parallel specs sharing the run's database
+ * never collide.
+ */
+export async function seedOrganization(
+  options: SeedOrganizationOptions = {},
+): Promise<SeededOrganization> {
+  const {
+    approved = true,
+    name = `Test Org ${randomUUID()}`,
+    adminEmail = `${randomUUID()}@example.com`,
+    adminName = "Test Admin",
+    password = DEFAULT_ADMIN_PASSWORD,
+    emailVerified = true,
+    role = "ADMIN",
+  } = options;
+
+  const email = adminEmail.toLowerCase();
+  const appId = randomToken();
+  const apiKey = randomToken(64);
+
+  const [passwordHash, apiKeyHash] = await Promise.all([
+    hashPassword(password),
+    hashApiKey(apiKey),
+  ]);
+
+  const organization = await prisma.organization.create({
+    data: {
+      name,
+      appId,
+      apiKey: apiKeyHash,
+      active: approved,
+      billingEmail: email,
+      stripeCustomerId: `cus_test_${randomUUID().replace(/-/g, "")}`,
+      billingAddress: {
+        line1: "1 Test Street",
+        city: "Amsterdam",
+        postalCode: "1011AB",
+        country: "NL",
+      },
+    },
+  });
+
+  const admin = await prisma.user.create({
+    data: {
+      name: adminName,
+      email,
+      emailVerified,
+      role,
+      passwordHash,
+      organizationId: organization.id,
+    },
+  });
+
+  const session = await prisma.session.create({
+    data: {
+      userId: admin.id,
+      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      twoFactorVerified: false,
+    },
+  });
+
+  return {
+    organization,
+    admin,
+    password,
+    sessionId: session.id,
+    sessionCookie: {
+      name: SESSION_COOKIE_NAME,
+      value: session.id,
+      domain: new URL(BASE_URL).hostname,
+      path: "/",
+      httpOnly: true,
+      // The sandbox runs with `APP_ENV=development`, where the app itself
+      // issues a non-secure cookie, so a plain-http request carries it back.
+      secure: false,
+      sameSite: "Lax",
+    },
+    cookieHeader: `${SESSION_COOKIE_NAME}=${session.id}`,
+    apiHeaders: { "X-APP-ID": appId, "X-API-KEY": apiKey },
+    appId,
+    apiKey,
+  };
+}
+
+/**
+ * Seeds an organization that has *not* been approved yet, for pending-approval
+ * scenarios. Identical to `seedOrganization({ approved: false })`; its session
+ * and API credentials are valid, but every guarded surface answers `403` with
+ * `ORGANIZATION_NOT_ACTIVE_MESSAGE` (see `src/lib/auth/policy`).
+ */
+export function seedPendingOrganization(
+  options: Omit<SeedOrganizationOptions, "approved"> = {},
+): Promise<SeededOrganization> {
+  return seedOrganization({ ...options, approved: false });
+}

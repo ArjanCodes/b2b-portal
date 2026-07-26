@@ -1,0 +1,97 @@
+/**
+ * Course and seat seeding.
+ *
+ * Courses are global (they are not owned by an organization), seats are not:
+ * a seat always belongs to one organization and one course. `seedCourse` writes
+ * both in one call so a spec can go straight to assigning, ordering or
+ * inspecting seats.
+ */
+
+import { randomUUID } from "node:crypto";
+import type { Course, Currency, Seat } from "@prisma/client";
+import { prisma } from "./db";
+
+export type SeedPrice = {
+  /** Amount in the currency's minor unit (cents). */
+  amount: number;
+  currency: Currency;
+  /** Defaults to a unique fake `price_test_…` id; no Stripe call is made. */
+  stripePriceId?: string;
+};
+
+export type SeedCourseOptions = {
+  /** Organization the seats belong to. Omit to seed a course with no seats. */
+  organizationId?: string;
+  /** How many empty (unassigned) seats to create. Defaults to `0`. */
+  seats?: number;
+  /** Course name. Defaults to a unique `Test Course <uuid>`. */
+  name?: string;
+  /** Course slug. Defaults to a unique `test-course-<uuid>`; the column is unique. */
+  slug?: string;
+  /** Defaults to a single 100.00 USD price. */
+  prices?: SeedPrice[];
+};
+
+export type SeededCourse = {
+  course: Course;
+  /** The empty seats created for the organization, in creation order. */
+  seats: Seat[];
+};
+
+/**
+ * Seeds a course with prices and `seats` empty seats for an organization.
+ *
+ * ```ts
+ * const org = await seedOrganization();
+ * const { course, seats } = await seedCourse({
+ *   organizationId: org.organization.id,
+ *   seats: 3,
+ *   prices: [{ amount: 25_000, currency: "eur" }],
+ * });
+ * ```
+ *
+ * Seats come back with `learnerId` and `assignedAt` null; use
+ * `backdateSeatAssignment` to give one an assignment timestamp in the past.
+ */
+export async function seedCourse(
+  options: SeedCourseOptions = {},
+): Promise<SeededCourse> {
+  const {
+    organizationId,
+    seats: seatCount = 0,
+    name = `Test Course ${randomUUID()}`,
+    slug = `test-course-${randomUUID()}`,
+    prices = [{ amount: 10_000, currency: "usd" as Currency }],
+  } = options;
+
+  const course = await prisma.course.create({
+    data: {
+      name,
+      slug,
+      stripeProductId: `prod_test_${randomUUID().replace(/-/g, "")}`,
+      prices: prices.map((price) => ({
+        amount: price.amount,
+        currency: price.currency,
+        stripePriceId:
+          price.stripePriceId ?? `price_test_${randomUUID().replace(/-/g, "")}`,
+      })),
+    },
+  });
+
+  if (!organizationId || seatCount < 1) {
+    return { course, seats: [] };
+  }
+
+  await prisma.seat.createMany({
+    data: Array.from({ length: seatCount }, () => ({
+      organizationId,
+      courseId: course.id,
+    })),
+  });
+
+  const seats = await prisma.seat.findMany({
+    where: { organizationId, courseId: course.id },
+  });
+
+  return { course, seats };
+}

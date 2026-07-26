@@ -31,8 +31,12 @@ export default defineConfig({
       testDir: "./tests/e2e",
       use: { ...devices["Desktop Chrome"] },
     },
-    // An `api` project (testDir: "./tests/api") slots in here, without a
-    // browser in `use`, once there are HTTP-level specs to run.
+    {
+      // HTTP-level specs. No browser is launched: they drive the same booted
+      // app through Playwright's `request` fixture, which only needs `baseURL`.
+      name: "api",
+      testDir: "./tests/api",
+    },
   ],
 
   webServer: {
