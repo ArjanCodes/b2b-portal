@@ -219,10 +219,32 @@ export const SeatSchema = z
   .openapi("Seat");
 
 /**
- * `POST` returns one entry per requested learner; a skipped learner (seat taken
- * concurrently) yields `null`, so the array items are nullable.
+ * `POST` returns one entry per learner it processed. A batch fans out into one
+ * external grant per learner and any of them can fail on its own, so each entry
+ * says what became of that learner: `assigned` carries the seat it now holds,
+ * `failed` the learner and why, with no seat and no grant left behind.
  */
-export const SeatAssignResultSchema = z.array(SeatSchema.nullable());
+export const SeatAssignResultSchema = z.array(
+  z.discriminatedUnion("status", [
+    z
+      .object({
+        status: z.literal("assigned"),
+        seat: SeatSchema,
+      })
+      .openapi("Seat Assigned"),
+    z
+      .object({
+        status: z.literal("failed"),
+        learner: SeatLearnerSchema,
+        reason: z.enum(["seat_unavailable", "grant_failed"]).openapi({
+          description:
+            "Why the learner was not assigned: no seat could be claimed, or granting course access failed.",
+        }),
+        message: z.string(),
+      })
+      .openapi("Seat Assignment Failed"),
+  ]),
+);
 
 /**
  * The richer seat shape returned by update and delete: it additionally carries

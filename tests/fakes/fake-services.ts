@@ -68,6 +68,12 @@ export interface FakeServicesOptions {
 
 const CONTROL_PREFIX = "/__control";
 
+/**
+ * A queued failure: `skip` matching requests are let through first, then the
+ * next one fails with `status`.
+ */
+type ArmedFault = { skip: number; status: number };
+
 function isKajabiRoute(pattern: string): boolean {
   return pattern.startsWith(KAJABI_PREFIX);
 }
@@ -108,7 +114,7 @@ export class FakeServices {
   private readonly requestedPort: number;
   private server: Server | null = null;
   private boundPort = 0;
-  private faults = new Map<string, number[]>();
+  private faults = new Map<string, ArmedFault[]>();
   private recorded: RecordedRequest[] = [];
 
   constructor(options: FakeServicesOptions = {}) {
@@ -182,8 +188,29 @@ export class FakeServices {
 
     const queue = this.faults.get(route) ?? [];
     for (let index = 0; index < times; index++) {
-      queue.push(status);
+      queue.push({ skip: 0, status });
     }
+    this.faults.set(route, queue);
+  }
+
+  /**
+   * Arms the `nth` (1-based) matching request from now on to fail with
+   * `status`, letting the ones before it through. `failNth(route, 1)` is
+   * `failNext(route)`; `failNth(route, 2)` fails the second request only, which
+   * is how a test targets one item of a batch that hits the same route once per
+   * item.
+   */
+  failNth(route: string, nth: number, status = 500): void {
+    if (!this.routeKeys().includes(route)) {
+      throw new Error(`Unknown fake route: ${route}`);
+    }
+
+    if (nth < 1) {
+      return;
+    }
+
+    const queue = this.faults.get(route) ?? [];
+    queue.push({ skip: nth - 1, status });
     this.faults.set(route, queue);
   }
 
@@ -241,13 +268,22 @@ export class FakeServices {
       return undefined;
     }
 
-    const status = queue.shift();
+    const head = queue[0];
+
+    // A fault armed for a later request lets this one through and moves one
+    // step closer to firing.
+    if (head.skip > 0) {
+      head.skip -= 1;
+      return undefined;
+    }
+
+    queue.shift();
 
     if (queue.length === 0) {
       this.faults.delete(route);
     }
 
-    return status;
+    return head.status;
   }
 
   private async handle(
