@@ -83,9 +83,15 @@ export async function seedCourse(
   }
 
   await prisma.seat.createMany({
+    // `learnerId` and `assignedAt` are written explicitly, exactly as the app
+    // writes them: Prisma's MongoDB connector reads a `null` filter as "the
+    // field is set to null", so a document that simply omits the field is
+    // invisible to the `learnerId: null` guard the atomic seat claim relies on.
     data: Array.from({ length: seatCount }, () => ({
       organizationId,
       courseId: course.id,
+      learnerId: null,
+      assignedAt: null,
     })),
   });
 
