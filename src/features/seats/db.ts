@@ -148,14 +148,30 @@ export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
   });
 };
 
-export const createEmptySeatsForCourse = async (
+/**
+ * Creates the empty seats an invoice still owes an organization for a course,
+ * and only those. Counting what that invoice already produced makes the call
+ * idempotent: a redelivered webhook, or a retry after a create that only got
+ * half way, tops the course up to the invoiced quantity instead of doubling it.
+ * Returns how many seats this call created.
+ */
+export const createMissingSeatsForCourse = async (
   courseId: string,
   organizationId: string,
   quantity: number,
   stripeInvoiceId: string,
 ) => {
-  return db.seat.createMany({
-    data: Array.from({ length: quantity }, () => ({
+  const existing = await db.seat.count({
+    where: { courseId, organizationId, stripeInvoiceId },
+  });
+
+  const missing = quantity - existing;
+  if (missing < 1) {
+    return 0;
+  }
+
+  await db.seat.createMany({
+    data: Array.from({ length: missing }, () => ({
       courseId,
       organizationId,
       assignedAt: null,
@@ -163,6 +179,8 @@ export const createEmptySeatsForCourse = async (
       stripeInvoiceId,
     })),
   });
+
+  return missing;
 };
 
 export const deleteSeatsByIds = async (ids: string[]) => {
