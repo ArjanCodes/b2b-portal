@@ -235,6 +235,16 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   ).toBeVisible();
   await expect(page.getByText("in review")).toBeVisible();
 
+  // The invoice is left as a draft (`invoiceFinalizationPolicy: MANUAL`), so
+  // Stripe has not assigned a number yet: the row says so rather than showing
+  // an empty value.
+  expect(invoice.number).toBeNull();
+  await expect(
+    page
+      .getByText("Order number:", { exact: true })
+      .locator("xpath=following-sibling::span"),
+  ).toHaveText("Pending");
+
   // The description is Stripe's, not the app's; only the quantity and the
   // amount are the app's contract here.
   const items = page
