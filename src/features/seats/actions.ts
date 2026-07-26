@@ -332,10 +332,17 @@ export const adminAssignSeatAction = sysAdminActionClient
       throw new ActionError("Seat already assigned");
     }
 
+    // A grant can fail by returning `success: false` *or* by throwing (an
+    // unreachable Kajabi, a rejected token request, a missing Stripe product).
+    // Both must release the seat claimed above, or a transient outage strands a
+    // paid seat on a learner who never got access.
     const result = await grantStripeOffer({
       stripeProductId: course.stripeProductId,
       name: learner.name,
       email: learner.email,
+    }).catch((error: unknown) => {
+      logger.error(`Kajabi grant threw for learner ${learner.id}: ${error}`);
+      return { success: false };
     });
 
     if (!result.success) {
