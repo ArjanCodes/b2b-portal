@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import {
   disconnectTestDb,
   seedOrganization,
   seedPendingOrganization,
 } from "../helpers";
+import { expect, test } from "../helpers/fixtures";
 
 /**
  * The credential guard in front of every organization-scoped endpoint

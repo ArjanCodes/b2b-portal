@@ -1,10 +1,10 @@
-import { expect, test } from "@playwright/test";
 import {
   disconnectTestDb,
   seedCourse,
   seedLearner,
   seedOrganization,
 } from "../helpers";
+import { expect, test } from "../helpers/fixtures";
 
 /**
  * The tenant boundary of the public API. Every organization-scoped read is

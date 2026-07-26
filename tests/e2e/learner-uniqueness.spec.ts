@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
-import { expect, test } from "@playwright/test";
 import { Prisma, PrismaClient } from "@prisma/client";
+import { expect, test } from "../helpers/fixtures";
 import { DATABASE_URL } from "../setup/sandbox";
 
 /**

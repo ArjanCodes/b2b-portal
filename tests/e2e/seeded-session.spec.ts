@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
 import { disconnectTestDb, seedOrganization } from "../helpers";
+import { expect, test } from "../helpers/fixtures";
 
 /**
  * Contract test for `seedOrganization`: the session it writes must be accepted

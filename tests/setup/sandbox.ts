@@ -20,6 +20,16 @@ export const APP_PORT = 3100;
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
 
 /**
+ * Fixed port for the fake Stripe/Kajabi server (`tests/fakes`). The fake runs
+ * inside the Playwright test process (see `tests/helpers/fixtures.ts`) so specs
+ * can seed state and arm faults programmatically, while the app under test
+ * reaches it over HTTP via the two base URL overrides below.
+ */
+export const FAKE_PORT = 3102;
+
+export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
+
+/**
  * Prisma's MongoDB connector needs a replica set (it uses transactions), so the
  * sandbox runs a single-node one and the URL names it explicitly.
  */
@@ -41,6 +51,8 @@ export const sandboxEnv: Record<string, string> = {
   STRIPE_SECRET_KEY: "sk_test_sandbox",
   STRIPE_WEBHOOK_SECRET: "whsec_testsecret",
   NEXT_PUBLIC_STRIPE_ACCOUNT_ID: "acct_sandbox",
+  STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
+  KAJABI_API_BASE_URL: `${FAKE_SERVICES_URL}/kajabi/v1`,
   KAJABI_CLIENT_ID: "kajabi-sandbox-client-id",
   KAJABI_CLIENT_SECRET: "kajabi-sandbox-client-secret",
   KAJABI_SITE_ID: "kajabi-sandbox-site-id",

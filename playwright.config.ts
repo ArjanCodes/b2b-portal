@@ -12,10 +12,13 @@ import { BASE_URL } from "./tests/setup/sandbox";
  */
 export default defineConfig({
   testDir: "./tests",
-  fullyParallel: true,
+  // Serial on purpose: all specs share one app, one database and one fake
+  // Stripe/Kajabi server whose fault queue and traffic recorder are global.
+  // Parallel workers would let one test's armed failure hit another's request.
+  fullyParallel: false,
   forbidOnly: Boolean(process.env.CI),
   retries: process.env.CI ? 1 : 0,
-  workers: process.env.CI ? 1 : undefined,
+  workers: 1,
   reporter: process.env.CI
     ? [["list"], ["html", { open: "never" }]]
     : [["html", { open: "on-failure" }]],
