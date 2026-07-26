@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
-import { getOrganizationById } from "@/features/organizations/db";
+import {
+  getOrganizationById,
+  updateOrganizationById,
+} from "@/features/organizations/db";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
 import { ActionError, authActionClient } from "@/lib/safe-action";
@@ -33,6 +36,24 @@ export const updateBillingInformationAction = authActionClient
         expand: ["tax_ids"],
       });
 
+      // Stripe accepted the change, so it is the truth now: mirror it onto the
+      // organization straight away instead of waiting for the `customer.updated`
+      // echo. The echo still arrives and writes the same values; without this
+      // the dashboard shows the old address until it does, and forever if the
+      // delivery is lost.
+      await updateOrganizationById(organizationId, {
+        name,
+        billingEmail,
+        billingAddress: {
+          line1: address.line1,
+          line2: address.line2,
+          city: address.city,
+          state: address.state,
+          postalCode: address.postal_code,
+          country: address.country,
+        },
+      });
+
       if (taxId && taxId !== organization?.taxId) {
         const { success, message } = await updateTaxIdForCustomer(
           stripeCustomerId,
@@ -43,6 +64,8 @@ export const updateBillingInformationAction = authActionClient
         if (!success) {
           throw new ActionError(message);
         }
+
+        await updateOrganizationById(organizationId, { taxId });
 
         logger.info(
           `Successfully updated tax id for customer ${stripeCustomerId}`,
