@@ -10,6 +10,7 @@ import {
 import { getOrganizationById } from "@/features/organizations/db";
 import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
+  claimSeatById,
   createSeats,
   deleteSeatsByIds,
   getSeatById,
@@ -297,18 +298,35 @@ export const adminAssignSeatAction = sysAdminActionClient
       logger.info(`Created learner ${learner.id} for ${email}`);
     }
 
-    await grantStripeOffer({
+    // Claim the seat atomically before any external work, exactly as the
+    // regular assignment path does: the check above only sees the seat as it
+    // was read, so without the DB guard two concurrent assignments both grant
+    // the offer and both write the same seat.
+    const claimed = await claimSeatById(seatId, learner.id);
+
+    if (!claimed) {
+      logger.error(`Seat already assigned for ${seatId}`);
+      throw new ActionError("Seat already assigned");
+    }
+
+    const result = await grantStripeOffer({
       stripeProductId: course.stripeProductId,
       name: learner.name,
       email: learner.email,
     });
+
+    if (!result.success) {
+      // Release the seat we claimed so a failed grant doesn't strand it.
+      await updateSeatById(seatId, { learnerId: null, assignedAt: null });
+      logger.error(
+        `Failed to assign seat ${seatId} in Kajabi; released the seat`,
+      );
+      throw new ActionError("Failed to assign seat");
+    }
+
     logger.info(`Seat for ${learner.id} assigned in Kajabi`);
 
-    // Assign seat
-    const assignedSeat = await updateSeatById(seatId, {
-      learnerId: learner.id,
-      assignedAt: new Date(),
-    });
+    const assignedSeat = await getSeatById(seatId);
 
     logger.info(`Seat ${seatId} assigned to ${learner.id}`);
 
