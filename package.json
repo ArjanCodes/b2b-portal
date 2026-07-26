@@ -11,6 +11,7 @@
     "format": "biome format --write",
     "test": "vitest run",
     "test:watch": "vitest",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
@@ -82,6 +83,7 @@
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",
+    "@playwright/test": "^1.62.0",
     "@tailwindcss/postcss": "^4.3.0",
     "@tailwindcss/typography": "^0.5.20",
     "@types/lodash.clonedeep": "^4.5.9",
@@ -92,6 +94,7 @@
     "@types/react-dom": "^19.2.3",
     "@types/traverse": "^0.6.37",
     "knip": "^6.16.1",
+    "mongodb-memory-server": "^11.2.0",
     "postcss": "^8.5.15",
     "prisma": "^6.19.3",
     "react-email": "6.6.0",
