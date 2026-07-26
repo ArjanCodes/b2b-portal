@@ -11,6 +11,9 @@ let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
  * a fake Scaleway server. When `SCALEWAY_API_BASE_URL` is unset (production and
  * development) no override is applied and the SDK keeps its own default of
  * `https://api.scaleway.com`.
+ *
+ * Resolved on first use, when the client below is built, so nothing here
+ * depends on module import order. The credentials are read the same way.
  */
 const apiUrlOverride = (): { apiURL?: string } => {
   const baseUrl = process.env.SCALEWAY_API_BASE_URL;

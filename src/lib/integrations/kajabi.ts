@@ -3,16 +3,17 @@ import { logger } from "@/lib/helpers/logger";
 const DEFAULT_KAJABI_API_BASE = "https://api.kajabi.com/v1";
 
 /**
- * Base URL of the Kajabi API. `KAJABI_API_BASE_URL` is unset in production and
- * development; tests set it to point the client at a fake Kajabi server. Read
- * per call so it does not depend on module import order.
+ * Optional redirect of the client to another origin, used by tests to point it
+ * at a fake Kajabi server. When `KAJABI_API_BASE_URL` is unset (production and
+ * development) the real API base above is used.
+ *
+ * Resolved per call, so nothing here depends on module import order. The
+ * credentials below are read the same way for the same reason.
  */
 const kajabiApiBase = () =>
   process.env.KAJABI_API_BASE_URL || DEFAULT_KAJABI_API_BASE;
 
-const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;
-const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET;
-const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID;
+const kajabiSiteId = () => process.env.KAJABI_SITE_ID;
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 
@@ -26,8 +27,8 @@ async function getAccessToken(): Promise<string> {
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       grant_type: "client_credentials",
-      client_id: KAJABI_CLIENT_ID,
-      client_secret: KAJABI_CLIENT_SECRET,
+      client_id: process.env.KAJABI_CLIENT_ID,
+      client_secret: process.env.KAJABI_CLIENT_SECRET,
     }),
   });
 
@@ -162,7 +163,7 @@ async function listResource<T>(
 ): Promise<T[]> {
   const results: T[] = [];
   let path: string | null = `/${resource}?${new URLSearchParams({
-    "filter[site_id]": KAJABI_SITE_ID,
+    "filter[site_id]": kajabiSiteId(),
     "page[size]": "100",
     ...params,
   }).toString()}`;
@@ -203,7 +204,7 @@ export async function findContactByEmail(
   email: string,
 ): Promise<string | null> {
   const params = new URLSearchParams({
-    "filter[site_id]": KAJABI_SITE_ID,
+    "filter[site_id]": kajabiSiteId(),
     "filter[email_contains]": email,
   });
 
@@ -244,7 +245,7 @@ async function createContact(name: string, email: string): Promise<string> {
         },
         relationships: {
           site: {
-            data: { type: "sites", id: KAJABI_SITE_ID },
+            data: { type: "sites", id: kajabiSiteId() },
           },
         },
       },

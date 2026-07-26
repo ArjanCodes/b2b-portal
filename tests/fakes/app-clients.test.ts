@@ -1,16 +1,20 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import * as kajabi from "@/lib/integrations/kajabi";
+import { sendMail } from "@/lib/integrations/scaleway";
 import { FakeServices } from "./fake-services";
 
 /**
- * Proves the two env overrides are all it takes to redirect the real
- * integration clients at the fake. Both clients are imported dynamically after
- * the server is listening, because the Stripe client reads its base URL when
- * the module is first evaluated.
+ * Proves the three env overrides are all it takes to redirect the real
+ * integration clients at the fake.
+ *
+ * Kajabi resolves its base URL per call and Scaleway resolves its on first use,
+ * so a plain static import is enough for both. The Stripe SDK fixes its origin
+ * when the module builds its instance, so that one alone is imported
+ * dynamically, after the server is listening and the variable is set.
  */
 
 let fake: FakeServices;
 let stripe: typeof import("@/lib/integrations/stripe").default;
-let kajabi: typeof import("@/lib/integrations/kajabi");
 
 beforeAll(async () => {
   fake = await new FakeServices().start();
@@ -21,9 +25,13 @@ beforeAll(async () => {
   process.env.KAJABI_CLIENT_ID = "fake-client-id";
   process.env.KAJABI_CLIENT_SECRET = "fake-client-secret";
   process.env.KAJABI_SITE_ID = "site_1";
+  process.env.SCALEWAY_API_BASE_URL = fake.scalewayUrl;
+  process.env.SCALEWAY_ACCESS_KEY = "SCWXXXXXXXXXXXXXXXXX";
+  process.env.SCALEWAY_SECRET_KEY = "00000000-0000-4000-8000-000000000000";
+  process.env.SCALEWAY_PROJECT_ID = "00000000-0000-4000-8000-000000000001";
+  process.env.SCALEWAY_ORGANIZATION_ID = "00000000-0000-4000-8000-000000000002";
 
   stripe = (await import("@/lib/integrations/stripe")).default;
-  kajabi = await import("@/lib/integrations/kajabi");
 });
 
 afterAll(async () => {
@@ -116,5 +124,23 @@ describe("kajabi client", () => {
     expect(courses).toHaveLength(1);
     expect(courses[0].title).toBe("Software Design");
     expect(courses[0].offerIds).toEqual([offerId]);
+  });
+});
+
+describe("scaleway client", () => {
+  it("records a mail on the fake when SCALEWAY_API_BASE_URL is set", async () => {
+    await sendMail({
+      to: "learner@acme.test",
+      subject: "Your enrolment",
+      html: "<p>Welcome aboard</p>",
+      cc: ["ops@acme.test"],
+    });
+
+    const email = fake.scaleway.lastEmail();
+
+    expect(fake.scaleway.emailCount).toBe(1);
+    expect(email?.to).toEqual(["learner@acme.test"]);
+    expect(email?.cc).toEqual(["ops@acme.test"]);
+    expect(email?.subject).toBe("Your enrolment");
   });
 });
