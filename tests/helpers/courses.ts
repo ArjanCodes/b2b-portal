@@ -86,6 +86,12 @@ export async function seedCourse(
     data: Array.from({ length: seatCount }, () => ({
       organizationId,
       courseId: course.id,
+      // Written explicitly, exactly like `createEmptySeatsForCourse` does in
+      // the app: MongoDB stores an omitted optional field as *missing*, and a
+      // missing field does not match the `learnerId: null` / `assignedAt: null`
+      // guard the atomic seat claim relies on.
+      learnerId: null,
+      assignedAt: null,
     })),
   });
 

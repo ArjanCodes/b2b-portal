@@ -121,8 +121,12 @@ function relationshipIds(json: unknown): string[] {
   );
 }
 
+/** `expires_in` of an issued token, in seconds. Matches the real API. */
+const DEFAULT_TOKEN_EXPIRES_IN = 7200;
+
 export class KajabiFake {
   private state = createState();
+  private tokenExpiresIn = DEFAULT_TOKEN_EXPIRES_IN;
 
   readonly routes: Route[] = [
     {
@@ -169,6 +173,23 @@ export class KajabiFake {
 
   reset(): void {
     this.state = createState();
+    this.tokenExpiresIn = DEFAULT_TOKEN_EXPIRES_IN;
+  }
+
+  /**
+   * Sets the `expires_in` the token endpoint reports, in seconds.
+   *
+   * The app caches its OAuth token in module scope for the lifetime of its
+   * process, and that process outlives every spec in a run: once it holds a
+   * two-hour token, arming a failure on the token endpoint injects nothing. A
+   * value of `60` is already expired by the client's own 60s refresh margin, so
+   * every Kajabi call fetches a new token and the endpoint stays testable.
+   *
+   * Reset along with the rest of the fake, so a spec that wants it sets it
+   * before its first Kajabi call.
+   */
+  setTokenExpiresIn(seconds: number): void {
+    this.tokenExpiresIn = seconds;
   }
 
   /**
@@ -270,7 +291,7 @@ export class KajabiFake {
       body: {
         access_token: `fake-kajabi-token-${this.state.tokensIssued}`,
         token_type: "bearer",
-        expires_in: 7200,
+        expires_in: this.tokenExpiresIn,
       },
     };
   }
