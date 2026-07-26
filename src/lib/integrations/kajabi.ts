@@ -1,6 +1,15 @@
 import { logger } from "@/lib/helpers/logger";
 
-const KAJABI_API_BASE = "https://api.kajabi.com/v1";
+const DEFAULT_KAJABI_API_BASE = "https://api.kajabi.com/v1";
+
+/**
+ * Base URL of the Kajabi API. `KAJABI_API_BASE_URL` is unset in production and
+ * development; tests set it to point the client at a fake Kajabi server. Read
+ * per call so it does not depend on module import order.
+ */
+const kajabiApiBase = () =>
+  process.env.KAJABI_API_BASE_URL || DEFAULT_KAJABI_API_BASE;
+
 const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;
 const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET;
 const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID;
@@ -12,7 +21,7 @@ async function getAccessToken(): Promise<string> {
     return cachedToken.accessToken;
   }
 
-  const response = await fetch(`${KAJABI_API_BASE}/oauth/token`, {
+  const response = await fetch(`${kajabiApiBase()}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -44,7 +53,7 @@ async function kajabiRequest(
   options: RequestInit = {},
 ): Promise<Response> {
   const token = await getAccessToken();
-  return fetch(`${KAJABI_API_BASE}${path}`, {
+  return fetch(`${kajabiApiBase()}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -176,7 +185,7 @@ async function listResource<T>(
     results.push(...(data ?? []).map(map));
 
     // `links.next` is an absolute URL; strip the API base to reuse kajabiRequest.
-    path = links?.next ? links.next.replace(KAJABI_API_BASE, "") : null;
+    path = links?.next ? links.next.replace(kajabiApiBase(), "") : null;
   }
 
   return results;
