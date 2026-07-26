@@ -14,7 +14,12 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { Organization, Role, User } from "@prisma/client";
+import type {
+  Organization,
+  Role,
+  SeatAccessPolicy,
+  User,
+} from "@prisma/client";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { BASE_URL } from "../setup/sandbox";
@@ -57,6 +62,18 @@ export type SeedOrganizationOptions = {
   emailVerified?: boolean;
   /** Admin role. Defaults to `ADMIN`. */
   role?: Role;
+  /**
+   * When seats become available: on invoice finalization or on payment.
+   * Defaults to `INVOICE_FINALIZED`, as the schema does.
+   */
+  seatAccessPolicy?: SeatAccessPolicy;
+  /**
+   * Stripe customer id to store on the organization. Defaults to a unique fake
+   * `cus_test_…` string. Pass the id of a customer seeded in the fake Stripe
+   * server when a spec drives a billing path that must resolve this
+   * organization from its customer.
+   */
+  stripeCustomerId?: string;
 };
 
 /** A cookie in the shape `BrowserContext.addCookies` accepts. */
@@ -94,6 +111,8 @@ export type SeededOrganization = {
   appId: string;
   /** The organization's plaintext API key (`X-API-KEY`); only ever readable here. */
   apiKey: string;
+  /** The Stripe customer id stored on the organization, never null. */
+  stripeCustomerId: string;
 };
 
 /**
@@ -125,6 +144,8 @@ export async function seedOrganization(
     password = DEFAULT_ADMIN_PASSWORD,
     emailVerified = true,
     role = "ADMIN",
+    seatAccessPolicy = "INVOICE_FINALIZED",
+    stripeCustomerId = `cus_test_${randomUUID().replace(/-/g, "")}`,
   } = options;
 
   const email = adminEmail.toLowerCase();
@@ -143,7 +164,8 @@ export async function seedOrganization(
       apiKey: apiKeyHash,
       active: approved,
       billingEmail: email,
-      stripeCustomerId: `cus_test_${randomUUID().replace(/-/g, "")}`,
+      stripeCustomerId,
+      seatAccessPolicy,
       billingAddress: {
         line1: "1 Test Street",
         city: "Amsterdam",
@@ -192,6 +214,7 @@ export async function seedOrganization(
     apiHeaders: { "X-APP-ID": appId, "X-API-KEY": apiKey },
     appId,
     apiKey,
+    stripeCustomerId,
   };
 }
 
