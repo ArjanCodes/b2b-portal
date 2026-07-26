@@ -1,7 +1,12 @@
 import { randomUUID } from "node:crypto";
-import { Prisma, PrismaClient } from "@prisma/client";
+import { Prisma } from "@prisma/client";
+import {
+  disconnectTestDb,
+  prisma,
+  TEST_BILLING_ADDRESS,
+  uniqueEmail,
+} from "../helpers";
 import { expect, test } from "../helpers/fixtures";
-import { DATABASE_URL } from "../setup/sandbox";
 
 /**
  * Canary for the sandbox itself: a duplicate learner may only be rejected if
@@ -10,29 +15,20 @@ import { DATABASE_URL } from "../setup/sandbox";
  * second insert succeeds and this test fails.
  */
 
-const prisma = new PrismaClient({ datasourceUrl: DATABASE_URL });
-
-test.afterAll(async () => {
-  await prisma.$disconnect();
-});
+test.afterAll(disconnectTestDb);
 
 test("rejects two learners sharing an email in one organization", async () => {
   const organization = await prisma.organization.create({
     data: {
       name: "Uniqueness Canary",
       appId: randomUUID(),
-      billingAddress: {
-        line1: "1 Test Street",
-        city: "Amsterdam",
-        postalCode: "1011AB",
-        country: "NL",
-      },
+      billingAddress: TEST_BILLING_ADDRESS,
     },
   });
 
   const learner = {
     name: "Canary Learner",
-    email: `${randomUUID()}@example.com`,
+    email: uniqueEmail(),
     organizationId: organization.id,
   };
 

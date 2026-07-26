@@ -25,19 +25,17 @@
  */
 
 import { randomUUID } from "node:crypto";
+import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   disconnectTestDb,
+  fillSignupForm,
   prisma,
   seedOrganization,
   seedSysAdmin,
+  signIn,
+  TEST_VAT_ID,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
-
-const TAX_ID_ROUTE = "POST /v1/customers/:customer/tax_ids";
-const CUSTOMER_ROUTE = "POST /v1/customers";
-const DELETE_CUSTOMER_ROUTE = "DELETE /v1/customers/:id";
-
-const PASSWORD = "Sandbox-Passw0rd!";
 
 test.afterAll(disconnectTestDb);
 
@@ -51,30 +49,17 @@ test("unwinds every step when registering the tax id fails", async ({
 
   // Step 2 of the saga fails, after the customer exists but before any row is
   // written. Injected Stripe failures are not retried by the SDK.
-  fake.failNext(TAX_ID_ROUTE, 1, 500);
+  fake.failNext(STRIPE_ROUTES.createTaxId, 1, 500);
 
   await page.goto("/auth/signup");
 
-  await page.getByLabel("Full name").fill("Nina Novak");
-  await page.getByLabel("Email").fill(email);
-  await page.getByLabel("Password").fill(PASSWORD);
-
-  // Country options carry a flag image next to the name, so they are matched on
-  // their exact text rather than on an accessible name.
-  await page.getByRole("button", { name: "Country" }).click();
-  await page.getByPlaceholder("Search country...").fill("Netherlands");
-  await page
-    .getByRole("option")
-    .filter({ hasText: /^Netherlands$/ })
-    .click();
-
-  await page.getByPlaceholder("City").fill("Amsterdam");
-  await page.getByPlaceholder("Postal code").fill("1011AB");
-  await page.getByPlaceholder("Address line 1").fill("Dam 1");
-  await page.getByLabel("Business name").fill(organizationName);
-  // Without a VAT id the saga never reaches the tax id step at all.
-  await page.getByLabel("VAT ID").fill("NL856597971B01");
-  await page.keyboard.press("Tab");
+  await fillSignupForm(page, {
+    name: "Nina Novak",
+    email,
+    organizationName,
+    // Without a VAT id the saga never reaches the tax id step at all.
+    taxId: TEST_VAT_ID,
+  });
 
   await page.getByRole("button", { name: "Sign up" }).click();
 
@@ -84,10 +69,10 @@ test("unwinds every step when registering the tax id fails", async ({
   ).toBeVisible();
 
   // The customer was created, then deleted again by the compensating step.
-  expect(fake.requestCount(CUSTOMER_ROUTE)).toBe(1);
-  expect(fake.requestCount(DELETE_CUSTOMER_ROUTE)).toBe(1);
+  expect(fake.requestCount(STRIPE_ROUTES.createCustomer)).toBe(1);
+  expect(fake.requestCount(STRIPE_ROUTES.deleteCustomer)).toBe(1);
 
-  const deleteRequest = fake.lastRequest(DELETE_CUSTOMER_ROUTE);
+  const deleteRequest = fake.lastRequest(STRIPE_ROUTES.deleteCustomer);
   const customerId = deleteRequest?.path.split("/").at(-1) ?? "";
 
   expect(customerId).toMatch(/^cus_/);
@@ -130,7 +115,7 @@ test("keeps a pre-existing Stripe customer when provisioning is unwound", async 
   const taken = await seedOrganization();
 
   const sysAdmin = await seedSysAdmin();
-  await context.addCookies([sysAdmin.sessionCookie]);
+  await signIn(context, sysAdmin);
 
   await page.goto("/admin");
   await page.getByRole("button", { name: "Create organization" }).click();
@@ -153,8 +138,8 @@ test("keeps a pre-existing Stripe customer when provisioning is unwound", async 
   await expect(dialog).toBeVisible();
 
   // The customer the saga did not create is left untouched.
-  expect(fake.requestCount(CUSTOMER_ROUTE)).toBe(0);
-  expect(fake.requestCount(DELETE_CUSTOMER_ROUTE)).toBe(0);
+  expect(fake.requestCount(STRIPE_ROUTES.createCustomer)).toBe(0);
+  expect(fake.requestCount(STRIPE_ROUTES.deleteCustomer)).toBe(0);
   expect(fake.stripe.isCustomerDeleted(existingCustomerId)).toBe(false);
   expect(fake.stripe.getCustomer(existingCustomerId)?.name).toBe(
     "Acme Existing",

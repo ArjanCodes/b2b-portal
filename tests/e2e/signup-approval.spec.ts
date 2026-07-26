@@ -10,31 +10,21 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { Page } from "@playwright/test";
+import { STRIPE_ROUTES } from "../fakes/routes";
 import {
+  DEFAULT_ADMIN_PASSWORD,
   disconnectTestDb,
+  fillSignupForm,
   prisma,
   readEmailVerificationCode,
+  SIGNUP_COUNTRY,
+  type SignupDetails,
   seedCourse,
   seedSysAdmin,
+  TEST_VAT_ID,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 import { BASE_URL } from "../setup/sandbox";
-
-/** Signup posts the billing country straight to Stripe, so it must be real. */
-const COUNTRY = { name: "Netherlands", alpha2: "NL" };
-
-/** An EU country enables the VAT field, which is what registers a Stripe tax id. */
-const VAT_ID = "NL856597971B01";
-
-const PASSWORD = "Sandbox-Passw0rd!";
-
-type SignupDetails = {
-  name: string;
-  email: string;
-  organizationName: string;
-  taxId?: string;
-};
 
 function uniqueSignup(): SignupDetails {
   const id = randomUUID();
@@ -43,47 +33,8 @@ function uniqueSignup(): SignupDetails {
     name: "Nina Novak",
     email: `founder-${id}@acme-signup.test`,
     organizationName: `Acme Signup ${id}`,
-    taxId: VAT_ID,
+    taxId: TEST_VAT_ID,
   };
-}
-
-/**
- * The billing country lives in a popover-backed command list, not a `<select>`.
- * Each option renders a flag image alongside the name, so options are matched on
- * their exact text rather than on an accessible name.
- */
-async function selectCountry(page: Page, name: string) {
-  await page.getByRole("button", { name: "Country" }).click();
-  await page.getByPlaceholder("Search country...").fill(name);
-  await page
-    .getByRole("option")
-    .filter({ hasText: new RegExp(`^${name}$`) })
-    .click();
-  await expect(page.getByRole("button", { name })).toBeVisible();
-}
-
-/**
- * Fills every field of the real signup form. The submit button stays disabled
- * until the form is both dirty and valid, and the form validates on blur, so
- * the last field is tabbed out of before the caller submits.
- */
-async function fillSignupForm(page: Page, details: SignupDetails) {
-  await page.getByLabel("Full name").fill(details.name);
-  await page.getByLabel("Email").fill(details.email);
-  await page.getByLabel("Password").fill(PASSWORD);
-
-  await selectCountry(page, COUNTRY.name);
-  await page.getByPlaceholder("City").fill("Amsterdam");
-  await page.getByPlaceholder("Postal code").fill("1011AB");
-  await page.getByPlaceholder("Address line 1").fill("Dam 1");
-
-  await page.getByLabel("Business name").fill(details.organizationName);
-
-  if (details.taxId) {
-    await page.getByLabel("VAT ID").fill(details.taxId);
-  }
-
-  await page.keyboard.press("Tab");
 }
 
 test.afterAll(disconnectTestDb);
@@ -95,7 +46,7 @@ test("rejects a consumer email domain with the business-email message", async ({
 
   await page.getByLabel("Full name").fill("Nina Novak");
   await page.getByLabel("Email").fill("nina.novak@gmail.com");
-  await page.getByLabel("Password").fill(PASSWORD);
+  await page.getByLabel("Password").fill(DEFAULT_ADMIN_PASSWORD);
 
   await expect(
     page.getByText("Provide your business email address"),
@@ -123,7 +74,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
 
   // Provisioning really talked to Stripe: one customer, carrying the address
   // and the VAT id from the form.
-  expect(fake.requestCount("POST /v1/customers")).toBe(1);
+  expect(fake.requestCount(STRIPE_ROUTES.createCustomer)).toBe(1);
 
   const organization = await prisma.organization.findFirstOrThrow({
     where: { name: details.organizationName },
@@ -139,10 +90,10 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
 
   const customer = fake.stripe.getCustomer(stripeCustomerId);
   expect(customer?.email).toBe(details.email);
-  expect(customer?.address?.country).toBe(COUNTRY.alpha2);
+  expect(customer?.address?.country).toBe(SIGNUP_COUNTRY.alpha2);
 
   const taxIds = fake.stripe.listTaxIds(stripeCustomerId);
-  expect(taxIds.map((taxId) => taxId.value)).toEqual([VAT_ID]);
+  expect(taxIds.map((taxId) => taxId.value)).toEqual([TEST_VAT_ID]);
 
   const admin = await prisma.user.findUniqueOrThrow({
     where: { email: details.email },

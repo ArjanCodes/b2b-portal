@@ -20,22 +20,31 @@ import type {
   SeatAccessPolicy,
   User,
 } from "@prisma/client";
+import type { Adapter } from "@/lib/auth/adapter";
+import { Authenticator } from "@/lib/auth/core";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { BASE_URL } from "../setup/sandbox";
 import { hashApiKey } from "./api-key";
+import { mintStripeCustomerId, TEST_BILLING_ADDRESS } from "./billing";
 import { prisma } from "./db";
 
 /**
- * Name of the app's session cookie. Mirrors the default in `src/lib/auth/core`
- * (`options?.sessionCookie?.name ?? "auth_session"`), which `src/lib/authenticator`
- * does not override. Hardcoded rather than imported because the authenticator
- * pulls in the app's database client and env parsing.
+ * The app's own session defaults, read off an `Authenticator` instead of being
+ * copied here. `src/lib/authenticator` (the configured instance) cannot be
+ * imported: it pulls in the app's database client and env parsing. Its
+ * constructor arguments can be, though, and it overrides neither the cookie
+ * name nor the session lifetime, so a throwaway instance reports both. The
+ * constructor only stores the adapter, so it is never called.
  */
-export const SESSION_COOKIE_NAME = "auth_session";
+const referenceAuth = new Authenticator({} as Adapter);
 
-/** Matches `sessionExpiresIn` in `src/lib/auth/core` (30 days). */
-const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+/** Name of the app's session cookie (`auth_session`). */
+export const SESSION_COOKIE_NAME = referenceAuth.sessionCookieName;
+
+/** How long a session lives (30 days), as the app itself computes it. */
+const SESSION_TTL_MS =
+  (referenceAuth.createSessionCookie("probe").attributes.maxAge ?? 0) * 1000;
 
 /** Password given to every seeded admin unless a spec asks for another one. */
 export const DEFAULT_ADMIN_PASSWORD = "Sandbox-Passw0rd!";
@@ -130,8 +139,8 @@ export type SeededOrganization = {
  * ```
  *
  * Everything that must be unique (organization name, admin email, app id, API
- * key) is generated per call, so parallel specs sharing the run's database
- * never collide.
+ * key) is generated per call, so specs sharing the run's database never collide
+ * with one another or with an earlier spec's leftovers.
  */
 export async function seedOrganization(
   options: SeedOrganizationOptions = {},
@@ -145,7 +154,7 @@ export async function seedOrganization(
     emailVerified = true,
     role = "ADMIN",
     seatAccessPolicy = "INVOICE_FINALIZED",
-    stripeCustomerId = `cus_test_${randomUUID().replace(/-/g, "")}`,
+    stripeCustomerId = mintStripeCustomerId(),
   } = options;
 
   const email = adminEmail.toLowerCase();
@@ -166,12 +175,7 @@ export async function seedOrganization(
       billingEmail: email,
       stripeCustomerId,
       seatAccessPolicy,
-      billingAddress: {
-        line1: "1 Test Street",
-        city: "Amsterdam",
-        postalCode: "1011AB",
-        country: "NL",
-      },
+      billingAddress: TEST_BILLING_ADDRESS,
     },
   });
 

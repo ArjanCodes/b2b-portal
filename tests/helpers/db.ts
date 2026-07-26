@@ -8,8 +8,9 @@
  * `tests/setup/server.ts`.
  *
  * The database is a fresh instance per run but is shared by every spec in that
- * run, and `fullyParallel` is on. Nothing here truncates collections: helpers
- * generate unique identifiers instead, so specs never collide.
+ * run, and nothing here truncates collections between specs. Helpers generate
+ * unique identifiers instead, so a spec never sees another one's rows even
+ * though the suite runs serially through them all.
  */
 
 import { PrismaClient } from "@prisma/client";

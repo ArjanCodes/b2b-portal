@@ -17,56 +17,33 @@
 import { randomUUID } from "node:crypto";
 import type { APIRequestContext, APIResponse } from "@playwright/test";
 import type { FakeServices } from "../fakes/fake-services";
+import { KAJABI_ROUTES } from "../fakes/routes";
 import {
+  type AssignmentOutcome,
   disconnectTestDb,
+  isAssigned,
+  isFailed,
   prisma,
-  seedCourse,
+  seatsFor,
+  seedGrantableCourse,
   seedOrganization,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
-
-/** Route key of the Kajabi offer grant, the external effect of an assignment. */
-const GRANT_ROUTE = "POST /kajabi/v1/contacts/:id/relationships/offers";
-
-/** One entry of the assignment response, one per learner the request asked for. */
-type AssignmentOutcome =
-  | {
-      status: "assigned";
-      seat: {
-        id: string;
-        learner: { id: string; name: string; email: string } | null;
-        assignedAt: string | null;
-      };
-    }
-  | {
-      status: "failed";
-      learner: { id: string; name: string; email: string };
-      reason: string;
-      message: string;
-    };
 
 type LearnerInput = { name: string; email: string };
 
 test.afterAll(disconnectTestDb);
 
 /**
- * Seeds an approved organization, a course with `seats` free seats, and the fake
- * Stripe product plus Kajabi offer the grant resolves through. Seeded courses
- * carry a `prod_test_…` id the fake knows nothing about, so the fake product is
- * seeded under that exact id.
+ * Seeds an approved organization plus a course with `seats` free seats that a
+ * grant can actually resolve through.
  */
 async function seedBulkFixture(fake: FakeServices, seats: number) {
   const organization = await seedOrganization();
 
-  const { course } = await seedCourse({
+  const { course, offerId } = await seedGrantableCourse(fake, {
     organizationId: organization.organization.id,
     seats,
-  });
-
-  const offerId = fake.kajabi.seedOffer();
-  fake.stripe.seedProduct({
-    id: course.stripeProductId,
-    metadata: { offer_id: offerId },
   });
 
   return { organization, course, offerId };
@@ -106,11 +83,6 @@ async function readOutcomes(response: APIResponse) {
   return (await response.json()) as AssignmentOutcome[];
 }
 
-/** The seats of one course, so a shared database cannot leak into an assertion. */
-function seatsOfCourse(courseId: string, organizationId: string) {
-  return prisma.seat.findMany({ where: { courseId, organizationId } });
-}
-
 /** Offer ids the fake Kajabi holds for a learner, `null` when it never saw them. */
 function offersFor(fake: FakeServices, email: string): string[] | null {
   const contact = fake.kajabi.findContactByEmail(email);
@@ -120,7 +92,7 @@ function offersFor(fake: FakeServices, email: string): string[] | null {
 /** Contact ids of the grant requests the fake received, in arrival order. */
 function grantedContactIds(fake: FakeServices): string[] {
   return fake
-    .requests(GRANT_ROUTE)
+    .requests(KAJABI_ROUTES.grantOffer)
     .map((entry) => entry.path.split("/contacts/")[1].split("/")[0]);
 }
 
@@ -134,7 +106,7 @@ test("keeps the seats whose grant succeeded when one learner's grant fails", asy
 
   // Exactly one injected failure, aimed at the second learner: the grants leave
   // in learner order, one per learner, so the second one to arrive is theirs.
-  fake.failNth(GRANT_ROUTE, 2);
+  fake.failNth(KAJABI_ROUTES.grantOffer, 2);
 
   const outcomes = await readOutcomes(
     await assignSeats(request, {
@@ -152,12 +124,8 @@ test("keeps the seats whose grant succeeded when one learner's grant fails", asy
   expect(outcomes[1].status).toBe("failed");
   expect(outcomes[2].status).toBe("assigned");
 
-  const assigned = outcomes.filter(
-    (outcome) => outcome.status === "assigned",
-  ) as Extract<AssignmentOutcome, { status: "assigned" }>[];
-  const failed = outcomes.filter(
-    (outcome) => outcome.status === "failed",
-  ) as Extract<AssignmentOutcome, { status: "failed" }>[];
+  const assigned = outcomes.filter(isAssigned);
+  const failed = outcomes.filter(isFailed);
 
   expect(assigned.map((outcome) => outcome.seat.learner?.email)).toEqual([
     first.email,
@@ -168,7 +136,7 @@ test("keeps the seats whose grant succeeded when one learner's grant fails", asy
 
   // Every seat the response claims is assigned is assigned in the database, to
   // exactly the learner it names, and nothing else in the course is taken.
-  const seats = await seatsOfCourse(course.id, organization.organization.id);
+  const seats = await seatsFor(organization.organization.id, course.id);
   const takenSeats = seats.filter((seat) => seat.learnerId !== null);
 
   expect(takenSeats).toHaveLength(2);
@@ -204,7 +172,7 @@ test("keeps the seats whose grant succeeded when one learner's grant fails", asy
   // And Kajabi agrees with the database: the grant was attempted once per
   // learner, in learner order, and only the two reported as assigned hold the
   // offer.
-  const grants = fake.requests(GRANT_ROUTE);
+  const grants = fake.requests(KAJABI_ROUTES.grantOffer);
 
   expect(grants).toHaveLength(3);
   expect(grants.map((entry) => entry.injectedFailure)).toEqual([
@@ -231,7 +199,7 @@ test("assigns the failed learner on a retry without touching the others", async 
   const learners = batchLearners();
   const [first, second, third] = learners;
 
-  fake.failNth(GRANT_ROUTE, 2);
+  fake.failNth(KAJABI_ROUTES.grantOffer, 2);
 
   await readOutcomes(
     await assignSeats(request, {
@@ -253,17 +221,14 @@ test("assigns the failed learner on a retry without touching the others", async 
   expect(retry).toHaveLength(1);
   expect(retry[0].status).toBe("assigned");
 
-  const retried = retry[0] as Extract<
-    AssignmentOutcome,
-    { status: "assigned" }
-  >;
+  const retried = retry.filter(isAssigned)[0];
 
   expect(retried.seat.learner?.email).toBe(second.email);
   expect(retried.seat.assignedAt).not.toBeNull();
 
   // All three learners now hold exactly one seat each, and the two that
   // succeeded the first time were never re-granted.
-  const seats = await seatsOfCourse(course.id, organization.organization.id);
+  const seats = await seatsFor(organization.organization.id, course.id);
   const takenSeats = seats.filter((seat) => seat.learnerId !== null);
 
   expect(takenSeats).toHaveLength(3);
@@ -271,9 +236,11 @@ test("assigns the failed learner on a retry without touching the others", async 
   expect(takenSeats.some((seat) => seat.id === retried.seat.id)).toBeTruthy();
 
   // Four grant requests in total: three in the batch, one for the retry.
-  expect(fake.requestCount(GRANT_ROUTE)).toBe(4);
+  expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(4);
   expect(
-    fake.requests(GRANT_ROUTE).filter((entry) => entry.injectedFailure),
+    fake
+      .requests(KAJABI_ROUTES.grantOffer)
+      .filter((entry) => entry.injectedFailure),
   ).toHaveLength(1);
   expect(grantedContactIds(fake)).toEqual([
     fake.kajabi.findContactByEmail(first.email)?.id,
@@ -306,16 +273,13 @@ test("assigns every learner when no grant fails", async ({ fake, request }) => {
     "assigned",
   ]);
 
-  const assigned = outcomes as Extract<
-    AssignmentOutcome,
-    { status: "assigned" }
-  >[];
+  const assigned = outcomes.filter(isAssigned);
 
   expect(assigned.map((outcome) => outcome.seat.learner?.email)).toEqual(
     learners.map((learner) => learner.email),
   );
 
-  const seats = await seatsOfCourse(course.id, organization.organization.id);
+  const seats = await seatsFor(organization.organization.id, course.id);
   const takenSeats = seats.filter((seat) => seat.learnerId !== null);
 
   expect(takenSeats).toHaveLength(3);
@@ -323,7 +287,7 @@ test("assigns every learner when no grant fails", async ({ fake, request }) => {
     new Set(assigned.map((outcome) => outcome.seat.id)),
   );
 
-  expect(fake.requestCount(GRANT_ROUTE)).toBe(3);
+  expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(3);
 
   for (const learner of learners) {
     expect(offersFor(fake, learner.email)).toEqual([offerId]);
@@ -337,7 +301,7 @@ test("leaves no seat assigned when every grant fails", async ({
   const { organization, course } = await seedBulkFixture(fake, 3);
   const learners = batchLearners();
 
-  fake.failNext(GRANT_ROUTE, 3);
+  fake.failNext(KAJABI_ROUTES.grantOffer, 3);
 
   const outcomes = await readOutcomes(
     await assignSeats(request, {
@@ -354,7 +318,7 @@ test("leaves no seat assigned when every grant fails", async ({
     "failed",
   ]);
 
-  const failed = outcomes as Extract<AssignmentOutcome, { status: "failed" }>[];
+  const failed = outcomes.filter(isFailed);
 
   expect(failed.map((outcome) => outcome.learner.email)).toEqual(
     learners.map((learner) => learner.email),
@@ -363,13 +327,13 @@ test("leaves no seat assigned when every grant fails", async ({
     true,
   );
 
-  const seats = await seatsOfCourse(course.id, organization.organization.id);
+  const seats = await seatsFor(organization.organization.id, course.id);
 
   expect(seats).toHaveLength(3);
   expect(seats.every((seat) => seat.learnerId === null)).toBeTruthy();
   expect(seats.every((seat) => seat.assignedAt === null)).toBeTruthy();
 
-  expect(fake.requestCount(GRANT_ROUTE)).toBe(3);
+  expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(3);
 
   for (const learner of learners) {
     expect(offersFor(fake, learner.email)).toEqual([]);

@@ -15,19 +15,18 @@
  */
 
 import { randomUUID } from "node:crypto";
-import type { APIRequestContext } from "@playwright/test";
 import type { FakeServices } from "../fakes/fake-services";
+import { KAJABI_ROUTES } from "../fakes/routes";
 import {
+  callServerAction,
   disconnectTestDb,
+  findServerActionId,
   prisma,
-  seedCourse,
+  seedGrantableCourse,
   seedLearner,
-  seedOrganization,
+  seedSysAdmin,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
-
-const GRANT_ROUTE = "POST /kajabi/v1/contacts/:id/relationships/offers";
-const TOKEN_ROUTE = "POST /kajabi/v1/oauth/token";
 
 /**
  * The app caches its Kajabi OAuth token in module scope for the life of the app
@@ -45,26 +44,14 @@ test.afterAll(disconnectTestDb);
 /**
  * An approved organization whose admin is also a sysadmin (the admin surface
  * needs one), a course with a single free seat, and the fake Stripe product plus
- * Kajabi offer the grant resolves through. Seeded courses carry a `prod_test_…`
- * id the fake knows nothing about, so the product is seeded under that exact id.
+ * Kajabi offer the grant resolves through.
  */
 async function seedAdminFixture(fake: FakeServices) {
-  const organization = await seedOrganization();
+  const organization = await seedSysAdmin();
 
-  await prisma.user.update({
-    where: { id: organization.admin.id },
-    data: { isSysAdmin: true },
-  });
-
-  const { course, seats } = await seedCourse({
+  const { course, seats } = await seedGrantableCourse(fake, {
     organizationId: organization.organization.id,
     seats: 1,
-  });
-
-  const offerId = fake.kajabi.seedOffer();
-  fake.stripe.seedProduct({
-    id: course.stripeProductId,
-    metadata: { offer_id: offerId },
   });
 
   const learner = await seedLearner({
@@ -73,77 +60,7 @@ async function seedAdminFixture(fake: FakeServices) {
     email: `admin-grant-throw-${randomUUID()}@example.com`,
   });
 
-  return { organization, course, seat: seats[0], learner, offerId };
-}
-
-/**
- * Resolves the runtime id of a server action by name.
- *
- * Next.js compiles `useAction(adminAssignSeatAction)` down to
- * `createServerReference("<hash>", …, "adminAssignSeatAction")` in the client
- * chunk of the page that uses it. The hash changes with every build, so the page
- * is fetched and its chunks are scanned for the export name instead.
- */
-async function findServerActionId(
-  request: APIRequestContext,
-  pagePath: string,
-  cookieHeader: string,
-  exportName: string,
-): Promise<string> {
-  const page = await request.get(pagePath, {
-    headers: { cookie: cookieHeader },
-  });
-
-  expect(page.status()).toBe(200);
-
-  const html = await page.text();
-  const chunks = new Set(
-    [...html.matchAll(/\/_next\/static\/chunks\/[\w./-]+\.js/g)].map(
-      (match) => match[0],
-    ),
-  );
-
-  const reference = new RegExp(
-    `createServerReference\\)?\\("([0-9a-f]+)"[^)]*"${exportName}"`,
-  );
-
-  for (const chunk of chunks) {
-    const source = await (await request.get(chunk)).text();
-    const match = source.match(reference);
-
-    if (match) {
-      return match[1];
-    }
-  }
-
-  throw new Error(
-    `Server action "${exportName}" not found in the ${chunks.size} chunks of ${pagePath}`,
-  );
-}
-
-/** Invokes a server action over HTTP, the way the browser runtime does. */
-function callServerAction(
-  request: APIRequestContext,
-  {
-    pagePath,
-    actionId,
-    cookieHeader,
-    input,
-  }: {
-    pagePath: string;
-    actionId: string;
-    cookieHeader: string;
-    input: unknown;
-  },
-) {
-  return request.post(pagePath, {
-    headers: {
-      cookie: cookieHeader,
-      "Next-Action": actionId,
-      "Content-Type": "text/plain;charset=UTF-8",
-    },
-    data: JSON.stringify([input]),
-  });
+  return { organization, course, seat: seats[0], learner };
 }
 
 test("releases the seat when the sysadmin assignment's Kajabi grant throws", async ({
@@ -173,7 +90,7 @@ test("releases the seat when the sysadmin assignment's Kajabi grant throws", asy
 
   // Exactly one failure: the grant's first Kajabi call is a token request, and
   // arming any more would poison the retry below.
-  fake.failNext(TOKEN_ROUTE);
+  fake.failNext(KAJABI_ROUTES.token);
 
   const failed = await callServerAction(request, {
     pagePath,
@@ -188,11 +105,11 @@ test("releases the seat when the sysadmin assignment's Kajabi grant throws", asy
   // Canary: without a token request the injection proved nothing, which would
   // mean the app is still holding a cached token from an earlier spec and this
   // test never exercised a throwing grant at all.
-  expect(fake.requestCount(TOKEN_ROUTE)).toBeGreaterThan(0);
-  expect(fake.lastRequest(TOKEN_ROUTE)?.injectedFailure).toBe(true);
+  expect(fake.requestCount(KAJABI_ROUTES.token)).toBeGreaterThan(0);
+  expect(fake.lastRequest(KAJABI_ROUTES.token)?.injectedFailure).toBe(true);
 
   // Nothing reached Kajabi, so nothing was granted.
-  expect(fake.requestCount(GRANT_ROUTE)).toBe(0);
+  expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(0);
   const contactAfterFailure = fake.kajabi.findContactByEmail(learner.email);
   expect(
     fake.kajabi.offersForContact(contactAfterFailure?.id ?? ""),
@@ -222,7 +139,7 @@ test("releases the seat when the sysadmin assignment's Kajabi grant throws", asy
   expect(succeeded.status()).toBe(200);
   expect(await succeeded.text()).not.toContain("Failed to assign seat");
 
-  expect(fake.requestCount(GRANT_ROUTE)).toBe(1);
+  expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(1);
 
   const assigned = await prisma.seat.findFirstOrThrow({
     where: { id: seat.id, courseId: course.id, organizationId },

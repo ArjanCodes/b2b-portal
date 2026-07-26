@@ -9,6 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Course, Currency, Seat } from "@prisma/client";
+import { mintStripeProductId } from "./billing";
 import { prisma } from "./db";
 
 export type SeedPrice = {
@@ -74,7 +75,7 @@ export async function seedCourse(
     seats: seatCount = 0,
     name = `Test Course ${randomUUID()}`,
     slug = `test-course-${randomUUID()}`,
-    stripeProductId = `prod_test_${randomUUID().replace(/-/g, "")}`,
+    stripeProductId = mintStripeProductId(),
     prices = [{ amount: 10_000, currency: "usd" as Currency }],
     imageUrl = "https://files.stripe.com/test-course-cover.png",
   } = options;

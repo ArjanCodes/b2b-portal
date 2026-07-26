@@ -14,6 +14,20 @@ import { prisma } from "./db";
 export const daysAgo = (days: number): Date =>
   new Date(Date.now() - days * 24 * 60 * 60 * 1000);
 
+/** A `Date` exactly `hours` hours before now, for grace-period boundaries. */
+export const hoursAgo = (hours: number): Date =>
+  new Date(Date.now() - hours * 60 * 60 * 1000);
+
+/**
+ * The seats one organization holds for one course, in creation order. Scoped to
+ * both, so another spec's rows in the shared database cannot leak into a count.
+ */
+export const seatsFor = (
+  organizationId: string,
+  courseId: string,
+): Promise<Seat[]> =>
+  prisma.seat.findMany({ where: { organizationId, courseId } });
+
 /**
  * Sets a seat's `assignedAt` to an arbitrary point in time, so a spec can put
  * the seat inside or outside the grace period without waiting or mocking.

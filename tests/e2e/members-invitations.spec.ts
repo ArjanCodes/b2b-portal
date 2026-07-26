@@ -1,11 +1,12 @@
-import { randomUUID } from "node:crypto";
-import type { Browser, Page } from "@playwright/test";
+import type { Browser } from "@playwright/test";
 import {
   daysAgo,
   disconnectTestDb,
+  inviteThroughModal,
   prisma,
   readInvitationCode,
   seedOrganization,
+  uniqueEmail,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
@@ -28,27 +29,6 @@ test.afterAll(disconnectTestDb);
 
 /** Password every invitee sets on the acceptance form. */
 const INVITEE_PASSWORD = "Invitee-Passw0rd!";
-
-const uniqueEmail = () => `${randomUUID()}@example.com`;
-
-/** Fills and submits the add-member modal, reached the way an admin reaches it. */
-async function inviteThroughModal(
-  page: Page,
-  member: { name: string; email: string },
-) {
-  await page.goto("/dashboard/organization/members");
-  await page.getByRole("link", { name: "Add member" }).click();
-
-  await expect(
-    page.getByRole("heading", { name: "Add a member" }),
-  ).toBeVisible();
-
-  const dialog = page.getByRole("dialog");
-
-  await dialog.getByLabel("Name").fill(member.name);
-  await dialog.getByLabel("Email").fill(member.email);
-  await dialog.getByRole("button", { name: "Submit" }).click();
-}
 
 /**
  * Opens the acceptance link in a brand new browser context (no session, no

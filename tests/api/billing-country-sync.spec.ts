@@ -27,10 +27,14 @@ import type { FakeServices } from "../fakes/fake-services";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
+  findServerActionId,
   prisma,
   type SeededOrganization,
+  STORED_TEST_BILLING_ADDRESS,
   seedOrganization,
   stripeCustomerUpdatedEvent,
+  TEST_BILLING_ADDRESS,
+  TEST_STRIPE_ADDRESS,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
@@ -39,30 +43,16 @@ test.afterAll(disconnectTestDb);
 /** Page whose client chunks carry the billing form's server action. */
 const BILLING_PAGE = "/dashboard/organization/billing";
 
-/** The address `seedOrganization` writes, which every spec here starts from. */
-const SEEDED_ADDRESS = {
-  line1: "1 Test Street",
-  line2: null,
-  city: "Amsterdam",
-  state: null,
-  postalCode: "1011AB",
-  country: "NL",
-};
-
 /**
  * Seeds an organization whose Stripe customer actually exists in the fake, so
- * both the billing page and the webhook path can resolve it.
+ * both the billing page and the webhook path can resolve it, carrying the same
+ * address `seedOrganization` mirrors locally.
  */
 async function seedBillingOrganization(
   fake: FakeServices,
 ): Promise<SeededOrganization> {
   const stripeCustomerId = fake.stripe.seedCustomer({
-    address: {
-      line1: SEEDED_ADDRESS.line1,
-      city: SEEDED_ADDRESS.city,
-      postal_code: SEEDED_ADDRESS.postalCode,
-      country: SEEDED_ADDRESS.country,
-    },
+    address: TEST_STRIPE_ADDRESS,
   });
 
   return seedOrganization({ stripeCustomerId });
@@ -75,48 +65,6 @@ async function billingAddressOf(organizationId: string) {
   });
 
   return organization.billingAddress;
-}
-
-/**
- * Resolves the runtime id of a server action by export name. Next compiles the
- * reference down to `createServerReference("<hash>", …, "<exportName>")` in the
- * client chunk of the page that uses it, and the hash changes with every build.
- */
-async function findServerActionId(
-  request: APIRequestContext,
-  pagePath: string,
-  cookieHeader: string,
-  exportName: string,
-): Promise<string> {
-  const page = await request.get(pagePath, {
-    headers: { cookie: cookieHeader },
-  });
-
-  expect(page.status()).toBe(200);
-
-  const html = await page.text();
-  const chunks = new Set(
-    [...html.matchAll(/\/_next\/static\/chunks\/[\w./-]+\.js/g)].map(
-      (match) => match[0],
-    ),
-  );
-
-  const reference = new RegExp(
-    `createServerReference\\)?\\("([0-9a-f]+)"[^)]*"${exportName}"`,
-  );
-
-  for (const chunk of chunks) {
-    const source = await (await request.get(chunk)).text();
-    const match = source.match(reference);
-
-    if (match) {
-      return match[1];
-    }
-  }
-
-  throw new Error(
-    `Server action "${exportName}" not found in the ${chunks.size} chunks of ${pagePath}`,
-  );
 }
 
 /** Submits the billing form's server action the way the browser runtime does. */
@@ -182,14 +130,7 @@ test("customer.updated with a partial address clears the fields Stripe dropped",
   request,
 }) => {
   const stripeCustomerId = fake.stripe.seedCustomer({
-    address: {
-      line1: "1 Test Street",
-      line2: "Floor 3",
-      city: "Amsterdam",
-      state: "NH",
-      postal_code: "1011AB",
-      country: "NL",
-    },
+    address: { ...TEST_STRIPE_ADDRESS, line2: "Floor 3", state: "NH" },
   });
   const seeded = await seedOrganization({ stripeCustomerId });
 
@@ -199,12 +140,9 @@ test("customer.updated with a partial address clears the fields Stripe dropped",
     where: { id: seeded.organization.id },
     data: {
       billingAddress: {
-        line1: "1 Test Street",
+        ...TEST_BILLING_ADDRESS,
         line2: "Floor 3",
-        city: "Amsterdam",
         state: "NH",
-        postalCode: "1011AB",
-        country: "NL",
       },
     },
   });
@@ -214,11 +152,9 @@ test("customer.updated with a partial address clears the fields Stripe dropped",
     stripeCustomerUpdatedEvent(seeded.stripeCustomerId, {
       // What Stripe sends once line2 and state are emptied in its dashboard.
       address: {
-        line1: "1 Test Street",
+        ...TEST_STRIPE_ADDRESS,
         line2: null,
-        city: "Amsterdam",
         state: null,
-        postal_code: "1011AB",
         country: "BE",
       },
     }),
@@ -229,11 +165,7 @@ test("customer.updated with a partial address clears the fields Stripe dropped",
   // The address is mirrored as a whole, never merged: fields Stripe no longer
   // carries must not survive locally, or the mirror would outrank Stripe.
   expect(await billingAddressOf(seeded.organization.id)).toEqual({
-    line1: "1 Test Street",
-    line2: null,
-    city: "Amsterdam",
-    state: null,
-    postalCode: "1011AB",
+    ...STORED_TEST_BILLING_ADDRESS,
     country: "BE",
   });
 });
@@ -281,7 +213,7 @@ test("customer.updated that says nothing about the address leaves it alone", asy
 
   expect(response.status()).toBe(200);
   expect(await billingAddressOf(seeded.organization.id)).toEqual(
-    SEEDED_ADDRESS,
+    STORED_TEST_BILLING_ADDRESS,
   );
 });
 

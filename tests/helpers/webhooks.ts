@@ -31,7 +31,12 @@ export const STRIPE_WEBHOOK_PATH = "/api/stripe";
 /** The secret the app under test verifies deliveries against. */
 export const STRIPE_WEBHOOK_SECRET = sandboxEnv.STRIPE_WEBHOOK_SECRET;
 
-/** Stripe API version the app pins in `src/lib/integrations/stripe.ts`. */
+/**
+ * Mirrors the API version the app pins in `src/lib/integrations/stripe.ts` and
+ * must stay identical to it. The value is inlined into that module's `new
+ * Stripe(...)` call, and importing the module constructs the client (reading
+ * `STRIPE_SECRET_KEY`) as a side effect, so there is nothing to import here.
+ */
 const STRIPE_API_VERSION = "2025-02-24.acacia";
 
 /**

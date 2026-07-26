@@ -7,6 +7,9 @@ import { randomUUID } from "node:crypto";
 import type { Learner } from "@prisma/client";
 import { prisma } from "./db";
 
+/** An email address no other row in the run's database can hold. */
+export const uniqueEmail = (): string => `${randomUUID()}@example.com`;
+
 export type SeedLearnerOptions = {
   organizationId: string;
   /** Defaults to `Test Learner`. */
@@ -21,6 +24,6 @@ export const seedLearner = (options: SeedLearnerOptions): Promise<Learner> =>
     data: {
       organizationId: options.organizationId,
       name: options.name ?? "Test Learner",
-      email: options.email ?? `${randomUUID()}@example.com`,
+      email: options.email ?? uniqueEmail(),
     },
   });

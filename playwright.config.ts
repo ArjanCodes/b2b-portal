@@ -11,7 +11,6 @@ import { BASE_URL } from "./tests/setup/sandbox";
  * setup runs, and the app needs its database first.
  */
 export default defineConfig({
-  testDir: "./tests",
   // Serial on purpose: all specs share one app, one database and one fake
   // Stripe/Kajabi server whose fault queue and traffic recorder are global.
   // Parallel workers would let one test's armed failure hit another's request.
@@ -30,13 +29,16 @@ export default defineConfig({
 
   projects: [
     {
+      // Everything that needs a rendered page. A spec belongs here as soon as
+      // it touches `page` or `context`, even if most of its work is HTTP.
       name: "browser",
       testDir: "./tests/e2e",
       use: { ...devices["Desktop Chrome"] },
     },
     {
-      // HTTP-level specs. No browser is launched: they drive the same booted
-      // app through Playwright's `request` fixture, which only needs `baseURL`.
+      // HTTP-level specs, and no browser is launched for them: they drive the
+      // same booted app through Playwright's `request` fixture, which only
+      // needs `baseURL`. That is why no device is configured here.
       name: "api",
       testDir: "./tests/api",
     },

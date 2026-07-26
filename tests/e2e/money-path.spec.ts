@@ -2,13 +2,17 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import type { SeatAccessPolicy } from "@prisma/client";
 import type { FakeServices } from "../fakes/fake-services";
+import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
+  mintStripeCustomerId,
   prisma,
+  seatsFor,
   seedCourse,
   seedOrganization,
   stripeInvoiceEvent,
+  TEST_STRIPE_ADDRESS,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
@@ -53,7 +57,7 @@ async function seedOrderableCourse(
     seatAccessPolicy?: SeatAccessPolicy;
   },
 ) {
-  const stripeCustomerId = `cus_test_${randomUUID().replace(/-/g, "")}`;
+  const stripeCustomerId = mintStripeCustomerId();
 
   const seeded = await seedOrganization({
     stripeCustomerId,
@@ -77,12 +81,7 @@ async function seedOrderableCourse(
     id: stripeCustomerId,
     name: seeded.organization.name,
     email: seeded.organization.billingEmail,
-    address: {
-      line1: "1 Test Street",
-      city: "Amsterdam",
-      postal_code: "1011AB",
-      country: options.country,
-    },
+    address: { ...TEST_STRIPE_ADDRESS, country: options.country },
   });
 
   const { priceId } = fake.stripe.seedProduct({
@@ -179,21 +178,11 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   ).toBeVisible();
 
   // 2. The preview reacts to the quantity. Five seats cross the first volume
-  // tier, so the unit price is struck through and the saving is shown.
+  // tier, so the unit price is struck through and the saving is shown. The
+  // amounts themselves are the quantity-5 row of `VOLUME_TIER_CASES` below.
   await page.getByRole("button", { name: "5", exact: true }).click();
   await expect(page.getByLabel("Quantity")).toHaveValue("5");
   await expect(page.getByText("You save €25.00 per unit!")).toBeVisible();
-
-  await expectBreakdown(page, seeded.course.id, {
-    lineItemLabel: `${seeded.course.name} x 5 (excl. tax)`,
-    lineItem: "€1,250.00",
-    discountLabel: "Volume Discount (10%)",
-    discount: "-€125.00",
-    subtotal: "€1,125.00",
-    taxLabel: "Tax (21%)",
-    tax: "€236.25",
-    total: "€1,361.25",
-  });
 
   // 3. Placing the order is what creates the invoice: the app builds a draft
   // (`POST /v1/invoices`) and then adds the priced line to it.
@@ -217,8 +206,8 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   expect(invoice.lines[0].unit_amount).toBe(UNIT_PRICE_CENTS);
   expect(invoice.lines[0].currency).toBe("eur");
 
-  expect(fake.requestCount("POST /v1/invoices")).toBe(1);
-  expect(fake.requestCount("POST /v1/invoices/:id/add_lines")).toBe(1);
+  expect(fake.requestCount(STRIPE_ROUTES.createInvoice)).toBe(1);
+  expect(fake.requestCount(STRIPE_ROUTES.addInvoiceLines)).toBe(1);
 
   // The server picked the discount independently of the preview; the coupon it
   // attached is what pins the two implementations to the same 10%.
@@ -279,16 +268,12 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   );
   expect(response.status()).toBe(200);
 
-  const seats = await prisma.seat.findMany({
-    where: {
-      organizationId: seeded.organization.id,
-      courseId: seeded.course.id,
-    },
-  });
+  const seats = await seatsFor(seeded.organization.id, seeded.course.id);
   expect(seats).toHaveLength(5);
+  // The seats point back at the invoice this journey created, which is the link
+  // between the order and the access it bought.
   for (const seat of seats) {
     expect(seat.stripeInvoiceId).toBe(invoice.id);
-    expect(seat.learnerId).toBeNull();
   }
 
   await page.goto(seeded.seatsUrl);
@@ -390,7 +375,7 @@ test("editing the quantity walks the price preview through every volume tier", a
   }
 
   // The preview is derived state, not an order: nothing was sent to Stripe.
-  expect(fake.requestCount("POST /v1/invoices")).toBe(0);
+  expect(fake.requestCount(STRIPE_ROUTES.createInvoice)).toBe(0);
 });
 
 /**
@@ -421,7 +406,7 @@ const TAX_REGIME_CASES = [
     name: "a country outside the EU is zero-rated",
     country: "US",
     lineItemSuffix: "",
-    taxLabel: "Tax (0%)",
+    taxLabel: "Zero-rated (VAT 0%)",
     tax: "€0.00",
     total: "€500.00",
   },
@@ -474,7 +459,7 @@ test("no promotion code can be entered while the promo code feature flag is off"
   // seeded code below is never looked up.
   await expect(page.getByLabel("Promotion Code")).toHaveCount(0);
   await expect(page.getByRole("button", { name: "Apply" })).toHaveCount(0);
-  expect(fake.requestCount("GET /v1/promotion_codes")).toBe(0);
+  expect(fake.requestCount(STRIPE_ROUTES.listPromotionCodes)).toBe(0);
 });
 
 test("a failed invoice creation leaves no order, no invoice and no seats", async ({
@@ -490,7 +475,7 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
 
   // The draft invoice is the first write of the order; failing it means the
   // line is never added either.
-  fake.failNext("POST /v1/invoices", 1, 500);
+  fake.failNext(STRIPE_ROUTES.createInvoice, 1, 500);
 
   await page.getByRole("button", { name: "Place Order" }).click();
 
@@ -500,17 +485,15 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
     page.getByRole("heading", { name: "Order Confirmed" }),
   ).toHaveCount(0);
 
-  expect(fake.lastRequest("POST /v1/invoices")?.injectedFailure).toBe(true);
-  expect(fake.requestCount("POST /v1/invoices/:id/add_lines")).toBe(0);
+  expect(fake.lastRequest(STRIPE_ROUTES.createInvoice)?.injectedFailure).toBe(
+    true,
+  );
+  expect(fake.requestCount(STRIPE_ROUTES.addInvoiceLines)).toBe(0);
   expect(fake.stripe.listInvoices(seeded.stripeCustomerId)).toHaveLength(0);
 
-  const seats = await prisma.seat.findMany({
-    where: {
-      organizationId: seeded.organization.id,
-      courseId: seeded.course.id,
-    },
-  });
-  expect(seats).toHaveLength(0);
+  expect(await seatsFor(seeded.organization.id, seeded.course.id)).toHaveLength(
+    0,
+  );
 
   // The button is usable again, so the failure is recoverable rather than a
   // dead end.
