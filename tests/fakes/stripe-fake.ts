@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import {
   asArray,
   asBoolean,
@@ -401,10 +402,19 @@ export class StripeFake {
     );
   }
 
+  /**
+   * Stripe object ids: a prefix, then a long alphanumeric body. The body pairs a
+   * per-test counter with a random segment, because the counter restarts with
+   * every reset while the sandbox database does not: ids that repeat would
+   * collide with rows an earlier spec left behind. The length and character set
+   * match what the app validates against (the sys-admin organization form
+   * rejects anything but `cus_` plus 14 or more alphanumerics).
+   */
   private nextId(prefix: string): string {
     const next = (this.state.counters.get(prefix) ?? 0) + 1;
     this.state.counters.set(prefix, next);
-    return `${prefix}_${next}`;
+    const unique = randomUUID().replace(/-/g, "").slice(0, 16);
+    return `${prefix}_test${String(next).padStart(4, "0")}${unique}`;
   }
 
   seedCustomer(seed: StripeCustomerSeed = {}): string {

@@ -36,6 +36,7 @@ export {
   readInvitationCode,
   readPasswordResetTokenHash,
 } from "./secrets";
+export { seedSysAdmin } from "./sysadmin";
 export {
   type DeliverStripeWebhookOptions,
   deliverStripeWebhook,
