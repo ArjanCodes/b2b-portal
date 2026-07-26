@@ -28,6 +28,12 @@ export type SeedCourseOptions = {
   name?: string;
   /** Course slug. Defaults to a unique `test-course-<uuid>`; the column is unique. */
   slug?: string;
+  /**
+   * Stripe product the course sells. Defaults to a unique `prod_test_…`; pass
+   * one to line a course up with a product the fake Stripe server already
+   * knows, for instance to seed the course only after a webhook looked for it.
+   */
+  stripeProductId?: string;
   /** Defaults to a single 100.00 USD price. */
   prices?: SeedPrice[];
 };
@@ -61,6 +67,7 @@ export async function seedCourse(
     seats: seatCount = 0,
     name = `Test Course ${randomUUID()}`,
     slug = `test-course-${randomUUID()}`,
+    stripeProductId = `prod_test_${randomUUID().replace(/-/g, "")}`,
     prices = [{ amount: 10_000, currency: "usd" as Currency }],
   } = options;
 
@@ -68,7 +75,7 @@ export async function seedCourse(
     data: {
       name,
       slug,
-      stripeProductId: `prod_test_${randomUUID().replace(/-/g, "")}`,
+      stripeProductId,
       prices: prices.map((price) => ({
         amount: price.amount,
         currency: price.currency,

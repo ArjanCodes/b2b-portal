@@ -5,12 +5,20 @@ import type Stripe from "stripe";
 import { config } from "@/config";
 import SeatsAvailableMail from "@/emails/seats-available";
 import { getUsersByOrganization } from "@/features/auth/db";
+import {
+  claimInvoiceFulfilledMarker,
+  claimInvoiceLine,
+  ensureInvoiceFulfillment,
+  getInvoiceFulfillment,
+  releaseInvoiceFulfilledMarker,
+  releaseInvoiceLine,
+} from "@/features/billing/db";
 import { getCourseByStripeId } from "@/features/courses/db";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
-import { createEmptySeatsForCourse } from "@/features/seats/db";
+import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
@@ -178,11 +186,47 @@ const sendSeatsAvailableEmail = async (
   );
 };
 
+/**
+ * Fulfills every line of an invoice exactly once, and only then marks the whole
+ * invoice fulfilled in Stripe.
+ *
+ * Stripe redelivers webhooks, and the invoice metadata a delivery carries is the
+ * snapshot Stripe took when it created the event, so it can never see a marker
+ * this app wrote afterwards. The ledger in `@/features/billing/db` is the
+ * authority instead: each line is claimed with an atomic conditional update
+ * before its seats are created, so a concurrent redelivery loses the claim and
+ * does nothing, and a claim is given back if the work behind it throws, so a
+ * retry can finish the line. Seat creation itself only creates what the invoice
+ * still owes, which keeps a half-finished create from doubling on retry.
+ *
+ * The `fulfilled` marker is written back to Stripe once, after the last line:
+ * an invoice that failed part way through stays unmarked so Stripe keeps
+ * retrying it, and the retry resumes at the line that failed.
+ */
 const fulfillSeats = async (
   invoice: Stripe.Invoice,
   organization: Organization,
 ): Promise<NextResponse | null> => {
-  for (const lineItem of invoice.lines.data) {
+  const key = {
+    organizationId: organization.id,
+    stripeInvoiceId: invoice.id,
+  };
+
+  await ensureInvoiceFulfillment(key);
+  const fulfilledLines = new Set(
+    (await getInvoiceFulfillment(key))?.fulfilledLines ?? [],
+  );
+
+  for (const [index, lineItem] of invoice.lines.data.entries()) {
+    const lineKey = lineItem.id || `line_${index}`;
+
+    if (fulfilledLines.has(lineKey)) {
+      logger.info(
+        `Invoice ${invoice.id} line ${lineKey} has already been fulfilled`,
+      );
+      continue;
+    }
+
     if (!lineItem.price) {
       logger.error("Line item price is missing");
       return new NextResponse("Webhook Error: Invalid line item data", {
@@ -210,27 +254,46 @@ const fulfillSeats = async (
       });
     }
 
+    if (!(await claimInvoiceLine(key, lineKey))) {
+      logger.info(
+        `Invoice ${invoice.id} line ${lineKey} is being fulfilled elsewhere`,
+      );
+      continue;
+    }
+
     const quantity = lineItem.quantity || 0;
-    logger.info(
-      `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
-    );
-    await createEmptySeatsForCourse(
-      course.id,
-      organization.id,
-      quantity,
-      invoice.id,
-    );
-    logger.info(
-      `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
-    );
+    try {
+      logger.info(
+        `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
+      );
+      const created = await createMissingSeatsForCourse(
+        course.id,
+        organization.id,
+        quantity,
+        invoice.id,
+      );
+      logger.info(
+        `Created ${created} empty seats for course ${course.id} in organization ${organization.id}`,
+      );
 
-    await stripe.invoices.update(invoice.id, {
-      metadata: {
-        fulfilled: "true",
-      },
-    });
+      await sendSeatsAvailableEmail(organization, course);
+    } catch (error) {
+      await releaseInvoiceLine(key, lineKey);
+      throw error;
+    }
+  }
 
-    await sendSeatsAvailableEmail(organization, course);
+  if (await claimInvoiceFulfilledMarker(key)) {
+    try {
+      await stripe.invoices.update(invoice.id, {
+        metadata: {
+          fulfilled: "true",
+        },
+      });
+    } catch (error) {
+      await releaseInvoiceFulfilledMarker(key);
+      throw error;
+    }
   }
 
   return null;
@@ -238,9 +301,11 @@ const fulfillSeats = async (
 
 /**
  * Fulfills an invoice's seats when the organization's seat-access policy matches
- * the event that fired (invoice finalized vs. payment received). Already-fulfilled
- * invoices and policy mismatches short-circuit with a `200`. Shared by both
- * invoice webhook handlers, which differ only in the policy they require.
+ * the event that fired (invoice finalized vs. payment received). Invoices the
+ * event itself already reports as fulfilled, and policy mismatches, short-circuit
+ * with a `200`; everything else goes through `fulfillSeats`, which is what makes
+ * a redelivered event a no-op. Shared by both invoice webhook handlers, which
+ * differ only in the policy they require.
  */
 const handleInvoiceFulfillment = async (
   invoice: Stripe.Invoice,
