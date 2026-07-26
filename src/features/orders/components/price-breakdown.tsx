@@ -20,11 +20,16 @@ type Props = {
  * is simply zero-rated.
  */
 function getTaxLabel(tax: OrderPricing["tax"]): string {
-  if (tax.type === "reverse-charge") {
-    return "Reverse charge (VAT 0%)";
+  // No default case: a new tax type has to name its own label here rather than
+  // inherit a generic one that hides the distinction above.
+  switch (tax.type) {
+    case "reverse-charge":
+      return "Reverse charge (VAT 0%)";
+    case "zero-rated":
+      return "Zero-rated (VAT 0%)";
+    case "exclusive":
+      return `Tax (${tax.pct}%)`;
   }
-
-  return `Tax (${tax.pct}%)`;
 }
 
 export const PriceBreakdown = (props: Props) => {
