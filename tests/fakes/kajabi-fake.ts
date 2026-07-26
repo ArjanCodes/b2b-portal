@@ -1,5 +1,14 @@
 import { asString } from "./encoding";
-import type { FakeReply, FakeRequest, Route } from "./router";
+import { KAJABI_PREFIX, KAJABI_ROUTES } from "./routes";
+import {
+  createCounter,
+  type FakeReply,
+  type FakeRequest,
+  type FakeService,
+  hasBearerToken,
+  isRecord,
+  type RouteHandlers,
+} from "./service";
 
 /**
  * Stateful emulation of the Kajabi JSON:API surface the app talks to: OAuth
@@ -10,8 +19,6 @@ import type { FakeReply, FakeRequest, Route } from "./router";
  * and the Stripe surface. That prefix is exactly what `KAJABI_API_BASE_URL`
  * should be pointed at.
  */
-
-export const KAJABI_PREFIX = "/kajabi/v1";
 
 interface ProductRecord {
   id: string;
@@ -52,7 +59,7 @@ interface KajabiState {
   courses: Map<string, CourseRecord>;
   contacts: Map<string, ContactRecord>;
   tokensIssued: number;
-  counters: Map<string, number>;
+  count: (prefix: string) => number;
 }
 
 function createState(): KajabiState {
@@ -62,7 +69,7 @@ function createState(): KajabiState {
     courses: new Map(),
     contacts: new Map(),
     tokensIssued: 0,
-    counters: new Map(),
+    count: createCounter(),
   };
 }
 
@@ -99,15 +106,12 @@ export interface KajabiContactSeed {
   offerIds?: string[];
 }
 
+/** The error envelope a JSON:API client parses out of a failed response. */
 function jsonApiError(status: number, title: string): FakeReply {
   return {
     status,
     body: { errors: [{ status: String(status), title }] },
   };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 /** Reads the `[{ type: "offers", id }]` payload of a relationship write. */
@@ -124,52 +128,25 @@ function relationshipIds(json: unknown): string[] {
 /** `expires_in` of an issued token, in seconds. Matches the real API. */
 const DEFAULT_TOKEN_EXPIRES_IN = 7200;
 
-export class KajabiFake {
+type KajabiRouteKey = (typeof KAJABI_ROUTES)[keyof typeof KAJABI_ROUTES];
+
+export class KajabiFake implements FakeService {
+  readonly name = "kajabi";
+  readonly prefix = KAJABI_PREFIX;
+
   private state = createState();
   private tokenExpiresIn = DEFAULT_TOKEN_EXPIRES_IN;
 
-  readonly routes: Route[] = [
-    {
-      method: "POST",
-      pattern: `${KAJABI_PREFIX}/oauth/token`,
-      handler: () => this.issueToken(),
-    },
-    {
-      method: "GET",
-      pattern: `${KAJABI_PREFIX}/offers/:id`,
-      handler: (request) => this.retrieveOffer(request),
-    },
-    {
-      method: "GET",
-      pattern: `${KAJABI_PREFIX}/courses`,
-      handler: () => this.listCourses(),
-    },
-    {
-      method: "GET",
-      pattern: `${KAJABI_PREFIX}/products`,
-      handler: () => this.listProducts(),
-    },
-    {
-      method: "GET",
-      pattern: `${KAJABI_PREFIX}/contacts`,
-      handler: (request) => this.searchContacts(request),
-    },
-    {
-      method: "POST",
-      pattern: `${KAJABI_PREFIX}/contacts`,
-      handler: (request) => this.createContact(request),
-    },
-    {
-      method: "POST",
-      pattern: `${KAJABI_PREFIX}/contacts/:id/relationships/offers`,
-      handler: (request) => this.grantOffers(request),
-    },
-    {
-      method: "DELETE",
-      pattern: `${KAJABI_PREFIX}/contacts/:id/relationships/offers`,
-      handler: (request) => this.revokeOffers(request),
-    },
-  ];
+  readonly routes = {
+    [KAJABI_ROUTES.token]: () => this.issueToken(),
+    [KAJABI_ROUTES.getOffer]: (request) => this.retrieveOffer(request),
+    [KAJABI_ROUTES.listCourses]: () => this.listCourses(),
+    [KAJABI_ROUTES.listProducts]: () => this.listProducts(),
+    [KAJABI_ROUTES.listContacts]: (request) => this.searchContacts(request),
+    [KAJABI_ROUTES.createContact]: (request) => this.createContact(request),
+    [KAJABI_ROUTES.grantOffer]: (request) => this.grantOffers(request),
+    [KAJABI_ROUTES.revokeOffer]: (request) => this.revokeOffers(request),
+  } satisfies RouteHandlers<KajabiRouteKey>;
 
   reset(): void {
     this.state = createState();
@@ -201,18 +178,15 @@ export class KajabiFake {
       return null;
     }
 
-    const header = request.headers.authorization;
-    if (typeof header === "string" && /^Bearer\s+\S/.test(header)) {
-      return null;
-    }
+    return hasBearerToken(request) ? null : jsonApiError(401, "Unauthorized");
+  }
 
-    return jsonApiError(401, "Unauthorized");
+  errorEnvelope(status: number, message: string): FakeReply {
+    return jsonApiError(status, message);
   }
 
   private nextId(prefix: string): string {
-    const next = (this.state.counters.get(prefix) ?? 0) + 1;
-    this.state.counters.set(prefix, next);
-    return `${prefix}_${next}`;
+    return `${prefix}_${this.state.count(prefix)}`;
   }
 
   seedProduct(seed: KajabiProductSeed = {}): string {
@@ -402,10 +376,9 @@ export class KajabiFake {
 
   private searchContacts(request: FakeRequest): FakeReply {
     const filter = request.input.filter;
-    const contains =
-      typeof filter === "object" && filter !== null && !Array.isArray(filter)
-        ? asString(filter.email_contains)
-        : undefined;
+    const contains = isRecord(filter)
+      ? asString(filter.email_contains)
+      : undefined;
 
     const matches = [...this.state.contacts.values()].filter((contact) =>
       contains

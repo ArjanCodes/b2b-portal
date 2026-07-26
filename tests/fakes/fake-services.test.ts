@@ -1,6 +1,10 @@
 import Stripe from "stripe";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { FakeServices } from "./fake-services";
+import type { RouteKey } from "./routes";
+
+/** A name no service serves, for the route-name validation cases. */
+const UNKNOWN_ROUTE = "POST /v1/nope" as RouteKey;
 
 /**
  * The Stripe assertions deliberately go through the real Stripe SDK, so the
@@ -304,7 +308,25 @@ describe("fault injection", () => {
   });
 
   it("rejects an unknown route name", () => {
-    expect(() => fake.failNext("POST /v1/nope")).toThrow(/Unknown fake route/);
+    expect(() => fake.failNext(UNKNOWN_ROUTE)).toThrow(/Unknown fake route/);
+    expect(() => fake.failNth(UNKNOWN_ROUTE, 2)).toThrow(/Unknown fake route/);
+  });
+
+  it("composes failNext and failNth on the same route", async () => {
+    fake.failNext("POST /v1/customers", 2, 500);
+    fake.failNth("POST /v1/customers", 3, 503);
+
+    const statuses: number[] = [];
+    for (const name of ["One", "Two", "Three", "Four", "Five"]) {
+      statuses.push(
+        await stripe.customers
+          .create({ name })
+          .then(() => 200)
+          .catch((error: Stripe.errors.StripeError) => error.statusCode ?? 0),
+      );
+    }
+
+    expect(statuses).toEqual([500, 500, 200, 200, 503]);
   });
 });
 
@@ -325,6 +347,53 @@ describe("request recording", () => {
       "POST /v1/customers",
       "GET /v1/customers/:id",
     ]);
+  });
+
+  it("rejects an unknown route name instead of reporting no traffic", () => {
+    expect(() => fake.requests(UNKNOWN_ROUTE)).toThrow(/Unknown fake route/);
+    expect(() => fake.requestCount(UNKNOWN_ROUTE)).toThrow(
+      /Unknown fake route/,
+    );
+    expect(() => fake.lastRequest(UNKNOWN_ROUTE)).toThrow(/Unknown fake route/);
+  });
+
+  it("records a request that matched no route, under its own path", async () => {
+    const response = await fetch(`${fake.url}/v1/widgets/wid_1`);
+
+    expect(response.status).toBe(404);
+    expect(fake.requests().map((entry) => entry.route)).toEqual([
+      "GET /v1/widgets/wid_1",
+    ]);
+    expect(fake.requests()[0].status).toBe(404);
+  });
+});
+
+describe("unmatched paths", () => {
+  it("answers in the envelope of the service that owns the prefix", async () => {
+    const stripeMiss = await fetch(`${fake.url}/v1/widgets`);
+    expect(stripeMiss.status).toBe(404);
+    expect(await stripeMiss.json()).toMatchObject({
+      error: { type: "invalid_request_error" },
+    });
+
+    const kajabiMiss = await fetch(`${fake.kajabiUrl}/widgets`);
+    expect(kajabiMiss.status).toBe(404);
+    expect(await kajabiMiss.json()).toMatchObject({
+      errors: [{ status: "404" }],
+    });
+
+    const scalewayMiss = await fetch(
+      `${fake.scalewayUrl}/transactional-email/v1alpha1/widgets`,
+    );
+    expect(scalewayMiss.status).toBe(404);
+    expect(await scalewayMiss.json()).toMatchObject({ status_code: 404 });
+  });
+
+  it("answers neutrally when no service owns the prefix", async () => {
+    const response = await fetch(`${fake.url}/nothing/here`);
+
+    expect(response.status).toBe(404);
+    expect(await response.json()).not.toHaveProperty("error");
   });
 });
 
@@ -438,54 +507,5 @@ describe("kajabi", () => {
     );
 
     expect(failed.status).toBe(502);
-  });
-});
-
-describe("http control plane", () => {
-  it("arms faults and resets state over http", async () => {
-    await stripe.customers.create({ name: "Acme BV" });
-
-    const armed = await fetch(`${fake.controlUrl}/fail-next`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        route: "POST /v1/customers",
-        times: 1,
-        status: 503,
-      }),
-    });
-    expect(armed.status).toBe(200);
-
-    await expect(
-      stripe.customers.create({ name: "Nope" }),
-    ).rejects.toMatchObject({ statusCode: 503 });
-
-    const listed = await fetch(
-      `${fake.controlUrl}/requests?route=${encodeURIComponent("POST /v1/customers")}`,
-    );
-    const body = (await listed.json()) as { requests: { status: number }[] };
-    expect(body.requests.map((entry) => entry.status)).toEqual([200, 503]);
-
-    const reset = await fetch(`${fake.controlUrl}/reset`, { method: "POST" });
-    expect(reset.status).toBe(200);
-    expect(fake.requests()).toHaveLength(0);
-  });
-
-  it("rejects an unknown route name over http", async () => {
-    const response = await fetch(`${fake.controlUrl}/fail-next`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ route: "POST /v1/nope" }),
-    });
-
-    expect(response.status).toBe(400);
-  });
-
-  it("lists every route name it serves", async () => {
-    const response = await fetch(`${fake.controlUrl}/routes`);
-    const body = (await response.json()) as { routes: string[] };
-
-    expect(body.routes).toContain("POST /v1/invoices/:id/add_lines");
-    expect(body.routes).toContain("GET /kajabi/v1/contacts");
   });
 });

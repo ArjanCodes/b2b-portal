@@ -1,0 +1,422 @@
+import {
+  asArray,
+  asBoolean,
+  asNumber,
+  asRecord,
+  asString,
+  asStringArray,
+  asStringRecord,
+} from "../encoding";
+import { STRIPE_ROUTES } from "../routes";
+import type { FakeReply, RouteHandlers } from "../service";
+import { withLiveCustomer } from "./customers";
+import { serializePrice } from "./products";
+import {
+  DEFAULT_CURRENCY,
+  invalidRequest,
+  list,
+  nowInSeconds,
+  ok,
+  resourceMissing,
+  withRecord,
+} from "./shared";
+import type { StripeStore } from "./store";
+
+/** Invoices and their line items. */
+
+export interface InvoiceLineRecord {
+  id: string;
+  price: string;
+  description: string;
+  quantity: number;
+  unit_amount: number;
+  amount: number;
+  currency: string;
+}
+
+export interface CustomFieldRecord {
+  name: string;
+  value: string;
+}
+
+export interface InvoiceRecord {
+  id: string;
+  customer: string;
+  currency: string;
+  status: "draft" | "open" | "paid" | "void";
+  number: string | null;
+  description: string | null;
+  metadata: Record<string, string>;
+  collection_method: string;
+  due_date: number | null;
+  auto_advance: boolean;
+  automatic_tax: boolean;
+  payment_method_types: string[];
+  custom_fields: CustomFieldRecord[];
+  coupon: string | null;
+  lines: InvoiceLineRecord[];
+  created: number;
+  finalized_at: number | null;
+  sent_at: number | null;
+}
+
+type InvoiceRoutes = RouteHandlers<
+  | typeof STRIPE_ROUTES.listInvoices
+  | typeof STRIPE_ROUTES.createInvoice
+  | typeof STRIPE_ROUTES.getInvoice
+  | typeof STRIPE_ROUTES.updateInvoice
+  | typeof STRIPE_ROUTES.addInvoiceLines
+  | typeof STRIPE_ROUTES.finalizeInvoice
+  | typeof STRIPE_ROUTES.sendInvoice
+>;
+
+function newInvoice(store: StripeStore, customerId: string): InvoiceRecord {
+  const invoice: InvoiceRecord = {
+    id: store.nextId("in"),
+    customer: customerId,
+    currency: DEFAULT_CURRENCY,
+    status: "draft",
+    number: null,
+    description: null,
+    metadata: {},
+    collection_method: "charge_automatically",
+    due_date: null,
+    auto_advance: false,
+    automatic_tax: false,
+    payment_method_types: [],
+    custom_fields: [],
+    coupon: null,
+    lines: [],
+    created: nowInSeconds(),
+    finalized_at: null,
+    sent_at: null,
+  };
+  store.invoices.set(invoice.id, invoice);
+
+  return invoice;
+}
+
+/** Adds a line, or answers with the 404 for a price that does not exist. */
+function appendLine(
+  store: StripeStore,
+  invoice: InvoiceRecord,
+  priceId: string,
+  quantity: number,
+): FakeReply | null {
+  const price = store.prices.get(priceId);
+
+  if (!price) {
+    return resourceMissing(`No such price: '${priceId}'`);
+  }
+
+  const product = store.products.get(price.product);
+
+  invoice.currency = price.currency;
+  invoice.lines.push({
+    id: store.nextId("il"),
+    price: price.id,
+    description: product ? `${quantity} x ${product.name}` : price.id,
+    quantity,
+    unit_amount: price.unit_amount,
+    amount: price.unit_amount * quantity,
+    currency: price.currency,
+  });
+
+  return null;
+}
+
+/**
+ * The draft to open transition, which assigns the number. Reached explicitly
+ * through the finalize route and implicitly by sending a draft invoice.
+ */
+function finalizeDraft(invoice: InvoiceRecord): void {
+  invoice.status = "open";
+  invoice.finalized_at = nowInSeconds();
+  invoice.number = `FAKE-${invoice.id.replace("in_", "")}`;
+}
+
+function discountAmount(
+  store: StripeStore,
+  invoice: InvoiceRecord,
+  subtotal: number,
+): number {
+  if (!invoice.coupon) {
+    return 0;
+  }
+
+  const coupon = store.coupons.get(invoice.coupon);
+  if (!coupon) {
+    return 0;
+  }
+
+  if (coupon.percent_off != null) {
+    return Math.round((subtotal * coupon.percent_off) / 100);
+  }
+
+  return Math.min(coupon.amount_off ?? 0, subtotal);
+}
+
+function serializeLine(
+  store: StripeStore,
+  invoice: InvoiceRecord,
+  line: InvoiceLineRecord,
+): Record<string, unknown> {
+  const price = store.prices.get(line.price);
+
+  return {
+    id: line.id,
+    object: "line_item",
+    amount: line.amount,
+    currency: line.currency,
+    description: line.description,
+    quantity: line.quantity,
+    invoice: invoice.id,
+    livemode: false,
+    metadata: {},
+    unit_amount_excluding_tax: String(line.unit_amount),
+    amount_excluding_tax: line.amount,
+    discountable: true,
+    price: price ? serializePrice(price) : null,
+  };
+}
+
+function serializeInvoice(
+  store: StripeStore,
+  invoice: InvoiceRecord,
+): Record<string, unknown> {
+  const subtotal = invoice.lines.reduce((sum, line) => sum + line.amount, 0);
+  const discount = discountAmount(store, invoice, subtotal);
+  const total = subtotal - discount;
+
+  return {
+    id: invoice.id,
+    object: "invoice",
+    created: invoice.created,
+    customer: invoice.customer,
+    currency: invoice.currency,
+    status: invoice.status,
+    number: invoice.number,
+    description: invoice.description,
+    metadata: invoice.metadata,
+    collection_method: invoice.collection_method,
+    due_date: invoice.due_date,
+    auto_advance: invoice.auto_advance,
+    automatic_tax: { enabled: invoice.automatic_tax, status: null },
+    payment_settings: {
+      payment_method_types: invoice.payment_method_types,
+    },
+    custom_fields: invoice.custom_fields.length ? invoice.custom_fields : null,
+    discounts: invoice.coupon ? [`di_${invoice.id}`] : [],
+    total_discount_amounts: invoice.coupon
+      ? [{ amount: discount, discount: `di_${invoice.id}` }]
+      : [],
+    subtotal,
+    subtotal_excluding_tax: subtotal,
+    tax: 0,
+    total,
+    total_excluding_tax: total,
+    amount_due: total,
+    amount_paid: 0,
+    amount_remaining: total,
+    attempted: false,
+    livemode: false,
+    hosted_invoice_url:
+      invoice.status === "draft"
+        ? null
+        : `https://fake.stripe.local/invoices/${invoice.id}`,
+    invoice_pdf:
+      invoice.status === "draft"
+        ? null
+        : `https://fake.stripe.local/invoices/${invoice.id}.pdf`,
+    status_transitions: {
+      finalized_at: invoice.finalized_at,
+      marked_uncollectible_at: null,
+      paid_at: null,
+      voided_at: null,
+    },
+    lines: list(
+      invoice.lines.map((line) => serializeLine(store, invoice, line)),
+      `/v1/invoices/${invoice.id}/lines`,
+    ),
+  };
+}
+
+export function seedInvoice(
+  store: StripeStore,
+  customerId: string,
+  lines: { priceId: string; quantity: number }[] = [],
+): string {
+  const invoice = newInvoice(store, customerId);
+
+  for (const line of lines) {
+    appendLine(store, invoice, line.priceId, line.quantity);
+  }
+
+  return invoice.id;
+}
+
+export function invoicesFor(
+  store: StripeStore,
+  customerId?: string,
+): InvoiceRecord[] {
+  const invoices = [...store.invoices.values()];
+
+  return customerId
+    ? invoices.filter((invoice) => invoice.customer === customerId)
+    : invoices;
+}
+
+/** Runs `handle` against the invoice, or answers with Stripe's 404. */
+function withInvoice(
+  store: StripeStore,
+  id: string,
+  handle: (invoice: InvoiceRecord) => FakeReply,
+): FakeReply {
+  return withRecord(store.invoices, id, "invoice", handle);
+}
+
+export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
+  return {
+    [STRIPE_ROUTES.listInvoices]: (request) => {
+      const customerId = asString(request.input.customer);
+      const limit = asNumber(request.input.limit) ?? 10;
+
+      const invoices = invoicesFor(store, customerId)
+        .sort((left, right) => right.created - left.created)
+        .slice(0, limit);
+
+      return ok(
+        list(
+          invoices.map((invoice) => serializeInvoice(store, invoice)),
+          "/v1/invoices",
+        ),
+      );
+    },
+
+    [STRIPE_ROUTES.createInvoice]: (request) => {
+      const customerId = asString(request.input.customer);
+
+      if (!customerId) {
+        return invalidRequest("Missing required param: customer.");
+      }
+
+      return withLiveCustomer(store, customerId, (customer) => {
+        const invoice = newInvoice(store, customer.id);
+
+        invoice.description = asString(request.input.description) ?? null;
+        invoice.due_date = asNumber(request.input.due_date) ?? null;
+        invoice.collection_method =
+          asString(request.input.collection_method) ?? "charge_automatically";
+        invoice.auto_advance = asBoolean(request.input.auto_advance) ?? false;
+        invoice.automatic_tax =
+          asBoolean(asRecord(request.input.automatic_tax).enabled) ?? false;
+        invoice.payment_method_types = asStringArray(
+          asRecord(request.input.payment_settings).payment_method_types,
+        );
+        invoice.metadata = asStringRecord(request.input.metadata);
+        invoice.custom_fields = asArray(request.input.custom_fields).flatMap(
+          (field) => {
+            const record = asRecord(field);
+            const name = asString(record.name);
+            const value = asString(record.value);
+            return name && value ? [{ name, value }] : [];
+          },
+        );
+
+        const discount = asArray(request.input.discounts)
+          .map((entry) => asString(asRecord(entry).coupon))
+          .find((coupon): coupon is string => Boolean(coupon));
+
+        if (discount) {
+          if (!store.coupons.has(discount)) {
+            return resourceMissing(`No such coupon: '${discount}'`);
+          }
+          invoice.coupon = discount;
+        }
+
+        return ok(serializeInvoice(store, invoice));
+      });
+    },
+
+    [STRIPE_ROUTES.getInvoice]: (request) =>
+      withInvoice(store, request.params.id, (invoice) =>
+        ok(serializeInvoice(store, invoice)),
+      ),
+
+    [STRIPE_ROUTES.updateInvoice]: (request) =>
+      withInvoice(store, request.params.id, (invoice) => {
+        if (request.input.metadata !== undefined) {
+          invoice.metadata = {
+            ...invoice.metadata,
+            ...asStringRecord(request.input.metadata),
+          };
+        }
+
+        const description = asString(request.input.description);
+        if (description !== undefined) {
+          invoice.description = description;
+        }
+
+        const dueDate = asNumber(request.input.due_date);
+        if (dueDate !== undefined) {
+          invoice.due_date = dueDate;
+        }
+
+        return ok(serializeInvoice(store, invoice));
+      }),
+
+    [STRIPE_ROUTES.addInvoiceLines]: (request) =>
+      withInvoice(store, request.params.id, (invoice) => {
+        if (invoice.status !== "draft") {
+          return invalidRequest(
+            `Invoice ${invoice.id} is no longer a draft and cannot be modified.`,
+          );
+        }
+
+        for (const entry of asArray(request.input.lines)) {
+          const line = asRecord(entry);
+          const priceId = asString(line.price);
+
+          if (!priceId) {
+            return invalidRequest("Missing required param: lines[0][price].");
+          }
+
+          const failure = appendLine(
+            store,
+            invoice,
+            priceId,
+            asNumber(line.quantity) ?? 1,
+          );
+
+          if (failure) {
+            return failure;
+          }
+        }
+
+        return ok(serializeInvoice(store, invoice));
+      }),
+
+    [STRIPE_ROUTES.finalizeInvoice]: (request) =>
+      withInvoice(store, request.params.id, (invoice) => {
+        if (invoice.status !== "draft") {
+          return invalidRequest(`Invoice ${invoice.id} is already finalized.`);
+        }
+
+        finalizeDraft(invoice);
+
+        return ok(serializeInvoice(store, invoice));
+      }),
+
+    [STRIPE_ROUTES.sendInvoice]: (request) =>
+      withInvoice(store, request.params.id, (invoice) => {
+        // Stripe finalizes a draft invoice as part of sending it.
+        if (invoice.status === "draft") {
+          finalizeDraft(invoice);
+        }
+
+        invoice.sent_at = nowInSeconds();
+
+        return ok(serializeInvoice(store, invoice));
+      }),
+  };
+}

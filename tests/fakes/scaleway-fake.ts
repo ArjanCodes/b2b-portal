@@ -1,12 +1,19 @@
 import { randomUUID } from "node:crypto";
-import type { FakeReply, FakeRequest, Route } from "./router";
+import { SCALEWAY_ROUTES, SCALEWAY_TEM_PREFIX } from "./routes";
+import {
+  type FakeReply,
+  type FakeRequest,
+  type FakeService,
+  isRecord,
+  type RouteHandlers,
+} from "./service";
 
 /**
  * Stateful emulation of the one Scaleway surface the app talks to: the
  * Transactional Email `createEmail` call.
  *
  * The Scaleway SDK builds its URLs as `${apiURL}${path}`, so `apiURL` is the
- * bare origin of this server (`SCALEWAY_API_BASE_URL`) and the path below is
+ * bare origin of this server (`SCALEWAY_API_BASE_URL`) and the route below is
  * exactly what `Tem.v1alpha1.API#createEmail` hits:
  * `/transactional-email/v1alpha1/regions/<region>/emails`.
  *
@@ -15,8 +22,6 @@ import type { FakeReply, FakeRequest, Route } from "./router";
  * app swallows failures by design, so without this the only trace of a mail was
  * a 401 in the log.
  */
-
-export const SCALEWAY_TEM_PREFIX = "/transactional-email/v1alpha1";
 
 /** An address as the API models it: an email plus an optional display name. */
 export interface EmailAddress {
@@ -39,18 +44,6 @@ export interface RecordedEmail {
   text: string;
   projectId: string | null;
   at: number;
-}
-
-interface ScalewayState {
-  emails: RecordedEmail[];
-}
-
-function createState(): ScalewayState {
-  return { emails: [] };
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
 function asText(value: unknown): string {
@@ -79,7 +72,7 @@ function readAddresses(value: unknown): string[] {
 }
 
 /** The error envelope the Scaleway SDK parses out of a failed response. */
-export function scalewayError(
+function scalewayError(
   status: number,
   type: string,
   message: string,
@@ -87,19 +80,20 @@ export function scalewayError(
   return { status, body: { type, message, status_code: status } };
 }
 
-export class ScalewayFake {
-  private state = createState();
+type ScalewayRouteKey = (typeof SCALEWAY_ROUTES)[keyof typeof SCALEWAY_ROUTES];
 
-  readonly routes: Route[] = [
-    {
-      method: "POST",
-      pattern: `${SCALEWAY_TEM_PREFIX}/regions/:region/emails`,
-      handler: (request) => this.createEmail(request),
-    },
-  ];
+export class ScalewayFake implements FakeService {
+  readonly name = "scaleway";
+  readonly prefix = SCALEWAY_TEM_PREFIX;
+
+  private emailLog: RecordedEmail[] = [];
+
+  readonly routes = {
+    [SCALEWAY_ROUTES.sendEmail]: (request) => this.createEmail(request),
+  } satisfies RouteHandlers<ScalewayRouteKey>;
 
   reset(): void {
-    this.state = createState();
+    this.emailLog = [];
   }
 
   /**
@@ -121,25 +115,33 @@ export class ScalewayFake {
     );
   }
 
+  errorEnvelope(status: number, message: string): FakeReply {
+    return scalewayError(
+      status,
+      status >= 500 ? "internal_server_error" : "invalid_arguments",
+      message,
+    );
+  }
+
   /** Emails accepted since the last reset, oldest first. */
   emails(): RecordedEmail[] {
-    return [...this.state.emails];
+    return [...this.emailLog];
   }
 
   /** Emails whose `to` contains `address`, compared case-insensitively. */
   emailsTo(address: string): RecordedEmail[] {
     const wanted = address.toLowerCase();
-    return this.state.emails.filter((email) =>
+    return this.emailLog.filter((email) =>
       email.to.some((recipient) => recipient.toLowerCase() === wanted),
     );
   }
 
   lastEmail(): RecordedEmail | undefined {
-    return this.state.emails.at(-1);
+    return this.emailLog.at(-1);
   }
 
   get emailCount(): number {
-    return this.state.emails.length;
+    return this.emailLog.length;
   }
 
   private createEmail(request: FakeRequest): FakeReply {
@@ -178,7 +180,7 @@ export class ScalewayFake {
       at: Date.now(),
     };
 
-    this.state.emails.push(recorded);
+    this.emailLog.push(recorded);
 
     return { status: 200, body: { emails: this.serialize(recorded) } };
   }

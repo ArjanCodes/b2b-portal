@@ -1,21 +1,20 @@
-import {
-  createServer,
-  type IncomingMessage,
-  type Server,
-  type ServerResponse,
-} from "node:http";
+import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
+import { getRequestListener } from "@hono/node-server";
+import type { Context } from "hono";
+import { Hono } from "hono";
 import { type FormValue, parseFormEncoded } from "./encoding";
-import { KAJABI_PREFIX, KajabiFake } from "./kajabi-fake";
+import { KajabiFake } from "./kajabi-fake";
+import { KAJABI_PREFIX, type RouteKey } from "./routes";
+import { ScalewayFake } from "./scaleway-fake";
 import {
+  type FakeHandler,
   type FakeReply,
   type FakeRequest,
-  matchRoute,
-  type Route,
-  routeKey,
-} from "./router";
-import { SCALEWAY_TEM_PREFIX, ScalewayFake } from "./scaleway-fake";
-import { StripeFake } from "./stripe-fake";
+  type FakeService,
+  splitRouteKey,
+} from "./service";
+import { StripeFake } from "./stripe";
 
 export type { FormValue } from "./encoding";
 export type {
@@ -24,6 +23,7 @@ export type {
   KajabiOfferSeed,
   KajabiProductSeed,
 } from "./kajabi-fake";
+export type { RouteKey } from "./routes";
 export type { EmailAddress, RecordedEmail } from "./scaleway-fake";
 export type {
   SeededProduct,
@@ -31,7 +31,7 @@ export type {
   StripeCustomerSeed,
   StripeProductSeed,
   StripePromotionCodeSeed,
-} from "./stripe-fake";
+} from "./stripe";
 
 /**
  * One in-process HTTP server emulating Stripe, Kajabi and Scaleway.
@@ -41,13 +41,21 @@ export type {
  * this server instead of the real services, with no other production code
  * involved: statefulness, fault injection and traffic recording all live here.
  *
+ * The services themselves are behind the `FakeService` contract, so nothing
+ * below special-cases one of them: routing, authentication and error envelopes
+ * are all driven off `FakeService.routes` and `FakeService.prefix`.
+ *
  * Both apps read their base URL when their module is first imported, so set the
  * environment variables before importing anything that pulls in
  * `@/lib/integrations/stripe`.
  */
 
 export interface RecordedRequest {
-  /** Route name, for example `"POST /v1/customers"`. Matches `failNext`. */
+  /**
+   * Route name, for example `"POST /v1/customers"`. Matches `failNext`. A
+   * request that hit no route is recorded under its literal path instead, so
+   * a stray call still shows up in `requests()`.
+   */
   route: string;
   method: string;
   path: string;
@@ -56,7 +64,7 @@ export interface RecordedRequest {
   /** Parsed JSON body, for JSON:API (Kajabi) requests. */
   json: unknown;
   status: number;
-  /** True when this request was failed by an armed `failNext`. */
+  /** True when this request was failed by an armed `failNext` or `failNth`. */
   injectedFailure: boolean;
   at: number;
 }
@@ -68,51 +76,66 @@ export interface FakeServicesOptions {
   host?: string;
 }
 
-const CONTROL_PREFIX = "/__control";
-
 /**
  * A queued failure: `skip` matching requests are let through first, then the
  * next one fails with `status`.
+ *
+ * `failNext` and `failNth` push onto the same per-route queue and only ever
+ * differ in the `skip` they arm, which is what makes them compose: entries fire
+ * strictly in the order they were armed, each one counting down its own `skip`
+ * against the requests that reach it, and an entry is dropped once it fires.
+ * So `failNext(route, 2)` then `failNth(route, 3)` fails the first two
+ * requests, lets the next two through, and fails the fifth.
  */
-type ArmedFault = { skip: number; status: number };
-
-function isKajabiRoute(pattern: string): boolean {
-  return pattern.startsWith(KAJABI_PREFIX);
+interface ArmedFault {
+  skip: number;
+  status: number;
 }
 
-function isScalewayRoute(pattern: string): boolean {
-  return pattern.startsWith(SCALEWAY_TEM_PREFIX);
+/** What `execute` decided, with the injected-failure flag in band. */
+interface Outcome {
+  reply: FakeReply;
+  injectedFailure: boolean;
 }
 
-function faultBody(pattern: string, status: number): unknown {
-  if (isKajabiRoute(pattern)) {
-    return {
-      errors: [{ status: String(status), title: "Injected failure" }],
-    };
+function parseJson(raw: string): unknown {
+  try {
+    return JSON.parse(raw) as unknown;
+  } catch {
+    return null;
   }
+}
 
-  if (isScalewayRoute(pattern)) {
-    return {
-      type: status >= 500 ? "internal_server_error" : "invalid_arguments",
-      message: "Injected failure",
-      status_code: status,
-    };
-  }
+/**
+ * Decodes a request into the shape handlers expect. `params` comes from the
+ * matched route, and is empty for a request that matched nothing.
+ */
+async function readRequest(
+  c: Context,
+  params: Record<string, string>,
+): Promise<FakeRequest> {
+  const url = new URL(c.req.url);
+  const rawBody = await c.req.text();
+  const isJson = (c.req.header("content-type") ?? "").includes("json");
 
   return {
-    error: {
-      type: status >= 500 ? "api_error" : "invalid_request_error",
-      message: "Injected failure",
+    method: c.req.method,
+    path: url.pathname,
+    params,
+    input: {
+      ...parseFormEncoded(url.search.replace(/^\?/, "")),
+      ...(isJson ? {} : parseFormEncoded(rawBody)),
     },
+    json: isJson && rawBody ? parseJson(rawBody) : null,
+    rawBody,
+    headers: c.req.header(),
   };
 }
 
-function readBody(request: IncomingMessage): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const chunks: Buffer[] = [];
-    request.on("data", (chunk: Buffer) => chunks.push(chunk));
-    request.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
-    request.on("error", reject);
+function send(reply: FakeReply): Response {
+  return Response.json(reply.body ?? {}, {
+    status: reply.status,
+    headers: reply.headers,
   });
 }
 
@@ -121,16 +144,20 @@ export class FakeServices {
   readonly kajabi = new KajabiFake();
   readonly scaleway = new ScalewayFake();
 
-  private readonly routes: Route[] = [
-    ...this.stripe.routes,
-    ...this.kajabi.routes,
-    ...this.scaleway.routes,
+  private readonly services: FakeService[] = [
+    this.stripe,
+    this.kajabi,
+    this.scaleway,
   ];
+  private readonly knownRoutes = new Set<string>(
+    this.services.flatMap((service) => Object.keys(service.routes)),
+  );
+  private readonly app = this.buildApp();
   private readonly host: string;
   private readonly requestedPort: number;
   private server: Server | null = null;
   private boundPort = 0;
-  private faults = new Map<string, ArmedFault[]>();
+  private readonly faults = new Map<string, ArmedFault[]>();
   private recorded: RecordedRequest[] = [];
 
   constructor(options: FakeServicesOptions = {}) {
@@ -144,9 +171,11 @@ export class FakeServices {
       throw new Error("FakeServices is already started");
     }
 
-    const server = createServer((request, response) => {
-      void this.handle(request, response);
-    });
+    // `overrideGlobalObjects` is off because this server shares a process with
+    // the app under test, which must keep the platform's Request and Response.
+    const server = createServer(
+      getRequestListener(this.app.fetch, { overrideGlobalObjects: false }),
+    );
     this.server = server;
 
     return new Promise((resolve, reject) => {
@@ -160,27 +189,29 @@ export class FakeServices {
     });
   }
 
-  stop(): Promise<void> {
+  /** Stops listening. `port` and `url` stay readable until the close lands. */
+  async stop(): Promise<void> {
     const server = this.server;
 
     if (!server) {
-      return Promise.resolve();
+      return;
     }
+
+    server.closeAllConnections();
+
+    await new Promise<void>((resolve, reject) => {
+      server.close((error) => (error ? reject(error) : resolve()));
+    });
 
     this.server = null;
     this.boundPort = 0;
-    server.closeAllConnections();
-
-    return new Promise((resolve, reject) => {
-      server.close((error) => (error ? reject(error) : resolve()));
-    });
   }
 
   /** Clears all emulated state, armed faults and recorded traffic. */
   reset(): void {
-    this.stripe.reset();
-    this.kajabi.reset();
-    this.scaleway.reset();
+    for (const service of this.services) {
+      service.reset();
+    }
     this.faults.clear();
     this.recorded = [];
   }
@@ -190,24 +221,16 @@ export class FakeServices {
    * which normal behavior resumes automatically. Repeated calls queue up, so
    * arming a 500 then a 429 fails the next two requests in that order.
    *
-   * `route` is a route name as produced by `routeKeys()`, for example
-   * `"POST /v1/invoices/:id/finalize"`. Unknown names throw immediately so a
-   * typo cannot quietly turn into a test that never injects anything.
+   * `route` is one of the names in `routes.ts`, for example
+   * `STRIPE_ROUTES.finalizeInvoice`. Unknown names throw immediately so a typo
+   * cannot quietly turn into a test that never injects anything.
    */
-  failNext(route: string, times = 1, status = 500): void {
-    if (!this.routeKeys().includes(route)) {
-      throw new Error(`Unknown fake route: ${route}`);
-    }
+  failNext(route: RouteKey, times = 1, status = 500): void {
+    this.assertKnownRoute(route);
 
-    if (times < 1) {
-      return;
-    }
-
-    const queue = this.faults.get(route) ?? [];
     for (let index = 0; index < times; index++) {
-      queue.push({ skip: 0, status });
+      this.arm(route, { skip: 0, status });
     }
-    this.faults.set(route, queue);
   }
 
   /**
@@ -217,37 +240,32 @@ export class FakeServices {
    * is how a test targets one item of a batch that hits the same route once per
    * item.
    */
-  failNth(route: string, nth: number, status = 500): void {
-    if (!this.routeKeys().includes(route)) {
-      throw new Error(`Unknown fake route: ${route}`);
-    }
+  failNth(route: RouteKey, nth: number, status = 500): void {
+    this.assertKnownRoute(route);
 
     if (nth < 1) {
       return;
     }
 
-    const queue = this.faults.get(route) ?? [];
-    queue.push({ skip: nth - 1, status });
-    this.faults.set(route, queue);
-  }
-
-  /** Every route name the fake serves, in matching order. */
-  routeKeys(): string[] {
-    return this.routes.map(routeKey);
+    this.arm(route, { skip: nth - 1, status });
   }
 
   /** Recorded traffic, oldest first, optionally narrowed to one route name. */
-  requests(route?: string): RecordedRequest[] {
-    return route
-      ? this.recorded.filter((entry) => entry.route === route)
-      : [...this.recorded];
+  requests(route?: RouteKey): RecordedRequest[] {
+    if (route === undefined) {
+      return [...this.recorded];
+    }
+
+    this.assertKnownRoute(route);
+
+    return this.recorded.filter((entry) => entry.route === route);
   }
 
-  requestCount(route: string): number {
+  requestCount(route: RouteKey): number {
     return this.requests(route).length;
   }
 
-  lastRequest(route: string): RecordedRequest | undefined {
+  lastRequest(route: RouteKey): RecordedRequest | undefined {
     return this.requests(route).at(-1);
   }
 
@@ -281,12 +299,126 @@ export class FakeServices {
     return this.url;
   }
 
-  /** Base URL of the HTTP control plane, for out-of-process tests. */
-  get controlUrl(): string {
-    return `${this.url}${CONTROL_PREFIX}`;
+  /**
+   * Every route of every service, plus a fallback that answers in the envelope
+   * of whichever service owns the prefix. Hono gives a literal segment
+   * precedence over a placeholder, so `/v1/products/search` wins over
+   * `/v1/products/:id` no matter what order they are registered in.
+   */
+  private buildApp(): Hono {
+    const app = new Hono();
+
+    for (const service of this.services) {
+      for (const [key, handler] of Object.entries(service.routes) as [
+        RouteKey,
+        FakeHandler,
+      ][]) {
+        const { method, pattern } = splitRouteKey(key);
+
+        app.on(method, pattern, async (c) => {
+          const request = await readRequest(c, c.req.param());
+          const outcome = this.execute(service, key, handler, request);
+          this.record(key, request, outcome);
+          return send(outcome.reply);
+        });
+      }
+    }
+
+    app.notFound(async (c) => {
+      const request = await readRequest(c, {});
+      const reply = this.unhandledPathReply(
+        request.path,
+        404,
+        `Unrecognized request URL (${request.method}: ${request.path}).`,
+      );
+
+      this.record(`${request.method} ${request.path}`, request, {
+        reply,
+        injectedFailure: false,
+      });
+
+      return send(reply);
+    });
+
+    app.onError((error, c) =>
+      send(
+        this.unhandledPathReply(
+          new URL(c.req.url).pathname,
+          500,
+          error.message || "Fake failure",
+        ),
+      ),
+    );
+
+    return app;
   }
 
-  private takeFault(route: string): number | undefined {
+  /**
+   * An error for a path no handler answered. It still uses the envelope of the
+   * service that owns the prefix, so the client parses it rather than choking
+   * on a shape from a different vendor.
+   */
+  private unhandledPathReply(
+    path: string,
+    status: number,
+    message: string,
+  ): FakeReply {
+    const owner = this.services.find((service) =>
+      path.startsWith(service.prefix),
+    );
+
+    return (
+      owner?.errorEnvelope(status, message) ?? { status, body: { message } }
+    );
+  }
+
+  private execute(
+    service: FakeService,
+    key: RouteKey,
+    handler: FakeHandler,
+    request: FakeRequest,
+  ): Outcome {
+    const fault = this.takeFault(key);
+
+    if (fault !== undefined) {
+      return {
+        reply: service.errorEnvelope(fault, "Injected failure"),
+        injectedFailure: true,
+      };
+    }
+
+    return {
+      reply: service.authenticate(request) ?? handler(request),
+      injectedFailure: false,
+    };
+  }
+
+  private record(route: string, request: FakeRequest, outcome: Outcome): void {
+    this.recorded.push({
+      route,
+      method: request.method,
+      path: request.path,
+      input: request.input,
+      json: request.json,
+      status: outcome.reply.status,
+      injectedFailure: outcome.injectedFailure,
+      at: Date.now(),
+    });
+  }
+
+  private assertKnownRoute(route: RouteKey): void {
+    if (!this.knownRoutes.has(route)) {
+      throw new Error(`Unknown fake route: ${route}`);
+    }
+  }
+
+  private arm(route: RouteKey, fault: ArmedFault): void {
+    const queue = this.faults.get(route) ?? [];
+    queue.push(fault);
+    this.faults.set(route, queue);
+  }
+
+  private takeFault(route: RouteKey): number | undefined {
     const queue = this.faults.get(route);
 
     if (!queue || queue.length === 0) {
@@ -309,185 +441,6 @@ export class FakeServices {
     }
 
     return head.status;
-  }
-
-  private async handle(
-    incoming: IncomingMessage,
-    response: ServerResponse,
-  ): Promise<void> {
-    try {
-      const url = new URL(incoming.url ?? "/", "http://fake.local");
-      const method = incoming.method ?? "GET";
-      const rawBody = await readBody(incoming);
-
-      if (url.pathname.startsWith(CONTROL_PREFIX)) {
-        const reply = this.handleControl(method, url, rawBody);
-        this.send(response, reply);
-        return;
-      }
-
-      const match = matchRoute(this.routes, method, url.pathname);
-
-      if (!match) {
-        this.send(response, {
-          status: 404,
-          body: {
-            error: {
-              type: "invalid_request_error",
-              message: `Unrecognized request URL (${method}: ${url.pathname}).`,
-            },
-          },
-          headers: { "stripe-should-retry": "false" },
-        });
-        return;
-      }
-
-      const contentType = String(incoming.headers["content-type"] ?? "");
-      const isJson = contentType.includes("json");
-
-      const request: FakeRequest = {
-        method,
-        path: url.pathname,
-        params: match.params,
-        input: {
-          ...parseFormEncoded(url.search.replace(/^\?/, "")),
-          ...(isJson ? {} : parseFormEncoded(rawBody)),
-        },
-        json: isJson && rawBody ? this.parseJson(rawBody) : null,
-        rawBody,
-        headers: incoming.headers,
-      };
-
-      const key = routeKey(match.route);
-      const reply = this.execute(match.route, request);
-
-      this.recorded.push({
-        route: key,
-        method,
-        path: url.pathname,
-        input: request.input,
-        json: request.json,
-        status: reply.status,
-        injectedFailure: reply.headers?.["x-fake-injected"] === "true",
-        at: Date.now(),
-      });
-
-      this.send(response, reply);
-    } catch (error) {
-      this.send(response, {
-        status: 500,
-        body: {
-          error: {
-            type: "api_error",
-            message: error instanceof Error ? error.message : "Fake failure",
-          },
-        },
-      });
-    }
-  }
-
-  private parseJson(raw: string): unknown {
-    try {
-      return JSON.parse(raw) as unknown;
-    } catch {
-      return null;
-    }
-  }
-
-  private execute(route: Route, request: FakeRequest): FakeReply {
-    const key = routeKey(route);
-    const fault = this.takeFault(key);
-
-    if (fault !== undefined) {
-      return {
-        status: fault,
-        body: faultBody(route.pattern, fault),
-        headers: {
-          "x-fake-injected": "true",
-          "stripe-should-retry": "false",
-        },
-      };
-    }
-
-    const unauthorized = isKajabiRoute(route.pattern)
-      ? this.kajabi.authenticate(request)
-      : isScalewayRoute(route.pattern)
-        ? this.scaleway.authenticate(request)
-        : this.stripe.authenticate(request);
-
-    return unauthorized ?? route.handler(request);
-  }
-
-  /**
-   * HTTP mirror of `failNext`, `reset` and `requests`, so a test running in a
-   * different process can drive the fake without a reference to this object.
-   */
-  private handleControl(method: string, url: URL, rawBody: string): FakeReply {
-    const action = url.pathname.slice(CONTROL_PREFIX.length);
-
-    if (method === "POST" && action === "/reset") {
-      this.reset();
-      return { status: 200, body: { ok: true } };
-    }
-
-    if (method === "POST" && action === "/fail-next") {
-      const payload = this.parseJson(rawBody);
-
-      if (
-        typeof payload !== "object" ||
-        payload === null ||
-        Array.isArray(payload)
-      ) {
-        return { status: 400, body: { error: "Expected a JSON object" } };
-      }
-
-      const body = payload as {
-        route?: unknown;
-        times?: unknown;
-        status?: unknown;
-      };
-
-      if (typeof body.route !== "string") {
-        return { status: 400, body: { error: "route must be a string" } };
-      }
-
-      try {
-        this.failNext(
-          body.route,
-          typeof body.times === "number" ? body.times : 1,
-          typeof body.status === "number" ? body.status : 500,
-        );
-      } catch (error) {
-        return {
-          status: 400,
-          body: { error: error instanceof Error ? error.message : "Bad route" },
-        };
-      }
-
-      return { status: 200, body: { ok: true } };
-    }
-
-    if (method === "GET" && action === "/requests") {
-      const route = url.searchParams.get("route") ?? undefined;
-      return { status: 200, body: { requests: this.requests(route) } };
-    }
-
-    if (method === "GET" && action === "/routes") {
-      return { status: 200, body: { routes: this.routeKeys() } };
-    }
-
-    return { status: 404, body: { error: `Unknown control route: ${action}` } };
-  }
-
-  private send(response: ServerResponse, reply: FakeReply): void {
-    const payload = JSON.stringify(reply.body ?? {});
-
-    response.writeHead(reply.status, {
-      "content-type": "application/json",
-      "content-length": Buffer.byteLength(payload),
-      ...reply.headers,
-    });
-    response.end(payload);
   }
 }
 
