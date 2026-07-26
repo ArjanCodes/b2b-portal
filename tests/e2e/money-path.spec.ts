@@ -384,11 +384,11 @@ test("editing the quantity walks the price preview through every volume tier", a
 });
 
 /**
- * Tax regimes. Only NL is charged VAT; the other two are zero, and the page
- * distinguishes them solely by the `(excl. tax)` suffix on the line item, which
- * NL alone carries. Reverse charge (EU) and zero-rated (non-EU) are separate
- * types in `calculateTax` but render identically, so the assertions below are
- * what the customer can actually see.
+ * Tax regimes. Only NL is charged VAT; the other two are zero, but they are
+ * zero for different reasons and the breakdown has to say which: an EU buyer
+ * outside NL is reverse-charged (the invoice must state it), a buyer outside
+ * the EU is zero-rated. The tax label below is what tells the two apart, on top
+ * of the `(excl. tax)` suffix that NL alone carries on the line item.
  */
 const TAX_REGIME_CASES = [
   {
@@ -403,7 +403,7 @@ const TAX_REGIME_CASES = [
     name: "another EU country is reverse-charged at zero",
     country: "DE",
     lineItemSuffix: "",
-    taxLabel: "Tax (0%)",
+    taxLabel: "Reverse charge (VAT 0%)",
     tax: "€0.00",
     total: "€500.00",
   },
