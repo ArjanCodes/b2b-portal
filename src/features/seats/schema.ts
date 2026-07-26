@@ -219,6 +219,19 @@ export const SeatSchema = z
   .openapi("Seat");
 
 /**
+ * Why a learner in a batch was not assigned. Declared here, not in `core`
+ * (which the client bundle must never import at runtime), so the core outcome
+ * type and the OpenAPI enum below share one source.
+ */
+export const seatAssignmentFailureReasons = [
+  "seat_unavailable",
+  "grant_failed",
+] as const;
+
+export type SeatAssignmentFailureReason =
+  (typeof seatAssignmentFailureReasons)[number];
+
+/**
  * `POST` returns one entry per learner it processed. A batch fans out into one
  * external grant per learner and any of them can fail on its own, so each entry
  * says what became of that learner: `assigned` carries the seat it now holds,
@@ -236,7 +249,7 @@ export const SeatAssignResultSchema = z.array(
       .object({
         status: z.literal("failed"),
         learner: SeatLearnerSchema,
-        reason: z.enum(["seat_unavailable", "grant_failed"]).openapi({
+        reason: z.enum(seatAssignmentFailureReasons).openapi({
           description:
             "Why the learner was not assigned: no seat could be claimed, or granting course access failed.",
         }),

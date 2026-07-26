@@ -15,6 +15,7 @@ import {
   grantStripeOffer,
   revokeStripeOffer,
 } from "@/features/seats/offer-fulfillment";
+import type { SeatAssignmentFailureReason } from "@/features/seats/schema";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 
@@ -42,7 +43,7 @@ export type SeatAssignmentOutcome =
   | {
       status: "failed";
       learner: SeatAssignmentLearner;
-      reason: "seat_unavailable" | "grant_failed";
+      reason: SeatAssignmentFailureReason;
       message: string;
     };
 
@@ -104,6 +105,21 @@ export class SeatUnassignmentError extends DomainError {
 }
 
 /**
+ * The single "there was nothing to hand out" failure: raised when the up-front
+ * read finds no free seat, and again when every claim in a batch is lost to a
+ * concurrent request (the availability check catching up with reality).
+ */
+function noAvailableSeatsError(courseId: string, organizationId: string) {
+  logger.error(
+    `No available seats for ${courseId} for organization id ${organizationId}`,
+  );
+  return new SeatAssignmentError(
+    `No available seats for course with ${courseId}`,
+    "no_available_seats",
+  );
+}
+
+/**
  * Orchestrates assigning seats in a course to a batch of learners:
  * get-or-create the learners, validate availability, then claim and grant each
  * seat. Shared by the public API handler and the dashboard server actions so the
@@ -134,13 +150,7 @@ export async function assignSeatsToCourse({
   );
 
   if (availableSeats.length <= 0) {
-    logger.error(
-      `No available seats for ${courseId} for organization id ${organizationId}`,
-    );
-    throw new SeatAssignmentError(
-      `No available seats for course with ${courseId}`,
-      "no_available_seats",
-    );
+    throw noAvailableSeatsError(courseId, organizationId);
   }
 
   // Get or create learners using upsert for better performance
@@ -155,11 +165,11 @@ export async function assignSeatsToCourse({
   );
 
   // Skip learners that already hold a seat in this course
-  const seatsToBeAssigned = learners
-    .filter((learner) => !dbSeats.some((seat) => seat.learnerId === learner.id))
-    .map((learner) => learner.id);
+  const learnersToAssign = learners.filter(
+    (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
+  );
 
-  if (seatsToBeAssigned.length <= 0) {
+  if (learnersToAssign.length <= 0) {
     logger.error(`All seats are already assigned for ${courseId}`);
     throw new SeatAssignmentError(
       "All seats are already assigned",
@@ -167,7 +177,7 @@ export async function assignSeatsToCourse({
     );
   }
 
-  if (seatsToBeAssigned.length > availableSeats.length) {
+  if (learnersToAssign.length > availableSeats.length) {
     logger.error(
       `Not enough available seats for ${courseId} for organization id ${organizationId}`,
     );
@@ -178,27 +188,22 @@ export async function assignSeatsToCourse({
   }
 
   const outcomes = await assignSeats({
-    seatsToBeAssigned,
+    learners: learnersToAssign,
     availableSeats,
-    learners,
     course,
   });
 
-  // Losing every claim is the availability check catching up with reality: the
-  // seats were free when they were read and taken by the time they were
-  // claimed. Reported like the up-front check so callers keep one error path
-  // for "there was nothing to hand out".
+  // The seats were free when they were read and taken by the time they were
+  // claimed. `outcomes` is never empty here (one per learner in
+  // `learnersToAssign`, which was checked above), so an empty batch cannot
+  // satisfy this `every`.
   if (
-    outcomes.length > 0 &&
     outcomes.every(
       (outcome) =>
         outcome.status === "failed" && outcome.reason === "seat_unavailable",
     )
   ) {
-    throw new SeatAssignmentError(
-      `No available seats for course with ${courseId}`,
-      "no_available_seats",
-    );
+    throw noAvailableSeatsError(courseId, organizationId);
   }
 
   // Return the upserted learner rows alongside the outcomes so callers that
@@ -207,150 +212,166 @@ export async function assignSeatsToCourse({
   return { outcomes, learners };
 }
 
+/** Projects a learner row down to the slice of it an outcome reports. */
+function toAssignmentLearner(learner: Learner): SeatAssignmentLearner {
+  return { id: learner.id, name: learner.name, email: learner.email };
+}
+
 function failedOutcome(
   learner: Learner,
-  reason: "seat_unavailable" | "grant_failed",
+  reason: SeatAssignmentFailureReason,
   message: string,
 ): SeatAssignmentOutcome {
   return {
     status: "failed",
-    learner: { id: learner.id, name: learner.name, email: learner.email },
+    learner: toAssignmentLearner(learner),
     reason,
     message,
   };
 }
 
+/** What became of one claim-then-grant attempt on a specific seat. */
+export type ClaimAndGrantResult = "granted" | "seat_taken" | "grant_failed";
+
 /**
- * Takes candidate seats until one is claimed atomically for the learner, so a
- * seat lost to a concurrent request costs this learner another candidate rather
- * than their assignment. Returns the claimed seat id, or `null` once the
- * candidates run out. Consumed candidates are removed, so no two learners in a
- * batch ever go for the same seat.
+ * The claim-then-grant step every assignment surface goes through: claim the
+ * seat atomically in the DB *before* any external (Kajabi) call, so two
+ * concurrent requests can never take the same seat, then grant the offer. A
+ * grant can fail by returning `success: false` *or* by throwing (an unreachable
+ * Kajabi, a rejected token request, a missing Stripe product); both release the
+ * seat claimed here, or a transient outage would strand a paid seat on a
+ * learner who never got access.
  */
-async function claimNextSeat(
+export async function claimAndGrantSeat({
+  seatId,
+  learner,
+  course,
+}: {
+  seatId: string;
+  learner: SeatAssignmentLearner;
+  course: Course;
+}): Promise<ClaimAndGrantResult> {
+  if (!(await claimSeatById(seatId, learner.id))) {
+    return "seat_taken";
+  }
+
+  logger.info(
+    `Granting Stripe offer for course ${course.id} to learner ${learner.id}`,
+  );
+
+  const result = await grantStripeOffer({
+    stripeProductId: course.stripeProductId,
+    name: learner.name,
+    email: learner.email,
+  }).catch((error: unknown) => {
+    logger.error(
+      `Error granting Stripe offer for course ${course.id} to learner ${learner.id}: ${error}`,
+    );
+    return { success: false };
+  });
+
+  if (!result.success) {
+    // Release the seat we claimed so a failed grant doesn't strand it.
+    await updateSeatById(seatId, { learnerId: null, assignedAt: null });
+    logger.error(
+      `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}; released seat ${seatId}`,
+    );
+    return "grant_failed";
+  }
+
+  logger.info(
+    `Successfully granted Stripe offer for course ${course.id} to learner ${learner.id}`,
+  );
+
+  return "granted";
+}
+
+/**
+ * Takes candidate seats until one is claimed and granted for the learner, so a
+ * seat lost to a concurrent request costs this learner another candidate rather
+ * than their assignment. Consumed candidates are removed, even when the grant
+ * on a claimed seat fails, so no two learners in a batch ever go for the same
+ * seat. Always reports an outcome.
+ */
+async function assignSeatFromCandidates(
   candidates: string[],
-  learnerId: string,
-): Promise<string | null> {
+  learner: Learner,
+  course: Course,
+): Promise<SeatAssignmentOutcome> {
   while (candidates.length > 0) {
     const seatId = candidates.shift();
 
     if (!seatId) {
-      return null;
+      break;
     }
 
-    if (await claimSeatById(seatId, learnerId)) {
-      return seatId;
+    const result = await claimAndGrantSeat({ seatId, learner, course });
+
+    if (result === "seat_taken") {
+      logger.warning(
+        `Seat ${seatId} was claimed concurrently; trying another seat for learner ${learner.id}`,
+      );
+      continue;
     }
 
-    logger.warning(
-      `Seat ${seatId} was claimed concurrently; trying another seat for learner ${learnerId}`,
-    );
+    if (result === "grant_failed") {
+      return failedOutcome(
+        learner,
+        "grant_failed",
+        `Failed to grant access to ${course.name} for ${learner.email}`,
+      );
+    }
+
+    const seat = await getSeatWithLearnerById(seatId);
+
+    if (!seat) {
+      logger.error(`Seat ${seatId} disappeared after it was claimed`);
+      return failedOutcome(
+        learner,
+        "seat_unavailable",
+        "The claimed seat is no longer available",
+      );
+    }
+
+    logger.info(`Assigned seat ${seatId} to learner ${learner.id}`);
+
+    return { status: "assigned", seat };
   }
 
-  return null;
+  logger.warning(
+    `No free seat left for learner ${learner.id} in course ${course.id}`,
+  );
+
+  return failedOutcome(
+    learner,
+    "seat_unavailable",
+    "No seat was available for this learner",
+  );
 }
 
 /**
- * Claims and grants seats one learner at a time, reporting what became of each
- * one. The seat is claimed atomically in the DB *before* any external (Kajabi)
- * call, so two concurrent requests can never take the same seat, and a failed
- * grant releases the seat it claimed.
+ * Claims and grants seats one learner at a time via `claimAndGrantSeat`,
+ * reporting what became of each one: exactly one outcome per learner, in input
+ * order.
  *
  * Deliberately sequential and per-learner: the learners are independent, so one
  * failing grant must not abort the batch and leave the ones that already
  * succeeded contradicting the reported result.
  */
 export async function assignSeats({
-  seatsToBeAssigned,
-  availableSeats,
   learners,
+  availableSeats,
   course,
 }: {
-  seatsToBeAssigned: string[];
-  availableSeats: Seat[];
   learners: Learner[];
+  availableSeats: Seat[];
   course: Course;
 }): Promise<SeatAssignmentOutcome[]> {
   const candidates = availableSeats.map((seat) => seat.id);
   const outcomes: SeatAssignmentOutcome[] = [];
 
-  for (const learnerId of seatsToBeAssigned) {
-    const learner = learners.find((learner) => learner.id === learnerId);
-
-    if (!learner) {
-      continue;
-    }
-
-    const seatId = await claimNextSeat(candidates, learnerId);
-
-    if (!seatId) {
-      logger.warning(
-        `No free seat left for learner ${learnerId} in course ${course.id}`,
-      );
-      outcomes.push(
-        failedOutcome(
-          learner,
-          "seat_unavailable",
-          "No seat was available for this learner",
-        ),
-      );
-      continue;
-    }
-
-    logger.info(
-      `Granting Stripe offer for course ${course.id} to learner ${learner.id}`,
-    );
-
-    // Every way the grant can fail is this learner's failure alone, an
-    // exception included, so it is turned into an unsuccessful result here.
-    const result = await grantStripeOffer({
-      stripeProductId: course.stripeProductId,
-      name: learner.name,
-      email: learner.email,
-    }).catch((error) => {
-      logger.error(
-        `Error granting Stripe offer for course ${course.id} to learner ${learner.id}: ${error}`,
-      );
-      return { success: false };
-    });
-
-    if (!result.success) {
-      // Release the seat we claimed so a failed grant doesn't strand it.
-      await updateSeatById(seatId, { learnerId: null, assignedAt: null });
-      logger.error(
-        `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}; released seat ${seatId}`,
-      );
-      outcomes.push(
-        failedOutcome(
-          learner,
-          "grant_failed",
-          `Failed to grant access to ${course.name} for ${learner.email}`,
-        ),
-      );
-      continue;
-    }
-
-    logger.info(
-      `Successfully granted Stripe offer for course ${course.id} to learner ${learner.id}`,
-    );
-
-    const seat = await getSeatWithLearnerById(seatId);
-
-    if (!seat) {
-      logger.error(`Seat ${seatId} disappeared after it was claimed`);
-      outcomes.push(
-        failedOutcome(
-          learner,
-          "seat_unavailable",
-          "The claimed seat is no longer available",
-        ),
-      );
-      continue;
-    }
-
-    logger.info(`Assigned seat ${seatId} to learner ${learnerId}`);
-
-    outcomes.push({ status: "assigned", seat });
+  for (const learner of learners) {
+    outcomes.push(await assignSeatFromCandidates(candidates, learner, course));
   }
 
   return outcomes;

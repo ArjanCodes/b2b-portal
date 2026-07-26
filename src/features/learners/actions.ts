@@ -27,16 +27,13 @@ import {
   updateLearnerDetailsSchema,
 } from "@/features/learners/schema";
 import { getOrganizationById } from "@/features/organizations/db";
+import { claimAndGrantSeat } from "@/features/seats/core";
 import {
-  claimSeatById,
   getSeatById,
   getSeatsForCourse,
   updateSeatById,
 } from "@/features/seats/db";
-import {
-  grantStripeOffer,
-  revokeStripeOffer,
-} from "@/features/seats/offer-fulfillment";
+import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
@@ -79,7 +76,7 @@ export const createLearnerAction = organizationActionClient
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
 
     // Create new learners (unassigned and with seat assignments)
-    const newLearners = await createAllLearners(
+    const { learners: newLearners, outcomes } = await createAllLearners(
       learnersByCourse,
       ctx.user.organizationId,
     );
@@ -93,7 +90,9 @@ export const createLearnerAction = organizationActionClient
 
     revalidatePath(`/dashboard`);
 
-    return { data: newLearners };
+    // The outcomes ride along so the caller can tell which learners were
+    // created but left without a seat when their grant failed.
+    return { data: newLearners, outcomes };
   });
 
 // Columns we read out of an uploaded learner file. `courseIds` is a delimited
@@ -147,7 +146,7 @@ export const bulkCreateLearnersAction = organizationActionClient
     // Group learners by courseIds, then create them (unassigned and with seat
     // assignments) via the shared helper that `createLearnerAction` also uses.
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
-    const newLearners = await createAllLearners(
+    const { learners: newLearners, outcomes } = await createAllLearners(
       learnersByCourse,
       ctx.user.organizationId,
     );
@@ -161,8 +160,11 @@ export const bulkCreateLearnersAction = organizationActionClient
 
     revalidatePath(`/dashboard`);
 
+    // The outcomes ride along so the caller can tell which learners were
+    // created but left without a seat when their grant failed.
     return {
       data: newLearners,
+      outcomes,
     };
   });
 
@@ -260,38 +262,21 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("No available seats for this course");
     }
 
-    // Claim the seat atomically — the DB guard prevents a concurrent request
-    // from taking the same seat between our read and write.
-    const claimed = await claimSeatById(unassignedSeat.id, learnerId);
+    // Claim, grant, and release-on-failure live in core; the atomic claim
+    // inside prevents a concurrent request from taking the same seat between
+    // our read and write. This surface only translates the result into its
+    // errors.
+    const result = await claimAndGrantSeat({
+      seatId: unassignedSeat.id,
+      learner,
+      course,
+    });
 
-    if (!claimed) {
+    if (result === "seat_taken") {
       throw new ActionError("No available seats for this course");
     }
 
-    logger.info(`Assigning seat for ${unassignedSeat.id} in Kajabi`);
-
-    // A grant can fail by returning `success: false` *or* by throwing (an
-    // unreachable Kajabi, a rejected token request, a missing Stripe product).
-    // Both must release the seat claimed above, or a transient outage strands a
-    // paid seat on a learner who never got access.
-    const result = await grantStripeOffer({
-      stripeProductId: course.stripeProductId,
-      name: learner.name,
-      email: learner.email,
-    }).catch((error: unknown) => {
-      logger.error(`Kajabi grant threw for learner ${learner.id}: ${error}`);
-      return { success: false };
-    });
-
-    if (!result.success) {
-      logger.error(
-        `Failed to assign seat for ${learner.id} in Kajabi, rolling back seat assignment`,
-      );
-      // Rollback seat assignment
-      await updateSeatById(unassignedSeat.id, {
-        learnerId: null,
-        assignedAt: null,
-      });
+    if (result === "grant_failed") {
       throw new ActionError(
         `Failed to assign seat for ${learner.id} in Kajabi`,
       );

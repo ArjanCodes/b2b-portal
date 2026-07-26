@@ -5,6 +5,7 @@ import { getLearnerById, upsertLearner } from "@/features/learners/db";
 import {
   assignSeats,
   assignSeatsToCourse,
+  claimAndGrantSeat,
   SeatAssignmentError,
   SeatUnassignmentError,
   unassignSeat,
@@ -186,9 +187,8 @@ describe("assignSeats", () => {
     mockGrantStripeOffer.mockResolvedValue({ success: false });
 
     const outcomes = await assignSeats({
-      seatsToBeAssigned: ["learner_1"],
-      availableSeats: [makeSeat({ id: "seat_1" })],
       learners: [makeLearner({ id: "learner_1" })],
+      availableSeats: [makeSeat({ id: "seat_1" })],
       course,
     });
 
@@ -222,12 +222,11 @@ describe("assignSeats", () => {
     });
 
     const outcomes = await assignSeats({
-      seatsToBeAssigned: ["learner_1", "learner_2"],
-      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
       learners: [
         makeLearner({ id: "learner_1" }),
         makeLearner({ id: "learner_2", email: "jane@example.com" }),
       ],
+      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
       course,
     });
 
@@ -253,9 +252,8 @@ describe("assignSeats", () => {
     });
 
     const outcomes = await assignSeats({
-      seatsToBeAssigned: ["learner_1"],
-      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
       learners: [makeLearner({ id: "learner_1" })],
+      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
       course,
     });
 
@@ -270,9 +268,8 @@ describe("assignSeats", () => {
     mockClaimSeatById.mockResolvedValue(false);
 
     const outcomes = await assignSeats({
-      seatsToBeAssigned: ["learner_1"],
-      availableSeats: [makeSeat({ id: "seat_1" })],
       learners: [makeLearner({ id: "learner_1" })],
+      availableSeats: [makeSeat({ id: "seat_1" })],
       course,
     });
 
@@ -283,6 +280,62 @@ describe("assignSeats", () => {
       }),
     ]);
     expect(mockGrantStripeOffer).not.toHaveBeenCalled();
+    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+  });
+});
+
+describe("claimAndGrantSeat", () => {
+  const learner = {
+    id: "learner_1",
+    name: "John Doe",
+    email: "john@example.com",
+  };
+
+  it("reports seat_taken without granting when the claim is lost", async () => {
+    mockClaimSeatById.mockResolvedValue(false);
+
+    const result = await claimAndGrantSeat({
+      seatId: "seat_1",
+      learner,
+      course,
+    });
+
+    expect(result).toBe("seat_taken");
+    expect(mockGrantStripeOffer).not.toHaveBeenCalled();
+    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+  });
+
+  it("releases the claimed seat when the grant throws", async () => {
+    mockClaimSeatById.mockResolvedValue(true);
+    mockGrantStripeOffer.mockRejectedValue(new Error("kajabi down"));
+
+    const result = await claimAndGrantSeat({
+      seatId: "seat_1",
+      learner,
+      course,
+    });
+
+    expect(result).toBe("grant_failed");
+    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", {
+      learnerId: null,
+      assignedAt: null,
+    });
+  });
+
+  it("claims before granting and keeps the seat on success", async () => {
+    mockClaimSeatById.mockResolvedValue(true);
+    mockGrantStripeOffer.mockResolvedValue({ success: true });
+
+    const result = await claimAndGrantSeat({
+      seatId: "seat_1",
+      learner,
+      course,
+    });
+
+    expect(result).toBe("granted");
+    expect(mockClaimSeatById.mock.invocationCallOrder[0]).toBeLessThan(
+      mockGrantStripeOffer.mock.invocationCallOrder[0],
+    );
     expect(mockUpdateSeatById).not.toHaveBeenCalled();
   });
 });

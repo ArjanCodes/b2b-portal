@@ -10,21 +10,18 @@ import {
 import { getOrganizationById } from "@/features/organizations/db";
 import {
   assignSeatsToCourse,
+  claimAndGrantSeat,
   type SeatAssignmentOutcome,
   unassignSeat,
 } from "@/features/seats/core";
 import {
-  claimSeatById,
   createSeats,
   deleteSeatsByIds,
   getSeatById,
   getSeatsByIds,
   updateSeatById,
 } from "@/features/seats/db";
-import {
-  grantStripeOffer,
-  revokeStripeOffer,
-} from "@/features/seats/offer-fulfillment";
+import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
 import {
   assignSeatActionSchema,
   assignSeatSchema,
@@ -321,36 +318,18 @@ export const adminAssignSeatAction = sysAdminActionClient
       logger.info(`Created learner ${learner.id} for ${email}`);
     }
 
-    // Claim the seat atomically before any external work, exactly as the
-    // regular assignment path does: the check above only sees the seat as it
-    // was read, so without the DB guard two concurrent assignments both grant
-    // the offer and both write the same seat.
-    const claimed = await claimSeatById(seatId, learner.id);
+    // Claim, grant, and release-on-failure live in core; the check above only
+    // sees the seat as it was read, so the atomic claim inside is what keeps
+    // two concurrent assignments from both granting the offer and both writing
+    // the same seat. This surface only translates the result into its errors.
+    const result = await claimAndGrantSeat({ seatId, learner, course });
 
-    if (!claimed) {
+    if (result === "seat_taken") {
       logger.error(`Seat already assigned for ${seatId}`);
       throw new ActionError("Seat already assigned");
     }
 
-    // A grant can fail by returning `success: false` *or* by throwing (an
-    // unreachable Kajabi, a rejected token request, a missing Stripe product).
-    // Both must release the seat claimed above, or a transient outage strands a
-    // paid seat on a learner who never got access.
-    const result = await grantStripeOffer({
-      stripeProductId: course.stripeProductId,
-      name: learner.name,
-      email: learner.email,
-    }).catch((error: unknown) => {
-      logger.error(`Kajabi grant threw for learner ${learner.id}: ${error}`);
-      return { success: false };
-    });
-
-    if (!result.success) {
-      // Release the seat we claimed so a failed grant doesn't strand it.
-      await updateSeatById(seatId, { learnerId: null, assignedAt: null });
-      logger.error(
-        `Failed to assign seat ${seatId} in Kajabi; released the seat`,
-      );
+    if (result === "grant_failed") {
       throw new ActionError("Failed to assign seat");
     }
 
