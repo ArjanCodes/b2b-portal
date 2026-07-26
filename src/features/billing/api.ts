@@ -58,6 +58,20 @@ const withOrganizationForCustomer = async (
   }
 };
 
+/**
+ * `Organization.billingAddress` is a required composite, so "this organization
+ * has no billing address" is this empty one — the same shape a freshly
+ * provisioned organization carries — rather than a null column.
+ */
+const EMPTY_BILLING_ADDRESS = {
+  line1: "",
+  line2: null,
+  city: "",
+  state: null,
+  postalCode: "",
+  country: "",
+};
+
 export const handleCustomerUpdated = async (
   event: Stripe.CustomerUpdatedEvent,
 ): Promise<NextResponse | null> => {
@@ -82,15 +96,22 @@ export const handleCustomerUpdated = async (
       updateData.billingEmail = customer.email;
     }
 
-    if (customer.address) {
-      updateData.billingAddress = {
-        line1: customer.address.line1 || "",
-        line2: customer.address.line2,
-        city: customer.address.city || "",
-        state: customer.address.state,
-        postalCode: customer.address.postal_code || "",
-        country: customer.address.country || "",
-      };
+    // Stripe is the source of truth for the address, so the mirror is replaced
+    // wholesale rather than merged: a line Stripe no longer carries must not
+    // survive locally. `address: null` is Stripe saying the address is gone, and
+    // empties the mirror; a payload that omits the key says nothing about the
+    // address and leaves it alone.
+    if ("address" in customer) {
+      updateData.billingAddress = customer.address
+        ? {
+            line1: customer.address.line1 || "",
+            line2: customer.address.line2,
+            city: customer.address.city || "",
+            state: customer.address.state,
+            postalCode: customer.address.postal_code || "",
+            country: customer.address.country || "",
+          }
+        : EMPTY_BILLING_ADDRESS;
     }
 
     await updateOrganizationById(organization.id, updateData);
