@@ -29,7 +29,10 @@ const withOrganizationForCustomer = async (
   try {
     const organization = await getOrganizationByStripeCustomerId(customerId);
     if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customerId}`);
+      // `warning`, not `warn`: the logger runs on syslog levels, where `warn`
+      // does not exist and calling it would throw inside this try block, turning
+      // the deliberate 200 into a 400 that Stripe retries forever.
+      logger.warning(`Organization not found for customer ID: ${customerId}`);
       return new NextResponse("Webhook: Organization not found", {
         status: 200,
       });
