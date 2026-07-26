@@ -8,7 +8,11 @@ import {
   getLearnerById,
 } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";
-import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
+import {
+  assignSeatsToCourse,
+  type SeatAssignmentOutcome,
+  unassignSeat,
+} from "@/features/seats/core";
 import {
   claimSeatById,
   createSeats,
@@ -40,19 +44,36 @@ import {
 
 // --- dashboard (was actions/seat/index.ts) ---
 
+/**
+ * The dashboard shows one verdict per submission, so a batch in which nothing
+ * could be assigned has to read as a failure even though the assignment itself
+ * reports its result per learner.
+ */
+function assertAnyAssigned(outcomes: SeatAssignmentOutcome[]) {
+  if (outcomes.some((outcome) => outcome.status === "assigned")) {
+    return;
+  }
+
+  const failure = outcomes.find((outcome) => outcome.status === "failed");
+
+  throw new ActionError(failure?.message ?? "Failed to assign seats");
+}
+
 export const assignSeatAction = activeOrganizationActionClient
   .inputSchema(assignSeatActionSchema)
   .action(async ({ parsedInput: { seats, courseId }, ctx }) => {
-    const { seats: assignedSeats } = await assignSeatsToCourse({
+    const { outcomes } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
       courseId,
       learners: seats,
     });
 
+    assertAnyAssigned(outcomes);
+
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
-      data: assignedSeats,
+      data: outcomes,
     };
   });
 
@@ -75,16 +96,18 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
       email: row.email.trim().toLowerCase(),
     }));
 
-    const { seats: newSeats } = await assignSeatsToCourse({
+    const { outcomes } = await assignSeatsToCourse({
       organizationId: ctx.organization.id,
       courseId,
       learners,
     });
 
+    assertAnyAssigned(outcomes);
+
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 
     return {
-      data: newSeats,
+      data: outcomes,
     };
   });
 

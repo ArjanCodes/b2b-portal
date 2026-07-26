@@ -100,7 +100,7 @@ const createRoute_ = createRoute({
   },
   responses: {
     200: {
-      description: "Seats assigned successfully",
+      description: "The outcome of the assignment for each learner",
       content: { "application/json": { schema: SeatAssignResultSchema } },
     },
     400: {
@@ -251,13 +251,13 @@ seatsRouter
     const validated = c.req.valid("json");
     const input = Array.isArray(validated) ? validated : [validated];
 
-    const { seats } = await assignSeatsToCourse({
+    const { outcomes } = await assignSeatsToCourse({
       organizationId: c.get("organization").id,
       courseId,
       learners: input,
     });
 
-    return c.json(seats, 200);
+    return c.json(outcomes, 200);
   })
   .openapi(getOneRoute, async (c) => {
     const { id: courseId, seatId } = c.req.valid("param");
