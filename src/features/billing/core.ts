@@ -394,7 +394,7 @@ export async function fulfillInvoiceSeats(
       const productId = lineItem.pricing?.price_details?.product;
 
       if (!productId) {
-        logger.error("Line item price is missing");
+        logger.error("Line item product is missing");
         throw new DomainError("Invalid line item data");
       }
 

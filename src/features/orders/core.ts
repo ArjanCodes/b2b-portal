@@ -60,8 +60,7 @@ export function toOrderConfirmation(invoice: Stripe.Invoice) {
     lineItems: invoice.lines.data.map((item) => ({
       description: item.description,
       quantity: item.quantity,
-      amount:
-        Number(item.pricing?.unit_amount_decimal ?? 0) * (item.quantity ?? 0),
+      amount: item.amount,
     })),
     discounts: (invoice.total_discount_amounts ?? []).map((discount) => ({
       amount: discount.amount,

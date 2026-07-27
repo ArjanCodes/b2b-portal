@@ -60,7 +60,6 @@ export const resolvePromoCode = async (
     code: trimmed,
     active: true,
     limit: 1,
-    expand: ["data.promotion.coupon"],
   });
 
   const promotionCode = promotionCodes.data[0];
