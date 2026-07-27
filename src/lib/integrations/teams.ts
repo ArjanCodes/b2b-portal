@@ -66,6 +66,22 @@ export async function handleOrderPlacedEvent(
   await sendTeamsMessage(subject, content);
 }
 
+export async function notifyQuoteRequested(params: {
+  organizationName: string;
+  courseName: string;
+  quantity: number;
+  quoteId: string;
+}) {
+  const { organizationName, courseName, quantity, quoteId } = params;
+
+  const quoteLink = `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/quotes/${quoteId}`;
+
+  const subject = `Quote requested by ${organizationName}`;
+  const content = `Organization ${organizationName} has requested a quote for ${quantity} seats of ${courseName}. <a href="${quoteLink}">Review the draft quote here</a>`;
+
+  await sendTeamsMessage(subject, content);
+}
+
 export async function handleActivateAccountEvent(user: User) {
   const subject = "Account activated";
   const content = `User ${user.email} has activated their account.`;
