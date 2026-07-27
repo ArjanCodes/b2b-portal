@@ -18,7 +18,7 @@ let stripe: Stripe;
 beforeAll(async () => {
   fake = await new FakeServices().start();
   stripe = new Stripe("sk_test_fake", {
-    apiVersion: "2025-02-24.acacia",
+    apiVersion: "2026-06-24.dahlia",
     host: "127.0.0.1",
     port: fake.port,
     protocol: "http",
@@ -166,7 +166,7 @@ describe("stripe invoices", () => {
     });
 
     await stripe.invoices.addLines(invoice.id, {
-      lines: [{ price: priceId, quantity: 3 }],
+      lines: [{ pricing: { price: priceId }, quantity: 3 }],
     });
 
     const retrieved = await stripe.invoices.retrieve(invoice.id, {
@@ -185,7 +185,7 @@ describe("stripe invoices", () => {
     const { priceId } = fake.stripe.seedProduct({ unitAmount: 5000 });
     const invoice = await stripe.invoices.create({ customer: customer.id });
     await stripe.invoices.addLines(invoice.id, {
-      lines: [{ price: priceId, quantity: 1 }],
+      lines: [{ pricing: { price: priceId }, quantity: 1 }],
     });
 
     expect(invoice.status).toBe("draft");
@@ -227,7 +227,10 @@ describe("stripe invoices", () => {
     });
 
     expect(codes.data).toHaveLength(1);
-    const coupon = codes.data[0].coupon;
+    const promotion = codes.data[0].promotion;
+    expect(promotion.type).toBe("coupon");
+    // The coupon is not auto-expanded, so resolve it by id like the app does.
+    const coupon = await stripe.coupons.retrieve(promotion.coupon as string);
     expect(coupon.percent_off).toBe(25);
     expect(codes.data[0].restrictions.first_time_transaction).toBe(false);
   });

@@ -128,11 +128,8 @@ export function serializeCoupon(coupon: CouponRecord): Record<string, unknown> {
 }
 
 function serializePromotionCode(
-  store: StripeStore,
   promotionCode: PromotionCodeRecord,
 ): Record<string, unknown> {
-  const coupon = store.coupons.get(promotionCode.coupon);
-
   return {
     id: promotionCode.id,
     object: "promotion_code",
@@ -150,7 +147,12 @@ function serializePromotionCode(
       minimum_amount: null,
       minimum_amount_currency: null,
     },
-    coupon: coupon ? serializeCoupon(coupon) : promotionCode.coupon,
+    // The coupon is not auto-expanded on list responses, so the id alone is
+    // exactly what Stripe answers with; callers retrieve the coupon by id.
+    promotion: {
+      type: "coupon",
+      coupon: promotionCode.coupon,
+    },
   };
 }
 
@@ -197,9 +199,7 @@ export function discountRoutes(store: StripeStore): DiscountRoutes {
 
       return ok(
         list(
-          matches.map((promotionCode) =>
-            serializePromotionCode(store, promotionCode),
-          ),
+          matches.map((promotionCode) => serializePromotionCode(promotionCode)),
           "/v1/promotion_codes",
         ),
       );

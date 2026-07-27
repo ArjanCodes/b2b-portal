@@ -59,7 +59,7 @@ export const addInvoiceLine = async (
   quantity: number,
 ) => {
   return await stripe.invoices.addLines(invoiceId, {
-    lines: [{ price: priceId, quantity }],
+    lines: [{ pricing: { price: priceId }, quantity }],
   });
 };
 

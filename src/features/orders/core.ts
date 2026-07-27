@@ -61,12 +61,12 @@ export function toOrderConfirmation(invoice: Stripe.Invoice) {
       description: item.description,
       quantity: item.quantity,
       amount:
-        Number(item.unit_amount_excluding_tax ?? 0) * (item.quantity ?? 0),
+        Number(item.pricing?.unit_amount_decimal ?? 0) * (item.quantity ?? 0),
     })),
     discounts: (invoice.total_discount_amounts ?? []).map((discount) => ({
       amount: discount.amount,
     })),
-    tax: invoice.tax,
+    tax: (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0),
     total: invoice.total,
   };
 }

@@ -37,7 +37,7 @@ export const STRIPE_WEBHOOK_SECRET = sandboxEnv.STRIPE_WEBHOOK_SECRET;
  * Stripe(...)` call, and importing the module constructs the client (reading
  * `STRIPE_SECRET_KEY`) as a side effect, so there is nothing to import here.
  */
-const STRIPE_API_VERSION = "2025-02-24.acacia";
+const STRIPE_API_VERSION = "2026-06-24.dahlia";
 
 /**
  * A Stripe event envelope. Only `type` and `data.object` are read by the app;
@@ -175,10 +175,12 @@ export function stripeInvoiceEvent(
         id: `il_test_${index}`,
         object: "line_item",
         quantity: line.quantity,
-        price: {
-          id: line.priceId,
-          object: "price",
-          product: line.productId,
+        pricing: {
+          type: "price_details",
+          price_details: {
+            price: line.priceId,
+            product: line.productId,
+          },
         },
       })),
     },

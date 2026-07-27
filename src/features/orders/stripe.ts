@@ -60,6 +60,7 @@ export const resolvePromoCode = async (
     code: trimmed,
     active: true,
     limit: 1,
+    expand: ["data.promotion.coupon"],
   });
 
   const promotionCode = promotionCodes.data[0];
@@ -68,10 +69,18 @@ export const resolvePromoCode = async (
     throw new DomainError("Invalid promotion code");
   }
 
+  // Promotion codes reference their coupon through the polymorphic `promotion`
+  // field, and the coupon is not auto-expanded on list responses.
+  const promotion = promotionCode.promotion;
+
+  if (promotion.type !== "coupon" || !promotion.coupon) {
+    throw new DomainError("This promotion code is not supported");
+  }
+
   const coupon =
-    typeof promotionCode.coupon === "string"
-      ? await stripe.coupons.retrieve(promotionCode.coupon)
-      : promotionCode.coupon;
+    typeof promotion.coupon === "string"
+      ? await stripe.coupons.retrieve(promotion.coupon)
+      : promotion.coupon;
 
   if (!coupon.valid) {
     throw new DomainError("This promotion code has expired");
