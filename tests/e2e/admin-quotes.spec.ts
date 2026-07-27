@@ -25,6 +25,16 @@ import { expect, test } from "../helpers/fixtures";
 
 test.afterAll(disconnectTestDb);
 
+// The admin details tab loads country-flag SVGs from an external CDN, and a
+// slow response there stalls the page's `load` event past the test timeout.
+// The sandbox promises no external traffic, so abort anything off it.
+test.beforeEach(async ({ context }) => {
+  await context.route(
+    (url) => url.hostname !== "127.0.0.1",
+    (route) => route.abort(),
+  );
+});
+
 /** EUR 500.00 per seat; 10 seats hit the 15% tier with exact cents. */
 const UNIT_AMOUNT = 50_000;
 
@@ -43,6 +53,12 @@ async function seedQuoteScenario(fake: FakeServices): Promise<QuoteScenario> {
   const organization = await seedOrganization({
     stripeCustomerId: customerId,
     seatAccessPolicy: "INVOICE_FINALIZED",
+  });
+  // Accepted quotes should finalize the generated invoice; the schema default
+  // is MANUAL.
+  await prisma.organization.update({
+    where: { id: organization.organization.id },
+    data: { invoiceFinalizationPolicy: "AUTOMATIC" },
   });
   const { course } = await seedCourse({
     prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],

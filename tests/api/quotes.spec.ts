@@ -51,6 +51,12 @@ async function seedQuoteScenario(fake: FakeServices): Promise<QuoteScenario> {
     stripeCustomerId: customerId,
     seatAccessPolicy: "INVOICE_FINALIZED",
   });
+  // Accepted quotes should finalize the generated invoice; the schema default
+  // is MANUAL, and the manual-policy spec overrides this back.
+  await prisma.organization.update({
+    where: { id: organization.organization.id },
+    data: { invoiceFinalizationPolicy: "AUTOMATIC" },
+  });
   const { course } = await seedCourse({
     prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
   });
