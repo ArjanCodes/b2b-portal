@@ -86,6 +86,13 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   page,
 }) => {
   const { admin, course, adminPagePath } = await seedQuoteScenario(fake);
+  const { course: archivedCourse } = await seedCourse({
+    prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
+  });
+  await prisma.course.update({
+    where: { id: archivedCourse.id },
+    data: { archived: true },
+  });
 
   await context.addCookies([admin.sessionCookie]);
   await page.goto(adminPagePath);
@@ -93,7 +100,13 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   await page.getByRole("tab", { name: "Quotes" }).click();
   await page.getByRole("button", { name: "New quote" }).click();
 
+  // The promo code field hides behind the (off) promo flag, and archived
+  // courses are not offered.
+  await expect(page.getByLabel("Promo code (optional)")).toHaveCount(0);
   await page.getByRole("combobox").click();
+  await expect(
+    page.getByRole("option", { name: archivedCourse.name }),
+  ).toHaveCount(0);
   await page.getByRole("option", { name: course.name }).click();
   await page.getByLabel("Quantity").fill("10");
   await page.getByRole("button", { name: "Create quote" }).click();
