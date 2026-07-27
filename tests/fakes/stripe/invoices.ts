@@ -10,7 +10,6 @@ import {
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, RouteHandlers } from "../service";
 import { withLiveCustomer } from "./customers";
-import { serializePrice } from "./products";
 import {
   DEFAULT_CURRENCY,
   invalidRequest,
@@ -173,10 +172,15 @@ function serializeLine(
     invoice: invoice.id,
     livemode: false,
     metadata: {},
-    unit_amount_excluding_tax: String(line.unit_amount),
-    amount_excluding_tax: line.amount,
     discountable: true,
-    price: price ? serializePrice(price) : null,
+    taxes: [],
+    pricing: price
+      ? {
+          type: "price_details",
+          price_details: { price: price.id, product: price.product },
+          unit_amount_decimal: String(line.unit_amount),
+        }
+      : null,
   };
 }
 
@@ -212,7 +216,7 @@ function serializeInvoice(
       : [],
     subtotal,
     subtotal_excluding_tax: subtotal,
-    tax: 0,
+    total_taxes: [],
     total,
     total_excluding_tax: total,
     amount_due: total,
@@ -375,10 +379,12 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
 
         for (const entry of asArray(request.input.lines)) {
           const line = asRecord(entry);
-          const priceId = asString(line.price);
+          const priceId = asString(asRecord(line.pricing).price);
 
           if (!priceId) {
-            return invalidRequest("Missing required param: lines[0][price].");
+            return invalidRequest(
+              "Missing required param: lines[0][pricing][price].",
+            );
           }
 
           const failure = appendLine(

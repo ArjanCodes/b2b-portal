@@ -41,7 +41,7 @@ function baseUrlOverrides(): Pick<
 
 const stripe = new Stripe(`${process.env.STRIPE_SECRET_KEY}`, {
   typescript: true,
-  apiVersion: "2025-02-24.acacia",
+  apiVersion: "2026-06-24.dahlia",
   ...baseUrlOverrides(),
 });
 

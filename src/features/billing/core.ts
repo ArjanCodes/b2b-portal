@@ -391,14 +391,14 @@ export async function fulfillInvoiceSeats(
     }
 
     try {
-      if (!lineItem.price) {
-        logger.error("Line item price is missing");
+      const productId = lineItem.pricing?.price_details?.product;
+
+      if (!productId) {
+        logger.error("Line item product is missing");
         throw new DomainError("Invalid line item data");
       }
 
-      const product = await stripe.products.retrieve(
-        lineItem.price.product as string,
-      );
+      const product = await stripe.products.retrieve(productId);
 
       if (!product?.metadata) {
         logger.error("Product data is missing");
