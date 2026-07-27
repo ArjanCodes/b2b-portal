@@ -13,11 +13,7 @@ import {
   createQuoteAction,
   requestQuoteAction,
 } from "@/features/quotes/actions";
-import {
-  buildQuoteParams,
-  generatedInvoiceOf,
-  toQuoteView,
-} from "@/features/quotes/core";
+import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
 import {
   acceptQuote,
   cancelQuote,
@@ -120,7 +116,6 @@ vi.mock("@/lib/integrations/teams", () => ({
 }));
 
 const mockBuildQuoteParams = vi.mocked(buildQuoteParams);
-const mockToQuoteView = vi.mocked(toQuoteView);
 const mockGeneratedInvoiceOf = vi.mocked(generatedInvoiceOf);
 const mockCreateQuote = vi.mocked(createQuote);
 const mockFinalizeQuote = vi.mocked(finalizeQuote);

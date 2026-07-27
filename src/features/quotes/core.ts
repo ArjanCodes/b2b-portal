@@ -1,14 +1,18 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
+import { config } from "@/config";
+import { findApplicableCoupon } from "@/features/billing/core";
+import { DomainError } from "@/lib/errors";
 
 /**
  * Surface-agnostic quote logic. Must not call `revalidatePath`, `cookies()`,
  * or the raw `stripe.*` client, and throws `DomainError` (not `ActionError`).
  * Calling `findApplicableCoupon` (which goes through `billing/stripe.ts`
  * wrappers) is fine; that matches the `billing/core.ts` convention.
- *
- * Contract is pinned by `core.test.ts`; implementation pending.
  */
+
+const DAY_SECONDS = 24 * 60 * 60;
+const DEFAULT_EXPIRES_IN_DAYS = 30;
 
 export type BuildQuoteParamsInput = {
   organization: Organization;
@@ -45,13 +49,72 @@ export type QuoteView = {
 export async function buildQuoteParams(
   input: BuildQuoteParamsInput,
 ): Promise<Stripe.QuoteCreateParams> {
-  void input;
-  throw new Error("Not implemented");
+  const {
+    organization,
+    defaultPriceId,
+    quantity,
+    reference,
+    promoDiscountPct = 0,
+    expiresInDays = DEFAULT_EXPIRES_IN_DAYS,
+  } = input;
+
+  if (!organization.stripeCustomerId) {
+    throw new DomainError(
+      `Organization ${organization.id} has no Stripe customer ID`,
+    );
+  }
+
+  const params: Stripe.QuoteCreateParams = {
+    customer: organization.stripeCustomerId,
+    line_items: [{ price: defaultPriceId, quantity }],
+    collection_method: "send_invoice",
+    automatic_tax: { enabled: true },
+    invoice_settings: {
+      days_until_due:
+        organization.paymentTermDays || config.stripe.paymentTermsDays,
+    },
+    expires_at: Math.floor(Date.now() / 1000) + expiresInDays * DAY_SECONDS,
+  };
+
+  const coupon = await findApplicableCoupon(
+    organization,
+    quantity,
+    promoDiscountPct,
+  );
+
+  if (coupon) {
+    params.discounts = [{ coupon: coupon.id }];
+  }
+
+  if (reference) {
+    params.description = reference;
+    params.metadata = { reference };
+  }
+
+  return params;
 }
 
+const STATUS_LABELS: Record<Stripe.Quote.Status, QuoteStatusLabel> = {
+  draft: "Draft",
+  open: "Open",
+  accepted: "Accepted",
+  canceled: "Canceled",
+};
+
 export function toQuoteView(quote: Stripe.Quote): QuoteView {
-  void quote;
-  throw new Error("Not implemented");
+  const isExpired =
+    quote.status === "open" && quote.expires_at * 1000 < Date.now();
+
+  return {
+    id: quote.id,
+    number: quote.number,
+    status: quote.status,
+    statusLabel: isExpired ? "Expired" : STATUS_LABELS[quote.status],
+    amountTotal: quote.amount_total,
+    currency: quote.currency ?? config.stripe.baseCurrency,
+    expiresAt: new Date(quote.expires_at * 1000),
+    createdAt: new Date(quote.created * 1000),
+  };
 }
 
 /**
@@ -60,6 +123,11 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
  * not expanded).
  */
 export function generatedInvoiceOf(quote: Stripe.Quote): Stripe.Invoice {
-  void quote;
-  throw new Error("Not implemented");
+  const { invoice } = quote;
+
+  if (!invoice || typeof invoice === "string" || invoice.deleted) {
+    throw new DomainError(`Quote ${quote.id} has no generated invoice`);
+  }
+
+  return invoice;
 }
