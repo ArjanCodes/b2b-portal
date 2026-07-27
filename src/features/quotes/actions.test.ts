@@ -1,7 +1,8 @@
-import type { Organization } from "@prisma/client";
+import type { Course, Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
+import { getCourseByStripeId } from "@/features/courses/db";
 import {
   getProductWithDefaultPrice,
   resolvePromoDiscountPct,
@@ -107,6 +108,10 @@ vi.mock("@/features/organizations/db", () => ({
   getOrganizationById: vi.fn(),
 }));
 
+vi.mock("@/features/courses/db", () => ({
+  getCourseByStripeId: vi.fn(),
+}));
+
 vi.mock("@/features/billing/core", () => ({
   finalizeAndSendInvoiceIfNeeded: vi.fn(),
 }));
@@ -124,6 +129,7 @@ const mockCancelQuote = vi.mocked(cancelQuote);
 const mockGetProduct = vi.mocked(getProductWithDefaultPrice);
 const mockResolvePromoDiscountPct = vi.mocked(resolvePromoDiscountPct);
 const mockGetOrganizationById = vi.mocked(getOrganizationById);
+const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
 const mockFinalizeAndSendInvoiceIfNeeded = vi.mocked(
   finalizeAndSendInvoiceIfNeeded,
 );
@@ -139,6 +145,16 @@ function makeOrganization(overrides: Partial<Organization> = {}): Organization {
     invoiceFinalizationPolicy: "AUTOMATIC",
     ...overrides,
   } as Organization;
+}
+
+function makeCourse(overrides: Partial<Course> = {}): Course {
+  return {
+    id: "course_1",
+    name: "Test Course",
+    stripeProductId: "prod_1",
+    archived: false,
+    ...overrides,
+  } as Course;
 }
 
 function makeProduct(): Stripe.Response<Stripe.Product> {
@@ -169,6 +185,7 @@ beforeEach(() => {
   mockResolvePromoDiscountPct.mockResolvedValue(0);
   mockGetProduct.mockResolvedValue(makeProduct());
   mockGetOrganizationById.mockResolvedValue(makeOrganization());
+  mockGetCourseByStripeId.mockResolvedValue(makeCourse());
   mockBuildQuoteParams.mockResolvedValue({ customer: "cus_123" });
   mockCreateQuote.mockResolvedValue(makeQuote());
   mockFinalizeQuote.mockResolvedValue(makeQuote({ status: "open" }));
@@ -236,6 +253,24 @@ describe("createQuoteAction", () => {
     const result = await createQuoteAction(input);
 
     expect(result?.serverError).toBeTruthy();
+    expect(mockCreateQuote).not.toHaveBeenCalled();
+  });
+
+  it("fails when the course is archived", async () => {
+    mockGetCourseByStripeId.mockResolvedValue(makeCourse({ archived: true }));
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Course is not available for quotes");
+    expect(mockCreateQuote).not.toHaveBeenCalled();
+  });
+
+  it("fails when no course matches the product", async () => {
+    mockGetCourseByStripeId.mockResolvedValue(null);
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Course is not available for quotes");
     expect(mockCreateQuote).not.toHaveBeenCalled();
   });
 });

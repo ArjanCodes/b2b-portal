@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
+import { getCourseByStripeId } from "@/features/courses/db";
 import {
   getProductWithDefaultPrice,
   resolvePromoDiscountPct,
@@ -61,6 +62,12 @@ export const createQuoteAction = sysAdminActionClient
 
     if (!stripeCustomerId) {
       throw new ActionError("Stripe customer ID not found");
+    }
+
+    const course = await getCourseByStripeId(stripeProductId);
+
+    if (!course || course.archived) {
+      throw new ActionError("Course is not available for quotes");
     }
 
     // Resolve the promo code server-side; the client's percentage is never

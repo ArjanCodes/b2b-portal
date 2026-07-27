@@ -58,7 +58,10 @@ export const OrganizationQuotes = async (props: Props) => {
         />
       </CardContent>
       <CardFooter>
-        <CreateQuote organizationId={organizationId} courses={courses} />
+        <CreateQuote
+          organizationId={organizationId}
+          courses={courses.filter((course) => !course.archived)}
+        />
       </CardFooter>
     </Card>
   );

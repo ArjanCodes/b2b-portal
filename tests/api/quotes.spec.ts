@@ -130,6 +130,37 @@ test("sysadmin creates a quote priced exactly like a direct order", async ({
   expect(quote.days_until_due).toBe(30);
 });
 
+test("an archived course cannot be quoted", async ({ fake, request }) => {
+  const scenario = await seedQuoteScenario(fake);
+  const { admin, organization, customerId, course, adminPagePath } = scenario;
+
+  await prisma.course.update({
+    where: { id: course.id },
+    data: { archived: true },
+  });
+
+  const actionId = await findServerActionId(
+    request,
+    adminPagePath,
+    admin.cookieHeader,
+    "createQuoteAction",
+  );
+  await callServerAction(request, {
+    pagePath: adminPagePath,
+    actionId,
+    cookieHeader: admin.cookieHeader,
+    input: {
+      organizationId: organization.organization.id,
+      stripeProductId: course.stripeProductId,
+      quantity: 10,
+      expiresInDays: 30,
+    },
+  });
+
+  expect(fake.stripe.listQuotes(customerId)).toEqual([]);
+  expect(fake.requestCount(STRIPE_ROUTES.createQuote)).toBe(0);
+});
+
 test("a non-sysadmin cannot create a quote", async ({ fake, request }) => {
   const scenario = await seedQuoteScenario(fake);
   const { admin, organization, customerId, course, adminPagePath } = scenario;
