@@ -6,11 +6,31 @@ import { config } from "@/config";
 import { getDiscountLabel } from "@/features/billing/discount";
 import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { orderStepId } from "@/features/orders/components/step-id";
+import type { OrderPricing } from "@/features/orders/pricing";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 type Props = {
   productName: string;
 };
+
+/**
+ * Zero VAT has two distinct causes and the customer has to be able to tell them
+ * apart: an EU business buying cross-border is reverse-charged (it accounts for
+ * the VAT itself, which the invoice must state), while a buyer outside the EU
+ * is simply zero-rated.
+ */
+function getTaxLabel(tax: OrderPricing["tax"]): string {
+  // No default case: a new tax type has to name its own label here rather than
+  // inherit a generic one that hides the distinction above.
+  switch (tax.type) {
+    case "reverse-charge":
+      return "Reverse charge (VAT 0%)";
+    case "zero-rated":
+      return "Zero-rated (VAT 0%)";
+    case "exclusive":
+      return `Tax (${tax.pct}%)`;
+  }
+}
 
 export const PriceBreakdown = (props: Props) => {
   const { productName } = props;
@@ -52,7 +72,7 @@ export const PriceBreakdown = (props: Props) => {
         </span>
       </li>
       <li className="flex items-center justify-between">
-        <span className="text-muted-foreground">Tax ({tax.pct}%)</span>
+        <span className="text-muted-foreground">{getTaxLabel(tax)}</span>
         <span>
           {formatCurrencyFromCents(tax.amount, config.stripe.baseCurrency)}
         </span>

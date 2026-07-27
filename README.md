@@ -180,6 +180,13 @@ Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck`
 - `pnpm typecheck`: Type-check with `tsc --noEmit`.
 - `pnpm test`: Run the test suite once (Vitest).
 - `pnpm test:watch`: Run the tests in watch mode.
+- `pnpm test:e2e`: Run the Playwright suite (`tests/`) against a self-contained sandbox.
+
+The end-to-end suite needs no `.env` and no external services. `tests/setup/server.ts`
+boots an in-memory MongoDB replica set, runs `prisma db push`, builds the app and
+serves the production build on port 3100 with dummy secrets from
+`tests/setup/sandbox.ts`. First run downloads a `mongod` binary and the Chromium
+build (`pnpm exec playwright install chromium`); after that it is offline.
 
 Database (Prisma + MongoDB):
 

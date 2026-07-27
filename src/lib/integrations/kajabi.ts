@@ -1,9 +1,19 @@
 import { logger } from "@/lib/helpers/logger";
 
-const KAJABI_API_BASE = "https://api.kajabi.com/v1";
-const KAJABI_CLIENT_ID = process.env.KAJABI_CLIENT_ID;
-const KAJABI_CLIENT_SECRET = process.env.KAJABI_CLIENT_SECRET;
-const KAJABI_SITE_ID = process.env.KAJABI_SITE_ID;
+const DEFAULT_KAJABI_API_BASE = "https://api.kajabi.com/v1";
+
+/**
+ * Optional redirect of the client to another origin, used by tests to point it
+ * at a fake Kajabi server. When `KAJABI_API_BASE_URL` is unset (production and
+ * development) the real API base above is used.
+ *
+ * Resolved per call, so nothing here depends on module import order. The
+ * credentials below are read the same way for the same reason.
+ */
+const kajabiApiBase = () =>
+  process.env.KAJABI_API_BASE_URL || DEFAULT_KAJABI_API_BASE;
+
+const kajabiSiteId = () => process.env.KAJABI_SITE_ID;
 
 let cachedToken: { accessToken: string; expiresAt: number } | null = null;
 
@@ -12,13 +22,13 @@ async function getAccessToken(): Promise<string> {
     return cachedToken.accessToken;
   }
 
-  const response = await fetch(`${KAJABI_API_BASE}/oauth/token`, {
+  const response = await fetch(`${kajabiApiBase()}/oauth/token`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
       grant_type: "client_credentials",
-      client_id: KAJABI_CLIENT_ID,
-      client_secret: KAJABI_CLIENT_SECRET,
+      client_id: process.env.KAJABI_CLIENT_ID,
+      client_secret: process.env.KAJABI_CLIENT_SECRET,
     }),
   });
 
@@ -44,7 +54,7 @@ async function kajabiRequest(
   options: RequestInit = {},
 ): Promise<Response> {
   const token = await getAccessToken();
-  return fetch(`${KAJABI_API_BASE}${path}`, {
+  return fetch(`${kajabiApiBase()}${path}`, {
     ...options,
     headers: {
       Authorization: `Bearer ${token}`,
@@ -153,7 +163,7 @@ async function listResource<T>(
 ): Promise<T[]> {
   const results: T[] = [];
   let path: string | null = `/${resource}?${new URLSearchParams({
-    "filter[site_id]": KAJABI_SITE_ID,
+    "filter[site_id]": kajabiSiteId(),
     "page[size]": "100",
     ...params,
   }).toString()}`;
@@ -176,7 +186,7 @@ async function listResource<T>(
     results.push(...(data ?? []).map(map));
 
     // `links.next` is an absolute URL; strip the API base to reuse kajabiRequest.
-    path = links?.next ? links.next.replace(KAJABI_API_BASE, "") : null;
+    path = links?.next ? links.next.replace(kajabiApiBase(), "") : null;
   }
 
   return results;
@@ -194,7 +204,7 @@ export async function findContactByEmail(
   email: string,
 ): Promise<string | null> {
   const params = new URLSearchParams({
-    "filter[site_id]": KAJABI_SITE_ID,
+    "filter[site_id]": kajabiSiteId(),
     "filter[email_contains]": email,
   });
 
@@ -235,7 +245,7 @@ async function createContact(name: string, email: string): Promise<string> {
         },
         relationships: {
           site: {
-            data: { type: "sites", id: KAJABI_SITE_ID },
+            data: { type: "sites", id: kajabiSiteId() },
           },
         },
       },

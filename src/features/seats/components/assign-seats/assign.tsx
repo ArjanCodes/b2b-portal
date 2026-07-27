@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { assignSeatAction } from "@/features/seats/actions";
+import { partialFailureMessage } from "@/features/seats/components/outcome-message";
 import { assignSeatActionSchema } from "@/features/seats/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 import { AssignLine } from "./assign-line";
@@ -29,9 +30,21 @@ export const AssignSeats = (props: Props) => {
         seats: [{ name: "", email: "" }],
         courseId,
       },
-      successMessage: "Seat(s) assigned successfully.",
       errorMessage: "Failed to assign seat(s).",
-      onSuccess: ({ form }) => form.reset(),
+      // The action reports per-learner outcomes, and a batch in which some
+      // grants failed must not read as a blanket success, so the toast is
+      // derived from them instead of a fixed successMessage.
+      onSuccess: ({ data, form }) => {
+        const failure = partialFailureMessage(data?.data);
+
+        if (failure) {
+          toast.error(failure);
+        } else {
+          toast.success("Seat(s) assigned successfully.");
+        }
+
+        form.reset();
+      },
     },
   );
 

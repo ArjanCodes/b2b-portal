@@ -1,6 +1,18 @@
-import type { Organization } from "@prisma/client";
+import type { Course, Organization, Prisma } from "@prisma/client";
+import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
+import SeatsAvailableMail from "@/emails/seats-available";
+import { getUsersByOrganization } from "@/features/auth/db";
+import {
+  claimInvoiceFulfilledMarker,
+  claimInvoiceLine,
+  ensureInvoiceFulfillment,
+  isInvoiceLineFulfilled,
+  markInvoiceLineFulfilled,
+  releaseInvoiceFulfilledMarker,
+  releaseInvoiceLine,
+} from "@/features/billing/db";
 import { getEffectiveDiscountWithPromo } from "@/features/billing/discount";
 import {
   addInvoiceLine,
@@ -9,8 +21,45 @@ import {
   finalizeAndSendInvoice,
   retrieveCoupon,
 } from "@/features/billing/stripe";
+import { getCourseByStripeId } from "@/features/courses/db";
+import { createMissingSeatsForCourse } from "@/features/seats/db";
+import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
+import { sendMail } from "@/lib/integrations/scaleway";
+import stripe from "@/lib/integrations/stripe";
 import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
+
+/** The address shape Stripe uses, both in its API objects and in form input. */
+type StripeAddressInput = {
+  line1?: string | null;
+  line2?: string | null;
+  city?: string | null;
+  state?: string | null;
+  postal_code?: string | null;
+  country?: string | null;
+};
+
+/**
+ * Maps a Stripe-shaped address onto the organization's mirrored
+ * `billingAddress`. `Organization.billingAddress` is a required composite, so
+ * "this organization has no billing address" is the empty address a freshly
+ * provisioned organization carries rather than a null column, and a missing
+ * address maps to exactly that. Shared by the `customer.updated` webhook and
+ * the billing form's write-through, so the two paths can never disagree on how
+ * the mirror is written.
+ */
+export function stripeAddressToBillingAddress(
+  address: StripeAddressInput | null | undefined,
+): Prisma.BillingAddressCreateInput {
+  return {
+    line1: address?.line1 ?? "",
+    line2: address?.line2 ?? null,
+    city: address?.city ?? "",
+    state: address?.state ?? null,
+    postalCode: address?.postal_code ?? "",
+    country: address?.country ?? "",
+  };
+}
 
 /**
  * Returns a Stripe coupon for the given percentage, creating it on demand.
@@ -240,4 +289,169 @@ export async function notifyOrderPlaced(
     quantity,
     productName,
   );
+}
+
+/**
+ * Notifies the organization's admin that a course has seats to assign. A
+ * missing admin is a domain error, not a silent skip: the delivery must fail
+ * so Stripe redelivers once the organization has one. `sendMail` itself
+ * swallows transport failures by design, so those never fail the fulfillment.
+ */
+async function sendSeatsAvailableEmail(
+  organization: Organization,
+  course: Course,
+) {
+  logger.info(
+    `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
+  );
+
+  const users = await getUsersByOrganization(organization.id);
+
+  const adminUser = users.find((user) => user.role === "ADMIN");
+
+  if (!adminUser) {
+    logger.error("Admin user not found for organization:", organization.id);
+    throw new DomainError("Admin user not found");
+  }
+
+  const emailHtml = await render(
+    SeatsAvailableMail({
+      seatAssignmentUrl: `${config.url}/dashboard/courses/${course.id}/seats`,
+    }),
+  );
+
+  await sendMail({
+    to: adminUser.email,
+    subject: "Seats available for your course",
+    html: emailHtml,
+    cc: [config.email.main],
+  });
+
+  logger.info(
+    `Seats available email sent to admin user ${adminUser.email} for course ${course.id} in organization ${organization.id}`,
+  );
+}
+
+/**
+ * Fulfills every line of an invoice exactly once, and only then marks the whole
+ * invoice fulfilled in Stripe.
+ *
+ * Stripe redelivers webhooks, and the invoice metadata a delivery carries is the
+ * snapshot Stripe took when it created the event, so it can never see a marker
+ * this app wrote afterwards. The ledger in `@/features/billing/db` is the
+ * authority instead: each line is claimed atomically before any work happens on
+ * it, so a concurrent redelivery loses the claim and does nothing (not even a
+ * Stripe read), and a claim is given back if the work behind it throws, so a
+ * retry can finish the line. Seat creation itself only creates what the invoice
+ * still owes, which keeps a half-finished create from doubling on retry.
+ *
+ * The `fulfilled` marker is written back to Stripe once, and only when every
+ * line is verifiably fulfilled: an invoice that failed part way through, or
+ * whose line another in-flight delivery still holds, stays unmarked so Stripe
+ * keeps retrying it, and the retry resumes at the line that is left.
+ */
+export async function fulfillInvoiceSeats(
+  invoice: Stripe.Invoice,
+  organization: Organization,
+) {
+  const key = {
+    organizationId: organization.id,
+    stripeInvoiceId: invoice.id,
+  };
+
+  await ensureInvoiceFulfillment(key);
+
+  // Cleared when a line is skipped because another delivery holds its claim
+  // and has not finished the work: this delivery then cannot vouch for the
+  // whole invoice, so it must leave the marker to whoever fulfills last.
+  let everyLineFulfilled = true;
+
+  for (const [index, lineItem] of invoice.lines.data.entries()) {
+    // The ledger is keyed by the line's Stripe id. An id-less line cannot be
+    // tracked, and silently keying it by position would let a reordered
+    // redelivery double-fulfill, so it fails the delivery for Stripe to retry.
+    if (!lineItem.id) {
+      logger.error(`Invoice ${invoice.id} line at index ${index} has no id`);
+      throw new DomainError(`Invoice ${invoice.id} line ${index} has no id`);
+    }
+    const lineKey = lineItem.id;
+
+    if (!(await claimInvoiceLine(key, lineKey))) {
+      if (await isInvoiceLineFulfilled(key, lineKey)) {
+        logger.info(
+          `Invoice ${invoice.id} line ${lineKey} has already been fulfilled`,
+        );
+      } else {
+        logger.info(
+          `Invoice ${invoice.id} line ${lineKey} is being fulfilled elsewhere`,
+        );
+        everyLineFulfilled = false;
+      }
+      continue;
+    }
+
+    try {
+      if (!lineItem.price) {
+        logger.error("Line item price is missing");
+        throw new DomainError("Invalid line item data");
+      }
+
+      const product = await stripe.products.retrieve(
+        lineItem.price.product as string,
+      );
+
+      if (!product?.metadata) {
+        logger.error("Product data is missing");
+        throw new DomainError("Invalid product data");
+      }
+
+      const course = await getCourseByStripeId(product.id);
+
+      if (!course) {
+        logger.error("Course not found for product ID:", product.id);
+        throw new DomainError("Course not found");
+      }
+
+      const quantity = lineItem.quantity || 0;
+      logger.info(
+        `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
+      );
+      const created = await createMissingSeatsForCourse(
+        course.id,
+        organization.id,
+        quantity,
+        invoice.id,
+      );
+      logger.info(
+        `Created ${created} empty seats for course ${course.id} in organization ${organization.id}`,
+      );
+
+      await sendSeatsAvailableEmail(organization, course);
+
+      await markInvoiceLineFulfilled(key, lineKey);
+    } catch (error) {
+      await releaseInvoiceLine(key, lineKey);
+      throw error;
+    }
+  }
+
+  if (!everyLineFulfilled) {
+    return;
+  }
+
+  const markerClaimedAt = await claimInvoiceFulfilledMarker(key);
+  if (!markerClaimedAt) {
+    return;
+  }
+
+  try {
+    await stripe.invoices.update(invoice.id, {
+      metadata: {
+        fulfilled: "true",
+      },
+    });
+  } catch (error) {
+    await releaseInvoiceFulfilledMarker(key, markerClaimedAt);
+    throw error;
+  }
 }

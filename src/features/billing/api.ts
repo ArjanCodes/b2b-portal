@@ -1,19 +1,15 @@
-import type { Course, Organization, Prisma } from "@prisma/client";
+import type { Organization, Prisma } from "@prisma/client";
 import { NextResponse } from "next/server";
-import { render } from "react-email";
 import type Stripe from "stripe";
-import { config } from "@/config";
-import SeatsAvailableMail from "@/emails/seats-available";
-import { getUsersByOrganization } from "@/features/auth/db";
-import { getCourseByStripeId } from "@/features/courses/db";
+import {
+  fulfillInvoiceSeats,
+  stripeAddressToBillingAddress,
+} from "@/features/billing/core";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
-import { createEmptySeatsForCourse } from "@/features/seats/db";
 import { logger } from "@/lib/helpers/logger";
-import { sendMail } from "@/lib/integrations/scaleway";
-import stripe from "@/lib/integrations/stripe";
 
 /**
  * Resolves the organization for a Stripe customer and runs `handler` with it,
@@ -29,7 +25,10 @@ const withOrganizationForCustomer = async (
   try {
     const organization = await getOrganizationByStripeCustomerId(customerId);
     if (!organization) {
-      logger.warn(`Organization not found for customer ID: ${customerId}`);
+      // `warning`, not `warn`: the logger runs on syslog levels, where `warn`
+      // does not exist and calling it would throw inside this try block, turning
+      // the deliberate 200 into a 400 that Stripe retries forever.
+      logger.warning(`Organization not found for customer ID: ${customerId}`);
       return new NextResponse("Webhook: Organization not found", {
         status: 200,
       });
@@ -61,25 +60,28 @@ export const handleCustomerUpdated = async (
 
   return withOrganizationForCustomer(customer.id, async (organization) => {
     // Mirror the editable Stripe customer fields back onto the organization.
+    // Stripe is the source of truth, and one rule covers every field: a key
+    // the payload carries speaks for that field, with `null` meaning cleared
+    // in Stripe and clearing the mirror too, while a key the payload omits
+    // says nothing and leaves the mirror alone. The payload is typed as a
+    // partial snapshot because that is what the key-presence checks assume;
+    // the address is replaced wholesale rather than merged, so a line Stripe
+    // no longer carries cannot survive locally.
+    const snapshot: Partial<Stripe.Customer> = customer;
     const updateData: Prisma.OrganizationUpdateInput = {};
 
-    if (customer.name) {
-      updateData.name = customer.name;
+    if ("name" in snapshot) {
+      updateData.name = snapshot.name ?? "";
     }
 
-    if (customer.email) {
-      updateData.billingEmail = customer.email;
+    if ("email" in snapshot) {
+      updateData.billingEmail = snapshot.email ?? null;
     }
 
-    if (customer.address) {
-      updateData.billingAddress = {
-        line1: customer.address.line1 || "",
-        line2: customer.address.line2,
-        city: customer.address.city || "",
-        state: customer.address.state,
-        postalCode: customer.address.postal_code || "",
-        country: customer.address.country || "",
-      };
+    if ("address" in snapshot) {
+      updateData.billingAddress = stripeAddressToBillingAddress(
+        snapshot.address,
+      );
     }
 
     await updateOrganizationById(organization.id, updateData);
@@ -138,106 +140,15 @@ export const handleCustomerTaxIdDeleted = (
   event: Stripe.CustomerTaxIdDeletedEvent,
 ) => handleTaxIdEvent(event, { clear: true });
 
-const sendSeatsAvailableEmail = async (
-  organization: Organization,
-  course: Course,
-) => {
-  logger.info(
-    `Sending seats available email to admin user for course ${course.id} in organization ${organization.id}`,
-  );
-
-  const users = await getUsersByOrganization(organization.id);
-
-  const adminUser = users.find((user) => user.role === "ADMIN");
-
-  if (!adminUser) {
-    logger.error("Admin user not found for organization:", organization.id);
-    return new NextResponse("Webhook Error: Admin user not found", {
-      status: 400,
-    });
-  }
-
-  const emailHtml = await render(
-    SeatsAvailableMail({
-      seatAssignmentUrl: `${config.url}/dashboard/courses/${course.id}/seats`,
-    }),
-  );
-
-  await sendMail({
-    to: adminUser.email,
-    subject: "Seats available for your course",
-    html: emailHtml,
-    cc: [config.email.main],
-  });
-
-  logger.info(
-    `Seats available email sent to admin user ${adminUser.email} for course ${course.id} in organization ${organization.id}`,
-  );
-};
-
-const fulfillSeats = async (
-  invoice: Stripe.Invoice,
-  organization: Organization,
-): Promise<NextResponse | null> => {
-  for (const lineItem of invoice.lines.data) {
-    if (!lineItem.price) {
-      logger.error("Line item price is missing");
-      return new NextResponse("Webhook Error: Invalid line item data", {
-        status: 400,
-      });
-    }
-
-    const product = await stripe.products.retrieve(
-      lineItem.price.product as string,
-    );
-
-    if (!product?.metadata) {
-      logger.error("Product data is missing");
-      return new NextResponse("Webhook Error: Invalid product data", {
-        status: 400,
-      });
-    }
-
-    const course = await getCourseByStripeId(product.id);
-
-    if (!course) {
-      logger.error("Course not found for product ID:", product.id);
-      return new NextResponse("Webhook Error: Course not found", {
-        status: 400,
-      });
-    }
-
-    const quantity = lineItem.quantity || 0;
-    logger.info(
-      `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
-    );
-    await createEmptySeatsForCourse(
-      course.id,
-      organization.id,
-      quantity,
-      invoice.id,
-    );
-    logger.info(
-      `Created ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
-    );
-
-    await stripe.invoices.update(invoice.id, {
-      metadata: {
-        fulfilled: "true",
-      },
-    });
-
-    await sendSeatsAvailableEmail(organization, course);
-  }
-
-  return null;
-};
-
 /**
  * Fulfills an invoice's seats when the organization's seat-access policy matches
- * the event that fired (invoice finalized vs. payment received). Already-fulfilled
- * invoices and policy mismatches short-circuit with a `200`. Shared by both
- * invoice webhook handlers, which differ only in the policy they require.
+ * the event that fired (invoice finalized vs. payment received). Invoices the
+ * event itself already reports as fulfilled, and policy mismatches, short-circuit
+ * with a `200`; everything else goes through `fulfillInvoiceSeats` in
+ * `@/features/billing/core`, which is what makes a redelivered event a no-op.
+ * This layer only translates its outcome to HTTP: success falls through to the
+ * route's `200`, a `DomainError` becomes a `400` so Stripe redelivers. Shared by
+ * both invoice webhook handlers, which differ only in the policy they require.
  */
 const handleInvoiceFulfillment = async (
   invoice: Stripe.Invoice,
@@ -282,7 +193,8 @@ const handleInvoiceFulfillment = async (
       );
     }
 
-    return await fulfillSeats(invoice, organization);
+    await fulfillInvoiceSeats(invoice, organization);
+    return null;
   } catch (error) {
     if (error instanceof Error) {
       return new NextResponse(`Webhook Error: ${error.message}`, {

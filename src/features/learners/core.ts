@@ -7,7 +7,11 @@ import {
   type getLearnersWithSeats,
 } from "@/features/learners/db";
 import type { createLearnerActionSchema } from "@/features/learners/schema";
-import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
+import {
+  assignSeatsToCourse,
+  type SeatAssignmentOutcome,
+  unassignSeat,
+} from "@/features/seats/core";
 import {
   getSeatsByOrganization,
   getSeatsForLearner,
@@ -147,10 +151,15 @@ export async function createLearnersWithSeats(
   courseId: string,
   learners: LearnerInput[],
   organizationId: string,
-): Promise<(Learner | null)[]> {
+): Promise<{
+  learners: (Learner | null)[];
+  outcomes: SeatAssignmentOutcome[];
+}> {
   // `assignSeatsToCourse` upserts the learners as part of its work and returns
-  // those rows, so consume them directly rather than re-querying by email.
-  const { learners: createdLearners } = await assignSeatsToCourse({
+  // those rows, so consume them directly rather than re-querying by email. The
+  // outcomes travel along so callers can tell which learners were created but
+  // left without a seat when their grant failed.
+  const { learners: createdLearners, outcomes } = await assignSeatsToCourse({
     organizationId,
     courseId,
     learners: learners.map((learner) => ({
@@ -159,7 +168,7 @@ export async function createLearnersWithSeats(
     })),
   });
 
-  return createdLearners;
+  return { learners: createdLearners, outcomes };
 }
 
 /**
@@ -208,9 +217,16 @@ export async function processLearnersForCourse(
   courseId: string,
   learners: LearnerInput[],
   organizationId: string,
-): Promise<(Learner | null)[]> {
+): Promise<{
+  learners: (Learner | null)[];
+  outcomes: SeatAssignmentOutcome[];
+}> {
   if (courseId === "noCourse") {
-    return await createUnassignedLearners(learners, organizationId);
+    // No seats are involved, so there are no assignment outcomes to report.
+    return {
+      learners: await createUnassignedLearners(learners, organizationId),
+      outcomes: [],
+    };
   }
 
   return await createLearnersWithSeats(courseId, learners, organizationId);
@@ -220,15 +236,25 @@ export async function processLearnersForCourse(
  * Creates all learners grouped by their assigned courses.
  * Handles both unassigned learners and learners with seat assignments.
  *
- * @returns A flattened array of all created learners
+ * @returns The created learners per course, plus every seat assignment outcome
+ * across the courses, so callers can report the learners whose grant failed
+ * instead of presenting the whole batch as created.
  */
 export async function createAllLearners(
   learnersByCourse: Record<string, LearnerInput[]>,
   organizationId: string,
-): Promise<(Learner | null)[][]> {
-  return await Promise.all(
+): Promise<{
+  learners: (Learner | null)[][];
+  outcomes: SeatAssignmentOutcome[];
+}> {
+  const results = await Promise.all(
     Object.entries(learnersByCourse).map(async ([courseId, learners]) => {
       return await processLearnersForCourse(courseId, learners, organizationId);
     }),
   );
+
+  return {
+    learners: results.map((result) => result.learners),
+    outcomes: results.flatMap((result) => result.outcomes),
+  };
 }
