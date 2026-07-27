@@ -14,6 +14,7 @@ import { OrganizationSeats } from "@/features/organizations/components/admin-org
 import { OrganizationUsers } from "@/features/organizations/components/admin-org-users";
 import { OrganizationDetails } from "@/features/organizations/components/admin-organization-details";
 import { getOrganizationById } from "@/features/organizations/db";
+import { OrganizationQuotes } from "@/features/quotes/components";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page({
@@ -53,6 +54,7 @@ export default async function Page({
           <TabsList>
             <TabsTrigger value="details">Details</TabsTrigger>
             <TabsTrigger value="invoices">Invoices</TabsTrigger>
+            <TabsTrigger value="quotes">Quotes</TabsTrigger>
             <TabsTrigger value="users">Users</TabsTrigger>
             <TabsTrigger value="seats">Seats</TabsTrigger>
             <TabsTrigger value="learners">Learners</TabsTrigger>
@@ -62,6 +64,9 @@ export default async function Page({
           </TabsContent>
           <TabsContent value="invoices">
             <OrganizationInvoices organizationId={organization.id} />
+          </TabsContent>
+          <TabsContent value="quotes">
+            <OrganizationQuotes organizationId={organization.id} />
           </TabsContent>
           <TabsContent value="users">
             <OrganizationUsers organizationId={organization.id} />
