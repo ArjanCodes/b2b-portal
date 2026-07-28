@@ -17,6 +17,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { serverErrorMessage } from "@/lib/helpers/server-error";
 
 const fileSchema = z.object({ bulkUpload: z.instanceof(File) });
 
@@ -71,10 +72,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
 
   const { executeAsync, isExecuting } = useAction(action, {
     onError: ({ error }) => {
-      toast.error(
-        (typeof error.serverError === "string" && error.serverError) ||
-          errorMessage,
-      );
+      toast.error(serverErrorMessage(error.serverError, errorMessage));
     },
     onSuccess: () => {
       toast.success(successMessage);

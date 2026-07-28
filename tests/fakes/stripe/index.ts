@@ -34,6 +34,13 @@ import {
   type StripeProductSeed,
   seedProduct,
 } from "./products";
+import {
+  type QuoteRecord,
+  quoteRoutes,
+  quotesFor,
+  type StripeQuoteSeed,
+  seedQuote,
+} from "./quotes";
 import { stripeError } from "./shared";
 import { createStore } from "./store";
 
@@ -51,6 +58,7 @@ export type {
   SeededProduct,
   StripeProductSeed,
 } from "./products";
+export type { QuoteRecord, StripeQuoteSeed } from "./quotes";
 
 type StripeRouteKey = (typeof STRIPE_ROUTES)[keyof typeof STRIPE_ROUTES];
 
@@ -65,6 +73,7 @@ export class StripeFake implements FakeService {
     ...customerRoutes(this.store),
     ...productRoutes(this.store),
     ...invoiceRoutes(this.store),
+    ...quoteRoutes(this.store),
     ...discountRoutes(this.store),
   } satisfies RouteHandlers<StripeRouteKey>;
 
@@ -135,6 +144,18 @@ export class StripeFake implements FakeService {
 
   listInvoices(customerId?: string): InvoiceRecord[] {
     return invoicesFor(this.store, customerId);
+  }
+
+  seedQuote(seed: StripeQuoteSeed): string {
+    return seedQuote(this.store, seed);
+  }
+
+  getQuote(id: string): QuoteRecord | undefined {
+    return this.store.quotes.get(id);
+  }
+
+  listQuotes(customerId?: string): QuoteRecord[] {
+    return quotesFor(this.store, customerId);
   }
 
   getCoupon(id: string): CouponRecord | undefined {

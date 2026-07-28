@@ -243,6 +243,80 @@ describe("stripe invoices", () => {
   });
 });
 
+describe("stripe quotes", () => {
+  it("walks create, finalize and accept, generating a draft invoice", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const { priceId } = fake.stripe.seedProduct({ unitAmount: 50000 });
+    await stripe.coupons.create({
+      id: "org-discount-15",
+      percent_off: 15,
+      duration: "forever",
+    });
+
+    const quote = await stripe.quotes.create({
+      customer: customer.id,
+      line_items: [{ price: priceId, quantity: 10 }],
+      discounts: [{ coupon: "org-discount-15" }],
+      collection_method: "send_invoice",
+      invoice_settings: { days_until_due: 30 },
+      metadata: { reference: "PO-42" },
+    });
+
+    expect(quote.status).toBe("draft");
+    expect(quote.number).toBeNull();
+    expect(quote.amount_subtotal).toBe(500000);
+    expect(quote.amount_total).toBe(425000);
+
+    const finalized = await stripe.quotes.finalizeQuote(quote.id);
+    expect(finalized.status).toBe("open");
+    expect(finalized.number).toBeTruthy();
+
+    const accepted = await stripe.quotes.accept(quote.id, {
+      expand: ["invoice"],
+    });
+    expect(accepted.status).toBe("accepted");
+
+    // The expanded invoice is the draft the acceptance generated, carrying
+    // the quote's lines, coupon and metadata into the store.
+    const invoice = accepted.invoice as Stripe.Invoice;
+    expect(invoice.status).toBe("draft");
+    const record = fake.stripe.getInvoice(invoice.id);
+    expect(record?.customer).toBe(customer.id);
+    expect(record?.coupon).toBe("org-discount-15");
+    expect(record?.metadata.reference).toBe("PO-42");
+    expect(record?.lines).toEqual([
+      expect.objectContaining({ price: priceId, quantity: 10 }),
+    ]);
+    expect(fake.stripe.getQuote(quote.id)?.invoice).toBe(invoice.id);
+  });
+
+  it("lists quotes for a customer only", async () => {
+    const acme = await stripe.customers.create({ name: "Acme BV" });
+    const other = await stripe.customers.create({ name: "Other BV" });
+    await stripe.quotes.create({ customer: acme.id });
+    await stripe.quotes.create({ customer: acme.id });
+    await stripe.quotes.create({ customer: other.id });
+
+    const quotes = await stripe.quotes.list({ customer: acme.id });
+
+    expect(quotes.data).toHaveLength(2);
+    expect(quotes.data.every((quote) => quote.customer === acme.id)).toBe(true);
+  });
+
+  it("rejects accepting a quote that is still a draft", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const quote = await stripe.quotes.create({ customer: customer.id });
+
+    await expect(stripe.quotes.accept(quote.id)).rejects.toMatchObject({
+      statusCode: 400,
+    });
+    expect(fake.stripe.getQuote(quote.id)?.status).toBe("draft");
+
+    const canceled = await stripe.quotes.cancel(quote.id);
+    expect(canceled.status).toBe("canceled");
+  });
+});
+
 describe("reset", () => {
   it("clears emulated state, faults and recorded traffic", async () => {
     const customer = await stripe.customers.create({ name: "Acme BV" });

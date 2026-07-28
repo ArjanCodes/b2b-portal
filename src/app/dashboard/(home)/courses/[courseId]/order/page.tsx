@@ -23,6 +23,7 @@ import { OrganizationDetails } from "@/features/orders/components/organization-d
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
 import { getOrderCustomer } from "@/features/orders/stripe";
+import { RequestQuoteButton } from "@/features/quotes/components/request-quote-button";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
@@ -108,6 +109,7 @@ export default async function Page(props: Props) {
             </div>
           </CardContent>
           <CardFooter>
+            <RequestQuoteButton />
             <SubmitButton />
           </CardFooter>
         </Card>

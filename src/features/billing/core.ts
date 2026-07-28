@@ -22,6 +22,7 @@ import {
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { defaultPriceOf } from "@/features/orders/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
@@ -123,11 +124,21 @@ export async function findApplicableCoupon(
 }
 
 /**
+ * The organization's effective payment terms in days, falling back to the
+ * configured default when none are set. The single home for that fallback,
+ * shared by invoices and quotes.
+ */
+export function paymentTermDaysFor(organization: {
+  paymentTermDays: number | null;
+}): number {
+  return organization.paymentTermDays || config.stripe.paymentTermsDays;
+}
+
+/**
  * Calculates the invoice due date based on organization payment terms.
- * Defaults to 14 days if no payment term is specified.
  */
 export function calculateDueDate(paymentTermDays: number | null): number {
-  const days = paymentTermDays || config.stripe.paymentTermsDays;
+  const days = paymentTermDaysFor({ paymentTermDays });
   return Math.floor(Date.now() / 1000) + 60 * 60 * 24 * days;
 }
 
@@ -207,11 +218,7 @@ export async function createInvoiceWithLineItems(
 ): Promise<Stripe.Invoice> {
   const invoice = await createInvoice(invoiceData);
 
-  await addInvoiceLine(
-    invoice.id,
-    (stripeProduct.default_price as Stripe.Price).id,
-    quantity,
-  );
+  await addInvoiceLine(invoice.id, defaultPriceOf(stripeProduct).id, quantity);
 
   return invoice;
 }

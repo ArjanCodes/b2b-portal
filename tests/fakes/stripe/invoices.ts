@@ -10,6 +10,7 @@ import {
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, RouteHandlers } from "../service";
 import { withLiveCustomer } from "./customers";
+import { couponDiscount } from "./discounts";
 import {
   DEFAULT_CURRENCY,
   invalidRequest,
@@ -134,27 +135,6 @@ function finalizeDraft(invoice: InvoiceRecord): void {
   invoice.number = `FAKE-${invoice.id.replace("in_", "")}`;
 }
 
-function discountAmount(
-  store: StripeStore,
-  invoice: InvoiceRecord,
-  subtotal: number,
-): number {
-  if (!invoice.coupon) {
-    return 0;
-  }
-
-  const coupon = store.coupons.get(invoice.coupon);
-  if (!coupon) {
-    return 0;
-  }
-
-  if (coupon.percent_off != null) {
-    return Math.round((subtotal * coupon.percent_off) / 100);
-  }
-
-  return Math.min(coupon.amount_off ?? 0, subtotal);
-}
-
 function serializeLine(
   store: StripeStore,
   invoice: InvoiceRecord,
@@ -184,12 +164,17 @@ function serializeLine(
   };
 }
 
-function serializeInvoice(
+/**
+ * The invoice as Stripe answers with it. Exported because a quote embeds its
+ * generated invoice when the caller expands it, and that embedded invoice must
+ * be shape-identical to the one a later `GET /v1/invoices/:id` returns.
+ */
+export function serializeInvoice(
   store: StripeStore,
   invoice: InvoiceRecord,
 ): Record<string, unknown> {
   const subtotal = invoice.lines.reduce((sum, line) => sum + line.amount, 0);
-  const discount = discountAmount(store, invoice, subtotal);
+  const discount = couponDiscount(store, invoice.coupon, subtotal);
   const total = subtotal - discount;
 
   return {

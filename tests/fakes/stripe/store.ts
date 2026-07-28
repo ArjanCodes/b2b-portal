@@ -4,6 +4,7 @@ import type { CustomerRecord, TaxIdRecord } from "./customers";
 import type { CouponRecord, PromotionCodeRecord } from "./discounts";
 import type { InvoiceRecord } from "./invoices";
 import type { PriceRecord, ProductRecord } from "./products";
+import type { QuoteRecord } from "./quotes";
 
 /**
  * Everything the Stripe fake remembers. The resource modules are stateless
@@ -16,6 +17,7 @@ export interface StripeStore {
   readonly products: Map<string, ProductRecord>;
   readonly prices: Map<string, PriceRecord>;
   readonly invoices: Map<string, InvoiceRecord>;
+  readonly quotes: Map<string, QuoteRecord>;
   readonly coupons: Map<string, CouponRecord>;
   readonly promotionCodes: Map<string, PromotionCodeRecord>;
   /**
@@ -38,6 +40,7 @@ export function createStore(): StripeStore {
     products: new Map<string, ProductRecord>(),
     prices: new Map<string, PriceRecord>(),
     invoices: new Map<string, InvoiceRecord>(),
+    quotes: new Map<string, QuoteRecord>(),
     coupons: new Map<string, CouponRecord>(),
     promotionCodes: new Map<string, PromotionCodeRecord>(),
   };

@@ -1,0 +1,73 @@
+/**
+ * The scenario every admin-quotes spec starts from, shared by the `api` and
+ * `browser` projects.
+ *
+ * A quote only means anything when the database and the fake Stripe server
+ * agree: the organization's `stripeCustomerId` is a customer the fake knows,
+ * and the course's product is a product the fake can price. `seedQuoteScenario`
+ * wires both and hands back the ids a spec needs, including the admin page the
+ * Quotes tab lives on.
+ *
+ * ```ts
+ * const { admin, customerId, priceId, adminPagePath } =
+ *   await seedQuoteScenario(fake);
+ * ```
+ */
+
+import type { Course } from "@prisma/client";
+import type { FakeServices } from "../fakes/fake-services";
+import { seedCourse } from "./courses";
+import { prisma } from "./db";
+import { type SeededOrganization, seedOrganization } from "./organizations";
+import { seedSysAdmin } from "./sysadmin";
+
+/** EUR 500.00 per seat; 10 seats hit the 15% tier with exact cents. */
+export const UNIT_AMOUNT = 50_000;
+
+export type QuoteScenario = {
+  admin: SeededOrganization;
+  organization: SeededOrganization;
+  customerId: string;
+  course: Course;
+  priceId: string;
+  adminPagePath: string;
+};
+
+/**
+ * A sysadmin, a customer organization known to the fake Stripe server, and a
+ * course whose product the fake can price.
+ */
+export async function seedQuoteScenario(
+  fake: FakeServices,
+): Promise<QuoteScenario> {
+  const admin = await seedSysAdmin();
+  const customerId = fake.stripe.seedCustomer();
+  const organization = await seedOrganization({
+    stripeCustomerId: customerId,
+    seatAccessPolicy: "INVOICE_FINALIZED",
+  });
+  // Accepted quotes should finalize the generated invoice; the schema default
+  // is MANUAL, and the manual-policy spec overrides this back.
+  await prisma.organization.update({
+    where: { id: organization.organization.id },
+    data: { invoiceFinalizationPolicy: "AUTOMATIC" },
+  });
+  const { course } = await seedCourse({
+    prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
+  });
+  const { priceId } = fake.stripe.seedProduct({
+    id: course.stripeProductId,
+    name: course.name,
+    currency: "eur",
+    unitAmount: UNIT_AMOUNT,
+  });
+
+  return {
+    admin,
+    organization,
+    customerId,
+    course,
+    priceId,
+    adminPagePath: `/admin/organizations/${organization.organization.id}`,
+  };
+}

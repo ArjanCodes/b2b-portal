@@ -33,6 +33,7 @@ const featureFlags = {
   automaticallyFinalizeInvoice: true,
   onboardingEnabled: true,
   promoCodeEnabled: false,
+  quoteRequestEnabled: false,
 };
 
 const SUPPORTED_PAYMENT_METHODS = [
