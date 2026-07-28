@@ -8,18 +8,15 @@
  * contract.
  */
 
-import type { Course } from "@prisma/client";
-import type { FakeServices } from "../fakes/fake-services";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
   prisma,
-  type SeededOrganization,
   seatsFor,
   seedCourse,
-  seedOrganization,
-  seedSysAdmin,
+  seedQuoteScenario,
   stripeInvoiceEvent,
+  UNIT_AMOUNT,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
@@ -34,51 +31,6 @@ test.beforeEach(async ({ context }) => {
     (route) => route.abort(),
   );
 });
-
-/** EUR 500.00 per seat; 10 seats hit the 15% tier with exact cents. */
-const UNIT_AMOUNT = 50_000;
-
-type QuoteScenario = {
-  admin: SeededOrganization;
-  organization: SeededOrganization;
-  customerId: string;
-  course: Course;
-  priceId: string;
-  adminPagePath: string;
-};
-
-async function seedQuoteScenario(fake: FakeServices): Promise<QuoteScenario> {
-  const admin = await seedSysAdmin();
-  const customerId = fake.stripe.seedCustomer();
-  const organization = await seedOrganization({
-    stripeCustomerId: customerId,
-    seatAccessPolicy: "INVOICE_FINALIZED",
-  });
-  // Accepted quotes should finalize the generated invoice; the schema default
-  // is MANUAL.
-  await prisma.organization.update({
-    where: { id: organization.organization.id },
-    data: { invoiceFinalizationPolicy: "AUTOMATIC" },
-  });
-  const { course } = await seedCourse({
-    prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
-  });
-  const { priceId } = fake.stripe.seedProduct({
-    id: course.stripeProductId,
-    name: course.name,
-    currency: "eur",
-    unitAmount: UNIT_AMOUNT,
-  });
-
-  return {
-    admin,
-    organization,
-    customerId,
-    course,
-    priceId,
-    adminPagePath: `/admin/organizations/${organization.organization.id}`,
-  };
-}
 
 test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", async ({
   context,

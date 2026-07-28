@@ -11,6 +11,7 @@ import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import { withLiveCustomer } from "./customers";
 import { couponDiscount } from "./discounts";
 import { seedInvoice, serializeInvoice } from "./invoices";
+import type { PriceRecord } from "./products";
 import {
   DEFAULT_CURRENCY,
   expandsTo,
@@ -115,18 +116,14 @@ export function seedQuote(store: StripeStore, seed: StripeQuoteSeed): string {
 
   for (const line of seed.lines ?? []) {
     const price = store.prices.get(line.priceId);
+    // A typo'd price id would otherwise seed a quote with no lines and fail
+    // far from its cause, so the seed refuses rather than skips.
     if (!price) {
-      continue;
+      throw new Error(
+        `seedQuote: no such price '${line.priceId}'. Seed the product first.`,
+      );
     }
-    quote.currency = price.currency;
-    quote.lines.push({
-      id: store.nextId("li"),
-      price: price.id,
-      quantity: line.quantity,
-      unit_amount: price.unit_amount,
-      amount: price.unit_amount * line.quantity,
-      currency: price.currency,
-    });
+    appendLine(store, quote, price, line.quantity);
   }
 
   if (status !== "draft") {
@@ -150,19 +147,17 @@ export function quotesFor(
     : quotes;
 }
 
-/** Adds a line, or answers with the 404 for a price that does not exist. */
+/**
+ * The one place a line is built from a price, keeping the quote's currency in
+ * step with it. Callers look the price up: the route path answers with Stripe's
+ * 404 when it is missing, the seed path throws.
+ */
 function appendLine(
   store: StripeStore,
   quote: QuoteRecord,
-  priceId: string,
+  price: PriceRecord,
   quantity: number,
-): FakeReply | null {
-  const price = store.prices.get(priceId);
-
-  if (!price) {
-    return resourceMissing(`No such price: '${priceId}'`);
-  }
-
+): void {
   quote.currency = price.currency;
   quote.lines.push({
     id: store.nextId("li"),
@@ -172,8 +167,6 @@ function appendLine(
     amount: price.unit_amount * quantity,
     currency: price.currency,
   });
-
-  return null;
 }
 
 function serializeQuote(
@@ -306,16 +299,13 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
             );
           }
 
-          const failure = appendLine(
-            store,
-            quote,
-            priceId,
-            asNumber(item.quantity) ?? 1,
-          );
+          const price = store.prices.get(priceId);
 
-          if (failure) {
-            return failure;
+          if (!price) {
+            return resourceMissing(`No such price: '${priceId}'`);
           }
+
+          appendLine(store, quote, price, asNumber(item.quantity) ?? 1);
         }
 
         const discount = asArray(request.input.discounts)
