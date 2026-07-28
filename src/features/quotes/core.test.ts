@@ -176,7 +176,7 @@ describe("buildQuoteParams", () => {
 });
 
 describe("toQuoteView", () => {
-  it("maps quote fields, keeping amounts in cents", () => {
+  it("maps quote fields, keeping amounts in cents and timestamps in unix seconds", () => {
     const view = toQuoteView(makeQuote());
 
     expect(view).toEqual({
@@ -186,9 +186,13 @@ describe("toQuoteView", () => {
       statusLabel: "Open",
       amountTotal: 90_000,
       currency: "eur",
-      expiresAt: new Date((NOW_SECONDS + 30 * DAY_SECONDS) * 1000),
-      createdAt: new Date((NOW_SECONDS - DAY_SECONDS) * 1000),
+      expiresAt: NOW_SECONDS + 30 * DAY_SECONDS,
+      createdAt: NOW_SECONDS - DAY_SECONDS,
     });
+  });
+
+  it("coerces a missing quote number to an empty string", () => {
+    expect(toQuoteView(makeQuote({ number: null })).number).toBe("");
   });
 
   it.each([

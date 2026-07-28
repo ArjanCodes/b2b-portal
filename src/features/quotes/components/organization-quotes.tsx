@@ -45,16 +45,7 @@ export const OrganizationQuotes = async (props: Props) => {
       </CardHeader>
       <CardContent>
         <QuotesTable
-          data={quotes.map((quote) => ({
-            id: quote.id,
-            organizationId,
-            number: quote.number || "",
-            status: quote.status,
-            statusLabel: quote.statusLabel,
-            amountTotal: quote.amountTotal,
-            currency: quote.currency,
-            expiresAt: Math.floor(quote.expiresAt.getTime() / 1000),
-          }))}
+          data={quotes.map((quote) => ({ ...quote, organizationId }))}
         />
       </CardContent>
       <CardFooter>

@@ -80,7 +80,7 @@ export const columns: ColumnDef<TableQuote>[] = [
       );
     },
     cell: ({ row }) => {
-      return <div>{formatUnixDateLong(Number(row.getValue("expiresAt")))}</div>;
+      return <div>{formatUnixDateLong(row.original.expiresAt)}</div>;
     },
   },
   {

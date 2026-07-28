@@ -37,16 +37,20 @@ export type QuoteStatusLabel =
   | "Canceled"
   | "Expired";
 
-/** Plain serializable row for the admin quotes table. Amounts stay in cents. */
+/**
+ * Plain serializable row for the admin quotes table. Amounts stay in cents;
+ * timestamps stay in unix seconds as Stripe returns them, matching the
+ * invoices tab and `formatUnixDateLong`.
+ */
 export type QuoteView = {
   id: string;
-  number: string | null;
+  number: string;
   statusLabel: QuoteStatusLabel;
   status: Stripe.Quote.Status;
   amountTotal: number;
   currency: string;
-  expiresAt: Date;
-  createdAt: Date;
+  expiresAt: number;
+  createdAt: number;
 };
 
 export async function buildQuoteParams(
@@ -109,13 +113,13 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
 
   return {
     id: quote.id,
-    number: quote.number,
+    number: quote.number ?? "",
     status: quote.status,
     statusLabel: isExpired ? "Expired" : STATUS_LABELS[quote.status],
     amountTotal: quote.amount_total,
     currency: quote.currency ?? config.stripe.baseCurrency,
-    expiresAt: new Date(quote.expires_at * 1000),
-    createdAt: new Date(quote.created * 1000),
+    expiresAt: quote.expires_at,
+    createdAt: quote.created,
   };
 }
 
