@@ -53,19 +53,17 @@ export const createQuoteAction = sysAdminActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const course = await getCourseByStripeId(stripeProductId);
+    // Resolve the promo code server-side; the client's percentage is never
+    // trusted.
+    const [course, promoDiscountPct, stripeProduct] = await Promise.all([
+      getCourseByStripeId(stripeProductId),
+      promoCode ? resolvePromoDiscountPct(promoCode, stripeCustomerId) : 0,
+      getProductWithDefaultPrice(stripeProductId),
+    ]);
 
     if (!course || course.archived) {
       throw new ActionError("Course is not available for quotes");
     }
-
-    // Resolve the promo code server-side; the client's percentage is never
-    // trusted.
-    const promoDiscountPct = promoCode
-      ? await resolvePromoDiscountPct(promoCode, stripeCustomerId)
-      : 0;
-
-    const stripeProduct = await getProductWithDefaultPrice(stripeProductId);
 
     const params = await buildQuoteParams({
       organization,

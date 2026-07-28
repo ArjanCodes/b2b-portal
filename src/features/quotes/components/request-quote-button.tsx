@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { config } from "@/config";
 import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { requestQuoteAction } from "@/features/quotes/actions";
+import { serverErrorMessage } from "@/lib/helpers/server-error";
 
 /**
  * Always rendered by the order page so its server action id stays resolvable;
@@ -21,8 +22,10 @@ export const RequestQuoteButton = () => {
     },
     onError: ({ error }) => {
       toast.error(
-        (typeof error.serverError === "string" && error.serverError) ||
+        serverErrorMessage(
+          error.serverError,
           "An error occurred while requesting the quote",
+        ),
       );
     },
   });
