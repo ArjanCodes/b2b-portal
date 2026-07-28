@@ -1,7 +1,10 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { config } from "@/config";
-import { findApplicableCoupon } from "@/features/billing/core";
+import {
+  findApplicableCoupon,
+  paymentTermDaysFor,
+} from "@/features/billing/core";
 import { DomainError } from "@/lib/errors";
 
 /**
@@ -70,8 +73,7 @@ export async function buildQuoteParams(
     collection_method: "send_invoice",
     automatic_tax: { enabled: true },
     invoice_settings: {
-      days_until_due:
-        organization.paymentTermDays || config.stripe.paymentTermsDays,
+      days_until_due: paymentTermDaysFor(organization),
     },
     expires_at: Math.floor(Date.now() / 1000) + expiresInDays * DAY_SECONDS,
   };

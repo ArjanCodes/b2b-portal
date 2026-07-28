@@ -9,9 +9,18 @@ import {
 } from "@/features/quotes/core";
 import { DomainError } from "@/lib/errors";
 
-vi.mock("@/features/billing/core", () => ({
-  findApplicableCoupon: vi.fn(),
-}));
+vi.mock("@/features/billing/core", async () => {
+  const { config } =
+    await vi.importActual<typeof import("@/config")>("@/config");
+
+  return {
+    findApplicableCoupon: vi.fn(),
+    // The real module drags in mail and Stripe integrations; re-declare the
+    // pure fallback instead of loading it.
+    paymentTermDaysFor: (organization: Pick<Organization, "paymentTermDays">) =>
+      organization.paymentTermDays || config.stripe.paymentTermsDays,
+  };
+});
 
 const mockFindApplicableCoupon = vi.mocked(findApplicableCoupon);
 
