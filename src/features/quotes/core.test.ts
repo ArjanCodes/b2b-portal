@@ -182,7 +182,6 @@ describe("toQuoteView", () => {
     expect(view).toEqual({
       id: "qt_1",
       number: "QT-0001",
-      status: "open",
       statusLabel: "Open",
       amountTotal: 90_000,
       currency: "eur",

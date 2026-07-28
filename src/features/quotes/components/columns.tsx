@@ -89,7 +89,9 @@ export const columns: ColumnDef<TableQuote>[] = [
     cell: ({ row }) => {
       const quote = row.original;
 
-      if (quote.status !== "open") {
+      // Expired quotes are still "open" at Stripe but cannot be accepted, so
+      // the label (which folds expiry in) is what gates the actions.
+      if (quote.statusLabel !== "Open") {
         return <div className="text-right"></div>;
       }
 

@@ -46,7 +46,6 @@ export type QuoteView = {
   id: string;
   number: string;
   statusLabel: QuoteStatusLabel;
-  status: Stripe.Quote.Status;
   amountTotal: number;
   currency: string;
   expiresAt: number;
@@ -114,7 +113,6 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
   return {
     id: quote.id,
     number: quote.number ?? "",
-    status: quote.status,
     statusLabel: isExpired ? "Expired" : STATUS_LABELS[quote.status],
     amountTotal: quote.amount_total,
     currency: quote.currency ?? config.stripe.baseCurrency,
