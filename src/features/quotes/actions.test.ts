@@ -36,12 +36,24 @@ const { flags, requestingOrganization } = vi.hoisted(() => ({
   },
 }));
 
-vi.mock("@/config", () => ({
-  config: {
-    featureFlags: flags,
-    stripe: { paymentTermsDays: 30, baseCurrency: "eur" },
-  },
-}));
+// Based on the real module: the unmocked slice of @/features/orders/stripe
+// transitively loads the logger, which needs the `environment` export.
+vi.mock("@/config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config")>();
+
+  return {
+    ...actual,
+    config: {
+      ...actual.config,
+      featureFlags: flags,
+      stripe: {
+        ...actual.config.stripe,
+        paymentTermsDays: 30,
+        baseCurrency: "eur",
+      },
+    },
+  };
+});
 
 vi.mock("@/lib/safe-action", async () => {
   const { DomainError } =
@@ -99,7 +111,11 @@ vi.mock("@/features/quotes/stripe", () => ({
   retrieveQuote: vi.fn(),
 }));
 
-vi.mock("@/features/orders/stripe", () => ({
+// Only the fetchers are mocked; the real defaultPriceOf stays in play.
+vi.mock("@/features/orders/stripe", async () => ({
+  ...(await vi.importActual<typeof import("@/features/orders/stripe")>(
+    "@/features/orders/stripe",
+  )),
   getProductWithDefaultPrice: vi.fn(),
   resolvePromoDiscountPct: vi.fn(),
 }));

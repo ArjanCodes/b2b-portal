@@ -22,6 +22,7 @@ import {
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { defaultPriceOf } from "@/features/orders/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
@@ -207,11 +208,7 @@ export async function createInvoiceWithLineItems(
 ): Promise<Stripe.Invoice> {
   const invoice = await createInvoice(invoiceData);
 
-  await addInvoiceLine(
-    invoice.id,
-    (stripeProduct.default_price as Stripe.Price).id,
-    quantity,
-  );
+  await addInvoiceLine(invoice.id, defaultPriceOf(stripeProduct).id, quantity);
 
   return invoice;
 }

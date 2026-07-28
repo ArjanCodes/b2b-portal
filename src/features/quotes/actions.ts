@@ -1,11 +1,11 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import type Stripe from "stripe";
 import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { getCourseByStripeId } from "@/features/courses/db";
 import {
+  defaultPriceOf,
   getProductWithDefaultPrice,
   resolvePromoDiscountPct,
 } from "@/features/orders/stripe";
@@ -28,17 +28,6 @@ import {
   activeOrganizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
-
-/** The product's expanded default price, or an `ActionError` without one. */
-function defaultPriceOf(product: Stripe.Product): Stripe.Price {
-  const defaultPrice = product.default_price;
-
-  if (!defaultPrice || typeof defaultPrice === "string") {
-    throw new ActionError("Course has no default price");
-  }
-
-  return defaultPrice;
-}
 
 export const createQuoteAction = sysAdminActionClient
   .inputSchema(createQuoteSchema)
