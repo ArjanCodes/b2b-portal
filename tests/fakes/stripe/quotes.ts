@@ -9,7 +9,8 @@ import {
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import { withLiveCustomer } from "./customers";
-import { type InvoiceRecord, seedInvoice } from "./invoices";
+import { couponDiscount } from "./discounts";
+import { seedInvoice, serializeInvoice } from "./invoices";
 import {
   DEFAULT_CURRENCY,
   expandsTo,
@@ -29,6 +30,10 @@ import type { StripeStore } from "./store";
  * `accepted` + creates a draft invoice in the store (carrying the quote's
  * lines, coupon and metadata) and sets `quote.invoice`, honoring
  * `expand[]=invoice`; cancel -> `canceled`; list filters by `customer`.
+ *
+ * The expanded invoice is serialized by the invoices module, so the invoice
+ * embedded in an accepted quote is shape-identical to the same invoice fetched
+ * through `GET /v1/invoices/:id`.
  */
 
 export interface QuoteLineRecord {
@@ -171,72 +176,20 @@ function appendLine(
   return null;
 }
 
-function discountAmount(
-  store: StripeStore,
-  coupon: string | null,
-  subtotal: number,
-): number {
-  if (!coupon) {
-    return 0;
-  }
-
-  const record = store.coupons.get(coupon);
-  if (!record) {
-    return 0;
-  }
-
-  if (record.percent_off != null) {
-    return Math.round((subtotal * record.percent_off) / 100);
-  }
-
-  return Math.min(record.amount_off ?? 0, subtotal);
-}
-
-/**
- * The generated invoice, embedded when the accept call expands it. The
- * invoices module keeps its serializer private, so this carries the fields the
- * accept path reads: identity, draft status, the carried-over totals.
- */
-function serializeGeneratedInvoice(
-  store: StripeStore,
-  invoice: InvoiceRecord,
-): Record<string, unknown> {
-  const subtotal = invoice.lines.reduce((sum, line) => sum + line.amount, 0);
-  const total = subtotal - discountAmount(store, invoice.coupon, subtotal);
-
-  return {
-    id: invoice.id,
-    object: "invoice",
-    created: invoice.created,
-    customer: invoice.customer,
-    currency: invoice.currency,
-    status: invoice.status,
-    number: invoice.number,
-    metadata: invoice.metadata,
-    collection_method: invoice.collection_method,
-    due_date: invoice.due_date,
-    auto_advance: invoice.auto_advance,
-    subtotal,
-    total,
-    amount_due: total,
-    livemode: false,
-  };
-}
-
 function serializeQuote(
   store: StripeStore,
   quote: QuoteRecord,
   options: { expandInvoice: boolean },
 ): Record<string, unknown> {
   const subtotal = quote.lines.reduce((sum, line) => sum + line.amount, 0);
-  const total = subtotal - discountAmount(store, quote.coupon, subtotal);
+  const total = subtotal - couponDiscount(store, quote.coupon, subtotal);
 
   const generated = quote.invoice
     ? store.invoices.get(quote.invoice)
     : undefined;
   const invoice =
     options.expandInvoice && generated
-      ? serializeGeneratedInvoice(store, generated)
+      ? serializeInvoice(store, generated)
       : quote.invoice;
 
   return {

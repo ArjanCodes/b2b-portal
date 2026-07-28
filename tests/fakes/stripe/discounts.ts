@@ -108,6 +108,34 @@ export function seedPromotionCode(
   return id;
 }
 
+/**
+ * What a coupon takes off a subtotal, in the currency's minor unit. Shared by
+ * every resource that carries a coupon (invoices, quotes), so a discounted
+ * total is computed the same way everywhere: `percent_off` rounds to the
+ * nearest cent, `amount_off` never exceeds the subtotal. An absent or unknown
+ * coupon discounts nothing.
+ */
+export function couponDiscount(
+  store: StripeStore,
+  couponId: string | null,
+  subtotal: number,
+): number {
+  if (!couponId) {
+    return 0;
+  }
+
+  const coupon = store.coupons.get(couponId);
+  if (!coupon) {
+    return 0;
+  }
+
+  if (coupon.percent_off != null) {
+    return Math.round((subtotal * coupon.percent_off) / 100);
+  }
+
+  return Math.min(coupon.amount_off ?? 0, subtotal);
+}
+
 export function serializeCoupon(coupon: CouponRecord): Record<string, unknown> {
   return {
     id: coupon.id,
