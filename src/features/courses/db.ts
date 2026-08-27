@@ -63,6 +63,7 @@ export const getCoursesWithAvailableSeats = async (organizationId: string) => {
   return db.course.findMany({
     select: {
       id: true,
+      metadata: true,
       name: true,
       description: true,
       imageUrl: true,

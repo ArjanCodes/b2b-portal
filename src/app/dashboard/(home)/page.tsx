@@ -6,6 +6,7 @@ import { getCoursesByIds } from "@/features/courses/db";
 import { getLearnersByOrganization } from "@/features/learners/db";
 import { Video } from "@/features/onboarding/video";
 import { getSeatsByOrganization } from "@/features/seats/db";
+import { parseDurationDays } from "@/features/seats/term";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
@@ -41,6 +42,7 @@ export default async function Page() {
                 <CourseCard
                   key={course.id}
                   id={course.id}
+                  durationDays={parseDurationDays(course.metadata)}
                   name={course.name}
                   imageUrl={course.imageUrl ?? ""}
                   description={course.description ?? ""}
