@@ -1,19 +1,29 @@
-import type { Organization } from "@prisma/client";
+import type { Course, Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   calculateDueDate,
   constructInvoice,
   findApplicableCoupon,
+  fulfillInvoiceSeats,
   prepareInvoiceData,
   toInvoiceView,
 } from "@/features/billing/core";
+import {
+  claimInvoiceFulfilledMarker,
+  claimInvoiceLine,
+  ensureInvoiceFulfillment,
+  markInvoiceLineFulfilled,
+} from "@/features/billing/db";
 import {
   addInvoiceLine,
   createCoupon,
   createInvoice,
   retrieveCoupon,
 } from "@/features/billing/stripe";
+import { getCourseByStripeId } from "@/features/courses/db";
+import { createMissingSeatsForCourse } from "@/features/seats/db";
+import stripe from "@/lib/integrations/stripe";
 
 vi.mock("@/features/billing/stripe", () => ({
   retrieveCoupon: vi.fn(),
@@ -23,16 +33,67 @@ vi.mock("@/features/billing/stripe", () => ({
   finalizeAndSendInvoice: vi.fn(),
 }));
 
+vi.mock("@/features/billing/db", () => ({
+  ensureInvoiceFulfillment: vi.fn(),
+  claimInvoiceLine: vi.fn(),
+  isInvoiceLineFulfilled: vi.fn(),
+  markInvoiceLineFulfilled: vi.fn(),
+  releaseInvoiceLine: vi.fn(),
+  claimInvoiceFulfilledMarker: vi.fn(),
+  releaseInvoiceFulfilledMarker: vi.fn(),
+}));
+
+vi.mock("@/features/courses/db", () => ({
+  getCourseByStripeId: vi.fn(),
+}));
+
+vi.mock("@/features/seats/db", () => ({
+  createMissingSeatsForCourse: vi.fn(),
+}));
+
+vi.mock("@/features/auth/db", () => ({
+  getUsersByOrganization: vi
+    .fn()
+    .mockResolvedValue([{ role: "ADMIN", email: "admin@example.com" }]),
+}));
+
+vi.mock("@/lib/integrations/scaleway", () => ({
+  sendMail: vi.fn(),
+}));
+
+vi.mock("@/lib/integrations/stripe", () => ({
+  default: {
+    products: { retrieve: vi.fn() },
+    invoices: { update: vi.fn() },
+  },
+}));
+
 // core.ts imports the teams integration at module load; stub it so nothing
 // reaches the real MS Teams webhook.
 vi.mock("@/lib/integrations/teams", () => ({
   handleOrderPlacedEvent: vi.fn(),
 }));
 
+// The seats-available email touches react-email's renderer and a component
+// that imports global CSS; neither is relevant to fulfillment logic.
+vi.mock("@/emails/seats-available", () => ({
+  default: vi.fn(),
+}));
+vi.mock("react-email", () => ({
+  render: vi.fn().mockResolvedValue("<html></html>"),
+}));
+
 const mockRetrieveCoupon = vi.mocked(retrieveCoupon);
 const mockCreateCoupon = vi.mocked(createCoupon);
 const mockCreateInvoice = vi.mocked(createInvoice);
 const mockAddInvoiceLine = vi.mocked(addInvoiceLine);
+const mockEnsureInvoiceFulfillment = vi.mocked(ensureInvoiceFulfillment);
+const mockClaimInvoiceLine = vi.mocked(claimInvoiceLine);
+const mockMarkInvoiceLineFulfilled = vi.mocked(markInvoiceLineFulfilled);
+const mockClaimInvoiceFulfilledMarker = vi.mocked(claimInvoiceFulfilledMarker);
+const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
+const mockCreateMissingSeatsForCourse = vi.mocked(createMissingSeatsForCourse);
+const mockRetrieveProduct = vi.mocked(stripe.products.retrieve);
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -63,8 +124,43 @@ const stripeProduct = {
   default_price: { id: "price_123" },
 } as unknown as Stripe.Product;
 
+function makeCourse(overrides: Partial<Course> = {}): Course {
+  return {
+    id: "course_1",
+    stripeProductId: "prod_1",
+    ...overrides,
+  } as Course;
+}
+
+function makeFulfillableInvoice(options: {
+  invoiceId: string;
+  lineId: string;
+  productId: string;
+  quantity: number;
+}): Stripe.Invoice {
+  return {
+    id: options.invoiceId,
+    metadata: {},
+    lines: {
+      data: [
+        {
+          id: options.lineId,
+          quantity: options.quantity,
+          pricing: { price_details: { product: options.productId } },
+        },
+      ],
+    },
+  } as unknown as Stripe.Invoice;
+}
+
 beforeEach(() => {
   vi.clearAllMocks();
+  mockEnsureInvoiceFulfillment.mockResolvedValue(undefined);
+  mockClaimInvoiceLine.mockResolvedValue(true);
+  mockMarkInvoiceLineFulfilled.mockResolvedValue(undefined);
+  mockClaimInvoiceFulfilledMarker.mockResolvedValue(null);
+  mockGetCourseByStripeId.mockResolvedValue(makeCourse());
+  mockCreateMissingSeatsForCourse.mockResolvedValue(0);
 });
 
 describe("findApplicableCoupon", () => {
@@ -410,5 +506,81 @@ describe("toInvoiceView", () => {
     });
 
     expect(toInvoiceView(invoice).lineSummary).toBe(lineSummary);
+  });
+});
+
+describe("fulfillInvoiceSeats", () => {
+  const organization = makeOrganization();
+
+  it("passes the product's duration_days to seat creation", async () => {
+    mockRetrieveProduct.mockResolvedValue({
+      id: "prod_1",
+      metadata: { duration_days: "365" },
+    } as unknown as Stripe.Response<Stripe.Product>);
+
+    const invoice = makeFulfillableInvoice({
+      invoiceId: "in_1",
+      lineId: "il_1",
+      productId: "prod_1",
+      quantity: 3,
+    });
+
+    await fulfillInvoiceSeats(invoice, organization);
+
+    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
+      "course_1",
+      "org_1",
+      3,
+      "in_1",
+      365,
+    );
+  });
+
+  it("treats missing duration_days metadata as infinite", async () => {
+    mockRetrieveProduct.mockResolvedValue({
+      id: "prod_1",
+      metadata: {},
+    } as unknown as Stripe.Response<Stripe.Product>);
+
+    const invoice = makeFulfillableInvoice({
+      invoiceId: "in_2",
+      lineId: "il_2",
+      productId: "prod_1",
+      quantity: 1,
+    });
+
+    await fulfillInvoiceSeats(invoice, organization);
+
+    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
+      "course_1",
+      "org_1",
+      1,
+      "in_2",
+      null,
+    );
+  });
+
+  it("treats duration_days -1 as infinite", async () => {
+    mockRetrieveProduct.mockResolvedValue({
+      id: "prod_1",
+      metadata: { duration_days: "-1" },
+    } as unknown as Stripe.Response<Stripe.Product>);
+
+    const invoice = makeFulfillableInvoice({
+      invoiceId: "in_3",
+      lineId: "il_3",
+      productId: "prod_1",
+      quantity: 1,
+    });
+
+    await fulfillInvoiceSeats(invoice, organization);
+
+    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
+      "course_1",
+      "org_1",
+      1,
+      "in_3",
+      null,
+    );
   });
 });

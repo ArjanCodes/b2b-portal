@@ -7,6 +7,7 @@ import {
   getSeat,
   getSeatsForCourse,
   getSeatWithLearnerById,
+  releasedSeatData,
   type SeatWithLearner,
   updateSeatById,
   updateSeatDetailById,
@@ -272,7 +273,7 @@ export async function claimAndGrantSeat({
 
   if (!result.success) {
     // Release the seat we claimed so a failed grant doesn't strand it.
-    await updateSeatById(seatId, { learnerId: null, assignedAt: null });
+    await updateSeatById(seatId, releasedSeatData);
     logger.error(
       `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}; released seat ${seatId}`,
     );
@@ -443,10 +444,7 @@ export async function unassignSeat({
   logger.info(`Seat for ${learner.email} revoked in Kajabi`);
 
   logger.info(`Unassigning seat for ${seat.id}`);
-  const unassignedSeat = await updateSeatDetailById(seat.id, {
-    learnerId: null,
-    assignedAt: null,
-  });
+  const unassignedSeat = await updateSeatDetailById(seat.id, releasedSeatData);
 
   if (!unassignedSeat) {
     logger.error("Failed to unassign seat", {

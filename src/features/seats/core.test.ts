@@ -15,6 +15,7 @@ import {
   getSeat,
   getSeatsForCourse,
   getSeatWithLearnerById,
+  releasedSeatData,
   updateSeatById,
   updateSeatDetailById,
 } from "@/features/seats/db";
@@ -33,6 +34,7 @@ vi.mock("@/features/seats/db", () => ({
   getSeat: vi.fn(),
   getSeatsForCourse: vi.fn(),
   getSeatWithLearnerById: vi.fn(),
+  releasedSeatData: { learnerId: null, assignedAt: null, expiresAt: null },
   updateSeatById: vi.fn(),
   updateSeatDetailById: vi.fn(),
 }));
@@ -65,6 +67,8 @@ function makeSeat(overrides: Partial<Seat> = {}): Seat {
     courseId: "course_1",
     learnerId: null,
     assignedAt: null,
+    durationDays: null,
+    expiresAt: null,
     ...overrides,
   } as Seat;
 }
@@ -204,10 +208,7 @@ describe("assignSeats", () => {
         message: expect.any(String),
       },
     ]);
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", {
-      learnerId: null,
-      assignedAt: null,
-    });
+    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", releasedSeatData);
   });
 
   it("keeps the learners whose grant succeeded when another one fails", async () => {
@@ -236,10 +237,7 @@ describe("assignSeats", () => {
     ]);
     // Only the failed learner's seat is released.
     expect(mockUpdateSeatById).toHaveBeenCalledTimes(1);
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_2", {
-      learnerId: null,
-      assignedAt: null,
-    });
+    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_2", releasedSeatData);
   });
 
   it("tries another seat without granting when one is claimed concurrently", async () => {
@@ -316,10 +314,7 @@ describe("claimAndGrantSeat", () => {
     });
 
     expect(result).toBe("grant_failed");
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", {
-      learnerId: null,
-      assignedAt: null,
-    });
+    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", releasedSeatData);
   });
 
   it("claims before granting and keeps the seat on success", async () => {
@@ -437,6 +432,10 @@ describe("unassignSeat", () => {
     expect(result).toEqual(freedSeat);
     expect(mockRevokeStripeOffer.mock.invocationCallOrder[0]).toBeLessThan(
       mockUpdateSeatDetailById.mock.invocationCallOrder[0],
+    );
+    expect(mockUpdateSeatDetailById).toHaveBeenCalledWith(
+      "seat_1",
+      releasedSeatData,
     );
   });
 });

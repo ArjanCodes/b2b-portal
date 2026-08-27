@@ -19,6 +19,7 @@ import {
   deleteSeatsByIds,
   getSeatById,
   getSeatsByIds,
+  releasedSeatData,
   updateSeatById,
 } from "@/features/seats/db";
 import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
@@ -32,8 +33,10 @@ import {
   revokeSeatsSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
+import { parseDurationDays } from "@/features/seats/term";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
+import stripe from "@/lib/integrations/stripe";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -146,6 +149,9 @@ export const createEmptySeatsAction = sysAdminActionClient
       throw new ActionError("Course not found");
     }
 
+    const product = await stripe.products.retrieve(course.stripeProductId);
+    const durationDays = parseDurationDays(product.metadata);
+
     // Create empty seats
     const emptySeats = await createSeats(
       Array.from({ length: seats }).map(() => ({
@@ -153,6 +159,7 @@ export const createEmptySeatsAction = sysAdminActionClient
         courseId,
         learnerId: null,
         assignedAt: null,
+        durationDays,
       })),
     );
 
@@ -268,10 +275,7 @@ async function revokeSeat(seatId: string) {
 
   logger.info(`Seat for ${learner.id} revoked in Kajabi`);
 
-  const updatedSeat = await updateSeatById(seatId, {
-    learnerId: null,
-    assignedAt: null,
-  });
+  const updatedSeat = await updateSeatById(seatId, releasedSeatData);
 
   logger.info(`Revoked seat ${seatId} from learner: ${learner.id}`);
 

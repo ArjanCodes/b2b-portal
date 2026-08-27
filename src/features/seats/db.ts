@@ -1,5 +1,18 @@
 import { Prisma } from "@prisma/client";
+import { expiresAtFor } from "@/features/seats/term";
 import db from "@/lib/db";
+
+/**
+ * The fields every seat release site writes to hand a seat back to
+ * unassigned: clearing `expiresAt` alongside the learner and assignment
+ * fields keeps a released seat from carrying a stale expiry into its next
+ * assignment.
+ */
+export const releasedSeatData = {
+  learnerId: null,
+  assignedAt: null,
+  expiresAt: null,
+} as const satisfies Prisma.SeatUncheckedUpdateInput;
 
 /**
  * The seat + learner shape the public API's `SeatSchema` documents. Defined
@@ -141,11 +154,26 @@ export const updateSeatDetailById = async (
  * flipped the seat from unassigned to assigned. The `learnerId: null` /
  * `assignedAt: null` guard in the `where` lets the database arbitrate
  * availability, so two concurrent requests can never take the same seat.
+ *
+ * `durationDays` is immutable after seat creation, so reading it before the
+ * conditional update below is race-free: whichever request wins the claim
+ * stamps the expiry that duration implies.
  */
 export const claimSeatById = async (seatId: string, learnerId: string) => {
+  const seat = await db.seat.findUnique({
+    where: { id: seatId },
+    select: { durationDays: true },
+  });
+
+  const now = new Date();
+
   const result = await db.seat.updateMany({
     where: { id: seatId, learnerId: null, assignedAt: null },
-    data: { learnerId, assignedAt: new Date() },
+    data: {
+      learnerId,
+      assignedAt: now,
+      expiresAt: expiresAtFor(now, seat?.durationDays ?? null),
+    },
   });
 
   return result.count === 1;
@@ -169,6 +197,7 @@ export const createMissingSeatsForCourse = async (
   organizationId: string,
   quantity: number,
   stripeInvoiceId: string,
+  durationDays: number | null,
 ) => {
   const existing = await db.seat.count({
     where: { courseId, organizationId, stripeInvoiceId },
@@ -185,6 +214,7 @@ export const createMissingSeatsForCourse = async (
       organizationId,
       assignedAt: null,
       learnerId: null,
+      durationDays,
       stripeInvoiceId,
     })),
   });
