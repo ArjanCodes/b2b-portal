@@ -56,6 +56,8 @@ interface DataTableProps<TData, TValue> {
   initialColumnVisibility?: VisibilityState;
   /** Stable row id (enables selection that survives re-sorts/filters). */
   getRowId?: (row: TData) => string;
+  /** Rows that return false cannot be selected, individually or via select-all. */
+  enableRowSelection?: (row: TData) => boolean;
   onRowClick?: (row: TData) => void;
   /** Turns each row into a link: one focus stop per row, middle-click opens a new tab. */
   getRowHref?: (row: TData) => string;
@@ -82,6 +84,7 @@ export function DataTable<TData, TValue>({
   initialSorting = [],
   initialColumnVisibility = {},
   getRowId,
+  enableRowSelection,
   onRowClick,
   getRowHref,
   rowClassName,
@@ -100,6 +103,9 @@ export function DataTable<TData, TValue>({
     data,
     columns,
     getRowId,
+    enableRowSelection: enableRowSelection
+      ? (row) => enableRowSelection(row.original)
+      : undefined,
     onSortingChange: setSorting,
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,

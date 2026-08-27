@@ -34,6 +34,7 @@ import {
   updateSeatById,
 } from "@/features/seats/db";
 import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
+import { isSeatExpired } from "@/features/seats/term";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
@@ -250,8 +251,11 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       courseId,
     );
 
-    // Check if learner already has a seat for this course
-    if (courseSeats.some((seat) => seat.learnerId === learnerId)) {
+    if (
+      courseSeats.some(
+        (seat) => seat.learnerId === learnerId && !isSeatExpired(seat),
+      )
+    ) {
       throw new ActionError("Learner already has a seat for this course");
     }
 
@@ -317,6 +321,10 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
 
     if (!seat.learnerId) {
       throw new ActionError("Seat is not assigned to any learner");
+    }
+
+    if (isSeatExpired(seat)) {
+      throw new ActionError("Cannot unassign an expired seat");
     }
 
     const learner = await getLearnerById(seat.learnerId);

@@ -10,6 +10,7 @@ export type Seat = {
   email: string;
 
   assignedAt: Date;
+  expiresAt: Date | null;
 };
 
 export function SeatsTable({ data }: { data: Seat[] }) {
@@ -23,6 +24,7 @@ export function SeatsTable({ data }: { data: Seat[] }) {
         name: true,
         email: true,
         assignedAt: true,
+        expiresAt: true,
       }}
       rowClassName="h-12"
       emptyState="You haven't assigned any seats yet."

@@ -30,6 +30,7 @@ import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { getSeatsForCourse } from "@/features/seats/db";
+import { isSeatExpired, seatState } from "@/features/seats/term";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
@@ -56,7 +57,9 @@ export default async function Page(props: Props) {
       Boolean(seat.learnerId && seat.assignedAt),
   );
 
-  const availableSeats = seats.length - assignedSeats.length;
+  const availableSeats = seats.filter(
+    (seat) => seatState(seat) === "available",
+  ).length;
 
   const tableData = await Promise.all(
     assignedSeats.map(async (seat) => {
@@ -66,6 +69,7 @@ export default async function Page(props: Props) {
         name: learner?.name || "Unknown",
         email: learner?.email || "Unknown",
         assignedAt: seat.assignedAt,
+        expiresAt: seat.expiresAt,
       };
     }),
   );
@@ -167,7 +171,10 @@ export default async function Page(props: Props) {
               courseId={course.id}
               learners={learners.filter(
                 (learner) =>
-                  !assignedSeats.some((seat) => seat.learnerId === learner.id),
+                  !assignedSeats.some(
+                    (seat) =>
+                      seat.learnerId === learner.id && !isSeatExpired(seat),
+                  ),
               )}
             />
             <Separator className="my-2" />

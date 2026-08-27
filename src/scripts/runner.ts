@@ -27,6 +27,10 @@ loadEnvConfig(process.cwd());
   // );
   // await migrateOrganizationStatus(true);
 
+  // Backdate a seat's expiry to demo the expired state:
+  // const { backdateSeatExpiry } = await import("./backdate-seat-expiry");
+  // await backdateSeatExpiry("<seatId>");
+
   process.exit(0);
 })().catch((err) => {
   console.error(err);

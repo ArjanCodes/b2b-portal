@@ -13,6 +13,7 @@ import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { getOrganizationById } from "@/features/organizations/db";
 import { getSeatsForCourse } from "@/features/seats/db";
+import { isSeatExpired } from "@/features/seats/term";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
@@ -58,6 +59,7 @@ export const CourseCard = async (props: Props) => {
 
   const seats = await getSeatsForCourse(user.organizationId, id);
 
+  const ownedSeats = seats.filter((seat) => !isSeatExpired(seat));
   const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
 
   return (
@@ -96,7 +98,7 @@ export const CourseCard = async (props: Props) => {
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
-        {seats.length ? (
+        {ownedSeats.length ? (
           <Button size="lg" className="w-full" asChild>
             <Link href={`/dashboard/courses/${id}/seats`}>
               {remainingSeats.length ? (
@@ -141,7 +143,7 @@ export const CourseCard = async (props: Props) => {
             }
           >
             <ShoppingCart className="mr-2 size-4" />
-            {seats.length ? "Purchase more seats" : "Purchase seats"}
+            {ownedSeats.length ? "Purchase more seats" : "Purchase seats"}
           </Link>
         )}
       </CardFooter>

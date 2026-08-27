@@ -16,6 +16,7 @@ import {
   getSeatsByOrganization,
   getSeatsForLearner,
 } from "@/features/seats/db";
+import { isSeatExpired } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 
 /**
@@ -116,7 +117,9 @@ export function toLearnerTableRows(learners: LearnerWithSeats[]) {
     name: learner.name,
     email: learner.email,
     createdAt: learner.createdAt,
-    courses: learner.seats.map((seat) => seat.course.name),
+    courses: learner.seats
+      .filter((seat) => !isSeatExpired(seat))
+      .map((seat) => seat.course.name),
   }));
 }
 
@@ -180,6 +183,9 @@ export async function createLearnersWithSeats(
  * `unassignSeat`, which revokes the Kajabi grant and clears `learnerId` +
  * `assignedAt`, returning the seat to the available pool.
  *
+ * An expired seat is consumed history: it neither blocks the deletion nor
+ * gets unassigned or revoked, so it's excluded up front.
+ *
  * Surface-agnostic: raises `DomainError` on a grace-period violation; callers
  * translate it to a user-facing message.
  */
@@ -187,7 +193,9 @@ export async function releaseSeatsForLearnerDeletion(
   learnerId: string,
   organizationId: string,
 ) {
-  const seats = await getSeatsForLearner(organizationId, learnerId);
+  const seats = (await getSeatsForLearner(organizationId, learnerId)).filter(
+    (seat) => !isSeatExpired(seat),
+  );
 
   const graceMs = config.seats.gracePeriodHours * 60 * 60 * 1000;
   const hasSeatPastGrace = seats.some(

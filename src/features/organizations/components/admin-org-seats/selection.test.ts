@@ -11,9 +11,25 @@ const assigned = (id: string) => ({
   id,
   assignedAt: new Date("2026-03-03"),
   learner: { name: "Daan Vos", email: "daan@example.com" },
+  expiresAt: null,
 });
 
-const unassigned = (id: string) => ({ id, assignedAt: null, learner: null });
+const unassigned = (id: string) => ({
+  id,
+  assignedAt: null,
+  learner: null,
+  expiresAt: null,
+});
+
+const expired = (id: string) => ({
+  ...assigned(id),
+  expiresAt: new Date("2020-01-01"),
+});
+
+const yearly = (id: string) => ({
+  ...assigned(id),
+  expiresAt: new Date("2999-01-01"),
+});
 
 describe("seatKind", () => {
   it("treats a seat with a learner as assigned", () => {
@@ -52,6 +68,15 @@ describe("canSelect", () => {
     expect(canSelect(assigned("a"), "assigned")).toBe(true);
     expect(canSelect(unassigned("u"), "assigned")).toBe(false);
   });
+
+  it("never allows an expired seat", () => {
+    expect(canSelect(expired("e"), null)).toBe(false);
+    expect(canSelect(expired("e"), "assigned")).toBe(false);
+  });
+
+  it("allows a time-limited seat that has not expired yet", () => {
+    expect(canSelect(yearly("y"), "assigned")).toBe(true);
+  });
 });
 
 describe("canSelectAll", () => {
@@ -65,6 +90,15 @@ describe("canSelectAll", () => {
 
   it("is false for a mixed page", () => {
     expect(canSelectAll([unassigned("u1"), assigned("a1")], null)).toBe(false);
+  });
+
+  it("ignores expired seats when judging the page", () => {
+    expect(canSelectAll([assigned("a1"), expired("e1")], null)).toBe(true);
+    expect(canSelectAll([unassigned("u1"), expired("e1")], null)).toBe(true);
+  });
+
+  it("is false for a page of only expired seats", () => {
+    expect(canSelectAll([expired("e1"), expired("e2")], null)).toBe(false);
   });
 
   it("is false when the page kind differs from the selection", () => {

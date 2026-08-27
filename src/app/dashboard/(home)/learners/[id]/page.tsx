@@ -11,6 +11,7 @@ import { SeatsManagement } from "@/features/learners/components/seat-management"
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
 import { getAvailableCoursesForLearner } from "@/features/learners/core";
 import { getLearnerWithAssignedSeats } from "@/features/learners/db";
+import { isSeatExpired } from "@/features/seats/term";
 import { requireUser } from "@/lib/auth/rsc";
 
 export default async function Page({
@@ -29,7 +30,9 @@ export default async function Page({
 
   const availableCourses = await getAvailableCoursesForLearner(
     user.organizationId,
-    learner.seats.map((seat) => seat.course.id),
+    learner.seats
+      .filter((seat) => !isSeatExpired(seat))
+      .map((seat) => seat.course.id),
   );
 
   // Format current seats for the SeatsManagement component

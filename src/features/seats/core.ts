@@ -17,6 +17,7 @@ import {
   revokeStripeOffer,
 } from "@/features/seats/offer-fulfillment";
 import type { SeatAssignmentFailureReason } from "@/features/seats/schema";
+import { isSeatExpired } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 
@@ -83,6 +84,7 @@ export class SeatUnassignmentError extends DomainError {
       | "course_not_found"
       | "seat_not_found"
       | "not_assigned"
+      | "expired"
       | "grace_period_expired"
       | "learner_not_found"
       | "failed",
@@ -97,6 +99,7 @@ export class SeatUnassignmentError extends DomainError {
       case "learner_not_found":
         return 404;
       case "not_assigned":
+      case "expired":
       case "grace_period_expired":
         return 400;
       default:
@@ -165,9 +168,11 @@ export async function assignSeatsToCourse({
     ),
   );
 
-  // Skip learners that already hold a seat in this course
   const learnersToAssign = learners.filter(
-    (learner) => !dbSeats.some((seat) => seat.learnerId === learner.id),
+    (learner) =>
+      !dbSeats.some(
+        (seat) => seat.learnerId === learner.id && !isSeatExpired(seat),
+      ),
   );
 
   if (learnersToAssign.length <= 0) {
@@ -414,6 +419,13 @@ export async function unassignSeat({
     throw new SeatUnassignmentError(
       `Seat with id ${seatId} is not assigned`,
       "not_assigned",
+    );
+  }
+
+  if (isSeatExpired(seat)) {
+    throw new SeatUnassignmentError(
+      `Cannot unassign seat with id ${seatId} because it has expired`,
+      "expired",
     );
   }
 
