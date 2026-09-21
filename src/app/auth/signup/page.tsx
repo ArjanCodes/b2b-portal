@@ -33,12 +33,12 @@ export default async function Page() {
           <AlertDescription>
             Individual users and sole proprietors should refer to{" "}
             <Link
-              href="https://arjancodes.com/courses"
+              href="https://arjancodes.com/mastery/"
               target="_blank"
               rel="noopener noreferrer"
               className="underline underline-offset-2"
             >
-              https://arjancodes.com/courses
+              https://arjancodes.com/mastery
             </Link>{" "}
             instead.
           </AlertDescription>
