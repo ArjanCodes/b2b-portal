@@ -11,7 +11,7 @@ import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
 import { withLiveCustomer } from "./customers";
 import { couponDiscount } from "./discounts";
 import { seedInvoice, serializeInvoice } from "./invoices";
-import type { PriceRecord } from "./products";
+import { type PriceRecord, serializePrice } from "./products";
 import {
   DEFAULT_CURRENCY,
   expandsTo,
@@ -30,7 +30,8 @@ import type { StripeStore } from "./store";
  * create -> `draft`; finalize -> `open` + assigns `number`; accept ->
  * `accepted` + creates a draft invoice in the store (carrying the quote's
  * lines, coupon and metadata) and sets `quote.invoice`, honoring
- * `expand[]=invoice`; cancel -> `canceled`; list filters by `customer`.
+ * `expand[]=invoice`; cancel -> `canceled`; list filters by `customer` and
+ * `status`; `line_items` are served when expanded.
  *
  * The expanded invoice is serialized by the invoices module, so the invoice
  * embedded in an accepted quote is shape-identical to the same invoice fetched
@@ -169,10 +170,34 @@ function appendLine(
   });
 }
 
+function serializeLineItem(
+  store: StripeStore,
+  line: QuoteLineRecord,
+): Record<string, unknown> {
+  const price = store.prices.get(line.price);
+  const product = price ? store.products.get(price.product) : undefined;
+
+  return {
+    id: line.id,
+    object: "item",
+    amount_subtotal: line.amount,
+    amount_total: line.amount,
+    currency: line.currency,
+    description: product ? product.name : line.price,
+    quantity: line.quantity,
+    price: price ? serializePrice(price) : line.price,
+  };
+}
+
+interface QuoteExpansions {
+  expandInvoice: boolean;
+  expandLineItems: boolean;
+}
+
 function serializeQuote(
   store: StripeStore,
   quote: QuoteRecord,
-  options: { expandInvoice: boolean },
+  options: QuoteExpansions,
 ): Record<string, unknown> {
   const subtotal = quote.lines.reduce((sum, line) => sum + line.amount, 0);
   const total = subtotal - couponDiscount(store, quote.coupon, subtotal);
@@ -210,6 +235,12 @@ function serializeQuote(
       accepted_at: quote.accepted_at,
       canceled_at: quote.canceled_at,
     },
+    ...(options.expandLineItems && {
+      line_items: list(
+        quote.lines.map((line) => serializeLineItem(store, line)),
+        `/v1/quotes/${quote.id}/line_items`,
+      ),
+    }),
   };
 }
 
@@ -221,6 +252,7 @@ function quoteReply(
   return ok(
     serializeQuote(store, quote, {
       expandInvoice: expandsTo(request, "invoice"),
+      expandLineItems: expandsTo(request, "line_items"),
     }),
   );
 }
@@ -238,16 +270,22 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
   return {
     [STRIPE_ROUTES.listQuotes]: (request) => {
       const customerId = asString(request.input.customer);
+      const status = asString(request.input.status);
       const limit = asNumber(request.input.limit) ?? 10;
+      const expandLineItems = expandsTo(request, "line_items");
 
       const quotes = quotesFor(store, customerId)
+        .filter((quote) => !status || quote.status === status)
         .sort((left, right) => right.created - left.created)
         .slice(0, limit);
 
       return ok(
         list(
           quotes.map((quote) =>
-            serializeQuote(store, quote, { expandInvoice: false }),
+            serializeQuote(store, quote, {
+              expandInvoice: false,
+              expandLineItems,
+            }),
           ),
           "/v1/quotes",
         ),

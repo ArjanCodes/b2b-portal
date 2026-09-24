@@ -4,6 +4,7 @@ import { config } from "@/config";
 import {
   findApplicableCoupon,
   paymentTermDaysFor,
+  summarizeLines,
 } from "@/features/billing/core";
 import { DomainError } from "@/lib/errors";
 
@@ -50,6 +51,8 @@ export type QuoteView = {
   currency: string;
   expiresAt: number;
   createdAt: number;
+  lineSummary: string;
+  customerId: string | null;
 };
 
 export async function buildQuoteParams(
@@ -107,6 +110,7 @@ const STATUS_LABELS: Record<Stripe.Quote.Status, QuoteStatusLabel> = {
 };
 
 export function toQuoteView(quote: Stripe.Quote): QuoteView {
+  const { customer } = quote;
   const isExpired =
     quote.status === "open" && quote.expires_at * 1000 < Date.now();
 
@@ -118,6 +122,9 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     currency: quote.currency ?? config.stripe.baseCurrency,
     expiresAt: quote.expires_at,
     createdAt: quote.created,
+    lineSummary: summarizeLines(quote.line_items?.data ?? []),
+    customerId:
+      typeof customer === "string" ? customer : (customer?.id ?? null),
   };
 }
 

@@ -6,17 +6,22 @@ import {
   getOrganizationsByStatus,
   getOrganizationsByStripeCustomerIds,
 } from "@/features/organizations/db";
+import { toQuoteView } from "@/features/quotes/core";
+import { listOpenQuotes } from "@/features/quotes/stripe";
 import { logger } from "@/lib/helpers/logger";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 
 const COUNT_TTL_MS = 60 * 1000;
 
-const loadDraftInvoices = async () => {
-  const draftInvoices = (await getDraftInvoices()).map(toInvoiceView);
+const loadStripeItems = async () => {
+  const [draftInvoices, openQuotes] = await Promise.all([
+    getDraftInvoices().then((invoices) => invoices.map(toInvoiceView)),
+    listOpenQuotes().then((quotes) => quotes.map(toQuoteView)),
+  ]);
   const customerIds = [
     ...new Set(
-      draftInvoices.flatMap((invoice) =>
-        invoice.customerId ? [invoice.customerId] : [],
+      [...draftInvoices, ...openQuotes].flatMap((item) =>
+        item.customerId ? [item.customerId] : [],
       ),
     ),
   ];
@@ -26,6 +31,7 @@ const loadDraftInvoices = async () => {
 
   return {
     draftInvoices,
+    openQuotes,
     organizationsByCustomerId: new Map(
       organizations.flatMap((organization) =>
         organization.stripeCustomerId
@@ -37,11 +43,10 @@ const loadDraftInvoices = async () => {
 };
 
 export const loadInbox = cache(async () => {
-  const [pendingOrganizations, { draftInvoices, organizationsByCustomerId }] =
-    await Promise.all([
-      getOrganizationsByStatus("PENDING"),
-      loadDraftInvoices(),
-    ]);
+  const [pendingOrganizations, stripeItems] = await Promise.all([
+    getOrganizationsByStatus("PENDING"),
+    loadStripeItems(),
+  ]);
 
   const inbox = buildInbox({
     pendingOrganizations: pendingOrganizations.map((organization) => ({
@@ -51,13 +56,16 @@ export const loadInbox = cache(async () => {
       country: organization.billingAddress.country,
       createdAt: organization.createdAt,
     })),
-    draftInvoices,
-    organizationsByCustomerId,
+    ...stripeItems,
     now: new Date(),
   });
 
   for (const id of inbox.orphanInvoiceIds) {
     logger.warning(`Draft invoice ${id} has no matching organization`);
+  }
+
+  for (const id of inbox.orphanQuoteIds) {
+    logger.warning(`Quote ${id} has no matching organization`);
   }
 
   return {
@@ -66,27 +74,32 @@ export const loadInbox = cache(async () => {
       ...row,
       dashboardUrl: stripeDashboardUrl("invoices", row.id),
     })),
+    openQuotes: inbox.openQuotes.map((row) => ({
+      ...row,
+      dashboardUrl: stripeDashboardUrl("quotes", row.id),
+    })),
   };
 });
 
 export type LoadedInbox = Awaited<ReturnType<typeof loadInbox>>;
 
-let draftInvoiceCountMemo: { value: number; expiresAt: number } | null = null;
+let stripeInboxCountMemo: { value: number; expiresAt: number } | null = null;
 
-const loadDraftInvoiceCount = async () => {
-  if (draftInvoiceCountMemo && draftInvoiceCountMemo.expiresAt > Date.now()) {
-    return draftInvoiceCountMemo.value;
+export const resetInboxCountMemo = () => {
+  stripeInboxCountMemo = null;
+};
+
+const loadStripeInboxCount = async () => {
+  if (stripeInboxCountMemo && stripeInboxCountMemo.expiresAt > Date.now()) {
+    return stripeInboxCountMemo.value;
   }
 
-  const { draftInvoices, organizationsByCustomerId } =
-    await loadDraftInvoices();
   const { total } = buildInbox({
     pendingOrganizations: [],
-    draftInvoices,
-    organizationsByCustomerId,
+    ...(await loadStripeItems()),
     now: new Date(),
   });
-  draftInvoiceCountMemo = {
+  stripeInboxCountMemo = {
     value: total,
     expiresAt: Date.now() + COUNT_TTL_MS,
   };
@@ -95,10 +108,10 @@ const loadDraftInvoiceCount = async () => {
 };
 
 export const loadInboxCount = cache(async () => {
-  const [pendingOrganizations, draftInvoiceCount] = await Promise.all([
+  const [pendingOrganizations, stripeInboxCount] = await Promise.all([
     getOrganizationsByStatus("PENDING"),
-    loadDraftInvoiceCount(),
+    loadStripeInboxCount(),
   ]);
 
-  return pendingOrganizations.length + draftInvoiceCount;
+  return pendingOrganizations.length + stripeInboxCount;
 });

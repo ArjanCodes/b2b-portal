@@ -1,4 +1,5 @@
 import type { InvoiceView } from "@/features/billing/core";
+import type { QuoteView } from "@/features/quotes/core";
 
 export const STALE_AFTER_DAYS = {
   organization: 3,
@@ -36,6 +37,20 @@ export type InboxInvoiceRow = {
   href: string;
 };
 
+export type InboxQuoteRow = {
+  id: string;
+  number: string;
+  organizationId: string;
+  organizationName: string;
+  amountTotal: number;
+  currency: string;
+  lineSummary: string;
+  expiresAt: number;
+  age: string;
+  isStale: boolean;
+  href: string;
+};
+
 export type InboxOrganization = {
   id: string;
   name: string;
@@ -45,6 +60,8 @@ export type Inbox = {
   awaitingReview: InboxOrganizationRow[];
   draftInvoices: InboxInvoiceRow[];
   orphanInvoiceIds: string[];
+  openQuotes: InboxQuoteRow[];
+  orphanQuoteIds: string[];
   total: number;
 };
 
@@ -109,37 +126,55 @@ const toOrganizationRow = (
   };
 };
 
-const toInvoiceRow = (
-  invoice: InvoiceView,
-  organization: InboxOrganization,
-  now: Date,
-): InboxInvoiceRow => {
-  const elapsed = now.getTime() - invoice.createdAt * SECOND;
+type StripeItem = { id: string; customerId: string | null; createdAt: number };
 
-  return {
-    id: invoice.id,
-    organizationId: organization.id,
-    organizationName: organization.name,
-    amountTotal: invoice.amountTotal,
-    currency: invoice.currency,
-    lineSummary: invoice.lineSummary,
-    age: formatAge(elapsed),
-    isStale: elapsed > STALE_AFTER_DAYS.invoice * DAY,
-    href: `/admin/organizations/${organization.id}`,
-  };
+type Placement = Pick<
+  InboxInvoiceRow,
+  "organizationId" | "organizationName" | "age" | "isStale" | "href"
+>;
+
+const groupStripeItems = <Item extends StripeItem, Row>(
+  items: Item[],
+  input: {
+    organizationsByCustomerId: Map<string, InboxOrganization>;
+    now: Date;
+    staleAfterDays: number;
+    toRow: (item: Item, placement: Placement) => Row;
+  },
+) => {
+  const rows: Row[] = [];
+  const orphanIds: string[] = [];
+
+  for (const item of items.toSorted((a, b) => a.createdAt - b.createdAt)) {
+    const organization = item.customerId
+      ? input.organizationsByCustomerId.get(item.customerId)
+      : undefined;
+
+    if (!organization) {
+      orphanIds.push(item.id);
+      continue;
+    }
+
+    const elapsed = input.now.getTime() - item.createdAt * SECOND;
+
+    rows.push(
+      input.toRow(item, {
+        organizationId: organization.id,
+        organizationName: organization.name,
+        age: formatAge(elapsed),
+        isStale: elapsed > input.staleAfterDays * DAY,
+        href: `/admin/organizations/${organization.id}`,
+      }),
+    );
+  }
+
+  return { rows, orphanIds };
 };
-
-const organizationOf = (
-  invoice: InvoiceView,
-  organizationsByCustomerId: Map<string, InboxOrganization>,
-) =>
-  invoice.customerId
-    ? organizationsByCustomerId.get(invoice.customerId)
-    : undefined;
 
 export const buildInbox = (input: {
   pendingOrganizations: PendingOrganization[];
   draftInvoices: InvoiceView[];
+  openQuotes: QuoteView[];
   organizationsByCustomerId: Map<string, InboxOrganization>;
   now: Date;
 }): Inbox => {
@@ -147,28 +182,43 @@ export const buildInbox = (input: {
     .toSorted(byOldestFirst)
     .map((organization) => toOrganizationRow(organization, input.now));
 
-  const draftInvoices: InboxInvoiceRow[] = [];
-  const orphanInvoiceIds: string[] = [];
+  const invoices = groupStripeItems(input.draftInvoices, {
+    organizationsByCustomerId: input.organizationsByCustomerId,
+    now: input.now,
+    staleAfterDays: STALE_AFTER_DAYS.invoice,
+    toRow: (invoice, placement): InboxInvoiceRow => ({
+      id: invoice.id,
+      amountTotal: invoice.amountTotal,
+      currency: invoice.currency,
+      lineSummary: invoice.lineSummary,
+      ...placement,
+    }),
+  });
 
-  for (const invoice of input.draftInvoices.toSorted(
-    (a, b) => a.createdAt - b.createdAt,
-  )) {
-    const organization = organizationOf(
-      invoice,
-      input.organizationsByCustomerId,
-    );
-
-    if (organization) {
-      draftInvoices.push(toInvoiceRow(invoice, organization, input.now));
-    } else {
-      orphanInvoiceIds.push(invoice.id);
-    }
-  }
+  const quotes = groupStripeItems(
+    input.openQuotes.filter((quote) => quote.statusLabel === "Open"),
+    {
+      organizationsByCustomerId: input.organizationsByCustomerId,
+      now: input.now,
+      staleAfterDays: STALE_AFTER_DAYS.quote,
+      toRow: (quote, placement): InboxQuoteRow => ({
+        id: quote.id,
+        number: quote.number,
+        amountTotal: quote.amountTotal,
+        currency: quote.currency,
+        lineSummary: quote.lineSummary,
+        expiresAt: quote.expiresAt,
+        ...placement,
+      }),
+    },
+  );
 
   return {
     awaitingReview,
-    draftInvoices,
-    orphanInvoiceIds,
-    total: awaitingReview.length + draftInvoices.length,
+    draftInvoices: invoices.rows,
+    orphanInvoiceIds: invoices.orphanIds,
+    openQuotes: quotes.rows,
+    orphanQuoteIds: quotes.orphanIds,
+    total: awaitingReview.length + invoices.rows.length + quotes.rows.length,
   };
 };

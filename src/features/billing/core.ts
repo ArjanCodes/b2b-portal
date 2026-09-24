@@ -74,7 +74,9 @@ export type InvoiceView = {
   customerId: string | null;
 };
 
-const summarizeLines = (lines: Stripe.InvoiceLineItem[]) => {
+export const summarizeLines = (
+  lines: { quantity: number | null; description: string | null }[],
+) => {
   if (lines.length === 0) {
     return "No lines";
   }

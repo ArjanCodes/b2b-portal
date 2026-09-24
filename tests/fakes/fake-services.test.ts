@@ -303,6 +303,39 @@ describe("stripe quotes", () => {
     expect(quotes.data.every((quote) => quote.customer === acme.id)).toBe(true);
   });
 
+  it("lists open quotes across customers with their line items", async () => {
+    const acme = await stripe.customers.create({ name: "Acme BV" });
+    const other = await stripe.customers.create({ name: "Other BV" });
+    const { priceId } = fake.stripe.seedProduct({
+      name: "Pro Course",
+      unitAmount: 50000,
+    });
+    const open = fake.stripe.seedQuote({
+      customerId: acme.id,
+      status: "open",
+      lines: [{ priceId, quantity: 3 }],
+    });
+    fake.stripe.seedQuote({ customerId: other.id, status: "open" });
+    fake.stripe.seedQuote({ customerId: acme.id, status: "canceled" });
+    await stripe.quotes.create({ customer: other.id });
+
+    const quotes = await stripe.quotes.list({
+      status: "open",
+      expand: ["data.line_items"],
+    });
+
+    expect(quotes.data).toHaveLength(2);
+    expect(quotes.data.every((quote) => quote.status === "open")).toBe(true);
+    const acmeQuote = quotes.data.find((quote) => quote.id === open);
+    expect(acmeQuote?.line_items?.data).toEqual([
+      expect.objectContaining({
+        description: "Pro Course",
+        quantity: 3,
+        amount_total: 150000,
+      }),
+    ]);
+  });
+
   it("rejects accepting a quote that is still a draft", async () => {
     const customer = await stripe.customers.create({ name: "Acme BV" });
     const quote = await stripe.quotes.create({ customer: customer.id });
