@@ -1,6 +1,6 @@
 /**
  * The front door: self-serve signup, the pending-approval gate, sys-admin
- * approval, and the dashboard unlocking.
+ * review from the admin Inbox, approval, and the dashboard unlocking.
  *
  * Signup provisions across two stores that cannot share a transaction (Stripe
  * and MongoDB), so the journey is also the only browser-level proof that the
@@ -138,15 +138,32 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   await adminContext.addCookies([sysAdmin.sessionCookie]);
   const adminPage = await adminContext.newPage();
 
-  await adminPage.goto("/admin");
+  // The organizations table lists the signup too, but the review starts in the
+  // Inbox. The database is shared across specs, so other pending organizations
+  // may be waiting as well: the count is asserted loosely, the row exactly.
+  await adminPage.goto("/admin/organizations");
   await adminPage
     .getByPlaceholder("Filter by name, admin email...")
     .fill(details.organizationName);
 
   // The status badge is capitalized with CSS, so the text itself is lower case.
-  const row = adminPage.getByRole("row", { name: details.organizationName });
-  await expect(row).toContainText("pending");
-  await row.click();
+  await expect(
+    adminPage.getByRole("row", { name: details.organizationName }),
+  ).toContainText("pending");
+
+  await adminPage.goto("/admin");
+  await expect(
+    adminPage.getByRole("link", { name: /^Inbox \d+$/ }),
+  ).toBeVisible();
+  await expect(
+    adminPage.getByRole("heading", { name: /^Awaiting review \(\d+\)$/ }),
+  ).toBeVisible();
+
+  const inboxRow = adminPage.getByRole("link", {
+    name: new RegExp(details.organizationName),
+  });
+  await expect(inboxRow).toContainText(details.email);
+  await inboxRow.click();
 
   await expect(adminPage).toHaveURL(
     new RegExp(`/admin/organizations/${organization.id}$`),
@@ -166,6 +183,15 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   await activateDialog.getByRole("button", { name: "Activate" }).click();
 
   await expect(adminPage.getByText("Organization activated")).toBeVisible();
+
+  // Once activated, the organization leaves the Inbox.
+  await adminPage.goto("/admin");
+  await expect(adminPage.getByRole("heading", { name: "Inbox" })).toBeVisible();
+  await expect(
+    adminPage.getByRole("link", {
+      name: new RegExp(details.organizationName),
+    }),
+  ).toBeHidden();
 
   await expect
     .poll(async () => {
