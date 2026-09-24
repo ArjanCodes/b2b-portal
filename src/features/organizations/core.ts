@@ -2,7 +2,7 @@ import type { Prisma } from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
-import AccountApprovedMail from "@/emails/account-approved";
+import AccountActivatedMail from "@/emails/account-activated";
 import { createUser, getUsersByOrganization } from "@/features/auth/db";
 import {
   createCustomer,
@@ -28,6 +28,11 @@ export async function getAndValidateAdminUser(organizationId: string) {
   return adminUser;
 }
 
+function firstNameOf(name: string): string {
+  const trimmed = name.trim();
+  return trimmed.split(/\s+/)[0] || trimmed;
+}
+
 export async function sendAccountApprovalEmailIfNeeded(
   wasInactive: boolean,
   isNowActive: boolean,
@@ -40,16 +45,17 @@ export async function sendAccountApprovalEmailIfNeeded(
   logger.info(`Sending account approval email to user: ${adminUser.id}`);
 
   const emailHtml = await render(
-    AccountApprovedMail({
-      loginUrl: `${config.url}/auth/login`,
-      name: adminUser.name,
+    AccountActivatedMail({
+      firstName: firstNameOf(adminUser.name),
+      orderUrl: `${config.url}/dashboard/courses`,
     }),
   );
 
   await sendMail({
     to: adminUser.email,
-    subject: "Your account has been approved",
+    subject: "Your ArjanCodes Business Portal account is now active",
     html: emailHtml,
+    replyTo: config.email.support,
   });
 }
 

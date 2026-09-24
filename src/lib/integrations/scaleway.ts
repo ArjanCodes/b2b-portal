@@ -41,6 +41,7 @@ type Data = {
   subject: string;
   html: string;
   cc?: string[];
+  replyTo?: string;
 };
 
 export const sendMail = async (data: Data) => {
@@ -56,6 +57,9 @@ export const sendMail = async (data: Data) => {
       text: data.html,
       html: data.html,
       cc: data.cc?.map((email) => ({ email })),
+      ...(data.replyTo
+        ? { additionalHeaders: [{ key: "Reply-To", value: data.replyTo }] }
+        : {}),
     });
   } catch (error: unknown) {
     logger.error("Error sending email", { error });
