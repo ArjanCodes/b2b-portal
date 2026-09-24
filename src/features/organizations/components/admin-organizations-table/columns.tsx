@@ -1,202 +1,86 @@
 import { CaretSortIcon } from "@radix-ui/react-icons";
-import type { ColumnDef } from "@tanstack/react-table";
+import type { Column, ColumnDef } from "@tanstack/react-table";
 import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { formatDateTime } from "@/lib/helpers/date";
-import { ellipsis } from "@/lib/helpers/string";
 import type { TableOrganization } from "./data-table";
-import { DeleteOrganization } from "./delete";
+
+const SortHeader = (props: {
+  column: Column<TableOrganization>;
+  label: string;
+}) => {
+  const { column, label } = props;
+
+  return (
+    <Button
+      variant="ghost"
+      onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+    >
+      {label}
+      <CaretSortIcon className="ml-2 size-4" />
+    </Button>
+  );
+};
+
+const DateCell = (props: { date: Date | null }) =>
+  props.date ? <div>{formatDateTime(props.date)}</div> : <div>N/A</div>;
 
 export const columns: ColumnDef<TableOrganization>[] = [
   {
     accessorKey: "name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+      <div className="ml-4 font-medium capitalize">{row.original.name}</div>
     ),
   },
   {
     accessorKey: "adminEmail",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Admin email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Admin email" />,
     cell: ({ row }) => (
-      <div className="lowercase">{row.getValue("adminEmail")}</div>
+      <div className="lowercase">{row.original.adminEmail}</div>
     ),
-  },
-
-  {
-    accessorKey: "createdAt",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Created at
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const createdAt = row.original.createdAt;
-
-      if (!createdAt) {
-        return <div>N/A</div>;
-      }
-
-      return <div className="lowercase">{formatDateTime(createdAt)}</div>;
-    },
-  },
-  {
-    accessorKey: "lastActive",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Last logged in
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const lastActive = row.original.lastActive;
-
-      if (!lastActive) {
-        return <div>N/A</div>;
-      }
-
-      return <div>{formatDateTime(lastActive)}</div>;
-    },
-  },
-  {
-    accessorKey: "usersCount",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Number of users
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="text-center">{row.getValue("usersCount")}</div>;
-    },
-  },
-  {
-    accessorKey: "seatsCount",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Number of seats
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return <div className="text-center">{row.getValue("seatsCount")}</div>;
-    },
   },
   {
     accessorKey: "status",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Status
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      return (
-        <div>
-          <OrganizationStatusBadge status={row.original.status} />
-        </div>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Status" />,
+    cell: ({ row }) => <OrganizationStatusBadge status={row.original.status} />,
+    filterFn: (row, columnId, statuses: string[]) =>
+      statuses.includes(row.getValue(columnId)),
   },
   {
-    accessorKey: "notes",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Notes
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const notes = row.original.notes;
-
-      if (!notes) {
-        return <div>N/A</div>;
-      }
-
-      return (
-        <TooltipProvider>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <div>{ellipsis(notes, 100)}</div>
-            </TooltipTrigger>
-            <TooltipContent>
-              <p className="w-96">{notes}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      );
-    },
+    accessorKey: "usersCount",
+    header: ({ column }) => (
+      <div className="flex justify-end">
+        <SortHeader column={column} label="Users" />
+      </div>
+    ),
+    cell: ({ row }) => (
+      <div className="pr-4 text-right tabular-nums">
+        {row.original.usersCount}
+      </div>
+    ),
   },
   {
-    accessorKey: "actions",
-    header: () => <div className="w-20 text-right">Actions</div>,
-    cell: ({ row }) => {
-      const original = row.original as TableOrganization;
-
-      return (
-        <div className="flex justify-end gap-2">
-          {!original.hasSysAdminUsers ? (
-            <DeleteOrganization organizationId={original.id} />
-          ) : null}
-        </div>
-      );
-    },
+    accessorKey: "seatsCount",
+    header: ({ column }) => (
+      <div className="flex justify-end">
+        <SortHeader column={column} label="Seats" />
+      </div>
+    ),
+    cell: ({ row }) => (
+      <div className="pr-4 text-right tabular-nums">
+        {row.original.seatsCount}
+      </div>
+    ),
+  },
+  {
+    accessorKey: "createdAt",
+    header: ({ column }) => <SortHeader column={column} label="Created" />,
+    cell: ({ row }) => <DateCell date={row.original.createdAt} />,
+  },
+  {
+    accessorKey: "lastActive",
+    header: ({ column }) => <SortHeader column={column} label="Last login" />,
+    cell: ({ row }) => <DateCell date={row.original.lastActive} />,
   },
 ];
