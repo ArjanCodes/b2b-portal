@@ -75,7 +75,9 @@ const OpenInStripe = (props: { href: string }) => (
   </Button>
 );
 
-const InvoiceRow = (props: { row: LoadedInbox["draftInvoices"][number] }) => {
+export const InvoiceRow = (props: {
+  row: LoadedInbox["draftInvoices"][number];
+}) => {
   const { row } = props;
 
   return (
@@ -106,7 +108,7 @@ const InvoiceRow = (props: { row: LoadedInbox["draftInvoices"][number] }) => {
   );
 };
 
-const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
+export const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
   const { row } = props;
 
   return (
@@ -148,7 +150,7 @@ const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
   );
 };
 
-const InboxGroup = (props: {
+export const InboxGroup = (props: {
   title: string;
   count: number;
   children: React.ReactNode;
