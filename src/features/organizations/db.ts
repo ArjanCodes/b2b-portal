@@ -42,6 +42,30 @@ export const getOrganizationsByStripeCustomerIds = async (
   });
 };
 
+export const getOrganizationsByStripeCustomerIdMap = async (
+  stripeCustomerIds: string[],
+) => {
+  const ids = [...new Set(stripeCustomerIds)];
+  const organizations = ids.length
+    ? await getOrganizationsByStripeCustomerIds(ids)
+    : [];
+
+  return new Map(
+    organizations.flatMap((organization) =>
+      organization.stripeCustomerId
+        ? [[organization.stripeCustomerId, organization] as const]
+        : [],
+    ),
+  );
+};
+
+export const getOrganizationOptions = async () => {
+  return db.organization.findMany({
+    select: { id: true, name: true },
+    orderBy: { name: "asc" },
+  });
+};
+
 export const createOrganization = async (
   data: Prisma.OrganizationCreateInput,
 ) => {

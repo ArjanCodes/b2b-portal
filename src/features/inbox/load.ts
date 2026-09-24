@@ -1,9 +1,6 @@
 import { cache } from "react";
 import { toInvoiceView } from "@/features/billing/core";
-import {
-  getDraftInvoices,
-  getInvoicesByCustomerId,
-} from "@/features/billing/stripe";
+import { listInvoices } from "@/features/billing/stripe";
 import {
   buildInbox,
   type Inbox,
@@ -11,10 +8,10 @@ import {
 } from "@/features/inbox/core";
 import {
   getOrganizationsByStatus,
-  getOrganizationsByStripeCustomerIds,
+  getOrganizationsByStripeCustomerIdMap,
 } from "@/features/organizations/db";
 import { toQuoteView } from "@/features/quotes/core";
-import { listOpenQuotes, listQuotes } from "@/features/quotes/stripe";
+import { listQuotes } from "@/features/quotes/stripe";
 import { logger } from "@/lib/helpers/logger";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 
@@ -35,31 +32,18 @@ const withDashboardUrls = (
 
 const loadStripeItems = async () => {
   const [draftInvoices, openQuotes] = await Promise.all([
-    getDraftInvoices().then((invoices) => invoices.map(toInvoiceView)),
-    listOpenQuotes().then((quotes) => quotes.map(toQuoteView)),
+    listInvoices({ status: "draft" }).then((invoices) =>
+      invoices.map(toInvoiceView),
+    ),
+    listQuotes({ status: "open" }).then((quotes) => quotes.map(toQuoteView)),
   ]);
-  const customerIds = [
-    ...new Set(
-      [...draftInvoices, ...openQuotes].flatMap((item) =>
-        item.customerId ? [item.customerId] : [],
-      ),
+  const organizationsByCustomerId = await getOrganizationsByStripeCustomerIdMap(
+    [...draftInvoices, ...openQuotes].flatMap((item) =>
+      item.customerId ? [item.customerId] : [],
     ),
-  ];
-  const organizations = customerIds.length
-    ? await getOrganizationsByStripeCustomerIds(customerIds)
-    : [];
+  );
 
-  return {
-    draftInvoices,
-    openQuotes,
-    organizationsByCustomerId: new Map(
-      organizations.flatMap((organization) =>
-        organization.stripeCustomerId
-          ? [[organization.stripeCustomerId, organization] as const]
-          : [],
-      ),
-    ),
-  };
+  return { draftInvoices, openQuotes, organizationsByCustomerId };
 };
 
 export const loadInbox = cache(async () => {
@@ -103,16 +87,12 @@ export const loadOrganizationOpenItems = async (
   }
 
   const [draftInvoices, openQuotes] = await Promise.all([
-    getInvoicesByCustomerId(stripeCustomerId, {
-      status: "draft",
-      limit: 100,
-    }).then(({ data }) => data.map(toInvoiceView)),
-    listQuotes({
-      customer: stripeCustomerId,
-      status: "open",
-      limit: 100,
-      expand: ["data.line_items"],
-    }).then(({ data }) => data.map(toQuoteView)),
+    listInvoices({ status: "draft", customerId: stripeCustomerId }).then(
+      (invoices) => invoices.map(toInvoiceView),
+    ),
+    listQuotes({ status: "open", customerId: stripeCustomerId }).then(
+      (quotes) => quotes.map(toQuoteView),
+    ),
   ]);
 
   const inbox = buildInbox({

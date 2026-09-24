@@ -1,5 +1,9 @@
 import type Stripe from "stripe";
 import stripe from "@/lib/integrations/stripe";
+import {
+  collectPages,
+  STRIPE_PAGE_SIZE,
+} from "@/lib/integrations/stripe-pagination";
 
 /**
  * Thin wrappers over the Stripe quotes API, so feature code and tests depend
@@ -25,18 +29,18 @@ export const cancelQuote = async (quoteId: string) => {
   return await stripe.quotes.cancel(quoteId);
 };
 
-export const listQuotes = async (params: Stripe.QuoteListParams) => {
-  return await stripe.quotes.list(params);
-};
-
-export const listOpenQuotes = async () => {
-  const { data } = await stripe.quotes.list({
-    status: "open",
-    limit: 100,
-    expand: ["data.line_items"],
-  });
-
-  return data;
+export const listQuotes = async (
+  filter: { status?: Stripe.QuoteListParams.Status; customerId?: string } = {},
+) => {
+  return await collectPages((startingAfter) =>
+    stripe.quotes.list({
+      status: filter.status,
+      customer: filter.customerId,
+      limit: STRIPE_PAGE_SIZE,
+      starting_after: startingAfter,
+      expand: ["data.line_items"],
+    }),
+  );
 };
 
 export const retrieveQuote = async (quoteId: string) => {

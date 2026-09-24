@@ -50,8 +50,32 @@ export function ok(body: unknown): FakeReply {
 }
 
 /** Stripe's list envelope. */
-export function list(data: unknown[], url: string): Record<string, unknown> {
-  return { object: "list", data, has_more: false, url };
+export function list(
+  data: unknown[],
+  url: string,
+  hasMore = false,
+): Record<string, unknown> {
+  return { object: "list", data, has_more: hasMore, url };
+}
+
+/**
+ * Stripe's cursor pagination over a list already in its final order: skip up
+ * to and including `startingAfter`, take `limit`, and report whether items
+ * remain after the page.
+ */
+export function paginate<Item extends { id: string }>(
+  items: Item[],
+  limit: number,
+  startingAfter: string | undefined,
+): { page: Item[]; hasMore: boolean } {
+  const start = startingAfter
+    ? items.findIndex((item) => item.id === startingAfter) + 1
+    : 0;
+
+  return {
+    page: items.slice(start, start + limit),
+    hasMore: start + limit < items.length,
+  };
 }
 
 export function expandsTo(request: FakeRequest, field: string): boolean {

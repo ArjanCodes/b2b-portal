@@ -1,18 +1,18 @@
-import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
-import { CancelQuote } from "@/features/inbox/components/cancel-quote";
+import {
+  OpenInStripe,
+  ROW_GRID,
+  RowAmount,
+  RowOrganization,
+} from "@/components/admin/list-rows";
 import {
   type InboxOrganizationRow,
   STALE_AFTER_DAYS,
 } from "@/features/inbox/core";
 import type { LoadedInbox } from "@/features/inbox/load";
+import { CancelQuote } from "@/features/quotes/components/cancel-quote";
 import { formatUnixDateLong } from "@/lib/helpers/date";
-import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
-
-const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto_auto_12.5rem] items-center gap-4 px-4 py-3";
 
 const Age = (props: {
   age: string;
@@ -66,15 +66,6 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
   );
 };
 
-const OpenInStripe = (props: { href: string }) => (
-  <Button asChild size="sm" variant="outline">
-    <a href={props.href} target="_blank" rel="noreferrer">
-      <ExternalLink className="size-3.5" />
-      Open in Stripe
-    </a>
-  </Button>
-);
-
 export const InvoiceRow = (props: {
   row: LoadedInbox["draftInvoices"][number];
 }) => {
@@ -82,20 +73,11 @@ export const InvoiceRow = (props: {
 
   return (
     <li className={ROW_GRID}>
-      <div className="min-w-0">
-        <Link
-          href={row.href}
-          className="block truncate font-medium hover:underline"
-        >
-          {row.organizationName}
-        </Link>
-        <p className="truncate text-sm text-muted-foreground">
-          {row.lineSummary}
-        </p>
-      </div>
-      <span className="text-sm text-muted-foreground tabular-nums">
-        {formatCurrencyFromCents(row.amountTotal, row.currency)}
-      </span>
+      <RowOrganization
+        organization={{ name: row.organizationName, href: row.href }}
+        detail={row.lineSummary}
+      />
+      <RowAmount amount={row.amountTotal} currency={row.currency} />
       <Age
         age={row.age}
         isStale={row.isStale}
@@ -113,25 +95,15 @@ export const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
 
   return (
     <li className={ROW_GRID}>
-      <div className="min-w-0">
-        <Link
-          href={row.href}
-          className="block truncate font-medium hover:underline"
-        >
-          {row.organizationName}
-        </Link>
-        <p className="truncate text-sm text-muted-foreground">
-          {row.lineSummary}
-        </p>
-      </div>
-      <div>
-        <p className="text-sm text-muted-foreground tabular-nums">
-          {formatCurrencyFromCents(row.amountTotal, row.currency)}
-        </p>
-        <p className="text-xs text-muted-foreground">
-          Expires {formatUnixDateLong(row.expiresAt)}
-        </p>
-      </div>
+      <RowOrganization
+        organization={{ name: row.organizationName, href: row.href }}
+        detail={row.lineSummary}
+      />
+      <RowAmount
+        amount={row.amountTotal}
+        currency={row.currency}
+        caption={`Expires ${formatUnixDateLong(row.expiresAt)}`}
+      />
       <Age
         age={row.age}
         isStale={row.isStale}

@@ -53,9 +53,9 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   await page.getByRole("button", { name: "Create quote" }).click();
 
   // 10 x EUR 500.00 minus the 15% volume tier, same as a direct order.
-  const row = page.getByRole("row").filter({ hasText: "Open" });
+  const row = page.getByRole("listitem").filter({ hasText: "€4,250.00" });
   await expect(row).toBeVisible();
-  await expect(row).toContainText("€4,250.00");
+  await expect(row.getByText("Open", { exact: true })).toBeVisible();
 });
 
 test("sysadmin records acceptance and the generated invoice fulfills seats", async ({
@@ -79,7 +79,7 @@ test("sysadmin records acceptance and the generated invoice fulfills seats", asy
 
   await page.getByRole("button", { name: "Accept" }).click();
 
-  const row = page.getByRole("row").filter({ hasText: "Accepted" });
+  const row = page.getByRole("listitem").filter({ hasText: "Accepted" });
   await expect(row).toBeVisible();
 
   // Acceptance generated an invoice and the app finalized it; the finalized
