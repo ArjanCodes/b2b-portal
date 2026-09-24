@@ -5,6 +5,7 @@ import type {
   Organization,
   Seat,
 } from "@prisma/client";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { TaskCard } from "./task-card";
 
 type Props = {
@@ -40,10 +41,10 @@ export const GetStarted = (props: Props) => {
           href="/dashboard/courses"
           disabled={
             !completedOnboardingTours.includes("BILLING") ||
-            !organization.active
+            !isActiveOrg(organization)
           }
           disabledMessage={
-            organization.active
+            isActiveOrg(organization)
               ? "Please verify your billing details first."
               : "Your organization is currently in review."
           }
@@ -58,10 +59,11 @@ export const GetStarted = (props: Props) => {
           icon="graduation-cap"
           href="/dashboard/learners"
           disabled={
-            !completedOnboardingTours.includes("ORDER") || !organization.active
+            !completedOnboardingTours.includes("ORDER") ||
+            !isActiveOrg(organization)
           }
           disabledMessage={
-            organization.active
+            isActiveOrg(organization)
               ? "Please order a course first."
               : "Your organization is currently in review."
           }
@@ -77,10 +79,10 @@ export const GetStarted = (props: Props) => {
           disabled={
             !completedOnboardingTours.includes("LEARNER") ||
             !courses.length ||
-            !organization.active
+            !isActiveOrg(organization)
           }
           disabledMessage={
-            organization.active
+            isActiveOrg(organization)
               ? "Please order a course and create a learner first."
               : "Your organization is currently in review."
           }

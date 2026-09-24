@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { organizationStatusActions } from "@/features/organizations/status";
 
 export const inviteMemberSchema = z.object({
   name: z.string().min(1, { error: "Name is required" }),
@@ -68,7 +69,6 @@ export const adminUpdateOrganizationSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",
   }),
-  active: z.boolean().default(false),
   name: z.string().min(2, {
     error: "Organization name must be at least 2 characters.",
   }),
@@ -147,4 +147,11 @@ export const sendPasswordResetSchema = z.object({
       adminEmail: z.email().toLowerCase(),
     }),
   ),
+});
+
+export const updateOrganizationStatusSchema = z.object({
+  organizationId: z.string().min(1, {
+    error: "Organization ID is required",
+  }),
+  action: z.enum(organizationStatusActions),
 });

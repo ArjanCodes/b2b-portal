@@ -111,6 +111,12 @@ enum InvoiceFinalizationPolicy {
   MANUAL
 }
 
+enum OrganizationStatus {
+  PENDING
+  ACTIVE
+  DISABLED
+}
+
 type BillingAddress {
   line1      String
   line2      String?
@@ -133,7 +139,7 @@ model Organization {
   billingEmail              String?
   taxId                     String?
   discountPercentage        Float?
-  active                    Boolean                   @default(false)
+  status                    OrganizationStatus        @default(PENDING)
   createdAt                 DateTime?                 @default(now())
   notes                     String?
 

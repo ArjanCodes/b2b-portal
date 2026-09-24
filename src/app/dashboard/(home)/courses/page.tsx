@@ -13,6 +13,7 @@ import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { getSeatsByOrganization } from "@/features/seats/db";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page({
@@ -31,7 +32,7 @@ export default async function Page({
   const showOnboarding =
     shouldShowTour(user, session, "ORDER") &&
     !seats.length &&
-    organization.active;
+    isActiveOrg(organization);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

@@ -34,6 +34,7 @@ import {
   updateSeatById,
 } from "@/features/seats/db";
 import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
@@ -51,7 +52,7 @@ export const createLearnerAction = organizationActionClient
 
     const { learners } = parsedInput;
 
-    if (!organization.active) {
+    if (!isActiveOrg(organization)) {
       // Remove courseIds from input
       learners.forEach((learner) => {
         learner.courseIds = [];
@@ -121,7 +122,7 @@ export const bulkCreateLearnersAction = organizationActionClient
     const learners = rows.map((row) => ({
       name: row.name,
       email: row.email.trim().toLowerCase(),
-      courseIds: organization.active
+      courseIds: isActiveOrg(organization)
         ? row.courseIds
             .split(",")
             .map((courseId) => courseId.trim())

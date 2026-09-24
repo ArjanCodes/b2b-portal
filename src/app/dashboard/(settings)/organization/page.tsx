@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/card";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
@@ -44,7 +45,7 @@ export default async function Page() {
           </CardContent>
         </Card>
       </div>
-      {organization.active ? (
+      {isActiveOrg(organization) ? (
         <div>
           <ApiKeySettings />
         </div>

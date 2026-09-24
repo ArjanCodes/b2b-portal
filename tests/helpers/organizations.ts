@@ -171,7 +171,7 @@ export async function seedOrganization(
       name,
       appId,
       apiKey: apiKeyHash,
-      active: approved,
+      status: approved ? "ACTIVE" : "PENDING",
       billingEmail: email,
       stripeCustomerId,
       seatAccessPolicy,

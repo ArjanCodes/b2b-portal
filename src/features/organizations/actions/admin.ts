@@ -9,7 +9,7 @@ import { deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
   provisionOrganization,
-  sendAccountApprovalEmailIfNeeded,
+  sendActivationEmail,
   updateStripeCustomer,
 } from "@/features/organizations/core";
 import {
@@ -28,7 +28,9 @@ import {
   deleteOrganizationSchema,
   deleteUserSchema,
   sendPasswordResetSchema,
+  updateOrganizationStatusSchema,
 } from "@/features/organizations/schema";
+import { transitionOrganizationStatus } from "@/features/organizations/status";
 import { getSeatsByOrganization } from "@/features/seats/db";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
@@ -104,7 +106,6 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       paymentTermDays,
       billingAddress,
       taxId,
-      active,
       discountPercentage,
       notes,
     } = parsedInput;
@@ -116,16 +117,6 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    // Validate admin user exists
-    const adminUser = await getAndValidateAdminUser(organizationId);
-
-    // Send approval email if organization is being activated
-    await sendAccountApprovalEmailIfNeeded(
-      !organization.active,
-      active,
-      adminUser,
-    );
-
     // Update organization in database
     // Billing email, address and tax ID are updated via Stripe customer update webhook
     // to keep data in sync
@@ -136,7 +127,6 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       seatAccessPolicy,
       invoiceFinalizationPolicy,
       paymentTermDays,
-      active,
       discountPercentage,
       notes,
     });
@@ -163,6 +153,40 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
     return {
       organization: updatedOrganization,
     };
+  });
+
+export const updateOrganizationStatusAction = sysAdminActionClient
+  .inputSchema(updateOrganizationStatusSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, action } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    const adminUser = await getAndValidateAdminUser(organizationId);
+
+    const { status, sendsActivationEmail } = transitionOrganizationStatus(
+      organization.status,
+      action,
+    );
+
+    logger.info(
+      `Changing organization ${organizationId} status from ${organization.status} to ${status}`,
+    );
+    await updateOrganizationById(organizationId, { status });
+
+    if (sendsActivationEmail) {
+      await sendActivationEmail(adminUser);
+    }
+
+    revalidatePath(`/admin/organizations/${organizationId}`);
+    revalidatePath("/admin");
+
+    return { status };
   });
 
 export const deleteOrganizationAction = sysAdminActionClient
@@ -318,7 +342,7 @@ export const sendPasswordResetAction = sysAdminActionClient
 
       logger.info(`Activating organization: ${user.organizationId}`);
       await updateOrganizationById(user.organizationId, {
-        active: true,
+        status: "ACTIVE",
       });
       logger.info(`Organization activated: ${user.organizationId}`);
 

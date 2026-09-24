@@ -28,7 +28,6 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
-import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
   TooltipContent,
@@ -53,7 +52,6 @@ export const UpdateOrganization = (props: Props) => {
     {
       defaultValues: {
         organizationId: organization.id,
-        active: organization.active,
         name: organization.name,
         billingEmail: organization.billingEmail || "",
         stripeCustomerId: organization?.stripeCustomerId || "",
@@ -398,31 +396,6 @@ export const UpdateOrganization = (props: Props) => {
             />
           </div>
         </div>
-
-        <div className="py-4">
-          <Separator />
-        </div>
-
-        <FormField
-          control={form.control}
-          name="active"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-3 shadow-xs">
-              <div className="space-y-0.5">
-                <FormLabel>Active</FormLabel>
-                <FormDescription>
-                  Whether the organization is active or not.
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Switch
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
 
         <Button type="submit" disabled={isExecuting}>
           {isExecuting ? (

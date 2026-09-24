@@ -80,7 +80,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
     where: { name: details.organizationName },
   });
 
-  expect(organization.active).toBe(false);
+  expect(organization.status).toBe("PENDING");
 
   const { stripeCustomerId } = organization;
 
@@ -158,16 +158,23 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
     details.organizationName,
   );
 
-  const activeSwitch = adminPage.getByRole("switch");
-  await expect(activeSwitch).not.toBeChecked();
-  await activeSwitch.click();
-  await expect(activeSwitch).toBeChecked();
+  await expect(adminPage.getByText("pending", { exact: true })).toBeVisible();
+  await adminPage.getByRole("button", { name: "Activate account" }).click();
 
-  await adminPage.getByRole("button", { name: "Save" }).click();
+  const activateDialog = adminPage.getByRole("alertdialog");
+  await expect(activateDialog).toContainText(details.email);
+  await activateDialog.getByRole("button", { name: "Activate" }).click();
 
-  await expect(
-    adminPage.getByText("Organization updated successfully"),
-  ).toBeVisible();
+  await expect(adminPage.getByText("Organization activated")).toBeVisible();
+
+  await expect
+    .poll(async () => {
+      const row = await prisma.organization.findUniqueOrThrow({
+        where: { id: organization.id },
+      });
+      return row.status;
+    })
+    .toBe("ACTIVE");
 
   const activationEmails = fake.scaleway
     .emailsTo(details.email)
@@ -182,15 +189,6 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   expect(activationEmail.from.email).toBe("business@arjancodes.com");
   expect(activationEmail.html).toContain("/dashboard/courses");
   expect(activationEmail.html).toContain("Nina");
-
-  await expect
-    .poll(async () => {
-      const row = await prisma.organization.findUniqueOrThrow({
-        where: { id: organization.id },
-      });
-      return row.active;
-    })
-    .toBe(true);
 
   await adminContext.close();
 

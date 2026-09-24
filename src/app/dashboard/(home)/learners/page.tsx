@@ -24,6 +24,7 @@ import { LearnersTable } from "@/features/learners/components/learners-table";
 import { toLearnerTableRows } from "@/features/learners/core";
 import { getLearnersWithSeats } from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
@@ -38,7 +39,7 @@ export default async function Page() {
   const showOnboarding =
     shouldShowTour(user, session, "LEARNER") &&
     !learners.length &&
-    organization.active;
+    isActiveOrg(organization);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -83,7 +84,7 @@ export default async function Page() {
                 // to unassigned seats, so its length is the available count.
                 availableSeats: course.seats.length,
               }))}
-            disabled={!organization.active}
+            disabled={!isActiveOrg(organization)}
           />
           <Separator className="my-2" />
           <div className="space-y-4" id="learner-step6">

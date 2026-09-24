@@ -30,6 +30,7 @@ import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { getSeatsForCourse } from "@/features/seats/db";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
@@ -74,7 +75,7 @@ export default async function Page(props: Props) {
   const showOnboarding =
     shouldShowTour(user, session, "SEAT") &&
     !seats.length &&
-    organization.active;
+    isActiveOrg(organization);
 
   const markdownDescription = await loadCourseContent(course.slug);
 
