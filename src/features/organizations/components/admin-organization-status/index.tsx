@@ -4,11 +4,11 @@ import type { OrganizationStatus } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { updateOrganizationStatusAction } from "@/features/organizations/actions/admin";
+import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import type { OrganizationStatusAction } from "@/features/organizations/status";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 
@@ -25,12 +25,7 @@ export const OrganizationStatusRow = (props: Props) => {
     <Card className="flex items-center justify-between gap-4 p-4">
       <div className="flex items-center gap-3">
         <span className="font-medium text-sm">Status</span>
-        <Badge
-          variant={status === "ACTIVE" ? "outline" : "default"}
-          className="capitalize"
-        >
-          {status.toLowerCase()}
-        </Badge>
+        <OrganizationStatusBadge status={status} />
       </div>
       {status === "PENDING" ? (
         <ActivateOrganization

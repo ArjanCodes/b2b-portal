@@ -1,6 +1,5 @@
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {
   Tooltip,
@@ -8,6 +7,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
+import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { formatDateTime } from "@/lib/helpers/date";
 import { ellipsis } from "@/lib/helpers/string";
 import type { TableOrganization } from "./data-table";
@@ -145,14 +145,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
     cell: ({ row }) => {
       return (
         <div>
-          <Badge
-            variant={
-              row.getValue("status") === "active" ? "outline" : "default"
-            }
-            className="capitalize"
-          >
-            {row.getValue("status")}
-          </Badge>
+          <OrganizationStatusBadge status={row.original.status} />
         </div>
       );
     },
