@@ -19,6 +19,7 @@ import {
   list,
   nowInSeconds,
   ok,
+  paginate,
   resourceMissing,
   withRecord,
 } from "./shared";
@@ -274,20 +275,24 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
       const limit = asNumber(request.input.limit) ?? 10;
       const expandLineItems = expandsTo(request, "line_items");
 
-      const quotes = quotesFor(store, customerId)
-        .filter((quote) => !status || quote.status === status)
-        .sort((left, right) => right.created - left.created)
-        .slice(0, limit);
+      const { page, hasMore } = paginate(
+        quotesFor(store, customerId)
+          .filter((quote) => !status || quote.status === status)
+          .sort((left, right) => right.created - left.created),
+        limit,
+        asString(request.input.starting_after),
+      );
 
       return ok(
         list(
-          quotes.map((quote) =>
+          page.map((quote) =>
             serializeQuote(store, quote, {
               expandInvoice: false,
               expandLineItems,
             }),
           ),
           "/v1/quotes",
+          hasMore,
         ),
       );
     },

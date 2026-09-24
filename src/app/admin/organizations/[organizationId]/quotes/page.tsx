@@ -1,13 +1,15 @@
 import { OrganizationQuotes } from "@/features/quotes/components";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
-export default async function Page({
-  params,
-}: {
+export default async function Page(props: {
   params: Promise<{ organizationId: string }>;
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const { organizationId } = await params;
   await requireSysAdmin();
+  const [{ organizationId }, { status }] = await Promise.all([
+    props.params,
+    props.searchParams,
+  ]);
 
-  return <OrganizationQuotes organizationId={organizationId} />;
+  return <OrganizationQuotes organizationId={organizationId} status={status} />;
 }

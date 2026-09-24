@@ -336,6 +336,29 @@ describe("stripe quotes", () => {
     ]);
   });
 
+  it("paginates quotes with starting_after", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const ids = [1, 2, 3].map(() =>
+      fake.stripe.seedQuote({ customerId: customer.id, status: "open" }),
+    );
+
+    const first = await stripe.quotes.list({ limit: 2 });
+
+    expect(first.data).toHaveLength(2);
+    expect(first.has_more).toBe(true);
+
+    const second = await stripe.quotes.list({
+      limit: 2,
+      starting_after: first.data[1]?.id,
+    });
+
+    expect(second.data).toHaveLength(1);
+    expect(second.has_more).toBe(false);
+    expect(
+      [...first.data, ...second.data].map((quote) => quote.id).sort(),
+    ).toEqual([...ids].sort());
+  });
+
   it("rejects accepting a quote that is still a draft", async () => {
     const customer = await stripe.customers.create({ name: "Acme BV" });
     const quote = await stripe.quotes.create({ customer: customer.id });

@@ -17,6 +17,7 @@ import {
   list,
   nowInSeconds,
   ok,
+  paginate,
   resourceMissing,
   withRecord,
 } from "./shared";
@@ -271,15 +272,19 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       const status = asString(request.input.status);
       const limit = asNumber(request.input.limit) ?? 10;
 
-      const invoices = invoicesFor(store, customerId)
-        .filter((invoice) => !status || invoice.status === status)
-        .sort((left, right) => right.created - left.created)
-        .slice(0, limit);
+      const { page, hasMore } = paginate(
+        invoicesFor(store, customerId)
+          .filter((invoice) => !status || invoice.status === status)
+          .sort((left, right) => right.created - left.created),
+        limit,
+        asString(request.input.starting_after),
+      );
 
       return ok(
         list(
-          invoices.map((invoice) => serializeInvoice(store, invoice)),
+          page.map((invoice) => serializeInvoice(store, invoice)),
           "/v1/invoices",
+          hasMore,
         ),
       );
     },
