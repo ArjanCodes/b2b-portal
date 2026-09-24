@@ -1,46 +1,15 @@
 "use client";
 
-import type { OrganizationStatus } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { updateOrganizationStatusAction } from "@/features/organizations/actions/admin";
-import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import type { OrganizationStatusAction } from "@/features/organizations/status";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 
-type Props = {
-  organizationId: string;
-  status: OrganizationStatus;
-  adminEmail: string;
-};
-
-export const OrganizationStatusRow = (props: Props) => {
-  const { organizationId, status, adminEmail } = props;
-
-  return (
-    <Card className="flex items-center justify-between gap-4 p-4">
-      <div className="flex items-center gap-3">
-        <span className="font-medium text-sm">Status</span>
-        <OrganizationStatusBadge status={status} />
-      </div>
-      {status === "PENDING" ? (
-        <ActivateOrganization
-          organizationId={organizationId}
-          adminEmail={adminEmail}
-        />
-      ) : null}
-      {status === "ACTIVE" || status === "DISABLED" ? (
-        <StatusButton organizationId={organizationId} status={status} />
-      ) : null}
-    </Card>
-  );
-};
-
-const ActivateOrganization = (props: {
+export const ActivateOrganization = (props: {
   organizationId: string;
   adminEmail: string;
 }) => {
@@ -64,7 +33,7 @@ const ActivateOrganization = (props: {
       confirmVariant="default"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId, action: "activate" })}
-      trigger={<Button size="sm">Activate account</Button>}
+      trigger={<Button>Activate account</Button>}
     />
   );
 };
@@ -92,7 +61,7 @@ const statusButtonConfig: Record<
   },
 };
 
-const StatusButton = (props: {
+export const ToggleOrganizationStatus = (props: {
   organizationId: string;
   status: "ACTIVE" | "DISABLED";
 }) => {

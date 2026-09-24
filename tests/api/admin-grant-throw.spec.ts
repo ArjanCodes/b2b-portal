@@ -70,7 +70,7 @@ test("releases the seat when the sysadmin assignment's Kajabi grant throws", asy
   const { organization, course, seat, learner } = await seedAdminFixture(fake);
 
   const organizationId = organization.organization.id;
-  const pagePath = `/admin/organizations/${organizationId}`;
+  const pagePath = `/admin/organizations/${organizationId}/seats`;
 
   // Scraped before the fault is armed: rendering the page must not be what
   // consumes the single armed token failure.

@@ -38,12 +38,17 @@ import { useActionForm } from "@/hooks/use-action-form";
 type Props = {
   organizationId: string;
   courses: Course[];
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export const CreateQuote = (props: Props) => {
-  const { organizationId, courses } = props;
+  const { organizationId, courses, open, onOpenChange } = props;
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(false);
+  const isControlled = open !== undefined;
+  const isOpen = open ?? internalOpen;
+  const setIsOpen = onOpenChange ?? setInternalOpen;
   const router = useRouter();
 
   const { form, onSubmit, isExecuting } = useActionForm(
@@ -71,12 +76,14 @@ export const CreateQuote = (props: Props) => {
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button>
-          <PlusIcon className="mr-2 size-4" />
-          New quote
-        </Button>
-      </DialogTrigger>
+      {isControlled ? null : (
+        <DialogTrigger asChild>
+          <Button>
+            <PlusIcon className="mr-2 size-4" />
+            New quote
+          </Button>
+        </DialogTrigger>
+      )}
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
           <DialogTitle>Create a quote</DialogTitle>

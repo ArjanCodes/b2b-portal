@@ -1,12 +1,4 @@
 import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbLink,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
-import {
   Card,
   CardContent,
   CardDescription,
@@ -23,17 +15,6 @@ export default async function Page() {
   const data = await getCourses();
   return (
     <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <div>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>
-              <BreadcrumbLink href="/admin">Admin</BreadcrumbLink>
-            </BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbPage>Courses</BreadcrumbPage>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
       <Card>
         <CardHeader>
           <CardTitle>Courses</CardTitle>

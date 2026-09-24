@@ -3,7 +3,7 @@
 import type { Course } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
-import { Button } from "@/components/ui/button";
+import { Button, type ButtonProps } from "@/components/ui/button";
 import {
   Dialog,
   DialogContent,
@@ -36,10 +36,11 @@ import { useActionForm } from "@/hooks/use-action-form";
 type Props = {
   organizationId: string;
   courses: Course[];
+  variant?: ButtonProps["variant"];
 };
 
 export const CreateEmptySeats = (props: Props) => {
-  const { organizationId, courses } = props;
+  const { organizationId, courses, variant } = props;
 
   const [isOpen, setIsOpen] = useState(false);
 
@@ -62,9 +63,9 @@ export const CreateEmptySeats = (props: Props) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button>
+        <Button variant={variant}>
           <PlusIcon className="mr-2 size-4" />
-          Create empty seats
+          Generate empty seats
         </Button>
       </DialogTrigger>
       <DialogContent className="sm:max-w-[425px]">
