@@ -33,15 +33,11 @@ function firstNameOf(name: string): string {
   return trimmed.split(/\s+/)[0] || trimmed;
 }
 
-export async function sendAccountApprovalEmailIfNeeded(
-  wasInactive: boolean,
-  isNowActive: boolean,
-  adminUser: { id: string; name: string; email: string },
-) {
-  if (!wasInactive || !isNowActive) {
-    return;
-  }
-
+export async function sendActivationEmail(adminUser: {
+  id: string;
+  name: string;
+  email: string;
+}) {
   logger.info(`Sending account approval email to user: ${adminUser.id}`);
 
   const emailHtml = await render(

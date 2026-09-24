@@ -1,4 +1,4 @@
-import type { Organization } from "@prisma/client";
+import type { Organization, OrganizationStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import type { Session, User } from "@/lib/auth/core";
 import { isActiveOrg, isVerifiedOrImpersonating } from "@/lib/auth/policy";
@@ -11,8 +11,8 @@ const makeUser = (emailVerified: boolean): User =>
 const makeSession = (impersonatedBy?: string): Session =>
   ({ id: "session_1", userId: "user_1", impersonatedBy }) as unknown as Session;
 
-const makeOrg = (active: boolean): Organization =>
-  ({ id: "org_1", active }) as unknown as Organization;
+const makeOrg = (status: OrganizationStatus): Organization =>
+  ({ id: "org_1", status }) as unknown as Organization;
 
 describe("isVerifiedOrImpersonating", () => {
   it("allows a verified user with no impersonation", () => {
@@ -46,11 +46,15 @@ describe("isVerifiedOrImpersonating", () => {
 
 describe("isActiveOrg", () => {
   it("is true for an active organization", () => {
-    expect(isActiveOrg(makeOrg(true))).toBe(true);
+    expect(isActiveOrg(makeOrg("ACTIVE"))).toBe(true);
   });
 
-  it("is false for an inactive organization", () => {
-    expect(isActiveOrg(makeOrg(false))).toBe(false);
+  it("is false for a pending organization", () => {
+    expect(isActiveOrg(makeOrg("PENDING"))).toBe(false);
+  });
+
+  it("is false for a disabled organization", () => {
+    expect(isActiveOrg(makeOrg("DISABLED"))).toBe(false);
   });
 
   it("is false for an absent organization", () => {

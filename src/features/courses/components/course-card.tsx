@@ -13,6 +13,7 @@ import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
 import { getOrganizationById } from "@/features/organizations/db";
 import { getSeatsForCourse } from "@/features/seats/db";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
@@ -69,7 +70,7 @@ export const CourseCard = async (props: Props) => {
               href={`/dashboard/courses/${
                 remainingSeats.length ? `${id}/seats` : `${id}/order`
               }`}
-              className={organization.active ? "" : "pointer-events-none"}
+              className={isActiveOrg(organization) ? "" : "pointer-events-none"}
             >
               <LoadingImage
                 src={imageUrl}
@@ -128,7 +129,7 @@ export const CourseCard = async (props: Props) => {
             className={cn(
               buttonVariants({ variant: "outline", size: "lg" }),
               "w-full",
-              organization.active ? "" : "pointer-events-none opacity-50",
+              isActiveOrg(organization) ? "" : "pointer-events-none opacity-50",
             )}
             id={
               id === config.onboarding.courseId

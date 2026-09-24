@@ -47,5 +47,5 @@ export function isVerifiedOrImpersonating(
  * organization is treated as not active.
  */
 export function isActiveOrg(organization: Organization | null): boolean {
-  return Boolean(organization?.active);
+  return organization?.status === "ACTIVE";
 }

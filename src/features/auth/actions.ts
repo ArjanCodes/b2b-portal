@@ -32,10 +32,7 @@ import {
   verifyTotpSchema,
 } from "@/features/auth/schema";
 import { provisionOrganization } from "@/features/organizations/core";
-import {
-  getOrganizationById,
-  updateOrganizationById,
-} from "@/features/organizations/db";
+import { getOrganizationById } from "@/features/organizations/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import {
   emailVerificationUrl,
@@ -155,7 +152,9 @@ export const signupAction = publicActionClient
           billingEmail: email.toLowerCase(),
           taxId: taxId,
           billingAddress: billingAddress,
-          active: config.featureFlags.automaticAccountApproval,
+          status: config.featureFlags.automaticAccountApproval
+            ? "ACTIVE"
+            : "PENDING",
         },
         adminUser: {
           email: email.toLowerCase(),
@@ -439,11 +438,6 @@ export const impersonateUser = sysAdminActionClient
     if (!organization) {
       logger.error(`Organization ${user.organizationId} not found`);
       throw new ActionError("Organization not found");
-    }
-
-    if (!organization.active) {
-      await updateOrganizationById(organization.id, { active: true });
-      logger.info(`Organization ${organization.id} reactivated`);
     }
 
     logger.info(`Impersonation cookie created for user ${userId}`);

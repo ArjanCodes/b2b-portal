@@ -9,6 +9,7 @@ import { ChangePassword } from "@/features/account/components/change-password";
 import { Onboarding } from "@/features/account/components/onboarding";
 import { ProfileInfo } from "@/features/account/components/profile-info";
 import { TwoFactorAuth } from "@/features/account/components/two-factor-auth";
+import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
@@ -33,7 +34,9 @@ export default async function Page() {
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
-        {organization.active && !session.impersonatedBy ? <Onboarding /> : null}
+        {isActiveOrg(organization) && !session.impersonatedBy ? (
+          <Onboarding />
+        ) : null}
       </div>
     </main>
   );

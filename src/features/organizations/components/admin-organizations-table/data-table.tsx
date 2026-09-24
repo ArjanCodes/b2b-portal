@@ -52,6 +52,7 @@ export function OrganizationsDataTable({
               options={[
                 { label: "Active", value: "active" },
                 { label: "Pending", value: "pending" },
+                { label: "Disabled", value: "disabled" },
               ]}
             />
           )}

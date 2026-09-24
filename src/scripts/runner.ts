@@ -21,6 +21,12 @@ loadEnvConfig(process.cwd());
   // const { lowercaseEmails } = await import("./lowercase-emails");
   // await lowercaseEmails(true);
 
+  // Map the legacy organization active flag to a status (pass false to apply):
+  // const { migrateOrganizationStatus } = await import(
+  //   "./migrate-organization-status"
+  // );
+  // await migrateOrganizationStatus(true);
+
   process.exit(0);
 })().catch((err) => {
   console.error(err);
