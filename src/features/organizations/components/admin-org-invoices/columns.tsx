@@ -20,7 +20,15 @@ export const columns: ColumnDef<TableInvoice>[] = [
       );
     },
     cell: ({ row }) => (
-      <div className="ml-4 uppercase">{row.getValue("number")}</div>
+      <a
+        href={row.original.dashboardUrl}
+        target="_blank"
+        rel="noreferrer"
+        onClick={(event) => event.stopPropagation()}
+        className="ml-4 uppercase hover:underline"
+      >
+        {row.getValue("number") || "Draft"}
+      </a>
     ),
   },
   {

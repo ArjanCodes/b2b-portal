@@ -65,7 +65,7 @@ export const sandboxEnv: Record<string, string> = {
   SCALEWAY_API_BASE_URL: FAKE_SERVICES_URL,
   STRIPE_SECRET_KEY: "sk_test_sandbox",
   STRIPE_WEBHOOK_SECRET: "whsec_testsecret",
-  NEXT_PUBLIC_STRIPE_ACCOUNT_ID: "acct_sandbox",
+  STRIPE_ACCOUNT_ID: "acct_sandbox",
   STRIPE_API_BASE_URL: FAKE_SERVICES_URL,
   KAJABI_API_BASE_URL: `${FAKE_SERVICES_URL}/kajabi/v1`,
   KAJABI_CLIENT_ID: "kajabi-sandbox-client-id",

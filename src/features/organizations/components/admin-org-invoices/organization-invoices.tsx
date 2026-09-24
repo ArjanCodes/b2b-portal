@@ -7,6 +7,7 @@ import {
 } from "@/components/ui/card";
 import { getOrganizationById } from "@/features/organizations/db";
 import stripe from "@/lib/integrations/stripe";
+import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { Invoices } from "./table";
 
 type Props = {
@@ -41,6 +42,7 @@ export const OrganizationInvoices = async (props: Props) => {
             number: invoice.number || "",
             status: invoice.status || "draft",
             dueDate: invoice.due_date || 0,
+            dashboardUrl: stripeDashboardUrl("invoices", invoice.id),
           }))}
         />
       </CardContent>

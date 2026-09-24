@@ -73,7 +73,7 @@ jobs:
             SCALEWAY_ORGANIZATION_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/SCALEWAY_ORGANIZATION_ID:latest
             STRIPE_SECRET_KEY=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_STRIPE_API_KEY:latest
             STRIPE_WEBHOOK_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_PORTAL_STRIPE_WEBHOOK_SECRET:latest
-            NEXT_PUBLIC_STRIPE_ACCOUNT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_STRIPE_ACCOUNT_ID:latest
+            STRIPE_ACCOUNT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_STRIPE_ACCOUNT_ID:latest
             KAJABI_CLIENT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_ID:latest
             KAJABI_CLIENT_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_SECRET:latest
             KAJABI_SITE_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_SITE_ID:latest

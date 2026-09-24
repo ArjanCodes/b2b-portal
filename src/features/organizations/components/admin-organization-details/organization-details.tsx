@@ -6,6 +6,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { getOrganizationById } from "@/features/organizations/db";
+import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { UpdateOrganization } from "./form";
 
 type Props = {
@@ -25,7 +26,14 @@ export const OrganizationDetails = async (props: Props) => {
       </CardHeader>
       <CardContent>
         {organization ? (
-          <UpdateOrganization organization={organization} />
+          <UpdateOrganization
+            organization={organization}
+            stripeCustomerUrl={
+              organization.stripeCustomerId
+                ? stripeDashboardUrl("customers", organization.stripeCustomerId)
+                : null
+            }
+          />
         ) : (
           "Organization not found."
         )}
