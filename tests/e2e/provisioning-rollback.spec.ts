@@ -117,7 +117,7 @@ test("keeps a pre-existing Stripe customer when provisioning is unwound", async 
   const sysAdmin = await seedSysAdmin();
   await signIn(context, sysAdmin);
 
-  await page.goto("/admin");
+  await page.goto("/admin/organizations");
   await page.getByRole("button", { name: "Create organization" }).click();
 
   const dialog = page.getByRole("dialog");

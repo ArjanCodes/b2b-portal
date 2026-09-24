@@ -88,11 +88,12 @@ const SidebarLink = React.forwardRef<
       ref={ref}
       href={href}
       className={cn(
-        "flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:text-primary",
+        "flex items-center gap-3 rounded-lg px-3 py-3 text-muted-foreground transition-all hover:bg-muted/60 hover:text-primary focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
         active && "bg-muted text-primary",
         className,
       )}
       prefetch={true}
+      data-active={active}
       {...props}
     />
   );
