@@ -5,6 +5,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { toInvoiceView } from "@/features/billing/core";
 import { getOrganizationById } from "@/features/organizations/db";
 import stripe from "@/lib/integrations/stripe";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
@@ -37,12 +38,12 @@ export const OrganizationInvoices = async (props: Props) => {
       </CardHeader>
       <CardContent>
         <Invoices
-          data={invoices.data.map((invoice) => ({
-            id: invoice.id,
-            number: invoice.number || "",
-            status: invoice.status || "draft",
-            dueDate: invoice.due_date || 0,
-            dashboardUrl: stripeDashboardUrl("invoices", invoice.id),
+          data={invoices.data.map(toInvoiceView).map((view) => ({
+            id: view.id,
+            number: view.number,
+            status: view.status,
+            dueDate: view.dueDate ?? 0,
+            dashboardUrl: stripeDashboardUrl("invoices", view.id),
           }))}
         />
       </CardContent>

@@ -33,6 +33,14 @@ export const getOrganizationByStripeCustomerId = async (
   return organization;
 };
 
+export const getOrganizationsByStripeCustomerIds = async (
+  stripeCustomerIds: string[],
+) => {
+  return db.organization.findMany({
+    where: { stripeCustomerId: { in: stripeCustomerIds } },
+  });
+};
+
 export const createOrganization = async (
   data: Prisma.OrganizationCreateInput,
 ) => {
