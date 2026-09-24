@@ -14,6 +14,7 @@ import {
   useReactTable,
   type VisibilityState,
 } from "@tanstack/react-table";
+import Link from "next/link";
 import * as React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -47,6 +48,8 @@ interface DataTableProps<TData, TValue> {
   /** Stable row id (enables selection that survives re-sorts/filters). */
   getRowId?: (row: TData) => string;
   onRowClick?: (row: TData) => void;
+  /** Turns each row into a link: one focus stop per row, middle-click opens a new tab. */
+  getRowHref?: (row: TData) => string;
   /** Extra classes for each body row (e.g. "h-12", "cursor-pointer"). */
   rowClassName?: string;
 }
@@ -66,6 +69,7 @@ export function DataTable<TData, TValue>({
   initialColumnVisibility = {},
   getRowId,
   onRowClick,
+  getRowHref,
   rowClassName,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
@@ -118,19 +122,36 @@ export function DataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={cn(onRowClick && "cursor-pointer", rowClassName)}
+                  className={cn(
+                    onRowClick && "cursor-pointer",
+                    getRowHref && "relative",
+                    rowClassName,
+                  )}
                   onClick={
                     onRowClick ? () => onRowClick(row.original) : undefined
                   }
                 >
-                  {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
-                      {flexRender(
-                        cell.column.columnDef.cell,
-                        cell.getContext(),
-                      )}
-                    </TableCell>
-                  ))}
+                  {row.getVisibleCells().map((cell, index) => {
+                    const content = flexRender(
+                      cell.column.columnDef.cell,
+                      cell.getContext(),
+                    );
+
+                    return (
+                      <TableCell key={cell.id}>
+                        {getRowHref && index === 0 ? (
+                          <Link
+                            href={getRowHref(row.original)}
+                            className="outline-hidden after:absolute after:inset-0 focus-visible:after:ring-1 focus-visible:after:ring-ring focus-visible:after:ring-inset"
+                          >
+                            {content}
+                          </Link>
+                        ) : (
+                          content
+                        )}
+                      </TableCell>
+                    );
+                  })}
                 </TableRow>
               ))
             ) : (

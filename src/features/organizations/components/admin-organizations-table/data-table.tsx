@@ -1,46 +1,30 @@
 "use client";
 
-import type { OrganizationStatus } from "@prisma/client";
-import { useRouter } from "next/navigation";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
+import type { toOrganizationDirectoryRow } from "@/features/organizations/core";
 import { columns } from "./columns";
 import { DataTableFacetedFilter } from "./filter";
 
-export type TableOrganization = {
-  id: string;
-  name: string;
-  status: OrganizationStatus;
-  createdAt?: Date | null;
-  lastActive?: Date | null;
-  adminEmail: string;
-  usersCount: number;
-  seatsCount: number;
-  hasSysAdminUsers: boolean;
-  notes?: string;
-};
+export type TableOrganization = ReturnType<typeof toOrganizationDirectoryRow>;
 
 export function OrganizationsDataTable({
   data,
 }: {
   data: TableOrganization[];
 }) {
-  const router = useRouter();
-
   return (
     <DataTable
       columns={columns}
       data={data}
       getRowId={(row) => row.id}
+      getRowHref={(organization) => `/admin/organizations/${organization.id}`}
       initialSorting={[
         { id: "status", desc: true },
         { id: "lastActive", desc: true },
         { id: "name", desc: false },
       ]}
-      rowClassName="h-12"
+      rowClassName="h-12 hover:bg-muted/60"
       emptyState="No organizations found for this filter."
-      onRowClick={(organization) =>
-        router.push(`/admin/organizations/${organization.id}`)
-      }
       toolbar={(table) => (
         <div className="flex items-center gap-2">
           <DataTableSearch
@@ -52,8 +36,8 @@ export function OrganizationsDataTable({
               column={table.getColumn("status")}
               title="Status"
               options={[
-                { label: "Active", value: "ACTIVE" },
                 { label: "Pending", value: "PENDING" },
+                { label: "Active", value: "ACTIVE" },
                 { label: "Disabled", value: "DISABLED" },
               ]}
             />

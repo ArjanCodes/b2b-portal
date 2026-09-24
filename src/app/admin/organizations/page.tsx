@@ -1,65 +1,23 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { getUsersByOrganization } from "@/features/auth/db";
 import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
-import { getOrganizations } from "@/features/organizations/db";
-import { getSeatsByOrganization } from "@/features/seats/db";
+import { toOrganizationDirectoryRow } from "@/features/organizations/core";
+import { getOrganizationsDirectory } from "@/features/organizations/db";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page() {
   await requireSysAdmin();
 
-  const organizations = await getOrganizations();
-
-  const data = await Promise.all(
-    organizations.map(async (org) => {
-      const [users, seats] = await Promise.all([
-        getUsersByOrganization(org.id),
-        getSeatsByOrganization(org.id),
-      ]);
-
-      return {
-        id: org.id || "N/A",
-        name: org.name || "N/A",
-        status: org.status,
-        createdAt: org.createdAt,
-        adminEmail:
-          (users || []).find((user) => user.role === "ADMIN")?.email || "N/A",
-        lastActive: (users || []).find((user) => user.role === "ADMIN")
-          ?.lastActive,
-        usersCount: users.length || 0,
-        seatsCount: seats.length || 0,
-        hasSysAdminUsers: users.some((user) => user.isSysAdmin),
-        notes: org.notes || "",
-      };
-    }),
-  );
+  const organizations = await getOrganizationsDirectory();
 
   return (
     <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Organizations</CardTitle>
-          <CardDescription>
-            You can view and manage organizations here. By clicking on an
-            organization, you can view and manage users within that
-            organization.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <OrganizationsDataTable data={data} />
-        </CardContent>
-        <CardFooter>
-          <CreateOrganization />
-        </CardFooter>
-      </Card>
+      <div className="flex items-center justify-between gap-4">
+        <h1 className="text-2xl font-semibold tracking-tight">Organizations</h1>
+        <CreateOrganization />
+      </div>
+      <OrganizationsDataTable
+        data={organizations.map(toOrganizationDirectoryRow)}
+      />
     </div>
   );
 }

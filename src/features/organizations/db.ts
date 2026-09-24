@@ -73,6 +73,23 @@ export const getOrganizations = async () => {
   return db.organization.findMany();
 };
 
+export const getOrganizationsDirectory = async () => {
+  return db.organization.findMany({
+    include: {
+      users: { select: { email: true, role: true, lastActive: true } },
+      _count: { select: { seats: true } },
+    },
+  });
+};
+
+export const hasSysAdminUsers = async (organizationId: string) => {
+  const count = await db.user.count({
+    where: { organizationId, isSysAdmin: true },
+  });
+
+  return count > 0;
+};
+
 export const getOrganizationsByStatus = async (status: OrganizationStatus) => {
   return db.organization.findMany({
     where: { status },

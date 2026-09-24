@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { Organization, Prisma, User } from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
@@ -26,6 +26,26 @@ export async function getAndValidateAdminUser(organizationId: string) {
   }
 
   return adminUser;
+}
+
+export function toOrganizationDirectoryRow(
+  organization: Pick<Organization, "id" | "name" | "status" | "createdAt"> & {
+    users: Pick<User, "email" | "role" | "lastActive">[];
+    _count: { seats: number };
+  },
+) {
+  const admin = organization.users.find((user) => user.role === "ADMIN");
+
+  return {
+    id: organization.id,
+    name: organization.name,
+    status: organization.status,
+    createdAt: organization.createdAt,
+    adminEmail: admin?.email ?? "N/A",
+    lastActive: admin?.lastActive ?? null,
+    usersCount: organization.users.length,
+    seatsCount: organization._count.seats,
+  };
 }
 
 function firstNameOf(name: string): string {
