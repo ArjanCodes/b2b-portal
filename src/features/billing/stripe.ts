@@ -47,6 +47,12 @@ export const getInvoicesByCustomerId = async (customerId: string) => {
   return invoices;
 };
 
+export const getDraftInvoices = async () => {
+  const invoices = await stripe.invoices.list({ status: "draft", limit: 100 });
+
+  return invoices.data;
+};
+
 export const createInvoice = async (
   invoiceData: Stripe.InvoiceCreateParams,
 ) => {

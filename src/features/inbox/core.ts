@@ -1,3 +1,5 @@
+import type { InvoiceView } from "@/features/billing/core";
+
 export const STALE_AFTER_DAYS = {
   organization: 3,
   quote: 7,
@@ -22,8 +24,27 @@ export type InboxOrganizationRow = {
   href: string;
 };
 
+export type InboxInvoiceRow = {
+  id: string;
+  organizationId: string;
+  organizationName: string;
+  amountTotal: number;
+  currency: string;
+  lineSummary: string;
+  age: string;
+  isStale: boolean;
+  href: string;
+};
+
+export type InboxOrganization = {
+  id: string;
+  name: string;
+};
+
 export type Inbox = {
   awaitingReview: InboxOrganizationRow[];
+  draftInvoices: InboxInvoiceRow[];
+  orphanInvoiceIds: string[];
   total: number;
 };
 
@@ -61,6 +82,8 @@ const formatCountry = (country: string) => {
   return regionNames.of(country.toUpperCase()) ?? country;
 };
 
+const SECOND = 1000;
+
 const byOldestFirst = (a: PendingOrganization, b: PendingOrganization) => {
   if (!a.createdAt) return b.createdAt ? 1 : 0;
   if (!b.createdAt) return -1;
@@ -86,16 +109,66 @@ const toOrganizationRow = (
   };
 };
 
+const toInvoiceRow = (
+  invoice: InvoiceView,
+  organization: InboxOrganization,
+  now: Date,
+): InboxInvoiceRow => {
+  const elapsed = now.getTime() - invoice.createdAt * SECOND;
+
+  return {
+    id: invoice.id,
+    organizationId: organization.id,
+    organizationName: organization.name,
+    amountTotal: invoice.amountTotal,
+    currency: invoice.currency,
+    lineSummary: invoice.lineSummary,
+    age: formatAge(elapsed),
+    isStale: elapsed > STALE_AFTER_DAYS.invoice * DAY,
+    href: `/admin/organizations/${organization.id}`,
+  };
+};
+
+const organizationOf = (
+  invoice: InvoiceView,
+  organizationsByCustomerId: Map<string, InboxOrganization>,
+) =>
+  invoice.customerId
+    ? organizationsByCustomerId.get(invoice.customerId)
+    : undefined;
+
 export const buildInbox = (input: {
   pendingOrganizations: PendingOrganization[];
+  draftInvoices: InvoiceView[];
+  organizationsByCustomerId: Map<string, InboxOrganization>;
   now: Date;
 }): Inbox => {
   const awaitingReview = input.pendingOrganizations
     .toSorted(byOldestFirst)
     .map((organization) => toOrganizationRow(organization, input.now));
 
+  const draftInvoices: InboxInvoiceRow[] = [];
+  const orphanInvoiceIds: string[] = [];
+
+  for (const invoice of input.draftInvoices.toSorted(
+    (a, b) => a.createdAt - b.createdAt,
+  )) {
+    const organization = organizationOf(
+      invoice,
+      input.organizationsByCustomerId,
+    );
+
+    if (organization) {
+      draftInvoices.push(toInvoiceRow(invoice, organization, input.now));
+    } else {
+      orphanInvoiceIds.push(invoice.id);
+    }
+  }
+
   return {
     awaitingReview,
-    total: awaitingReview.length,
+    draftInvoices,
+    orphanInvoiceIds,
+    total: awaitingReview.length + draftInvoices.length,
   };
 };
