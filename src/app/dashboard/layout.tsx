@@ -1,18 +1,29 @@
+import type { OrganizationStatus } from "@prisma/client";
 import { ImpersonationBanner } from "@/components/admin/impersonation/banner";
 import { Header } from "@/components/dashboard/layout/header";
 import { DashboardSidebar } from "@/components/dashboard/layout/sidebar";
+import { DisabledAccountAlert } from "@/features/organizations/components/disabled-account-alert";
 import { PendingApprovalAlert } from "@/features/organizations/components/pending-approval-alert";
-import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 type Props = {
   children: React.ReactNode;
 };
 
+const statusAlerts: Partial<Record<OrganizationStatus, () => React.ReactNode>> =
+  {
+    PENDING: PendingApprovalAlert,
+    DISABLED: DisabledAccountAlert,
+  };
+
 const Layout = async (props: Props) => {
   const { children } = props;
 
   const { organization } = await requireOrganization();
+
+  const StatusAlert = organization
+    ? statusAlerts[organization.status]
+    : undefined;
 
   return (
     <div className="flex h-screen w-full">
@@ -22,9 +33,7 @@ const Layout = async (props: Props) => {
       <div className="flex w-full flex-col overflow-y-auto">
         <Header />
         <ImpersonationBanner />
-        {organization && !isActiveOrg(organization) ? (
-          <PendingApprovalAlert />
-        ) : null}
+        {StatusAlert ? <StatusAlert /> : null}
         <div className="flex-1">{children}</div>
       </div>
     </div>
