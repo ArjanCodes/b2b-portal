@@ -169,6 +169,20 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
     adminPage.getByText("Organization updated successfully"),
   ).toBeVisible();
 
+  const activationEmails = fake.scaleway
+    .emailsTo(details.email)
+    .filter(
+      (email) =>
+        email.subject ===
+        "Your ArjanCodes Business Portal account is now active",
+    );
+  expect(activationEmails).toHaveLength(1);
+  const [activationEmail] = activationEmails;
+  expect(activationEmail.headers["Reply-To"]).toBe("support@arjancodes.com");
+  expect(activationEmail.from.email).toBe("business@arjancodes.com");
+  expect(activationEmail.html).toContain("/dashboard/courses");
+  expect(activationEmail.html).toContain("Nina");
+
   await expect
     .poll(async () => {
       const row = await prisma.organization.findUniqueOrThrow({

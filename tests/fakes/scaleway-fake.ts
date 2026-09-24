@@ -43,6 +43,7 @@ export interface RecordedEmail {
   html: string;
   text: string;
   projectId: string | null;
+  headers: Record<string, string>;
   at: number;
 }
 
@@ -69,6 +70,26 @@ function readAddresses(value: unknown): string[] {
     const address = readAddress(entry);
     return address ? [address.email] : [];
   });
+}
+
+function readHeaders(value: unknown): Record<string, string> {
+  if (!Array.isArray(value)) {
+    return {};
+  }
+
+  const headers: Record<string, string> = {};
+
+  for (const entry of value) {
+    if (
+      isRecord(entry) &&
+      typeof entry.key === "string" &&
+      typeof entry.value === "string"
+    ) {
+      headers[entry.key] = entry.value;
+    }
+  }
+
+  return headers;
 }
 
 /** The error envelope the Scaleway SDK parses out of a failed response. */
@@ -177,6 +198,7 @@ export class ScalewayFake implements FakeService {
       html: asText(json.html),
       text: asText(json.text),
       projectId: typeof json.project_id === "string" ? json.project_id : null,
+      headers: readHeaders(json.additional_headers),
       at: Date.now(),
     };
 

@@ -67,4 +67,8 @@ export const config = {
   onboarding: {
     courseId: "66951fb942a33dd06c85e346",
   },
+  portalOverviewVideo: {
+    url: "https://youtu.be/DgGx5jfbm88",
+    thumbnailUrl: "https://img.youtube.com/vi/DgGx5jfbm88/maxresdefault.jpg",
+  },
 };
