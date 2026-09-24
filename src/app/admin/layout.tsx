@@ -1,3 +1,4 @@
+import { OrganizationSidebarProvider } from "@/components/admin/layout/organization-context";
 import { AdminSidebar } from "@/components/admin/layout/sidebar";
 import { loadInboxCount } from "@/features/inbox/load";
 import { requireSysAdmin } from "@/lib/auth/rsc";
@@ -13,12 +14,16 @@ const Layout = async (props: Props) => {
   const inboxCount = await loadInboxCount();
 
   return (
-    <div className="flex h-screen w-full">
-      <div className="border-r bg-muted">
-        <AdminSidebar user={user} inboxCount={inboxCount} />
+    <OrganizationSidebarProvider>
+      <div className="flex h-screen w-full">
+        <div className="border-r bg-muted">
+          <AdminSidebar user={user} inboxCount={inboxCount} />
+        </div>
+        <main data-admin-main className="flex w-full flex-col overflow-y-auto">
+          {children}
+        </main>
       </div>
-      <main className="flex w-full flex-col overflow-y-auto">{children}</main>
-    </div>
+    </OrganizationSidebarProvider>
   );
 };
 

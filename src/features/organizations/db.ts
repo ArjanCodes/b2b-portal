@@ -1,7 +1,8 @@
 import type { OrganizationStatus, Prisma } from "@prisma/client";
+import { cache } from "react";
 import db from "@/lib/db";
 
-export const getOrganizationById = async (id: string) => {
+export const getOrganizationById = cache(async (id: string) => {
   const organization = await db.organization.findUnique({
     where: {
       id,
@@ -9,7 +10,7 @@ export const getOrganizationById = async (id: string) => {
   });
 
   return organization;
-};
+});
 
 export const getOrganizationByAppId = async (appId: string) => {
   const organization = await db.organization.findUnique({

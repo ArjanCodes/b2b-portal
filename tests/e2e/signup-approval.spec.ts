@@ -169,11 +169,11 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
     new RegExp(`/admin/organizations/${organization.id}$`),
   );
   await expect(
-    adminPage.getByRole("heading", { name: "Organization details" }),
+    adminPage.getByRole("heading", {
+      name: details.organizationName,
+      level: 1,
+    }),
   ).toBeVisible();
-  await expect(adminPage.getByLabel("Organization name")).toHaveValue(
-    details.organizationName,
-  );
 
   await expect(adminPage.getByText("pending", { exact: true })).toBeVisible();
   await adminPage.getByRole("button", { name: "Activate account" }).click();

@@ -9,10 +9,12 @@ import { useConfirmAction } from "@/hooks/use-confirm-action";
 type Props = {
   organizationId: string;
   adminEmail: string;
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 };
 
 export const SendInviteToAdmin = (props: Props) => {
-  const { organizationId, adminEmail } = props;
+  const { organizationId, adminEmail, onOpenChange } = props;
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     sendPasswordResetAction,
@@ -20,13 +22,16 @@ export const SendInviteToAdmin = (props: Props) => {
       successMessage: `Invite sent to ${adminEmail}`,
       errorMessage: `An error occurred sending the invite to ${adminEmail}`,
       closeOn: "settled",
+      onSettled: () => onOpenChange?.(false),
     },
   );
 
+  const isControlled = props.open !== undefined;
+
   return (
     <ConfirmActionDialog
-      open={open}
-      onOpenChange={setOpen}
+      open={props.open ?? open}
+      onOpenChange={onOpenChange ?? setOpen}
       title="Send invite to admin"
       description={
         <>
@@ -41,9 +46,11 @@ export const SendInviteToAdmin = (props: Props) => {
         executeAsync({ users: [{ organizationId, adminEmail }] })
       }
       trigger={
-        <Button size="icon" variant="outline">
-          <Send className="size-4" />
-        </Button>
+        isControlled ? undefined : (
+          <Button size="icon" variant="outline">
+            <Send className="size-4" />
+          </Button>
+        )
       }
     />
   );

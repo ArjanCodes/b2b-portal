@@ -31,7 +31,7 @@ test("invoice and customer links carry the configured Stripe account", async ({
   ]);
 
   await context.addCookies([admin.sessionCookie]);
-  await page.goto(adminPagePath);
+  await page.goto(`${adminPagePath}/details`);
 
   await expect(
     page.getByRole("link", { name: "Stripe customer ID" }),
@@ -40,7 +40,7 @@ test("invoice and customer links carry the configured Stripe account", async ({
     `https://dashboard.stripe.com/acct_sandbox/customers/${customerId}`,
   );
 
-  await page.getByRole("tab", { name: "Invoices" }).click();
+  await page.goto(`${adminPagePath}/invoices`);
 
   await expect(
     page.locator(`a[href$="/invoices/${invoiceId}"]`),

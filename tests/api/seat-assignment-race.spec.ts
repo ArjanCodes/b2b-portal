@@ -135,7 +135,7 @@ test("assigns a seat to exactly one of two simultaneous sysadmin requests", asyn
   const seat = seats[0];
   const [first, second] = raceLearners();
 
-  const pagePath = `/admin/organizations/${organization.organization.id}`;
+  const pagePath = `/admin/organizations/${organization.organization.id}/seats`;
   const actionId = await findServerActionId(
     request,
     pagePath,
