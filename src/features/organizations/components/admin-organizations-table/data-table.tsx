@@ -1,5 +1,6 @@
 "use client";
 
+import type { OrganizationStatus } from "@prisma/client";
 import { useRouter } from "next/navigation";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { columns } from "./columns";
@@ -8,6 +9,7 @@ import { DataTableFacetedFilter } from "./filter";
 export type TableOrganization = {
   id: string;
   name: string;
+  status: OrganizationStatus;
   createdAt?: Date | null;
   lastActive?: Date | null;
   adminEmail: string;
@@ -50,9 +52,9 @@ export function OrganizationsDataTable({
               column={table.getColumn("status")}
               title="Status"
               options={[
-                { label: "Active", value: "active" },
-                { label: "Pending", value: "pending" },
-                { label: "Disabled", value: "disabled" },
+                { label: "Active", value: "ACTIVE" },
+                { label: "Pending", value: "PENDING" },
+                { label: "Disabled", value: "DISABLED" },
               ]}
             />
           )}
