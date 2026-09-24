@@ -20,7 +20,7 @@ const envSchema = z
     SCALEWAY_ORGANIZATION_ID: z.string().trim().min(1),
     STRIPE_SECRET_KEY: z.string().trim().min(1),
     STRIPE_WEBHOOK_SECRET: z.string().trim().min(1),
-    NEXT_PUBLIC_STRIPE_ACCOUNT_ID: z.string().trim().min(1),
+    STRIPE_ACCOUNT_ID: z.string().trim().min(1),
     KAJABI_CLIENT_ID: z.string().trim().min(1),
     KAJABI_CLIENT_SECRET: z.string().trim().min(1),
     KAJABI_SITE_ID: z.string().trim().min(1),

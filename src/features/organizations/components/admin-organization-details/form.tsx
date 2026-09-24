@@ -41,10 +41,11 @@ import { useActionForm } from "@/hooks/use-action-form";
 
 type Props = {
   organization: Organization;
+  stripeCustomerUrl: string | null;
 };
 
 export const UpdateOrganization = (props: Props) => {
-  const { organization } = props;
+  const { organization, stripeCustomerUrl } = props;
 
   const { form, onSubmit, isExecuting } = useActionForm(
     adminUpdateOrganizationSchema,
@@ -197,13 +198,17 @@ export const UpdateOrganization = (props: Props) => {
           render={({ field }) => (
             <FormItem>
               <FormLabel className="inline-flex items-center">
-                <Link
-                  href={`https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/customers/${field.value}`}
-                  className="hover:underline"
-                  target="_blank"
-                >
-                  Stripe customer ID
-                </Link>
+                {stripeCustomerUrl ? (
+                  <Link
+                    href={stripeCustomerUrl}
+                    className="hover:underline"
+                    target="_blank"
+                  >
+                    Stripe customer ID
+                  </Link>
+                ) : (
+                  "Stripe customer ID"
+                )}
 
                 <TooltipProvider>
                   <Tooltip>

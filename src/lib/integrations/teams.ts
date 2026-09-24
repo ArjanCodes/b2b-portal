@@ -2,6 +2,7 @@ import type { Organization, User } from "@prisma/client";
 import { config, environment } from "@/config";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import stripe from "@/lib/integrations/stripe";
+import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { sendMail } from "./scaleway";
 
 const channels = {
@@ -52,7 +53,7 @@ export async function handleOrderPlacedEvent(
     "nl-NL",
   );
 
-  const invoiceLink = `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/invoices/${invoice.id}`;
+  const invoiceLink = stripeDashboardUrl("invoices", invoice.id);
 
   const subject = `New order placed for ${organizationName} ${invoiceFinalizationPolicy === "MANUAL" ? "(Approval Needed)" : ""}`;
   let content = `Organization ${organizationName} has placed an order for ${quantity} seats of ${productName} (total: ${totalAmount}).`;
@@ -74,7 +75,7 @@ export async function notifyQuoteRequested(params: {
 }) {
   const { organizationName, courseName, quantity, quoteId } = params;
 
-  const quoteLink = `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/quotes/${quoteId}`;
+  const quoteLink = stripeDashboardUrl("quotes", quoteId);
 
   const subject = `Quote requested by ${organizationName}`;
   const content = `Organization ${organizationName} has requested a quote for ${quantity} seats of ${courseName}. <a href="${quoteLink}">Review the draft quote here</a>`;

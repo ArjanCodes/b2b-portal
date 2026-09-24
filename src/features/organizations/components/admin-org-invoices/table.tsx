@@ -8,6 +8,7 @@ export type TableInvoice = {
   number: string;
   status: string;
   dueDate: number;
+  dashboardUrl: string;
 };
 
 export function Invoices({ data }: { data: TableInvoice[] }) {
@@ -18,12 +19,7 @@ export function Invoices({ data }: { data: TableInvoice[] }) {
       getRowId={(row) => row.id}
       rowClassName="h-12"
       emptyState="No invoices found."
-      onRowClick={(invoice) =>
-        window.open(
-          `https://dashboard.stripe.com/${process.env.NEXT_PUBLIC_STRIPE_ACCOUNT_ID}/invoices/${invoice.id}`,
-          "_blank",
-        )
-      }
+      onRowClick={(invoice) => window.open(invoice.dashboardUrl, "_blank")}
       toolbar={(table) => (
         <DataTableSearch
           table={table}
