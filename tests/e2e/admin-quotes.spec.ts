@@ -77,10 +77,15 @@ test("sysadmin records acceptance and the generated invoice fulfills seats", asy
   await context.addCookies([admin.sessionCookie]);
   await page.goto(`${adminPagePath}/quotes`);
 
+  const quoteNumber = fake.stripe.getQuote(quoteId)?.number;
+  if (!quoteNumber) {
+    throw new Error(`Seeded quote ${quoteId} has no number`);
+  }
+
   await page.getByRole("button", { name: "Accept" }).click();
 
-  const row = page.getByRole("listitem").filter({ hasText: "Accepted" });
-  await expect(row).toBeVisible();
+  const row = page.getByRole("listitem").filter({ hasText: quoteNumber });
+  await expect(row).toContainText("Accepted");
 
   // Acceptance generated an invoice and the app finalized it; the finalized
   // webhook then walks the existing fulfillment pipeline into seats.
