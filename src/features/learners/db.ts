@@ -35,6 +35,12 @@ export const getLearnersByOrganization = async (organizationId: string) => {
   });
 };
 
+export const countLearnersByOrganization = async (organizationId: string) => {
+  return db.learner.count({
+    where: { organizationId },
+  });
+};
+
 export const getLearnersByEmail = async (email: string) => {
   return db.learner.findMany({
     where: { email },

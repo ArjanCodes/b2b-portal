@@ -135,6 +135,12 @@ export const getUsersByOrganization = async (organizationId: string) => {
   });
 };
 
+export const countUsersByOrganization = async (organizationId: string) => {
+  return db.user.count({
+    where: { organizationId },
+  });
+};
+
 export const deleteUserById = async (id: string) => {
   const user = await db.user.delete({
     where: {
