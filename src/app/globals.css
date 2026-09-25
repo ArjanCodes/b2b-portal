@@ -47,6 +47,9 @@
   --color-card: hsl(var(--card));
   --color-card-foreground: hsl(var(--card-foreground));
 
+  --color-sidebar: hsl(var(--sidebar));
+  --color-stale: hsl(var(--stale));
+
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);
   --radius-sm: calc(var(--radius) - 4px);
@@ -118,6 +121,9 @@ ArjanCodes theme colors:
     --card: 0 0% 100%;
     --card-foreground: 222.2 84% 4.9%;
 
+    --sidebar: 210 40% 98%;
+    --stale: 32 95% 44%;
+
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
@@ -153,8 +159,11 @@ ArjanCodes theme colors:
     --background: 222.2 84% 4.9%;
     --foreground: 210 40% 98%;
 
-    --card: 222.2 84% 4.9%;
+    --card: 220 63% 7.5%;
     --card-foreground: 210 40% 98%;
+
+    --sidebar: 221 70% 5.3%;
+    --stale: 43 96% 56%;
 
     --popover: 222.2 84% 4.9%;
     --popover-foreground: 210 40% 98%;
@@ -175,8 +184,8 @@ ArjanCodes theme colors:
     --destructive-foreground: 210 40% 98%;
 
     --border: 217.2 32.6% 17.5%;
-    --input: 217.2 32.6% 17.5%;
-    --ring: 212.7 26.8% 83.9%;
+    --input: 215 25% 27%;
+    --ring: 163 94% 41%;
   }
 }
 
@@ -191,13 +200,17 @@ ArjanCodes theme colors:
 
 [data-admin-main] {
   transition:
-    transform 240ms cubic-bezier(0.2, 0, 0, 1),
-    filter 240ms cubic-bezier(0.2, 0, 0, 1);
+    transform 320ms cubic-bezier(0.2, 0, 0, 1),
+    filter 320ms cubic-bezier(0.2, 0, 0, 1);
 }
 
 body:has([role="alertdialog"][data-state="open"]) [data-admin-main] {
   transform: scale(0.985);
-  filter: blur(2px);
+  filter: blur(1.5px);
+}
+
+.dark [data-admin-card] {
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.045);
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -16,7 +16,7 @@ const Layout = async (props: Props) => {
   return (
     <OrganizationSidebarProvider>
       <div className="flex h-screen w-full">
-        <div className="border-r bg-muted">
+        <div className="border-r bg-sidebar">
           <AdminSidebar user={user} inboxCount={inboxCount} />
         </div>
         <main data-admin-main className="flex w-full flex-col overflow-y-auto">

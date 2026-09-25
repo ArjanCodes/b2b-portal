@@ -2,50 +2,59 @@ import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
+import { cn } from "@/lib/utils";
 
-export const ROW = "grid items-center gap-4 px-4 py-3";
-
-export const ROW_GRID = `${ROW} grid-cols-[minmax(0,1fr)_auto_auto_12.5rem]`;
+export const ROW =
+  "grid items-center gap-4 px-4 py-3 transition-colors hover:bg-muted-foreground/6";
 
 export const OpenInStripe = (props: { href: string }) => (
-  <Button asChild size="sm" variant="outline">
+  <Button asChild variant="outline" className="gap-2 rounded-lg">
     <a href={props.href} target="_blank" rel="noreferrer">
-      <ExternalLink className="size-3.5" />
+      <ExternalLink className="size-4 text-muted-foreground" />
       Open in Stripe
     </a>
   </Button>
 );
 
+export const RowNumber = (props: { children: string; caption?: string }) => (
+  <div className="min-w-0">
+    {props.children ? (
+      <p className="truncate text-[13px] text-secondary-foreground uppercase tabular-nums">
+        {props.children}
+      </p>
+    ) : (
+      <p className="truncate text-[13px] text-muted-foreground">Not assigned</p>
+    )}
+    {props.caption ? (
+      <p className="truncate text-xs text-muted-foreground">{props.caption}</p>
+    ) : null}
+  </div>
+);
+
 export const RowOrganization = (props: {
   organization: { name: string; href: string } | null;
   customerId?: string | null;
-  number?: string;
-  detail: string;
+  detail?: string;
 }) => {
-  const { organization, customerId, number, detail } = props;
+  const { organization, customerId, detail } = props;
 
   return (
     <div className="min-w-0">
-      <p className="flex min-w-0 items-baseline gap-2">
-        {number ? (
-          <span className="shrink-0 text-sm font-medium uppercase tabular-nums">
-            {number}
-          </span>
-        ) : null}
-        {organization ? (
-          <Link
-            href={organization.href}
-            className="truncate font-medium hover:underline"
-          >
-            {organization.name}
-          </Link>
-        ) : (
-          <span className="truncate text-sm text-muted-foreground">
-            {customerId ?? "No customer"}
-          </span>
-        )}
-      </p>
-      <p className="truncate text-sm text-muted-foreground">{detail}</p>
+      {organization ? (
+        <Link
+          href={organization.href}
+          className="block truncate text-sm font-semibold hover:underline"
+        >
+          {organization.name}
+        </Link>
+      ) : (
+        <p className="truncate text-sm text-muted-foreground">
+          {customerId ?? "No customer"}
+        </p>
+      )}
+      {detail ? (
+        <p className="truncate text-[13px] text-muted-foreground">{detail}</p>
+      ) : null}
     </div>
   );
 };
@@ -54,15 +63,46 @@ export const RowAmount = (props: {
   amount: number;
   currency: string;
   caption?: string;
+  align?: "left" | "right";
 }) => (
-  <div>
-    <p className="text-sm text-muted-foreground tabular-nums">
+  <div className={cn(props.align === "right" && "text-right")}>
+    <p className="text-sm tabular-nums">
       {formatCurrencyFromCents(props.amount, props.currency)}
     </p>
     {props.caption ? (
       <p className="text-xs text-muted-foreground">{props.caption}</p>
     ) : null}
   </div>
+);
+
+export const RowDate = (props: { children: React.ReactNode }) => (
+  <span className="text-[13px] text-muted-foreground">{props.children}</span>
+);
+
+const pillTones = {
+  attention: "border-amber-500/50 text-amber-600 dark:text-amber-400",
+  info: "border-sky-500/50 text-sky-600 dark:text-sky-400",
+  success: "border-emerald-500/50 text-emerald-600 dark:text-emerald-400",
+  danger: "border-rose-500/50 text-rose-600 dark:text-rose-400",
+  neutral: "border-input text-muted-foreground",
+};
+
+export type PillTone = keyof typeof pillTones;
+
+export const StatusPill = (props: {
+  tone: PillTone;
+  className?: string;
+  children: React.ReactNode;
+}) => (
+  <span
+    className={cn(
+      "inline-flex w-fit items-center rounded-full border bg-transparent px-2.5 py-[3px] text-xs leading-4 font-medium",
+      pillTones[props.tone],
+      props.className,
+    )}
+  >
+    {props.children}
+  </span>
 );
 
 export const ListToolbar = (props: {
@@ -75,17 +115,68 @@ export const ListToolbar = (props: {
   </div>
 );
 
-export const ListBox = (props: {
+export const ListCard = (props: {
+  title: string;
   count: number;
-  empty: string;
+  hint?: string;
+  columns?: { className: string; headers: string[] };
+  footer?: React.ReactNode;
+  empty?: React.ReactNode;
   children: React.ReactNode;
-}) =>
-  props.count === 0 ? (
-    <p className="rounded-lg border bg-card px-4 py-6 text-center text-sm text-muted-foreground">
-      {props.empty}
-    </p>
-  ) : (
-    <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-      {props.children}
-    </ul>
+}) => {
+  const { title, count, hint, columns, footer, empty, children } = props;
+
+  return (
+    <section
+      data-admin-card
+      className="overflow-hidden rounded-xl border bg-card"
+    >
+      <header className="flex items-center gap-2.5 px-4 py-3.5">
+        <h2
+          aria-label={`${title} (${count})`}
+          className="text-base font-semibold tracking-[-0.01em]"
+        >
+          {title}
+        </h2>
+        <span className="rounded-full bg-secondary px-2 py-px text-xs font-semibold text-secondary-foreground tabular-nums">
+          {count}
+        </span>
+        {hint ? (
+          <span className="ml-auto text-[13px] text-muted-foreground">
+            {hint}
+          </span>
+        ) : null}
+      </header>
+      {count === 0 ? (
+        <div className="border-t">{empty}</div>
+      ) : (
+        <>
+          {columns ? (
+            <div
+              className={cn(
+                "grid items-center gap-4 border-t px-4 py-2.5 text-xs font-semibold tracking-[0.01em] text-muted-foreground",
+                columns.className,
+              )}
+            >
+              {columns.headers.map((header) => (
+                <span key={header || "actions"}>{header}</span>
+              ))}
+            </div>
+          ) : null}
+          <ul className="divide-y border-t">{children}</ul>
+        </>
+      )}
+      {footer ? (
+        <footer className="flex items-center justify-between gap-4 border-t px-4 py-3 text-[13px] text-muted-foreground">
+          {footer}
+        </footer>
+      ) : null}
+    </section>
   );
+};
+
+export const EmptyRow = (props: { children: React.ReactNode }) => (
+  <p className="px-4 py-6 text-center text-sm text-muted-foreground">
+    {props.children}
+  </p>
+);

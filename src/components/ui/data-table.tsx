@@ -52,6 +52,10 @@ interface DataTableProps<TData, TValue> {
   getRowHref?: (row: TData) => string;
   /** Extra classes for each body row (e.g. "h-12", "cursor-pointer"). */
   rowClassName?: string;
+  /** Noun for the row count in the footer, e.g. "organizations". */
+  countLabel?: string;
+  /** Extra classes for the table element, e.g. "table-fixed". */
+  tableClassName?: string;
 }
 
 /**
@@ -71,6 +75,8 @@ export function DataTable<TData, TValue>({
   onRowClick,
   getRowHref,
   rowClassName,
+  countLabel,
+  tableClassName,
 }: DataTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
@@ -97,14 +103,24 @@ export function DataTable<TData, TValue>({
 
   return (
     <div className="w-full">
-      {toolbar ? <div className="py-6">{toolbar(table)}</div> : null}
-      <div className="rounded-md border">
-        <Table>
+      {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
+      <div
+        data-admin-card
+        className="overflow-hidden rounded-xl border bg-card"
+      >
+        <Table className={tableClassName}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
-                  <TableHead key={header.id}>
+                  <TableHead
+                    key={header.id}
+                    style={
+                      header.column.columnDef.size
+                        ? { width: header.getSize() }
+                        : undefined
+                    }
+                  >
                     {header.isPlaceholder
                       ? null
                       : flexRender(
@@ -166,9 +182,9 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
-      </div>
-      <div className="mt-2">
-        <DataTablePagination table={table} />
+        <div className="border-t px-2 py-2">
+          <DataTablePagination table={table} countLabel={countLabel} />
+        </div>
       </div>
     </div>
   );
@@ -194,7 +210,7 @@ export function DataTableSearch<TData>({
         table.setGlobalFilter(event.target.value || undefined)
       }
       disabled={disabled}
-      className={cn("max-w-sm", className)}
+      className={cn("h-9 max-w-sm rounded-lg", className)}
     />
   );
 }
