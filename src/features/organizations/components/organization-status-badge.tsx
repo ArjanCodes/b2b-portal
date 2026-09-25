@@ -1,10 +1,10 @@
 import type { OrganizationStatus } from "@prisma/client";
-import { Badge, type BadgeProps } from "@/components/ui/badge";
+import { type PillTone, StatusPill } from "@/components/admin/list-rows";
 
-const variants: Record<OrganizationStatus, BadgeProps["variant"]> = {
-  PENDING: "default",
-  ACTIVE: "outline",
-  DISABLED: "destructive",
+const tones: Record<OrganizationStatus, PillTone> = {
+  PENDING: "attention",
+  ACTIVE: "success",
+  DISABLED: "neutral",
 };
 
 export const OrganizationStatusBadge = ({
@@ -12,7 +12,7 @@ export const OrganizationStatusBadge = ({
 }: {
   status: OrganizationStatus;
 }) => (
-  <Badge variant={variants[status]} className="capitalize">
+  <StatusPill tone={tones[status]} className="capitalize">
     {status.toLowerCase()}
-  </Badge>
+  </StatusPill>
 );

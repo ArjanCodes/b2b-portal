@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2Icon } from "lucide-react";
+import { CheckIcon, Loader2Icon, PowerIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -11,9 +11,10 @@ import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 export const ActivateOrganization = (props: {
   organizationId: string;
+  organizationName: string;
   adminEmail: string;
 }) => {
-  const { organizationId, adminEmail } = props;
+  const { organizationId, organizationName, adminEmail } = props;
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     updateOrganizationStatusAction,
@@ -27,13 +28,27 @@ export const ActivateOrganization = (props: {
     <ConfirmActionDialog
       open={open}
       onOpenChange={setOpen}
-      title="Activate account"
-      description={`This sets the organization to active and sends the activation email to ${adminEmail}.`}
-      confirmLabel="Activate"
+      title={`Activate ${organizationName}?`}
+      description={
+        <>
+          This sets the organization to active and sends the activation email to{" "}
+          <strong className="font-semibold text-foreground">
+            {adminEmail}
+          </strong>
+          .
+        </>
+      }
+      confirmLabel="Activate account"
       confirmVariant="default"
+      placement="top-end"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId, action: "activate" })}
-      trigger={<Button>Activate account</Button>}
+      trigger={
+        <Button className="rounded-lg">
+          <CheckIcon className="mr-2 size-4" />
+          Activate account
+        </Button>
+      }
     />
   );
 };
@@ -84,13 +99,16 @@ export const ToggleOrganizationStatus = (props: {
   return (
     <Button
       size="sm"
-      variant="outline"
+      variant="ghost"
+      className="h-7 gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted-foreground"
       disabled={isExecuting}
       onClick={() => execute({ organizationId, action })}
     >
       {isExecuting ? (
-        <Loader2Icon className="mr-2 size-4 animate-spin" />
-      ) : null}
+        <Loader2Icon className="size-3.5 animate-spin" />
+      ) : (
+        <PowerIcon className="size-3.5" />
+      )}
       {label}
     </Button>
   );

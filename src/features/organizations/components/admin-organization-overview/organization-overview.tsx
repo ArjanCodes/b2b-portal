@@ -54,32 +54,35 @@ export const OrganizationOverview = async (props: Props) => {
   const { status } = organization;
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {organization.name}
-        </h1>
-        <OrganizationStatusBadge status={status} />
-        {status === "ACTIVE" || status === "DISABLED" ? (
-          <ToggleOrganizationStatus
-            organizationId={organizationId}
-            status={status}
-          />
-        ) : null}
-      </div>
-      <OverviewActions
-        organizationId={organizationId}
-        adminUser={adminUser}
-        courses={courses}
-        activate={
-          status === "PENDING" ? (
-            <ActivateOrganization
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="truncate text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
+            {organization.name}
+          </h1>
+          <OrganizationStatusBadge status={status} />
+          {status === "ACTIVE" || status === "DISABLED" ? (
+            <ToggleOrganizationStatus
               organizationId={organizationId}
-              adminEmail={adminUser?.email ?? "no admin user"}
+              status={status}
             />
-          ) : null
-        }
-      />
+          ) : null}
+        </div>
+        <OverviewActions
+          organizationId={organizationId}
+          adminUser={adminUser}
+          courses={courses}
+          activate={
+            status === "PENDING" ? (
+              <ActivateOrganization
+                organizationId={organizationId}
+                organizationName={organization.name}
+                adminEmail={adminUser?.email ?? "no admin user"}
+              />
+            ) : null
+          }
+        />
+      </div>
       <OpenItems isPending={status === "PENDING"} openItems={openItems} />
       <SummaryCards
         organizationId={organizationId}
