@@ -7,7 +7,6 @@ import {
   InboxIcon,
   ReceiptText,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { SidebarItem, SidebarLink } from "@/components/ui/sidebar";
 import {
   organizationSectionHref,
@@ -24,27 +23,24 @@ const sections = [
 ];
 
 const linkClassName =
-  "hover:bg-background/60 data-[active=true]:bg-background data-[active=true]:shadow-xs";
+  "px-2.5 py-[9px] text-sm font-medium text-secondary-foreground/85 hover:bg-muted-foreground/8 hover:text-foreground data-[active=true]:bg-primary/10 data-[active=true]:font-semibold data-[active=true]:text-foreground [&_svg]:text-muted-foreground data-[active=true]:[&_svg]:text-primary";
 
-const subLinkClassName = cn(linkClassName, "py-2 text-sm");
+const subLinkClassName = cn(linkClassName, "py-2 text-[13px]");
 
 export const AdminNav = (props: { inboxCount: number }) => {
   const { inboxCount } = props;
   const organization = useSidebarOrganization();
 
   return (
-    <nav className="grid items-start px-2 text-sm font-medium md:px-4">
+    <nav className="grid items-start gap-0.5">
       <SidebarItem>
         <SidebarLink href="/admin" className={linkClassName}>
           <InboxIcon className="size-4" />
           Inbox
           {inboxCount > 0 ? (
-            <Badge
-              variant="outline"
-              className="ml-auto rounded-full bg-background px-2 py-0 text-xs tabular-nums"
-            >
+            <span className="ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground tabular-nums">
               {inboxCount}
-            </Badge>
+            </span>
           ) : null}
         </SidebarLink>
       </SidebarItem>
@@ -64,8 +60,8 @@ export const AdminNav = (props: { inboxCount: number }) => {
               {label}
             </SidebarLink>
             {isOrganizationGroup ? (
-              <nav className="ml-6 grid gap-1 py-1">
-                <span className="truncate px-3 py-1 text-xs font-semibold text-muted-foreground">
+              <nav className="my-1 ml-[22px] grid gap-0.5 border-l pl-3">
+                <span className="truncate px-2.5 py-1.5 text-xs font-semibold text-muted-foreground">
                   {organization.name}
                 </span>
                 <SidebarLink

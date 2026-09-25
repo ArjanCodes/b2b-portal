@@ -86,3 +86,30 @@ export function formatDateTime(date: Date | string | number): string {
 export function formatLocalDateTime(date: Date): string {
   return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
 }
+
+const shortDateParts = (date: Date, withTime: boolean) =>
+  Object.fromEntries(
+    new Intl.DateTimeFormat("en-US", {
+      day: "numeric",
+      month: "short",
+      year: "numeric",
+      ...(withTime && { hour: "2-digit", minute: "2-digit", hour12: false }),
+      timeZone: "Europe/Amsterdam",
+    })
+      .formatToParts(date)
+      .map((part) => [part.type, part.value]),
+  );
+
+export function formatDateShort(date: Date): string {
+  const { day, month, year } = shortDateParts(date, false);
+  return `${day} ${month} ${year}`;
+}
+
+export function formatDateTimeShort(date: Date): string {
+  const { day, month, year, hour, minute } = shortDateParts(date, true);
+  return `${day} ${month} ${year}, ${hour}:${minute}`;
+}
+
+export function formatUnixDate(timestamp: number): string {
+  return formatDateShort(new Date(timestamp * 1000));
+}

@@ -1,11 +1,10 @@
 "use client";
 
-import { Check, PlusCircle } from "lucide-react";
+import { Check } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { FilterTrigger } from "@/components/admin/filter-menu";
 import { listHref } from "@/components/admin/list";
-import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   Command,
   CommandEmpty,
@@ -19,7 +18,6 @@ import {
   PopoverContent,
   PopoverTrigger,
 } from "@/components/ui/popover";
-import { Separator } from "@/components/ui/separator";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -48,21 +46,7 @@ export const OrganizationFilter = (props: Props) => {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="border-dashed">
-          <PlusCircle className="size-4" />
-          Organization
-          {current ? (
-            <>
-              <Separator orientation="vertical" className="mx-1 h-4" />
-              <Badge
-                variant="secondary"
-                className="max-w-40 truncate rounded-sm px-1 font-normal"
-              >
-                {current.name}
-              </Badge>
-            </>
-          ) : null}
-        </Button>
+        <FilterTrigger label="Organization" value={current?.name ?? "All"} />
       </PopoverTrigger>
       <PopoverContent className="w-60 p-0" align="start">
         <Command>
@@ -70,6 +54,15 @@ export const OrganizationFilter = (props: Props) => {
           <CommandList>
             <CommandEmpty>No results found.</CommandEmpty>
             <CommandGroup>
+              <CommandItem
+                value="all"
+                className="px-2"
+                onSelect={() => selected && select(selected)}
+                disabled={!selected}
+              >
+                <span className="mr-2 size-4" />
+                All organizations
+              </CommandItem>
               {options.map((option) => {
                 const isSelected = option.id === selected;
 
