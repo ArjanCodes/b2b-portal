@@ -1,15 +1,20 @@
-import { parseStatus } from "@/components/admin/list";
+import Link from "next/link";
+import { ALL_STATUSES, parseStatus, statusHref } from "@/components/admin/list";
 import {
-  ListBox,
+  EmptyRow,
+  ListCard,
   ListToolbar,
   OpenInStripe,
+  type PillTone,
   ROW,
   RowAmount,
+  RowDate,
+  RowNumber,
   RowOrganization,
+  StatusPill,
 } from "@/components/admin/list-rows";
 import { OrganizationFilter } from "@/components/admin/organization-filter";
 import { StatusFilter } from "@/components/admin/status-filter";
-import { Badge } from "@/components/ui/badge";
 import { getOrganizationOptions } from "@/features/organizations/db";
 import { customerFilterFor } from "@/features/organizations/list-rows";
 import { AcceptQuote } from "@/features/quotes/components/accept-quote";
@@ -19,9 +24,19 @@ import {
   type QuoteStatusFilter,
 } from "@/features/quotes/list";
 import { loadQuotesList, type QuoteListRow } from "@/features/quotes/load";
-import { formatUnixDateLong } from "@/lib/helpers/date";
+import { formatUnixDate } from "@/lib/helpers/date";
 
-const QUOTE_ROW = `${ROW} grid-cols-[minmax(0,1fr)_7rem_11rem_18.5rem]`;
+const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_20rem]";
+
+const QUOTE_ROW = `${ROW} ${QUOTE_GRID}`;
+
+const STATUS_TONES: Record<QuoteListRow["statusLabel"], PillTone> = {
+  Draft: "info",
+  Open: "attention",
+  Accepted: "success",
+  Canceled: "neutral",
+  Expired: "neutral",
+};
 
 const QuoteRow = (props: { row: QuoteListRow }) => {
   const { row } = props;
@@ -29,21 +44,24 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
 
   return (
     <li className={QUOTE_ROW}>
+      <RowNumber caption={`Created ${formatUnixDate(row.createdAt)}`}>
+        {row.number}
+      </RowNumber>
       <RowOrganization
-        number={row.number}
         organization={organization}
         customerId={row.customerId}
         detail={row.lineSummary}
       />
-      <div>
-        <Badge variant="secondary">{row.statusLabel}</Badge>
-      </div>
       <RowAmount
         amount={row.amountTotal}
         currency={row.currency}
-        caption={`Expires ${formatUnixDateLong(row.expiresAt)}`}
+        align="right"
       />
-      <div className="flex justify-end gap-2">
+      <StatusPill tone={STATUS_TONES[row.statusLabel]}>
+        {row.statusLabel}
+      </StatusPill>
+      <RowDate>{formatUnixDate(row.expiresAt)}</RowDate>
+      <div className="flex justify-end gap-1.5">
         <OpenInStripe href={row.dashboardUrl} />
         {row.statusLabel === "Open" && organization ? (
           <>
@@ -83,6 +101,16 @@ export const QuotesList = async (props: Props) => {
     showOrganizationFilter ? getOrganizationOptions() : [],
   ]);
 
+  const organization = showOrganizationFilter ? organizationId : undefined;
+  const statusLabel =
+    status === ALL_STATUSES
+      ? "quotes"
+      : `${status} ${rows.length === 1 ? "quote" : "quotes"}`;
+  const title =
+    status === ALL_STATUSES
+      ? "All quotes"
+      : `${QUOTE_STATUS_OPTIONS.find((option) => option.value === status)?.label} quotes`;
+
   return (
     <div className="grid gap-4">
       <ListToolbar action={props.action}>
@@ -91,7 +119,7 @@ export const QuotesList = async (props: Props) => {
           current={status}
           defaultStatus={defaultStatus}
           pathname={pathname}
-          organization={showOrganizationFilter ? organizationId : undefined}
+          organization={organization}
         />
         {showOrganizationFilter ? (
           <OrganizationFilter
@@ -102,18 +130,64 @@ export const QuotesList = async (props: Props) => {
           />
         ) : null}
       </ListToolbar>
-      <ListBox
+      <ListCard
+        title={title}
         count={rows.length}
+        columns={{
+          className: QUOTE_GRID,
+          headers: [
+            "Number",
+            "Organization",
+            "Amount",
+            "Status",
+            "Expires",
+            "",
+          ],
+        }}
         empty={
-          customerFilter
-            ? "No quotes match this filter."
-            : "This organization has no Stripe customer yet."
+          <EmptyRow>
+            {customerFilter
+              ? "No quotes match this filter."
+              : "This organization has no Stripe customer yet."}
+          </EmptyRow>
+        }
+        footer={
+          <>
+            <span>
+              {rows.length} {statusLabel}
+            </span>
+            {status === ALL_STATUSES ? (
+              <Link
+                href={statusHref({
+                  pathname,
+                  status: defaultStatus,
+                  defaultStatus,
+                  organization,
+                })}
+                className="hover:text-foreground"
+              >
+                Show open only
+              </Link>
+            ) : (
+              <Link
+                href={statusHref({
+                  pathname,
+                  status: ALL_STATUSES,
+                  defaultStatus,
+                  organization,
+                })}
+                className="hover:text-foreground"
+              >
+                Show accepted, canceled and expired
+              </Link>
+            )}
+          </>
         }
       >
         {rows.map((row) => (
           <QuoteRow key={row.id} row={row} />
         ))}
-      </ListBox>
+      </ListCard>
     </div>
   );
 };

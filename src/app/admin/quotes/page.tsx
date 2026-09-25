@@ -1,3 +1,4 @@
+import { AdminPage, PageHeader } from "@/components/admin/page";
 import { QuotesList } from "@/features/quotes/components";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
@@ -8,8 +9,11 @@ export default async function Page(props: {
   const { status, organization } = await props.searchParams;
 
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Quotes</h1>
+    <AdminPage>
+      <PageHeader
+        title="Quotes"
+        description="Stripe quotes across every organization. Open quotes also appear in the Inbox."
+      />
       <QuotesList
         pathname="/admin/quotes"
         status={status}
@@ -19,6 +23,6 @@ export default async function Page(props: {
         }
         showOrganizationFilter
       />
-    </div>
+    </AdminPage>
   );
 }

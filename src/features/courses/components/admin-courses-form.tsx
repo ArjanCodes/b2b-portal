@@ -49,21 +49,23 @@ export function CoursesForm(props: Props) {
     },
     successMessage: "Course visibility updated successfully",
     errorMessage: "Failed to update course visibility",
+    onSuccess: ({ input, form }) => form.reset(input),
   });
+
+  const isDirty = form.formState.isDirty;
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-8">
-        <div>
-          <div className="space-y-4">
-            {courses.map((course, index) => (
+      <form onSubmit={onSubmit} className="grid gap-6">
+        <ul className="divide-y border-t">
+          {courses.map((course, index) => (
+            <li key={course.id}>
               <FormField
-                key={course.id}
                 control={form.control}
                 name={`courses.${index}.visible`}
                 render={({ field }) => (
-                  <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-                    <div className="space-y-0.5">
+                  <FormItem className="flex flex-row items-center justify-between gap-4 px-4 py-3">
+                    <div className="grid gap-0.5">
                       <FormLabel className="text-base">
                         {course.title}
                       </FormLabel>
@@ -78,11 +80,15 @@ export function CoursesForm(props: Props) {
                   </FormItem>
                 )}
               />
-            ))}
-          </div>
-        </div>
+            </li>
+          ))}
+        </ul>
 
-        <Button type="submit" disabled={isPending}>
+        <Button
+          type="submit"
+          className="justify-self-start"
+          disabled={!isDirty || isPending}
+        >
           {isPending && <Loader2Icon className="mr-2 h-4 w-4 animate-spin" />}
           Update course visibility
         </Button>

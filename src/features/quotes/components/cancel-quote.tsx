@@ -34,7 +34,10 @@ export const CancelQuote = (props: Props) => {
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId, quoteId })}
       trigger={
-        <Button size="sm" variant="outline">
+        <Button
+          variant="ghost"
+          className="rounded-lg text-secondary-foreground"
+        >
           Cancel
         </Button>
       }
