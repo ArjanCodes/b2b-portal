@@ -40,7 +40,6 @@ export const ActivateOrganization = (props: {
       }
       confirmLabel="Activate account"
       confirmVariant="default"
-      placement="top-end"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId, action: "activate" })}
       trigger={
