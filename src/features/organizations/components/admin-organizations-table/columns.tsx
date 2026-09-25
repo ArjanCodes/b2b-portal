@@ -1,47 +1,63 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { Column, ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
+import { ArrowDown, ArrowUp, ChevronRight, ChevronsUpDown } from "lucide-react";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
-import { formatDateTime } from "@/lib/helpers/date";
+import { formatDateShort } from "@/lib/helpers/date";
+import { cn } from "@/lib/utils";
 import type { TableOrganization } from "./data-table";
 
 const SortHeader = (props: {
   column: Column<TableOrganization>;
   label: string;
+  align?: "right";
 }) => {
-  const { column, label } = props;
+  const { column, label, align } = props;
+  const sorted = column.getIsSorted();
+  const Icon =
+    sorted === "asc" ? ArrowUp : sorted === "desc" ? ArrowDown : ChevronsUpDown;
 
   return (
-    <Button
-      variant="ghost"
-      onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
+    <button
+      type="button"
+      onClick={() => column.toggleSorting(sorted === "asc")}
+      className={cn(
+        "inline-flex h-full items-center gap-1 text-xs font-semibold tracking-[0.01em] text-muted-foreground transition-colors hover:text-foreground",
+        align === "right" && "w-full justify-end",
+      )}
     >
       {label}
-      <CaretSortIcon className="ml-2 size-4" />
-    </Button>
+      <Icon className={cn("size-3.5", sorted ? "" : "opacity-50")} />
+    </button>
   );
 };
 
-const DateCell = (props: { date: Date | null }) =>
-  props.date ? <div>{formatDateTime(props.date)}</div> : <div>N/A</div>;
+const DateCell = (props: { date: Date | null }) => (
+  <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+    {props.date ? formatDateShort(props.date) : "Never"}
+  </span>
+);
 
 export const columns: ColumnDef<TableOrganization>[] = [
   {
     accessorKey: "name",
     header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => (
-      <div className="ml-4 font-medium capitalize">{row.original.name}</div>
+      <span className="block truncate pl-2 text-sm font-semibold">
+        {row.original.name}
+      </span>
     ),
   },
   {
     accessorKey: "adminEmail",
     header: ({ column }) => <SortHeader column={column} label="Admin email" />,
     cell: ({ row }) => (
-      <div className="lowercase">{row.original.adminEmail}</div>
+      <span className="block truncate text-[13px] text-secondary-foreground">
+        {row.original.adminEmail}
+      </span>
     ),
   },
   {
     accessorKey: "status",
+    size: 110,
     header: ({ column }) => <SortHeader column={column} label="Status" />,
     cell: ({ row }) => <OrganizationStatusBadge status={row.original.status} />,
     filterFn: (row, columnId, statuses: string[]) =>
@@ -49,38 +65,47 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "usersCount",
+    size: 80,
     header: ({ column }) => (
-      <div className="flex justify-end">
-        <SortHeader column={column} label="Users" />
-      </div>
+      <SortHeader column={column} label="Users" align="right" />
     ),
     cell: ({ row }) => (
-      <div className="pr-4 text-right tabular-nums">
+      <span className="block text-right text-sm tabular-nums">
         {row.original.usersCount}
-      </div>
+      </span>
     ),
   },
   {
     accessorKey: "seatsCount",
+    size: 80,
     header: ({ column }) => (
-      <div className="flex justify-end">
-        <SortHeader column={column} label="Seats" />
-      </div>
+      <SortHeader column={column} label="Seats" align="right" />
     ),
     cell: ({ row }) => (
-      <div className="pr-4 text-right tabular-nums">
+      <span className="block text-right text-sm tabular-nums">
         {row.original.seatsCount}
-      </div>
+      </span>
     ),
   },
   {
     accessorKey: "createdAt",
+    size: 130,
     header: ({ column }) => <SortHeader column={column} label="Created" />,
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
   },
   {
     accessorKey: "lastActive",
+    size: 130,
     header: ({ column }) => <SortHeader column={column} label="Last login" />,
     cell: ({ row }) => <DateCell date={row.original.lastActive} />,
+  },
+  {
+    id: "open",
+    size: 40,
+    header: () => null,
+    enableSorting: false,
+    cell: () => (
+      <ChevronRight className="ml-auto mr-2 size-4 text-muted-foreground" />
+    ),
   },
 ];

@@ -1,5 +1,11 @@
+import {
+  Armchair,
+  ChevronRight,
+  GraduationCap,
+  type LucideIcon,
+  Users,
+} from "lucide-react";
 import Link from "next/link";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   type OrganizationSectionSegment,
   organizationSectionHref,
@@ -14,30 +20,28 @@ type Props = {
 
 const SummaryCard = (props: {
   href: string;
+  icon: LucideIcon;
   label: string;
   count: number;
-  detail?: string;
+  detail: string;
 }) => {
-  const { href, label, count, detail } = props;
+  const { href, icon: Icon, label, count, detail } = props;
 
   return (
     <Link
       href={href}
-      className="rounded-xl focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+      data-admin-card
+      className="grid gap-2.5 rounded-xl border bg-card p-4 px-[18px] transition-colors hover:bg-muted-foreground/6 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
     >
-      <Card className="h-full transition-colors hover:bg-muted/60">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium text-muted-foreground">
-            {label}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-3xl font-semibold tabular-nums">{count}</p>
-          {detail ? (
-            <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
-          ) : null}
-        </CardContent>
-      </Card>
+      <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+        <Icon className="size-4" />
+        {label}
+        <ChevronRight className="ml-auto size-4" />
+      </span>
+      <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+        {count}
+      </span>
+      <span className="text-[13px] text-secondary-foreground">{detail}</span>
     </Link>
   );
 };
@@ -50,17 +54,30 @@ export const SummaryCards = (props: Props) => {
 
   return (
     <div className="grid gap-4 sm:grid-cols-3">
-      <SummaryCard href={hrefOf("users")} label="Users" count={users} />
+      <SummaryCard
+        href={hrefOf("users")}
+        icon={Users}
+        label="Users"
+        count={users}
+        detail={users === 0 ? "No users yet" : "Admins and members"}
+      />
       <SummaryCard
         href={hrefOf("seats")}
+        icon={Armchair}
         label="Seats"
         count={seats.total}
-        detail={`${seats.assigned} assigned, ${seats.unassigned} unassigned`}
+        detail={
+          seats.total === 0
+            ? "None purchased yet"
+            : `${seats.assigned} assigned · ${seats.unassigned} unassigned`
+        }
       />
       <SummaryCard
         href={hrefOf("learners")}
+        icon={GraduationCap}
         label="Learners"
         count={learners}
+        detail={learners === 0 ? "No learners added" : "Enrolled in courses"}
       />
     </div>
   );

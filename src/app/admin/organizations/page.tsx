@@ -1,3 +1,4 @@
+import { AdminPage, PageHeader } from "@/components/admin/page";
 import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
 import { toOrganizationDirectoryRow } from "@/features/organizations/core";
@@ -10,14 +11,15 @@ export default async function Page() {
   const organizations = await getOrganizationsDirectory();
 
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <div className="flex items-center justify-between gap-4">
-        <h1 className="text-2xl font-semibold tracking-tight">Organizations</h1>
-        <CreateOrganization />
-      </div>
+    <AdminPage>
+      <PageHeader
+        title="Organizations"
+        description="Every customer, reviewed or not. Pending ones also appear in the Inbox."
+        action={<CreateOrganization />}
+      />
       <OrganizationsDataTable
         data={organizations.map(toOrganizationDirectoryRow)}
       />
-    </div>
+    </AdminPage>
   );
 }

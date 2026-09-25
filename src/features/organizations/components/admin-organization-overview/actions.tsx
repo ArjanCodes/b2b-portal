@@ -29,21 +29,21 @@ export const OverviewActions = (props: Props) => {
   const [quoteOpen, setQuoteOpen] = useState(false);
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="ml-auto flex flex-wrap items-center gap-2">
       {activate}
       {courses.length > 0 ? (
         <CreateEmptySeats
           organizationId={organizationId}
           courses={courses}
-          variant="outline"
+          variant="secondary"
         />
       ) : null}
       {adminUser ? <ImpersonateAdmin userId={adminUser.id} /> : null}
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="outline">
+          <Button variant="outline" className="gap-2 rounded-lg">
             More
-            <ChevronDownIcon className="size-4" />
+            <ChevronDownIcon className="size-4 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
         <DropdownMenuContent align="start">

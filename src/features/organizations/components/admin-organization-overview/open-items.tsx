@@ -1,8 +1,6 @@
-import {
-  InboxGroup,
-  InvoiceRow,
-  QuoteRow,
-} from "@/features/inbox/components/inbox";
+import { CircleCheck } from "lucide-react";
+import { ListCard } from "@/components/admin/list-rows";
+import { InvoiceRow, QuoteRow } from "@/features/inbox/components/inbox";
 import type { OrganizationOpenItems } from "@/features/inbox/load";
 
 type Props = {
@@ -10,41 +8,30 @@ type Props = {
   openItems: OrganizationOpenItems;
 };
 
-const Notice = (props: { children: React.ReactNode }) => (
-  <section className="grid gap-2">
-    <h2 className="text-sm font-semibold text-muted-foreground">Open items</h2>
-    <p className="rounded-lg border border-dashed p-4 text-sm text-muted-foreground">
-      {props.children}
-    </p>
-  </section>
-);
-
 export const OpenItems = (props: Props) => {
   const { isPending, openItems } = props;
   const { draftInvoices, openQuotes } = openItems;
 
-  if (draftInvoices.length === 0 && openQuotes.length === 0) {
-    return (
-      <Notice>
-        {isPending
-          ? "A pending organization cannot order until it is activated."
-          : "Nothing open."}
-      </Notice>
-    );
-  }
-
   return (
-    <>
-      <InboxGroup title="Draft invoices" count={draftInvoices.length}>
-        {draftInvoices.map((row) => (
-          <InvoiceRow key={row.id} row={row} />
-        ))}
-      </InboxGroup>
-      <InboxGroup title="Open quotes" count={openQuotes.length}>
-        {openQuotes.map((row) => (
-          <QuoteRow key={row.id} row={row} />
-        ))}
-      </InboxGroup>
-    </>
+    <ListCard
+      title="Open items"
+      count={draftInvoices.length + openQuotes.length}
+      hint="Same rows as the Inbox, filtered to this organization"
+      empty={
+        <p className="flex items-center gap-2 px-4 py-[22px] text-sm text-muted-foreground">
+          <CircleCheck className="size-4 shrink-0" />
+          {isPending
+            ? "Nothing open. A pending organization cannot order or assign seats until it is activated."
+            : "Nothing open."}
+        </p>
+      }
+    >
+      {draftInvoices.map((row) => (
+        <InvoiceRow key={row.id} row={row} lead="Draft invoice" />
+      ))}
+      {openQuotes.map((row) => (
+        <QuoteRow key={row.id} row={row} lead="Open quote" />
+      ))}
+    </ListCard>
   );
 };

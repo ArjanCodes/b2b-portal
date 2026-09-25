@@ -1,8 +1,9 @@
 import type { Organization } from "@prisma/client";
-import { ExternalLink } from "lucide-react";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ChevronRight, ExternalLink } from "lucide-react";
+import Link from "next/link";
 import { formatCountry } from "@/features/inbox/core";
-import { formatDateTime } from "@/lib/helpers/date";
+import { organizationSectionHref } from "@/features/organizations/sections";
+import { formatDateTimeShort } from "@/lib/helpers/date";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 
 type Props = {
@@ -19,51 +20,47 @@ const Muted = (props: { children: React.ReactNode }) => (
   <span className="text-muted-foreground">{props.children}</span>
 );
 
-const Lines = (props: { lines: (string | null | undefined)[] }) => (
-  <>
-    {props.lines.filter(Boolean).map((line) => (
-      <span key={line} className="block">
-        {line}
-      </span>
-    ))}
-  </>
-);
-
 export const AtAGlance = (props: Props) => {
   const { organization, adminUser } = props;
   const { billingAddress, stripeCustomerId } = organization;
 
+  const address = [
+    billingAddress.line1,
+    billingAddress.line2,
+    [billingAddress.postalCode, billingAddress.city].filter(Boolean).join(" "),
+    billingAddress.state,
+    formatCountry(billingAddress.country),
+  ]
+    .filter(Boolean)
+    .join(", ");
+
   const rows = [
     {
       label: "Admin",
-      value: adminUser ? (
-        <Lines lines={[adminUser.name, adminUser.email]} />
-      ) : (
-        <Muted>No admin user</Muted>
-      ),
+      value: adminUser?.name || <Muted>No admin user</Muted>,
+    },
+    {
+      label: "Admin email",
+      value: adminUser?.email || <Muted>No admin user</Muted>,
     },
     {
       label: "Billing email",
       value: organization.billingEmail || <Muted>Not set</Muted>,
     },
     {
-      label: "Billing address",
-      value: (
-        <Lines
-          lines={[
-            billingAddress.line1,
-            billingAddress.line2,
-            [billingAddress.postalCode, billingAddress.city]
-              .filter(Boolean)
-              .join(" "),
-            billingAddress.state,
-            formatCountry(billingAddress.country),
-          ]}
-        />
+      label: organization.status === "PENDING" ? "Signed up" : "Activated",
+      value: organization.createdAt ? (
+        formatDateTimeShort(organization.createdAt)
+      ) : (
+        <Muted>Unknown</Muted>
       ),
     },
     {
-      label: "Tax id",
+      label: "Billing address",
+      value: address || <Muted>Not set</Muted>,
+    },
+    {
+      label: "Tax ID",
       value: organization.taxId || <Muted>Not set</Muted>,
     },
     {
@@ -73,44 +70,46 @@ export const AtAGlance = (props: Props) => {
           href={stripeDashboardUrl("customers", stripeCustomerId)}
           target="_blank"
           rel="noreferrer"
-          className="inline-flex items-center gap-1 font-mono text-sm hover:underline"
+          className="inline-flex max-w-full items-center gap-1 underline decoration-input underline-offset-[3px] hover:decoration-foreground"
         >
-          {stripeCustomerId}
-          <ExternalLink className="size-3.5" />
+          <span className="truncate">{stripeCustomerId}</span>
+          <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
         </a>
       ) : (
         <Muted>Not linked</Muted>
       ),
     },
     {
-      label: "Signed up",
-      value: organization.createdAt ? (
-        formatDateTime(organization.createdAt)
-      ) : (
-        <Muted>Unknown</Muted>
-      ),
-    },
-    {
-      label: "Seat access",
+      label: "Seat access policy",
       value: SEAT_ACCESS_LABELS[organization.seatAccessPolicy],
     },
   ];
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-base">At a glance</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <dl className="grid grid-cols-[minmax(0,10rem)_minmax(0,1fr)] gap-x-4 gap-y-3 text-sm">
-          {rows.map(({ label, value }) => (
-            <div key={label} className="contents">
-              <dt className="text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 break-words">{value}</dd>
-            </div>
-          ))}
-        </dl>
-      </CardContent>
-    </Card>
+    <section
+      data-admin-card
+      className="grid gap-4 rounded-xl border bg-card p-4 px-[18px]"
+    >
+      <div className="flex items-center justify-between gap-4">
+        <h2 className="text-[15px] font-semibold">At a glance</h2>
+        <Link
+          href={organizationSectionHref(organization.id, "details")}
+          className="inline-flex items-center gap-0.5 text-[13px] text-secondary-foreground hover:text-foreground"
+        >
+          Edit details
+          <ChevronRight className="size-3.5" />
+        </Link>
+      </div>
+      <dl className="grid grid-cols-2 gap-x-6 gap-y-4 lg:grid-cols-4">
+        {rows.map(({ label, value }) => (
+          <div key={label} className="grid min-w-0 gap-1">
+            <dt className="text-xs font-medium text-muted-foreground">
+              {label}
+            </dt>
+            <dd className="truncate text-sm">{value}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
   );
 };
