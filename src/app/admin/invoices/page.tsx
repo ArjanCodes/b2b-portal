@@ -1,3 +1,4 @@
+import { AdminPage, PageHeader } from "@/components/admin/page";
 import { InvoicesList } from "@/features/billing/components/invoices-list";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
@@ -8,8 +9,11 @@ export default async function Page(props: {
   const { status, organization } = await props.searchParams;
 
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Invoices</h1>
+    <AdminPage>
+      <PageHeader
+        title="Invoices"
+        description="Stripe invoices across every organization. Draft invoices also appear in the Inbox."
+      />
       <InvoicesList
         pathname="/admin/invoices"
         status={status}
@@ -19,6 +23,6 @@ export default async function Page(props: {
         }
         showOrganizationFilter
       />
-    </div>
+    </AdminPage>
   );
 }

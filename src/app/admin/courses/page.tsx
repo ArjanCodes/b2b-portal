@@ -1,10 +1,4 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { AdminPage, PageHeader } from "@/components/admin/page";
 import { CoursesForm } from "@/features/courses/components/admin-courses-form";
 import { getCourses } from "@/features/courses/db";
 import { requireSysAdmin } from "@/lib/auth/rsc";
@@ -14,25 +8,19 @@ export default async function Page() {
 
   const data = await getCourses();
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <Card>
-        <CardHeader>
-          <CardTitle>Courses</CardTitle>
-          <CardDescription>
-            You can update your course visibility here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CoursesForm
-            courses={data.map((c) => ({
-              id: c.id,
-              title: c.name,
-              description: c.description || "",
-              visible: !c.archived,
-            }))}
-          />
-        </CardContent>
-      </Card>
-    </div>
+    <AdminPage>
+      <PageHeader
+        title="Courses"
+        description="Choose which courses organizations can see and order."
+      />
+      <CoursesForm
+        courses={data.map((c) => ({
+          id: c.id,
+          title: c.name,
+          description: c.description || "",
+          visible: !c.archived,
+        }))}
+      />
+    </AdminPage>
   );
 }

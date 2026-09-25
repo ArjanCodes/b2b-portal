@@ -33,12 +33,12 @@ export const AcceptQuote = (props: Props) => {
 
   return (
     <Button
-      size="sm"
       variant="outline"
+      className="gap-2 rounded-lg"
       disabled={isExecuting}
       onClick={() => execute(props)}
     >
-      {isExecuting ? <Loader2 className="size-3.5 animate-spin" /> : null}
+      {isExecuting ? <Loader2 className="size-4 animate-spin" /> : null}
       Accept
     </Button>
   );
