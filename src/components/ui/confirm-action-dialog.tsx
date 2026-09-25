@@ -13,7 +13,6 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { Button, type ButtonProps } from "@/components/ui/button";
-import { cn } from "@/lib/utils";
 
 type Props = {
   open: boolean;
@@ -25,8 +24,6 @@ type Props = {
   confirmLabel?: string;
   confirmVariant?: ButtonProps["variant"];
   confirmDisabled?: boolean;
-  /** Where the dialog appears. "top-end" keeps it next to a header action. */
-  placement?: "center" | "top-end";
   /** Rendered as the dialog trigger. Omit when opening the dialog externally. */
   trigger?: ReactNode;
   /**
@@ -52,7 +49,6 @@ export function ConfirmActionDialog({
   confirmLabel = "Confirm",
   confirmVariant = "destructive",
   confirmDisabled = false,
-  placement = "center",
   trigger,
   stopPropagation = false,
 }: Props) {
@@ -67,14 +63,7 @@ export function ConfirmActionDialog({
           {trigger}
         </AlertDialogTrigger>
       ) : null}
-      <AlertDialogContent
-        className={cn(
-          "sm:max-w-[440px]",
-          placement === "top-end" &&
-            "top-[88px] right-10 left-auto origin-top-right translate-x-0 translate-y-0 data-[state=closed]:slide-out-to-top-1 data-[state=open]:slide-in-from-top-1",
-        )}
-        onClick={stop}
-      >
+      <AlertDialogContent className="sm:max-w-[440px]" onClick={stop}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
