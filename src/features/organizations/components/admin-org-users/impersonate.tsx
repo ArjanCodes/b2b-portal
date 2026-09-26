@@ -1,56 +1,34 @@
 "use client";
 
-import { Loader2, UserCheck } from "lucide-react";
+import { Eye } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { RowAction } from "@/components/admin/row-action";
 import { impersonateUser } from "@/features/auth/actions";
-import type { TableUser } from "./table";
 
 type Props = {
-  user: TableUser;
+  userId: string;
+  name: string;
 };
 
 export const ImpersonateUser = (props: Props) => {
-  const { user } = props;
-  const { executeAsync, isExecuting } = useAction(impersonateUser, {
+  const { userId, name } = props;
+
+  const { execute, isExecuting } = useAction(impersonateUser, {
     onSuccess: () => {
-      toast.success(`Impersonating user:${user.name}`);
+      toast.success(`Impersonating ${name}`);
     },
     onError: ({ error }) => {
       toast.error(error.serverError || "Failed to impersonate user");
     },
   });
 
-  const handleImpersonation = async () => {
-    await executeAsync({
-      userId: user?.id || "",
-    });
-  };
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            onClick={handleImpersonation}
-            disabled={isExecuting}
-            size="icon"
-          >
-            {isExecuting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <UserCheck className="size-4" />
-            )}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">Impersonate user</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <RowAction
+      icon={Eye}
+      label={`Impersonate ${name}`}
+      disabled={isExecuting}
+      onClick={() => execute({ userId })}
+    />
   );
 };

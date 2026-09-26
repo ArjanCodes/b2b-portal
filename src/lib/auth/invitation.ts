@@ -11,6 +11,8 @@ import {
 } from "@/lib/helpers/date";
 import { readableCode } from "./crypto";
 
+export const INVITATION_TTL_DAYS = 7;
+
 export const generateInvitation = async ({
   name,
   email,
@@ -45,7 +47,7 @@ export const generateInvitation = async ({
     code,
     role,
     status: "PENDING",
-    expiresAt: createDate(new TimeSpan(7, "d")),
+    expiresAt: createDate(new TimeSpan(INVITATION_TTL_DAYS, "d")),
   });
   return invitation;
 };
