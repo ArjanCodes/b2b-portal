@@ -29,6 +29,7 @@ import {
   createEmptySeatsSchema,
   deleteSeatsSchema,
   revokeSeatSchema,
+  revokeSeatsSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
@@ -159,7 +160,7 @@ export const createEmptySeatsAction = sysAdminActionClient
       `Created ${emptySeats.count} empty seats for ${organizationId}`,
     );
 
-    revalidatePath(`/admin/organizations/${organizationId}`);
+    revalidateOrganizationSeats(organizationId);
 
     return { seats: emptySeats };
   });
@@ -234,53 +235,80 @@ export const deleteSeatsAction = sysAdminActionClient
     return { seats: deletedSeats };
   });
 
+async function revokeSeat(seatId: string) {
+  const seat = await getSeatById(seatId);
+
+  if (!seat) {
+    logger.error(`Seat not found for ${seatId}`);
+    throw new ActionError("Seat not found");
+  }
+
+  if (!seat.learnerId) {
+    throw new ActionError("Seat is not assigned to any learner");
+  }
+
+  const learner = await getLearnerById(seat.learnerId);
+
+  if (!learner) {
+    logger.error(`Learner not found for ${seat.learnerId}`);
+    throw new ActionError(`Learner not found for ${seat.learnerId}`);
+  }
+
+  const course = await getCourseById(seat.courseId);
+
+  if (!course) {
+    logger.error(`Course not found for ${seat.courseId}`);
+    throw new ActionError("Course not found");
+  }
+
+  await revokeStripeOffer({
+    stripeProductId: course.stripeProductId,
+    email: learner.email,
+  });
+
+  logger.info(`Seat for ${learner.id} revoked in Kajabi`);
+
+  const updatedSeat = await updateSeatById(seatId, {
+    learnerId: null,
+    assignedAt: null,
+  });
+
+  logger.info(`Revoked seat ${seatId} from learner: ${learner.id}`);
+
+  return updatedSeat;
+}
+
+function revalidateOrganizationSeats(organizationId: string) {
+  revalidatePath(`/admin/organizations/${organizationId}`);
+  revalidatePath(`/admin/organizations/${organizationId}/seats`);
+}
+
 export const revokeSeatAction = sysAdminActionClient
   .inputSchema(revokeSeatSchema)
   .action(async ({ parsedInput }) => {
-    const { seatId } = parsedInput;
+    const updatedSeat = await revokeSeat(parsedInput.seatId);
 
-    const seat = await getSeatById(seatId);
-
-    if (!seat) {
-      logger.error(`Seat not found for ${seatId}`);
-      throw new ActionError("Seat not found");
-    }
-
-    if (!seat.learnerId) {
-      throw new ActionError("Seat is not assigned to any learner");
-    }
-
-    const learner = await getLearnerById(seat.learnerId);
-
-    if (!learner) {
-      logger.error(`Learner not found for ${seat.learnerId}`);
-      throw new ActionError(`Learner not found for ${seat.learnerId}`);
-    }
-
-    const course = await getCourseById(seat.courseId);
-
-    if (!course) {
-      logger.error(`Course not found for ${seat.courseId}`);
-      throw new ActionError("Course not found");
-    }
-
-    await revokeStripeOffer({
-      stripeProductId: course.stripeProductId,
-      email: learner.email,
-    });
-
-    logger.info(`Seat for ${learner.id} revoked in Kajabi`);
-
-    const updatedSeat = await updateSeatById(seatId, {
-      learnerId: null,
-      assignedAt: null,
-    });
-
-    logger.info(`Revoked seat ${seatId} from learner: ${learner.id}`);
-
-    revalidatePath(`/admin/organizations/${seat.organizationId}`);
+    revalidateOrganizationSeats(updatedSeat.organizationId);
 
     return { seat: updatedSeat };
+  });
+
+export const revokeSeatsAction = sysAdminActionClient
+  .inputSchema(revokeSeatsSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, seats } = parsedInput;
+
+    const revokedSeats = [];
+
+    try {
+      for (const seat of seats) {
+        revokedSeats.push(await revokeSeat(seat.id));
+      }
+    } finally {
+      revalidateOrganizationSeats(organizationId);
+    }
+
+    return { seats: revokedSeats };
   });
 
 export const adminAssignSeatAction = sysAdminActionClient
@@ -338,6 +366,8 @@ export const adminAssignSeatAction = sysAdminActionClient
     const assignedSeat = await getSeatById(seatId);
 
     logger.info(`Seat ${seatId} assigned to ${learner.id}`);
+
+    revalidateOrganizationSeats(seat.organizationId);
 
     return {
       assignedSeat,

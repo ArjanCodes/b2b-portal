@@ -1,7 +1,7 @@
 "use client";
 
 import type { Course } from "@prisma/client";
-import { Loader2Icon, PlusIcon } from "lucide-react";
+import { LayoutGrid, Loader2Icon } from "lucide-react";
 import { useState } from "react";
 import { Button, type ButtonProps } from "@/components/ui/button";
 import {
@@ -63,8 +63,8 @@ export const CreateEmptySeats = (props: Props) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant={variant} className="rounded-lg">
-          <PlusIcon className="mr-2 size-4" />
+        <Button variant={variant} className="gap-2 rounded-lg">
+          <LayoutGrid className="size-4" />
           Generate empty seats
         </Button>
       </DialogTrigger>
