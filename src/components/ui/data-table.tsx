@@ -98,6 +98,7 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    initialState: { pagination: { pageSize: 10 } },
     state: { sorting, columnFilters, columnVisibility, rowSelection },
   });
 
@@ -182,7 +183,7 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
-        <div className="border-t px-2 py-2">
+        <div className="border-t px-4 py-2.5">
           <DataTablePagination table={table} countLabel={countLabel} />
         </div>
       </div>
