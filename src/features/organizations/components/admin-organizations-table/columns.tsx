@@ -5,8 +5,8 @@ import { formatDateShort } from "@/lib/helpers/date";
 import { cn } from "@/lib/utils";
 import type { TableOrganization } from "./data-table";
 
-const SortHeader = (props: {
-  column: Column<TableOrganization>;
+export const SortHeader = <TData,>(props: {
+  column: Column<TData>;
   label: string;
   align?: "right";
 }) => {

@@ -27,7 +27,7 @@ export const FilterTrigger = forwardRef<
     className={cn(filterTriggerClassName, className)}
     {...props}
   >
-    <span className="text-muted-foreground">{label}</span>
+    <span className="text-muted-foreground">{label} ·</span>
     <span className="max-w-48 truncate font-medium">{value}</span>
     <ChevronDown className="size-3.5 text-muted-foreground" />
   </button>

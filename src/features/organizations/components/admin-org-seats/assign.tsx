@@ -1,7 +1,12 @@
 "use client";
 
-import { Loader2Icon, UserPlus2Icon } from "lucide-react";
-import { useState } from "react";
+import { zodResolver } from "@hookform/resolvers/zod";
+import { Loader2Icon, UserPlus } from "lucide-react";
+import { useAction } from "next-safe-action/hooks";
+import { useId, useState } from "react";
+import { useForm } from "react-hook-form";
+import { toast } from "sonner";
+import { RowAction } from "@/components/admin/row-action";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,7 +15,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog";
 import {
   Form,
@@ -23,45 +27,97 @@ import {
 import { Input } from "@/components/ui/input";
 import { adminAssignSeatAction } from "@/features/seats/actions";
 import { assignSeatSchema } from "@/features/seats/schema";
-import { useActionForm } from "@/hooks/use-action-form";
+import { type AssignOutcome, assignSummary, pluralizeSeats } from "./selection";
+import type { SeatRow } from "./table";
+
+const learnerSchema = assignSeatSchema.pick({ name: true, email: true });
 
 type Props = {
-  seatId: string;
-  courseId: string;
+  seats: Pick<SeatRow, "id" | "courseId">[];
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onAssigned?: () => void;
 };
 
-export const AssignSeat = (props: Props) => {
-  const { seatId, courseId } = props;
+export const AssignSeatDialog = (props: Props) => {
+  const { seats, open, onOpenChange, onAssigned } = props;
+  const formId = useId();
+  const isBulk = seats.length > 1;
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isPending, setIsPending] = useState(false);
+  const { executeAsync } = useAction(adminAssignSeatAction);
 
-  const { form, onSubmit, isExecuting } = useActionForm(
-    assignSeatSchema,
-    adminAssignSeatAction,
-    {
-      defaultValues: { name: "", email: "", seatId, courseId },
-      successMessage: "Seat assigned successfully",
-      errorMessage: "An error occurred while assigning the seat",
-      onSuccess: () => setIsOpen(false),
-    },
-  );
+  const form = useForm({
+    resolver: zodResolver(learnerSchema),
+    defaultValues: { name: "", email: "" },
+  });
+
+  const onSubmit = form.handleSubmit(async ({ name, email }) => {
+    setIsPending(true);
+
+    const outcomes: AssignOutcome[] = [];
+    let lastError: string | undefined;
+
+    for (const seat of seats) {
+      const result = await executeAsync({
+        seatId: seat.id,
+        courseId: seat.courseId,
+        name,
+        email,
+      });
+
+      if (result?.data) {
+        outcomes.push("assigned");
+      } else {
+        lastError =
+          typeof result?.serverError === "string"
+            ? result.serverError
+            : undefined;
+        outcomes.push(
+          lastError === "Seat already assigned" ? "skipped" : "failed",
+        );
+      }
+    }
+
+    setIsPending(false);
+
+    const assigned = outcomes.filter((outcome) => outcome === "assigned");
+
+    if (!isBulk) {
+      if (assigned.length === 0) {
+        toast.error(lastError ?? "An error occurred while assigning the seat");
+        return;
+      }
+
+      toast.success("Seat assigned successfully");
+    } else if (assigned.length === outcomes.length) {
+      toast.success(assignSummary(outcomes));
+    } else if (assigned.length === 0) {
+      toast.error(assignSummary(outcomes));
+    } else {
+      toast.warning(assignSummary(outcomes));
+    }
+
+    form.reset();
+    onOpenChange(false);
+    onAssigned?.();
+  });
 
   return (
-    <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger asChild>
-        <Button size="icon" variant="outline">
-          <UserPlus2Icon className="size-4" />
-        </Button>
-      </DialogTrigger>
+    <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-[425px]">
         <DialogHeader>
-          <DialogTitle>Assign seat</DialogTitle>
+          <DialogTitle>
+            {isBulk ? `Assign ${pluralizeSeats(seats.length)}` : "Assign seat"}
+          </DialogTitle>
           <DialogDescription>
-            Assign a seat to a user by providing their name and email address.
+            {isBulk
+              ? `Assign ${pluralizeSeats(seats.length)} to one learner by providing their name and email address.`
+              : "Assign a seat to a user by providing their name and email address."}
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" id="create-user">
+          <form onSubmit={onSubmit} className="space-y-4" id={formId}>
             <FormField
               control={form.control}
               name="name"
@@ -95,11 +151,11 @@ export const AssignSeat = (props: Props) => {
           </form>
         </Form>
         <DialogFooter>
-          <Button variant="ghost" onClick={() => setIsOpen(false)}>
+          <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="create-user" disabled={isExecuting}>
-            {isExecuting ? (
+          <Button type="submit" form={formId} disabled={isPending}>
+            {isPending ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
             Submit
@@ -107,5 +163,22 @@ export const AssignSeat = (props: Props) => {
         </DialogFooter>
       </DialogContent>
     </Dialog>
+  );
+};
+
+export const AssignSeat = (props: { seat: SeatRow }) => {
+  const { seat } = props;
+  const [open, setOpen] = useState(false);
+
+  return (
+    <>
+      <RowAction
+        icon={UserPlus}
+        label="Assign"
+        ariaLabel={`Assign seat for ${seat.courseName}`}
+        onClick={() => setOpen(true)}
+      />
+      <AssignSeatDialog seats={[seat]} open={open} onOpenChange={setOpen} />
+    </>
   );
 };

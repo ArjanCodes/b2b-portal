@@ -108,6 +108,22 @@ export const deleteSeatsSchema = z.object({
   ),
 });
 
+export const revokeSeatsSchema = z.object({
+  organizationId: z.string().min(1, {
+    error: "Organization ID is required",
+  }),
+  seats: z.array(
+    z.object({
+      id: z.string().min(1, {
+        error: "Seat ID is required",
+      }),
+      courseId: z.string().min(1, {
+        error: "Course ID is required",
+      }),
+    }),
+  ),
+});
+
 // --- public v0 API (drives both request validation and the OpenAPI doc) ---
 
 const OBJECT_ID = /^[0-9a-f]{24}$/;
