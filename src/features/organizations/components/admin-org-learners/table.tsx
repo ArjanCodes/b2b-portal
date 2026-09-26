@@ -1,25 +1,43 @@
 "use client";
 
+import { useMemo } from "react";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
-import { columns } from "./columns";
+import type { toLearnerTableRows } from "@/features/learners/core";
+import { learnerColumns } from "./columns";
+import { CourseCombobox } from "./course-combobox";
 
-export type TableLearner = {
-  id: string;
-  name: string;
-  email: string;
-};
+export type TableLearner = ReturnType<typeof toLearnerTableRows>[number];
 
-export function Learners({ data }: { data: TableLearner[] }) {
+export function Learners(props: {
+  data: TableLearner[];
+  organizationName: string;
+}) {
+  const { data, organizationName } = props;
+  const columns = useMemo(
+    () => learnerColumns(organizationName),
+    [organizationName],
+  );
+
   return (
     <DataTable
       columns={columns}
       data={data}
       getRowId={(row) => row.id}
       initialSorting={[{ id: "name", desc: false }]}
-      rowClassName="h-12"
-      emptyState="No learners found."
+      initialColumnVisibility={{ email: false }}
+      rowClassName="h-[52px] hover:bg-muted-foreground/6"
+      emptyState="No learners yet."
+      countLabel="learners"
+      tableClassName="table-fixed"
       toolbar={(table) => (
-        <DataTableSearch table={table} placeholder="Filter by name, email..." />
+        <div className="flex items-center gap-2">
+          <DataTableSearch
+            table={table}
+            placeholder="Search name or email"
+            className="w-[260px]"
+          />
+          <CourseCombobox table={table} />
+        </div>
       )}
     />
   );

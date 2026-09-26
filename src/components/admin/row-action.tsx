@@ -25,15 +25,12 @@ export function RowAction({
   label,
   ariaLabel,
   danger,
-  onClick,
-  disabled,
-}: {
+  ...props
+}: Omit<React.ComponentProps<"button">, "children"> & {
   icon: LucideIcon;
   label: string;
   ariaLabel?: string;
   danger?: boolean;
-  onClick?: React.MouseEventHandler<HTMLButtonElement>;
-  disabled?: boolean;
 }) {
   return (
     <button
@@ -41,8 +38,7 @@ export function RowAction({
       data-expand
       data-danger={danger || undefined}
       aria-label={ariaLabel ?? label}
-      onClick={onClick}
-      disabled={disabled}
+      {...props}
       className={className}
     >
       <Content icon={icon} label={label} />
