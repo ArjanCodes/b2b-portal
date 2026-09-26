@@ -143,7 +143,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   // may be waiting as well: the count is asserted loosely, the row exactly.
   await adminPage.goto("/admin/organizations");
   await adminPage
-    .getByPlaceholder("Filter by name, admin email...")
+    .getByPlaceholder("Filter by name or admin email")
     .fill(details.organizationName);
 
   // The status badge is capitalized with CSS, so the text itself is lower case.
