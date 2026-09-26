@@ -1,5 +1,5 @@
 import type { ColumnDef, Table } from "@tanstack/react-table";
-import { SortHeader } from "@/features/organizations/components/admin-organizations-table/columns";
+import { SortHeader } from "@/components/admin/sort-header";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
 import { RevokeSeat } from "./revoke";

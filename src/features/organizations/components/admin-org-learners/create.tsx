@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2Icon, PlusIcon } from "lucide-react";
+import { Loader2Icon, UserPlus } from "lucide-react";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -38,9 +38,12 @@ export const CreateLearner = () => {
     adminCreateLearnerAction,
     {
       defaultValues: { name: "", email: "", organizationId },
-      successMessage: "Learner created successfully",
-      errorMessage: "An error occurred while creating the learner",
-      onSuccess: () => setIsOpen(false),
+      successMessage: "Learner added",
+      errorMessage: "The learner could not be added",
+      onSuccess: () => {
+        setIsOpen(false);
+        form.reset();
+      },
     },
   );
 
@@ -48,16 +51,15 @@ export const CreateLearner = () => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button>
-          <PlusIcon className="mr-2 size-4" />
-          Create learner
+          <UserPlus className="mr-2 size-4" />
+          Add learner
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create learner in organization</DialogTitle>
+          <DialogTitle>Add learner</DialogTitle>
           <DialogDescription>
-            Fill in the details below to create a new learner in the
-            organization.
+            They can hold a seat once added. Assign courses from the Seats page.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -102,7 +104,7 @@ export const CreateLearner = () => {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Submit
+            Add learner
           </Button>
         </DialogFooter>
       </DialogContent>
