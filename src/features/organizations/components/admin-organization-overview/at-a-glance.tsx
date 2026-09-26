@@ -2,6 +2,7 @@ import type { Organization } from "@prisma/client";
 import { ChevronRight, ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { formatCountry } from "@/features/inbox/core";
+import { SEAT_ACCESS_LABELS } from "@/features/organizations/labels";
 import { organizationSectionHref } from "@/features/organizations/sections";
 import { formatDateTimeShort } from "@/lib/helpers/date";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
@@ -10,11 +11,6 @@ type Props = {
   organization: Organization;
   adminUser: { name: string; email: string } | null;
 };
-
-const SEAT_ACCESS_LABELS = {
-  INVOICE_FINALIZED: "On invoice finalized",
-  PAYMENT_RECEIVED: "On payment received",
-} as const satisfies Record<Organization["seatAccessPolicy"], string>;
 
 const Muted = (props: { children: React.ReactNode }) => (
   <span className="text-muted-foreground">{props.children}</span>
