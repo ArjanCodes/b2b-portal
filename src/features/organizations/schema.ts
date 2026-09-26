@@ -131,6 +131,15 @@ export const createUserSchema = z.object({
   role: z.enum(["ADMIN", "USER"]).default("ADMIN"),
 });
 
+export const adminReinviteUserSchema = z.object({
+  organizationId: z.string().min(1, {
+    error: "Organization ID is required",
+  }),
+  email: z
+    .email({ error: "Please provide a valid email address" })
+    .toLowerCase(),
+});
+
 export const deleteUserSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",

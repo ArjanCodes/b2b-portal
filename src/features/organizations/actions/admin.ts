@@ -23,6 +23,7 @@ import {
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
   addOrganizationSchema,
+  adminReinviteUserSchema,
   adminUpdateOrganizationSchema,
   createUserSchema,
   deleteOrganizationSchema,
@@ -253,8 +254,46 @@ export const createUserAction = sysAdminActionClient
     });
 
     revalidatePath("/dashboard/organization/members");
+    revalidatePath(`/admin/organizations/${organizationId}/users`);
 
     return { invitation };
+  });
+
+export const adminReinviteUserAction = sysAdminActionClient
+  .inputSchema(adminReinviteUserSchema)
+  .action(async ({ parsedInput: { organizationId, email } }) => {
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    const invitation = await getInvitationByEmail({ organizationId, email });
+
+    if (!invitation) {
+      logger.error(`Invitation not found for ${email}`);
+      throw new ActionError("This email is not invited to the organization");
+    }
+
+    if (invitation.status === "ACCEPTED") {
+      logger.error(`Invitation already accepted for ${email}`);
+      throw new ActionError("This email has already accepted the invitation");
+    }
+
+    await deleteInvitationById(invitation.id);
+
+    const newInvitation = await createAndSendInvitation({
+      organizationId,
+      organizationName: organization.name,
+      email,
+      name: invitation.name || "",
+      role: invitation.role || "ADMIN",
+    });
+
+    revalidatePath(`/admin/organizations/${organizationId}/users`);
+
+    return { newInvitation };
   });
 
 export const deleteUserAction = sysAdminActionClient
@@ -298,6 +337,7 @@ export const deleteUserAction = sysAdminActionClient
       logger.info(`User deleted ${userId}`);
 
       revalidatePath("/dashboard");
+      revalidatePath(`/admin/organizations/${organizationId}/users`);
 
       return { user: deletedUser };
     }
@@ -312,11 +352,13 @@ export const deleteUserAction = sysAdminActionClient
       logger.info(`Invitation deleted ${invitationId}`);
 
       revalidatePath("/dashboard");
+      revalidatePath(`/admin/organizations/${organizationId}/users`);
 
       return { invitation: deletedInvitation };
     }
 
     revalidatePath("/dashboard");
+    revalidatePath(`/admin/organizations/${organizationId}/users`);
     return {};
   });
 
