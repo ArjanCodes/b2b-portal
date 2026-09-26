@@ -209,7 +209,50 @@ body:has([role="alertdialog"][data-state="open"]) [data-admin-main] {
   filter: blur(1.5px);
 }
 
+button[data-expand] {
+  transition:
+    background-color 240ms ease,
+    color 240ms ease,
+    padding 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+button[data-expand] span[data-label] {
+  transition:
+    max-width 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 120ms ease,
+    margin-left 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+button[data-expand]:hover span[data-label],
+button[data-expand]:focus-visible span[data-label] {
+  transition:
+    max-width 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
+    opacity 200ms ease 180ms,
+    margin-left 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  max-width: 120px;
+  opacity: 1;
+  margin-left: 8px;
+}
+
+button[data-expand]:hover,
+button[data-expand]:focus-visible {
+  background: rgb(148 163 184 / 0.1);
+  color: var(--color-foreground);
+  padding-right: 12px;
+}
+
+button[data-expand][data-danger]:hover,
+button[data-expand][data-danger]:focus-visible {
+  background: rgb(248 113 113 / 0.12);
+  color: var(--color-destructive);
+}
+
 @media (prefers-reduced-motion: reduce) {
+  button[data-expand],
+  button[data-expand] span[data-label] {
+    transition: none;
+  }
+
   [data-admin-main] {
     transition: none;
   }

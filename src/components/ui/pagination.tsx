@@ -1,10 +1,10 @@
-import {
-  ChevronLeftIcon,
-  ChevronRightIcon,
-  DoubleArrowLeftIcon,
-  DoubleArrowRightIcon,
-} from "@radix-ui/react-icons";
 import type { Table } from "@tanstack/react-table";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import { Button } from "./button";
 import {
   Select,
@@ -19,78 +19,93 @@ interface DataTablePaginationProps<TData> {
   countLabel?: string;
 }
 
+const pagerButton = "size-8 rounded-lg p-0 disabled:opacity-35";
+
+const rangeLabel = (
+  pageIndex: number,
+  pageSize: number,
+  total: number,
+  countLabel: string,
+) => {
+  if (total === 0) return `No ${countLabel}`;
+  const start = pageIndex * pageSize + 1;
+  const end = Math.min(start + pageSize - 1, total);
+  return `${start}-${end} of ${total} ${countLabel}`;
+};
+
 export function DataTablePagination<TData>({
   table,
   countLabel,
 }: DataTablePaginationProps<TData>) {
+  const { pageIndex, pageSize } = table.getState().pagination;
+  const total = table.getFilteredRowModel().rows.length;
+  const pageCount = Math.max(table.getPageCount(), 1);
+
   return (
-    <div className="flex items-center justify-between px-2">
-      <div className="flex-1 text-[13px] text-muted-foreground">
-        {countLabel
-          ? `${table.getFilteredRowModel().rows.length} ${countLabel}`
-          : null}
+    <div className="flex items-center justify-between gap-4">
+      <div className="text-[13px] text-muted-foreground">
+        {countLabel ? rangeLabel(pageIndex, pageSize, total, countLabel) : null}
       </div>
-      <div className="flex items-center space-x-6 lg:space-x-8">
-        <div className="flex items-center space-x-2">
+      <div className="flex items-center gap-4">
+        <div className="flex items-center gap-2">
           <p className="text-[13px] text-muted-foreground">Rows per page</p>
           <Select
-            value={`${table.getState().pagination.pageSize}`}
+            value={`${pageSize}`}
             onValueChange={(value) => {
               table.setPageSize(Number(value));
             }}
           >
             <SelectTrigger className="h-8 w-[70px]">
-              <SelectValue placeholder={table.getState().pagination.pageSize} />
+              <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
-              {[5, 10, 15, 20].map((pageSize) => (
-                <SelectItem key={pageSize} value={`${pageSize}`}>
-                  {pageSize}
+              {[10, 25, 50].map((size) => (
+                <SelectItem key={size} value={`${size}`}>
+                  {size}
                 </SelectItem>
               ))}
             </SelectContent>
           </Select>
         </div>
-        <div className="flex w-[100px] items-center justify-center text-[13px] text-muted-foreground">
-          Page {table.getState().pagination.pageIndex + 1} of{" "}
-          {table.getPageCount()}
-        </div>
-        <div className="flex items-center space-x-2">
+        <div className="flex items-center gap-1.5">
           <Button
             variant="outline"
-            className="hidden size-8 p-0 lg:flex"
+            className={pagerButton}
             onClick={() => table.setPageIndex(0)}
             disabled={!table.getCanPreviousPage()}
           >
             <span className="sr-only">Go to first page</span>
-            <DoubleArrowLeftIcon className="size-4" />
+            <ChevronsLeft className="size-4" />
           </Button>
           <Button
             variant="outline"
-            className="size-8 p-0"
+            className={pagerButton}
             onClick={() => table.previousPage()}
             disabled={!table.getCanPreviousPage()}
           >
             <span className="sr-only">Go to previous page</span>
-            <ChevronLeftIcon className="size-4" />
+            <ChevronLeft className="size-4" />
           </Button>
+          <span className="min-w-[88px] text-center text-[13px] text-muted-foreground">
+            Page {pageIndex + 1} of {pageCount}
+          </span>
           <Button
             variant="outline"
-            className="size-8 p-0"
+            className={pagerButton}
             onClick={() => table.nextPage()}
             disabled={!table.getCanNextPage()}
           >
             <span className="sr-only">Go to next page</span>
-            <ChevronRightIcon className="size-4" />
+            <ChevronRight className="size-4" />
           </Button>
           <Button
             variant="outline"
-            className="hidden size-8 p-0 lg:flex"
+            className={pagerButton}
             onClick={() => table.setPageIndex(table.getPageCount() - 1)}
             disabled={!table.getCanNextPage()}
           >
             <span className="sr-only">Go to last page</span>
-            <DoubleArrowRightIcon className="size-4" />
+            <ChevronsRight className="size-4" />
           </Button>
         </div>
       </div>
