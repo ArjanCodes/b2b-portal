@@ -145,13 +145,13 @@ export const QuoteRow = (props: {
         staleAfterDays={STALE_AFTER_DAYS.quote}
       />
       <div className="flex justify-end gap-0.5">
-        <OpenInStripe href={row.dashboardUrl} />
         <CancelQuote
           organizationId={row.organizationId}
           organizationName={row.organizationName}
           quoteId={row.id}
           number={row.number}
         />
+        <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
   );
