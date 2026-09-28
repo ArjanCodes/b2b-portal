@@ -161,39 +161,33 @@ export const OrganizationUsers = async (props: Props) => {
         description={`People who can sign in to the ${organization.name} portal. Admins manage seats and billing, members only see their own courses.`}
         action={<CreateUser organizationId={organizationId} />}
       />
-      <div className="grid gap-3">
-        <ListCard
-          title="Users"
-          count={rows.length}
-          columns={{
-            className: GRID,
-            headers: ["User", "Role", "Status", "Joined", ""],
-          }}
-          empty={<EmptyRow>No users yet.</EmptyRow>}
-          footer={
-            <>
-              <span>
-                {countLabel(userRows.length, "user", "users")} ·{" "}
-                {countLabel(pendingCount, "invite pending", "invites pending")}
-              </span>
-              <span>Invites expire after {INVITATION_TTL_DAYS} days</span>
-            </>
-          }
-        >
-          {rows.map((row) => (
-            <UserRow
-              key={row.id}
-              row={row}
-              organizationId={organizationId}
-              organizationName={organization.name}
-            />
-          ))}
-        </ListCard>
-        <p className="text-[13px] text-muted-foreground">
-          Impersonate opens the customer portal as that user. Removing a user
-          keeps their learner seats.
-        </p>
-      </div>
+      <ListCard
+        title="Users"
+        count={rows.length}
+        columns={{
+          className: GRID,
+          headers: ["User", "Role", "Status", "Joined", ""],
+        }}
+        empty={<EmptyRow>No users yet.</EmptyRow>}
+        footer={
+          <>
+            <span>
+              {countLabel(userRows.length, "user", "users")} ·{" "}
+              {countLabel(pendingCount, "invite pending", "invites pending")}
+            </span>
+            <span>Invites expire after {INVITATION_TTL_DAYS} days</span>
+          </>
+        }
+      >
+        {rows.map((row) => (
+          <UserRow
+            key={row.id}
+            row={row}
+            organizationId={organizationId}
+            organizationName={organization.name}
+          />
+        ))}
+      </ListCard>
     </>
   );
 };

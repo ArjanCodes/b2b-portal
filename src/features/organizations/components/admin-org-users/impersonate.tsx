@@ -1,10 +1,10 @@
 "use client";
 
 import { Eye } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { RowAction } from "@/components/admin/row-action";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { impersonateUser } from "@/features/auth/actions";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
   userId: string;
@@ -14,22 +14,32 @@ type Props = {
 export const ImpersonateUser = (props: Props) => {
   const { userId, name } = props;
 
-  const { execute, isExecuting } = useAction(impersonateUser, {
-    onSuccess: () => {
-      toast.success(`Impersonating ${name}`);
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    impersonateUser,
+    {
+      successMessage: `Impersonating ${name}`,
+      errorMessage: "Failed to impersonate user",
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to impersonate user");
-    },
-  });
+  );
 
   return (
-    <RowAction
-      icon={Eye}
-      label="Impersonate"
-      ariaLabel={`Impersonate ${name}`}
-      disabled={isExecuting}
-      onClick={() => execute({ userId })}
-    />
+    <>
+      <RowAction
+        icon={Eye}
+        label="Impersonate"
+        ariaLabel={`Impersonate ${name}`}
+        onClick={() => setOpen(true)}
+      />
+      <ConfirmActionDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Impersonate ${name}?`}
+        description={`This opens the customer portal signed in as ${name}. You act on their behalf until you select End impersonation in the banner at the top.`}
+        confirmLabel="Impersonate"
+        confirmVariant="default"
+        isExecuting={isExecuting}
+        onConfirm={() => executeAsync({ userId })}
+      />
+    </>
   );
 };
