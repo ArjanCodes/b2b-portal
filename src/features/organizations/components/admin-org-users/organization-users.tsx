@@ -158,7 +158,7 @@ export const OrganizationUsers = async (props: Props) => {
     <>
       <PageHeader
         title="Users"
-        description={`People who can sign in to the ${organization.name} portal. Admins manage seats and billing, members only see their own courses.`}
+        description={`People who can sign in to the ${organization.name} portal.`}
         action={<CreateUser organizationId={organizationId} />}
       />
       <ListCard
