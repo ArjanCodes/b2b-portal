@@ -23,16 +23,13 @@ export type SignupDetails = {
 
 /**
  * The billing country lives in a popover-backed command list, not a `<select>`.
- * Each option renders a flag image alongside the name, so options are matched on
- * their exact text rather than on an accessible name.
+ * Each option shows an emoji flag, the country name and its ISO code. The flag
+ * is aria-hidden, so the option's accessible name starts with the country name.
  */
 export async function selectCountry(page: Page, name: string): Promise<void> {
   await page.getByRole("button", { name: "Country" }).click();
   await page.getByPlaceholder("Search country...").fill(name);
-  await page
-    .getByRole("option")
-    .filter({ hasText: new RegExp(`^${name}$`) })
-    .click();
+  await page.getByRole("option", { name: new RegExp(`^${name}\\b`) }).click();
   await expect(page.getByRole("button", { name })).toBeVisible();
 }
 

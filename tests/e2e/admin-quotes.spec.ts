@@ -22,16 +22,6 @@ import { expect, test } from "../helpers/fixtures";
 
 test.afterAll(disconnectTestDb);
 
-// The admin details tab loads country-flag SVGs from an external CDN, and a
-// slow response there stalls the page's `load` event past the test timeout.
-// The sandbox promises no external traffic, so abort anything off it.
-test.beforeEach(async ({ context }) => {
-  await context.route(
-    (url) => url.hostname !== "127.0.0.1",
-    (route) => route.abort(),
-  );
-});
-
 test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", async ({
   context,
   fake,

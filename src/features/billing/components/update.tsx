@@ -221,12 +221,12 @@ export const UpdateBillingForm = (props: Props) => {
               return (
                 <FormItem>
                   <FormLabel>Country</FormLabel>
-                  <CountryDropdown
-                    defaultValue={field.value}
-                    onChange={(country) => {
-                      field.onChange(country.alpha2);
-                    }}
-                  />
+                  <FormControl>
+                    <CountryDropdown
+                      value={field.value}
+                      onChange={field.onChange}
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               );
