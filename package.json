@@ -56,7 +56,6 @@
     "clsx": "^2.1.1",
     "cmdk": "1.1.1",
     "copy-to-clipboard": "^4.0.2",
-    "country-data-list": "^1.6.3",
     "csv-parse": "^6.2.1",
     "framer-motion": "^12.40.0",
     "hono": "^4.12.25",
@@ -70,7 +69,6 @@
     "next-themes": "^0.4.6",
     "qrcode": "^1.5.4",
     "react": "^19.2.7",
-    "react-circle-flags": "^0.0.29",
     "react-dom": "^19.2.7",
     "react-hook-form": "^7.78.0",
     "react-markdown": "^10.1.0",
@@ -79,6 +77,7 @@
     "tailwind-merge": "^3.6.0",
     "traverse": "^0.6.11",
     "winston": "^3.19.0",
+    "world-countries": "^5.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
     "zod": "^4.4.3"
   },

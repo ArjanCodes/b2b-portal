@@ -111,10 +111,8 @@ const SignupForm = () => {
                 return (
                   <FormItem>
                     <CountryDropdown
-                      defaultValue={field.value}
-                      onChange={(country) => {
-                        field.onChange(country.alpha2);
-                      }}
+                      value={field.value}
+                      onChange={field.onChange}
                       placeholder="Country"
                     />
                     <FormMessage />
