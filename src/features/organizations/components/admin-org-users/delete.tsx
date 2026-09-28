@@ -29,7 +29,8 @@ export const RemoveUser = (props: Props) => {
     <>
       <RowAction
         icon={Trash2}
-        label={`Remove ${person}`}
+        label="Remove"
+        ariaLabel={`Remove ${person}`}
         danger
         onClick={() => setOpen(true)}
       />
