@@ -21,7 +21,7 @@ import { RemoveUser } from "./delete";
 import { ImpersonateUser } from "./impersonate";
 import { ReinviteUser } from "./reinvite";
 
-const GRID = "grid-cols-[minmax(0,1fr)_150px_120px_160px_200px]";
+const GRID = "grid-cols-[minmax(0,1fr)_150px_120px_160px_164px]";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
