@@ -1,5 +1,12 @@
 import Link from "next/link";
-import { ALL_STATUSES, parseStatus, statusHref } from "@/components/admin/list";
+import {
+  ALL_STATUSES,
+  paginate,
+  parsePage,
+  parseStatus,
+  statusHref,
+} from "@/components/admin/list";
+import { ListPager } from "@/components/admin/list-pager";
 import {
   EmptyRow,
   ListCard,
@@ -82,6 +89,7 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
 type Props = {
   pathname: string;
   status?: string | string[];
+  page?: string | string[];
   defaultStatus: QuoteStatusFilter;
   organizationId?: string;
   showOrganizationFilter?: boolean;
@@ -102,10 +110,14 @@ export const QuotesList = async (props: Props) => {
   ]);
 
   const organization = showOrganizationFilter ? organizationId : undefined;
+  const { items, page, pageCount, start, end, total } = paginate(
+    rows,
+    parsePage(props.page),
+  );
   const statusLabel =
     status === ALL_STATUSES
       ? "quotes"
-      : `${status} ${rows.length === 1 ? "quote" : "quotes"}`;
+      : `${status} ${total === 1 ? "quote" : "quotes"}`;
   const title =
     status === ALL_STATUSES
       ? "All quotes"
@@ -132,7 +144,7 @@ export const QuotesList = async (props: Props) => {
       </ListToolbar>
       <ListCard
         title={title}
-        count={rows.length}
+        count={total}
         columns={{
           className: QUOTE_GRID,
           headers: [
@@ -154,37 +166,48 @@ export const QuotesList = async (props: Props) => {
         footer={
           <>
             <span>
-              {rows.length} {statusLabel}
+              {pageCount > 1
+                ? `${start}-${end} of ${total} ${statusLabel}`
+                : `${total} ${statusLabel}`}
             </span>
-            {status === ALL_STATUSES ? (
-              <Link
-                href={statusHref({
-                  pathname,
-                  status: defaultStatus,
-                  defaultStatus,
-                  organization,
-                })}
-                className="hover:text-foreground"
-              >
-                Show open only
-              </Link>
-            ) : (
-              <Link
-                href={statusHref({
-                  pathname,
-                  status: ALL_STATUSES,
-                  defaultStatus,
-                  organization,
-                })}
-                className="hover:text-foreground"
-              >
-                Show accepted, canceled and expired
-              </Link>
-            )}
+            <div className="flex items-center gap-4">
+              {status === ALL_STATUSES ? (
+                <Link
+                  href={statusHref({
+                    pathname,
+                    status: defaultStatus,
+                    defaultStatus,
+                    organization,
+                  })}
+                  className="hover:text-foreground"
+                >
+                  Show open only
+                </Link>
+              ) : (
+                <Link
+                  href={statusHref({
+                    pathname,
+                    status: ALL_STATUSES,
+                    defaultStatus,
+                    organization,
+                  })}
+                  className="hover:text-foreground"
+                >
+                  Show accepted, canceled and expired
+                </Link>
+              )}
+              <ListPager
+                pathname={pathname}
+                page={page}
+                pageCount={pageCount}
+                status={status === defaultStatus ? undefined : status}
+                organization={organization}
+              />
+            </div>
           </>
         }
       >
-        {rows.map((row) => (
+        {items.map((row) => (
           <QuoteRow key={row.id} row={row} />
         ))}
       </ListCard>

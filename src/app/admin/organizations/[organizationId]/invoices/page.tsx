@@ -6,7 +6,7 @@ export default async function Page(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireSysAdmin();
-  const [{ organizationId }, { status }] = await Promise.all([
+  const [{ organizationId }, { status, page }] = await Promise.all([
     props.params,
     props.searchParams,
   ]);
@@ -15,6 +15,7 @@ export default async function Page(props: {
     <InvoicesList
       pathname={`/admin/organizations/${organizationId}/invoices`}
       status={status}
+      page={page}
       defaultStatus="all"
       organizationId={organizationId}
     />

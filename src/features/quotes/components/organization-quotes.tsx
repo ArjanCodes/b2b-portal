@@ -5,16 +5,18 @@ import { QuotesList } from "./quotes-list";
 type Props = {
   organizationId: string;
   status?: string | string[];
+  page?: string | string[];
 };
 
 export const OrganizationQuotes = async (props: Props) => {
-  const { organizationId, status } = props;
+  const { organizationId, status, page } = props;
   const courses = await getCourses();
 
   return (
     <QuotesList
       pathname={`/admin/organizations/${organizationId}/quotes`}
       status={status}
+      page={page}
       defaultStatus="all"
       organizationId={organizationId}
       action={

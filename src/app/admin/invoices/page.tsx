@@ -6,7 +6,7 @@ export default async function Page(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireSysAdmin();
-  const { status, organization } = await props.searchParams;
+  const { status, organization, page } = await props.searchParams;
 
   return (
     <AdminPage>
@@ -17,6 +17,7 @@ export default async function Page(props: {
       <InvoicesList
         pathname="/admin/invoices"
         status={status}
+        page={page}
         defaultStatus="draft"
         organizationId={
           typeof organization === "string" ? organization : undefined
