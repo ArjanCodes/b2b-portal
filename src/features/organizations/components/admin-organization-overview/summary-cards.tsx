@@ -30,7 +30,6 @@ const SummaryCard = (props: {
   return (
     <Link
       href={href}
-      data-admin-card
       className="grid gap-2.5 rounded-xl border bg-card p-4 px-[18px] transition-colors hover:bg-muted-foreground/6 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
     >
       <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">

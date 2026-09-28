@@ -122,10 +122,7 @@ export const ListCard = (props: {
   const { title, count, hint, columns, footer, empty, children } = props;
 
   return (
-    <section
-      data-admin-card
-      className="overflow-hidden rounded-xl border bg-card"
-    >
+    <section className="overflow-hidden rounded-xl border bg-card">
       <header className="flex items-center gap-2.5 px-4 py-3.5">
         <h2
           aria-label={`${title} (${count})`}
