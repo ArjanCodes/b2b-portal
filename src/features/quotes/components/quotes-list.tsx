@@ -33,7 +33,7 @@ import {
 import { loadQuotesList, type QuoteListRow } from "@/features/quotes/load";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_20rem]";
+const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_19.25rem]";
 
 const QUOTE_ROW = `${ROW} ${QUOTE_GRID}`;
 

@@ -21,7 +21,7 @@ const ORGANIZATION_GRID =
   "grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_9.5rem_1.25rem]";
 
 const ITEM_GRID =
-  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_15rem]";
+  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_13.75rem]";
 
 const Age = (props: {
   age: string;
