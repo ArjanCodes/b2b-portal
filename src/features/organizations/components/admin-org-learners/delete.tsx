@@ -40,7 +40,7 @@ export const DeleteLearner = (props: Props) => {
         <RowAction
           icon={Trash2}
           label="Remove"
-          aria-label={`Remove ${name}`}
+          ariaLabel={`Remove ${name}`}
           danger
         />
       }
