@@ -23,17 +23,18 @@ test("edits and saves organization details", async ({
   const discard = page.getByRole("button", { name: "Discard" });
 
   await expect(page.getByRole("heading", { name: "Details" })).toBeVisible();
-  await expect(discard).toBeDisabled();
+  await expect(discard).toBeHidden();
 
   await form.getByLabel("Name", { exact: true }).fill(newName);
   await form.getByLabel("Payment term").fill("45");
-  await expect(discard).toBeEnabled();
+  await expect(discard).toBeVisible();
+  await expect(page.getByText("Unsaved changes")).toBeVisible();
   await page.getByRole("button", { name: "Save changes" }).click();
 
   await expect(
     page.getByText("Organization updated successfully"),
   ).toBeVisible();
-  await expect(discard).toBeDisabled();
+  await expect(discard).toBeHidden();
 
   await page.reload();
 

@@ -48,21 +48,23 @@ const numberInputClassName =
 
 const Group = (props: {
   title: string;
-  description: string;
+  description?: string;
   first?: boolean;
   children: React.ReactNode;
 }) => (
   <div
     className={cn(
-      "grid grid-cols-1 gap-8 p-6 lg:grid-cols-[220px_minmax(0,1fr)]",
-      !props.first && "border-t",
+      "grid grid-cols-1 gap-8 py-6 lg:grid-cols-[220px_minmax(0,1fr)]",
+      props.first ? "pt-0" : "border-t",
     )}
   >
     <div>
       <h2 className="text-[15px] font-semibold">{props.title}</h2>
-      <p className="mt-1 text-[13px] text-muted-foreground">
-        {props.description}
-      </p>
+      {props.description ? (
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          {props.description}
+        </p>
+      ) : null}
     </div>
     <div className="grid gap-3.5">{props.children}</div>
   </div>
@@ -117,39 +119,11 @@ export const UpdateOrganization = (props: Props) => {
       <PageHeader
         title="Details"
         description={`Contact, billing and policy settings for ${organization.name}. Changes apply to future quotes and invoices.`}
-        action={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="ghost"
-              type="button"
-              className="rounded-lg"
-              onClick={() => form.reset()}
-              disabled={!form.formState.isDirty || isExecuting}
-            >
-              Discard
-            </Button>
-            <Button
-              type="submit"
-              form="org-details"
-              className="rounded-lg"
-              disabled={isExecuting}
-            >
-              {isExecuting ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : null}
-              Save changes
-            </Button>
-          </div>
-        }
       />
-      <section data-admin-card className="rounded-xl border bg-card">
-        <Form {...form}>
+      <Form {...form}>
+        <section>
           <form id="org-details" onSubmit={onSubmit}>
-            <Group
-              first
-              title="Organization"
-              description="Quotes and invoices from Stripe go to the billing email."
-            >
+            <Group first title="Organization">
               <Pair>
                 <FormField
                   control={form.control}
@@ -514,8 +488,37 @@ export const UpdateOrganization = (props: Props) => {
               </Pair>
             </Group>
           </form>
-        </Form>
-      </section>
+        </section>
+        {form.formState.isDirty ? (
+          <div className="sticky bottom-4 z-10 flex justify-end">
+            <div className="flex items-center gap-3 rounded-xl border bg-card/95 py-2.5 pr-2.5 pl-4 shadow-lg backdrop-blur">
+              <span className="text-[13px] text-muted-foreground">
+                Unsaved changes
+              </span>
+              <Button
+                variant="ghost"
+                type="button"
+                className="rounded-lg"
+                onClick={() => form.reset()}
+                disabled={isExecuting}
+              >
+                Discard
+              </Button>
+              <Button
+                type="submit"
+                form="org-details"
+                className="rounded-lg"
+                disabled={isExecuting}
+              >
+                {isExecuting ? (
+                  <Loader2Icon className="mr-2 size-4 animate-spin" />
+                ) : null}
+                Save changes
+              </Button>
+            </div>
+          </div>
+        ) : null}
+      </Form>
     </>
   );
 };
