@@ -35,7 +35,7 @@ test("adds, lists and removes an organization user", async ({ browser }) => {
     page.getByRole("heading", { level: 1, name: "Users" }),
   ).toBeVisible();
 
-  const rows = page.locator("[data-admin-card]").getByRole("listitem");
+  const rows = page.getByRole("main").getByRole("listitem");
   const adminRow = rows.filter({ hasText: admin.email });
   await expect(adminRow).toContainText("Nina Novak");
   await expect(adminRow).toContainText("Active");
