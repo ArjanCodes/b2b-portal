@@ -211,27 +211,39 @@ body:has([role="alertdialog"][data-state="open"]) [data-admin-main] {
 
 [data-expand] {
   transition:
-    background-color 240ms ease,
-    color 240ms ease,
-    padding 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    background-color 200ms ease,
+    color 200ms ease,
+    padding 240ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 [data-expand] span[data-label] {
   transition:
-    max-width 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 120ms ease,
-    margin-left 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
+    grid-template-columns 240ms cubic-bezier(0.4, 0, 0.2, 1),
+    margin-left 240ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+[data-expand] span[data-label] > span {
+  transition:
+    opacity 100ms ease,
+    translate 200ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 [data-expand]:hover span[data-label],
 [data-expand]:focus-visible span[data-label] {
-  transition:
-    max-width 380ms cubic-bezier(0.2, 0.8, 0.2, 1),
-    opacity 200ms ease 180ms,
-    margin-left 380ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  max-width: 120px;
-  opacity: 1;
+  grid-template-columns: 1fr;
   margin-left: 8px;
+  transition:
+    grid-template-columns 360ms cubic-bezier(0.22, 1, 0.36, 1),
+    margin-left 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+[data-expand]:hover span[data-label] > span,
+[data-expand]:focus-visible span[data-label] > span {
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    opacity 220ms ease 60ms,
+    translate 360ms cubic-bezier(0.22, 1, 0.36, 1) 40ms;
 }
 
 [data-expand]:hover,
@@ -239,6 +251,10 @@ body:has([role="alertdialog"][data-state="open"]) [data-admin-main] {
   background: rgb(148 163 184 / 0.1);
   color: var(--color-foreground);
   padding-right: 12px;
+  transition:
+    background-color 200ms ease,
+    color 200ms ease,
+    padding 360ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 [data-expand][data-danger]:hover,
@@ -254,7 +270,8 @@ body:has([role="alertdialog"][data-state="open"]) [data-admin-main] {
 
 @media (prefers-reduced-motion: reduce) {
   [data-expand],
-  [data-expand] span[data-label] {
+  [data-expand] span[data-label],
+  [data-expand] span[data-label] > span {
     transition: none;
   }
 
