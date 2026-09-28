@@ -26,7 +26,8 @@ export const ReinviteUser = (props: Props) => {
   return (
     <RowAction
       icon={Send}
-      label={`Resend invite to ${email}`}
+      label="Resend invite"
+      ariaLabel={`Resend invite to ${email}`}
       disabled={isExecuting}
       onClick={() => execute({ organizationId, email })}
     />

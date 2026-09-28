@@ -26,7 +26,8 @@ export const ImpersonateUser = (props: Props) => {
   return (
     <RowAction
       icon={Eye}
-      label={`Impersonate ${name}`}
+      label="Impersonate"
+      ariaLabel={`Impersonate ${name}`}
       disabled={isExecuting}
       onClick={() => execute({ userId })}
     />
