@@ -105,10 +105,7 @@ export function DataTable<TData, TValue>({
   return (
     <div className="w-full">
       {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
-      <div
-        data-admin-card
-        className="overflow-hidden rounded-xl border bg-card"
-      >
+      <div className="overflow-hidden rounded-xl border bg-card">
         <Table className={tableClassName}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
