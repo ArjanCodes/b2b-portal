@@ -32,7 +32,7 @@ export default function RootLayout({
               toastOptions={{
                 classNames: {
                   error:
-                    "bg-destructive text-destructive-foreground border-destructive",
+                    "bg-destructive-surface text-destructive-foreground border-destructive-surface",
                   success: "bg-green-600 text-white border-green-600",
                   info: "bg-blue-500 text-white border-blue-500",
                   warning: "bg-yellow-500 text-white border-yellow-500",
