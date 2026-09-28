@@ -117,7 +117,7 @@ export const DashboardSidebar = () => {
           </CardHeader>
           <CardContent>
             <Button asChild size="sm" variant="secondary">
-              <Link href="/api/v0/reference" target="_blank">
+              <Link href="/api/v0/reference" target="_blank" prefetch={false}>
                 <SquareArrowOutUpRight className="mr-2 size-4" />
                 View API Docs
               </Link>
