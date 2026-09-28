@@ -12,11 +12,10 @@ const Content = ({
 }) => (
   <>
     <Icon className="size-4" />
-    <span
-      data-label
-      className="block h-4 max-w-0 overflow-hidden leading-4 opacity-0"
-    >
-      {label}
+    <span data-label className="grid grid-cols-[0fr]">
+      <span className="min-w-0 -translate-x-1.5 overflow-hidden leading-4 opacity-0">
+        {label}
+      </span>
     </span>
   </>
 );
