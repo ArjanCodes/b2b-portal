@@ -24,16 +24,6 @@ export const AtAGlance = (props: Props) => {
   const { organization, adminUser } = props;
   const { billingAddress, stripeCustomerId } = organization;
 
-  const address = [
-    billingAddress.line1,
-    billingAddress.line2,
-    [billingAddress.postalCode, billingAddress.city].filter(Boolean).join(" "),
-    billingAddress.state,
-    formatCountry(billingAddress.country),
-  ]
-    .filter(Boolean)
-    .join(", ");
-
   const rows = [
     {
       label: "Admin",
@@ -56,8 +46,12 @@ export const AtAGlance = (props: Props) => {
       ),
     },
     {
-      label: "Billing address",
-      value: address || <Muted>Not set</Muted>,
+      label: "Billing country",
+      value: billingAddress.country ? (
+        formatCountry(billingAddress.country)
+      ) : (
+        <Muted>Not set</Muted>
+      ),
     },
     {
       label: "Tax ID",
