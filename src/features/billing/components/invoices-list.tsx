@@ -32,7 +32,7 @@ import { getOrganizationOptions } from "@/features/organizations/db";
 import { customerFilterFor } from "@/features/organizations/list-rows";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const INVOICE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_10rem]";
+const INVOICE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_8.5rem]";
 
 const INVOICE_ROW = `${ROW} ${INVOICE_GRID}`;
 
