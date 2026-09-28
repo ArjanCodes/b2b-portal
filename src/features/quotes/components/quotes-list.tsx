@@ -71,7 +71,12 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
       <div className="flex justify-end gap-0.5">
         {row.statusLabel === "Open" && organization ? (
           <>
-            <AcceptQuote organizationId={organization.id} quoteId={row.id} />
+            <AcceptQuote
+              organizationId={organization.id}
+              organizationName={organization.name}
+              quoteId={row.id}
+              number={row.number}
+            />
             <CancelQuote
               organizationId={organization.id}
               organizationName={organization.name}
