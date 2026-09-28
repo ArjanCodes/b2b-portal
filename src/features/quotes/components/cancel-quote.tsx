@@ -37,7 +37,7 @@ export const CancelQuote = (props: Props) => {
         open={open}
         onOpenChange={setOpen}
         title="Cancel quote"
-        description={`Cancel ${number ? `quote ${number}` : "this quote"} for ${organizationName}? The customer can no longer accept it.`}
+        description={`Cancel ${number ? `quote ${number.toUpperCase()}` : "this quote"} for ${organizationName}? The customer can no longer accept it.`}
         confirmLabel="Cancel quote"
         isExecuting={isExecuting}
         onConfirm={() => executeAsync({ organizationId, quoteId })}

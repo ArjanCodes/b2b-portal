@@ -35,7 +35,7 @@ export const AcceptQuote = (props: Props) => {
         open={open}
         onOpenChange={setOpen}
         title="Accept quote"
-        description={`Accept ${number ? `quote ${number}` : "this quote"} for ${organizationName}? Stripe generates the invoice from it and this cannot be undone.`}
+        description={`Accept ${number ? `quote ${number.toUpperCase()}` : "this quote"} for ${organizationName}? Stripe generates the invoice from it and this cannot be undone.`}
         confirmLabel="Accept quote"
         confirmVariant="default"
         isExecuting={isExecuting}
