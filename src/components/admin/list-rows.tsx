@@ -1,6 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { RowActionLink } from "@/components/admin/row-action";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
@@ -8,12 +8,7 @@ export const ROW =
   "grid items-center gap-4 px-4 py-3 transition-colors hover:bg-muted-foreground/6";
 
 export const OpenInStripe = (props: { href: string }) => (
-  <Button asChild variant="outline" className="gap-2 rounded-lg">
-    <a href={props.href} target="_blank" rel="noreferrer">
-      <ExternalLink className="size-4 text-muted-foreground" />
-      Open in Stripe
-    </a>
-  </Button>
+  <RowActionLink icon={ExternalLink} label="Open in Stripe" href={props.href} />
 );
 
 export const RowNumber = (props: { children: string; caption?: string }) => (
