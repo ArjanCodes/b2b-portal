@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo } from "react";
+import { ADMIN_TABLE } from "@/components/admin/list-rows";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import type { toLearnerTableRows } from "@/features/learners/core";
 import { learnerColumns } from "./columns";
@@ -28,7 +29,7 @@ export function Learners(props: {
       rowClassName="h-[52px] hover:bg-muted-foreground/6"
       emptyState="No learners yet."
       countLabel="learners"
-      tableClassName="table-fixed"
+      tableClassName={ADMIN_TABLE}
       toolbar={(table) => (
         <div className="flex items-center gap-2">
           <DataTableSearch
