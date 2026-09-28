@@ -1,32 +1,52 @@
 "use client";
 
-import type { Course } from "@prisma/client";
-import { ChevronDownIcon } from "lucide-react";
+import type { Course, OrganizationStatus } from "@prisma/client";
+import {
+  ChevronDownIcon,
+  FilePlus2,
+  MailPlus,
+  Power,
+  PowerOff,
+} from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { CreateEmptySeats } from "@/features/organizations/components/admin-org-seats/create";
+import { ToggleOrganizationStatus } from "@/features/organizations/components/admin-organization-status";
 import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
 import { CreateQuote } from "@/features/quotes/components/create";
 import { ImpersonateAdmin } from "./impersonate-admin";
 
 type Props = {
   organizationId: string;
+  organizationName: string;
+  status: OrganizationStatus;
   adminUser: { id: string; email: string } | null;
   courses: Course[];
   activate: ReactNode;
 };
 
 export const OverviewActions = (props: Props) => {
-  const { organizationId, adminUser, courses, activate } = props;
+  const {
+    organizationId,
+    organizationName,
+    status,
+    adminUser,
+    courses,
+    activate,
+  } = props;
+  const toggleStatus =
+    status === "ACTIVE" || status === "DISABLED" ? status : null;
 
   const [inviteOpen, setInviteOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
+  const [statusOpen, setStatusOpen] = useState(false);
 
   return (
     <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -46,15 +66,36 @@ export const OverviewActions = (props: Props) => {
             <ChevronDownIcon className="size-4 text-muted-foreground" />
           </Button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="start">
+        <DropdownMenuContent align="end">
           {adminUser ? (
             <DropdownMenuItem onSelect={() => setInviteOpen(true)}>
+              <MailPlus className="size-4 text-muted-foreground" />
               Invite user
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuItem onSelect={() => setQuoteOpen(true)}>
+            <FilePlus2 className="size-4 text-muted-foreground" />
             Create quote
           </DropdownMenuItem>
+          {toggleStatus ? (
+            <>
+              <DropdownMenuSeparator />
+              {toggleStatus === "ACTIVE" ? (
+                <DropdownMenuItem
+                  className="text-destructive focus:text-destructive"
+                  onSelect={() => setStatusOpen(true)}
+                >
+                  <PowerOff className="size-4" />
+                  Disable organization
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem onSelect={() => setStatusOpen(true)}>
+                  <Power className="size-4 text-muted-foreground" />
+                  Enable organization
+                </DropdownMenuItem>
+              )}
+            </>
+          ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
       {adminUser ? (
@@ -71,6 +112,15 @@ export const OverviewActions = (props: Props) => {
         open={quoteOpen}
         onOpenChange={setQuoteOpen}
       />
+      {toggleStatus ? (
+        <ToggleOrganizationStatus
+          organizationId={organizationId}
+          organizationName={organizationName}
+          status={toggleStatus}
+          open={statusOpen}
+          onOpenChange={setStatusOpen}
+        />
+      ) : null}
     </div>
   );
 };
