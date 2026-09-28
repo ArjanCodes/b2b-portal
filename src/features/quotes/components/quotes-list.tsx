@@ -69,7 +69,6 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
       </StatusPill>
       <RowDate>{formatUnixDate(row.expiresAt)}</RowDate>
       <div className="flex justify-end gap-0.5">
-        <OpenInStripe href={row.dashboardUrl} />
         {row.statusLabel === "Open" && organization ? (
           <>
             <AcceptQuote organizationId={organization.id} quoteId={row.id} />
@@ -81,6 +80,7 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
             />
           </>
         ) : null}
+        <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
   );
