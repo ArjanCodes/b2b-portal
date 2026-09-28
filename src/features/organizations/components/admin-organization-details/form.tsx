@@ -490,11 +490,12 @@ export const UpdateOrganization = (props: Props) => {
           </form>
         </section>
         {form.formState.isDirty ? (
-          <div className="sticky bottom-4 z-10 flex justify-end">
-            <div className="flex items-center gap-3 rounded-xl border bg-card/95 py-2.5 pr-2.5 pl-4 shadow-lg backdrop-blur">
-              <span className="text-[13px] text-muted-foreground">
-                Unsaved changes
-              </span>
+          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t bg-background px-5 py-3 lg:-mx-10 lg:-mb-10 lg:px-10">
+            <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-amber-500" />
+              Unsaved changes
+            </span>
+            <div className="flex items-center gap-2">
               <Button
                 variant="ghost"
                 type="button"
