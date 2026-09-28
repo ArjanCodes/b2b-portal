@@ -67,7 +67,7 @@ export const learnerColumns = (
   },
   {
     id: "actions",
-    size: 112,
+    size: 120,
     enableSorting: false,
     header: () => null,
     cell: ({ row }) => (
