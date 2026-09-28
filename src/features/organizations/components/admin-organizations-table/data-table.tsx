@@ -1,5 +1,6 @@
 "use client";
 
+import { ADMIN_TABLE } from "@/components/admin/list-rows";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import type { toOrganizationDirectoryRow } from "@/features/organizations/core";
 import { columns } from "./columns";
@@ -26,7 +27,7 @@ export function OrganizationsDataTable({
       rowClassName="h-[52px] hover:bg-muted-foreground/6"
       emptyState="No organizations found for this filter."
       countLabel="organizations"
-      tableClassName="table-fixed"
+      tableClassName={ADMIN_TABLE}
       toolbar={(table) => (
         <div className="flex items-center gap-2">
           <DataTableSearch
