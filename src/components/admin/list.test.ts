@@ -2,6 +2,9 @@ import { describe, expect, test } from "vitest";
 import {
   listHref,
   newestFirst,
+  PAGE_SIZE,
+  paginate,
+  parsePage,
   parseStatus,
   statusArgument,
   statusHref,
@@ -22,6 +25,13 @@ describe("listHref", () => {
     expect(
       listHref("/admin/quotes", { status: "paid", organization: "org_1" }),
     ).toBe("/admin/quotes?status=paid&organization=org_1");
+  });
+
+  test("adds the page only past the first page", () => {
+    expect(listHref("/admin/quotes", { page: 1 })).toBe("/admin/quotes");
+    expect(listHref("/admin/quotes", { status: "paid", page: 3 })).toBe(
+      "/admin/quotes?status=paid&page=3",
+    );
   });
 });
 
@@ -77,5 +87,62 @@ describe("newestFirst", () => {
 
     expect(newestFirst(items).map((item) => item.id)).toEqual(["b", "c", "a"]);
     expect(items.map((item) => item.id)).toEqual(["a", "b", "c"]);
+  });
+});
+
+describe("parsePage", () => {
+  test("parses a positive page", () => {
+    expect(parsePage("3")).toBe(3);
+  });
+
+  test("falls back to the first page for missing or invalid input", () => {
+    expect(parsePage(undefined)).toBe(1);
+    expect(parsePage("bogus")).toBe(1);
+    expect(parsePage(["2"])).toBe(1);
+  });
+
+  test("clamps to the first page", () => {
+    expect(parsePage("0")).toBe(1);
+    expect(parsePage("-4")).toBe(1);
+  });
+});
+
+describe("paginate", () => {
+  const range = (count: number) => Array.from({ length: count }, (_, i) => i);
+
+  test("returns a single empty page for an empty list", () => {
+    expect(paginate([], 1)).toEqual({
+      items: [],
+      page: 1,
+      pageCount: 1,
+      start: 0,
+      end: 0,
+      total: 0,
+    });
+  });
+
+  test("splits an exact multiple into full pages", () => {
+    const result = paginate(range(PAGE_SIZE * 2), 2);
+
+    expect(result.pageCount).toBe(2);
+    expect(result.items).toHaveLength(PAGE_SIZE);
+    expect(result.start).toBe(PAGE_SIZE + 1);
+    expect(result.end).toBe(PAGE_SIZE * 2);
+    expect(result.total).toBe(PAGE_SIZE * 2);
+  });
+
+  test("clamps an overflow page to the last page", () => {
+    const result = paginate(range(PAGE_SIZE + 5), 9);
+
+    expect(result.page).toBe(2);
+    expect(result.items).toEqual([
+      PAGE_SIZE,
+      PAGE_SIZE + 1,
+      PAGE_SIZE + 2,
+      PAGE_SIZE + 3,
+      PAGE_SIZE + 4,
+    ]);
+    expect(result.start).toBe(PAGE_SIZE + 1);
+    expect(result.end).toBe(PAGE_SIZE + 5);
   });
 });
