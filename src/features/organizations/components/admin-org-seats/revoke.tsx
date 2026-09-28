@@ -85,10 +85,7 @@ export const RevokeSeats = (props: {
       isExecuting={isExecuting}
       onConfirm={revoke}
       trigger={
-        <Button
-          size="sm"
-          className="rounded-lg bg-destructive text-white hover:bg-destructive/90"
-        >
+        <Button size="sm" variant="danger" className="rounded-lg">
           Revoke {pluralizeSeats(count)}
         </Button>
       }
