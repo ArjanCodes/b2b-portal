@@ -1,8 +1,6 @@
 "use client";
 
-import { CheckIcon, Loader2Icon, PowerIcon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
+import { CheckIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { updateOrganizationStatusAction } from "@/features/organizations/actions/admin";
@@ -57,6 +55,8 @@ const statusButtonConfig: Record<
   {
     label: string;
     action: OrganizationStatusAction;
+    description: string;
+    confirmVariant: "destructive" | "default";
     successMessage: string;
     errorMessage: string;
   }
@@ -64,12 +64,17 @@ const statusButtonConfig: Record<
   ACTIVE: {
     label: "Disable",
     action: "disable",
+    description:
+      "Its users are locked out of the customer portal until the organization is enabled again.",
+    confirmVariant: "destructive",
     successMessage: "Organization disabled",
     errorMessage: "An error occurred while disabling the organization",
   },
   DISABLED: {
     label: "Enable",
     action: "enable",
+    description: "Its users regain access to the customer portal.",
+    confirmVariant: "default",
     successMessage: "Organization enabled",
     errorMessage: "An error occurred while enabling the organization",
   },
@@ -77,38 +82,41 @@ const statusButtonConfig: Record<
 
 export const ToggleOrganizationStatus = (props: {
   organizationId: string;
+  organizationName: string;
   status: "ACTIVE" | "DISABLED";
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
 }) => {
-  const { organizationId, status } = props;
-  const { label, action, successMessage, errorMessage } =
-    statusButtonConfig[status];
+  const { organizationId, organizationName, status, open, onOpenChange } =
+    props;
+  const {
+    label,
+    action,
+    description,
+    confirmVariant,
+    successMessage,
+    errorMessage,
+  } = statusButtonConfig[status];
 
-  const { execute, isExecuting } = useAction(updateOrganizationStatusAction, {
-    onSuccess: () => {
-      toast.success(successMessage);
+  const { executeAsync, isExecuting } = useConfirmAction(
+    updateOrganizationStatusAction,
+    {
+      successMessage,
+      errorMessage,
+      onSuccess: () => onOpenChange(false),
     },
-    onError: ({ error }) => {
-      const message =
-        (typeof error.serverError === "string" && error.serverError) ||
-        errorMessage;
-      toast.error(message);
-    },
-  });
+  );
 
   return (
-    <Button
-      size="sm"
-      variant="ghost"
-      className="h-7 gap-1.5 rounded-lg px-2 text-[13px] font-medium text-muted-foreground"
-      disabled={isExecuting}
-      onClick={() => execute({ organizationId, action })}
-    >
-      {isExecuting ? (
-        <Loader2Icon className="size-3.5 animate-spin" />
-      ) : (
-        <PowerIcon className="size-3.5" />
-      )}
-      {label}
-    </Button>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`${label} ${organizationName}?`}
+      description={description}
+      confirmLabel={label}
+      confirmVariant={confirmVariant}
+      isExecuting={isExecuting}
+      onConfirm={() => executeAsync({ organizationId, action })}
+    />
   );
 };

@@ -2,10 +2,7 @@ import { countUsersByOrganization } from "@/features/auth/db";
 import { getCourses } from "@/features/courses/db";
 import { loadOrganizationOpenItems } from "@/features/inbox/load";
 import { countLearnersByOrganization } from "@/features/learners/db";
-import {
-  ActivateOrganization,
-  ToggleOrganizationStatus,
-} from "@/features/organizations/components/admin-organization-status";
+import { ActivateOrganization } from "@/features/organizations/components/admin-organization-status";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { getAndValidateAdminUser } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
@@ -61,15 +58,11 @@ export const OrganizationOverview = async (props: Props) => {
             {organization.name}
           </h1>
           <OrganizationStatusBadge status={status} />
-          {status === "ACTIVE" || status === "DISABLED" ? (
-            <ToggleOrganizationStatus
-              organizationId={organizationId}
-              status={status}
-            />
-          ) : null}
         </div>
         <OverviewActions
           organizationId={organizationId}
+          organizationName={organization.name}
+          status={status}
           adminUser={adminUser}
           courses={courses}
           activate={
