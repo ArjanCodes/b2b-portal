@@ -74,6 +74,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "course",
+    meta: { width: "auto" },
     accessorFn: (seat) => seat.courseName,
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader column={column} label="Course" />,
@@ -85,6 +86,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "learner",
+    meta: { width: "auto" },
     accessorFn: (seat) =>
       seat.learner ? `${seat.learner.name} ${seat.learner.email}` : "",
     header: ({ column }) => <SortHeader column={column} label="Learner" />,
@@ -111,7 +113,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     accessorKey: "assignedAt",
-    size: 150,
+    size: 120,
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader column={column} label="Assigned" />,
     cell: ({ row }) =>
@@ -123,7 +125,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "actions",
-    size: 100,
+    size: 108,
     enableSorting: false,
     enableGlobalFilter: false,
     header: () => null,

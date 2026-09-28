@@ -9,6 +9,7 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type RowData,
   type SortingState,
   type Table as TableInstance,
   useReactTable,
@@ -35,6 +36,12 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
+
+declare module "@tanstack/react-table" {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    width?: string;
+  }
+}
 
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
@@ -118,9 +125,11 @@ export function DataTable<TData, TValue>({
                   <TableHead
                     key={header.id}
                     style={
-                      header.column.columnDef.size
-                        ? { width: header.getSize() }
-                        : undefined
+                      header.column.columnDef.meta?.width
+                        ? { width: header.column.columnDef.meta.width }
+                        : header.column.columnDef.size
+                          ? { width: header.getSize() }
+                          : undefined
                     }
                   >
                     {header.isPlaceholder
