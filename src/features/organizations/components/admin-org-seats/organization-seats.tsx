@@ -41,7 +41,7 @@ export const OrganizationSeats = async (props: Props) => {
     <>
       <PageHeader
         title="Seats"
-        description="Purchased course seats and who holds them. Unassigned seats are listed first. Select seats of one kind to assign or revoke them in bulk."
+        description="Purchased course seats and who holds them. Select seats to assign or revoke in bulk."
         action={
           courses.length > 0 ? (
             <CreateEmptySeats
