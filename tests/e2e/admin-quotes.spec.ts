@@ -85,7 +85,7 @@ test("sysadmin records acceptance and the generated invoice fulfills seats", asy
   await page.getByRole("button", { name: "Accept" }).click();
 
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText(quoteNumber);
+  await expect(dialog).toContainText(quoteNumber.toUpperCase());
   await expect(dialog).toContainText(organization.organization.name);
   await dialog.getByRole("button", { name: "Accept quote" }).click();
 

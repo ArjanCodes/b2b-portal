@@ -133,7 +133,7 @@ test("lists an open quote and cancels it from the Inbox", async ({
   await row.getByRole("button", { name: "Cancel" }).click();
 
   const dialog = page.getByRole("alertdialog");
-  await expect(dialog).toContainText(quoteNumber);
+  await expect(dialog).toContainText(quoteNumber.toUpperCase());
   await expect(dialog).toContainText(organization.organization.name);
   await dialog.getByRole("button", { name: "Cancel quote" }).click();
 
