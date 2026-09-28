@@ -1,9 +1,5 @@
-import {
-  getOrganizationById,
-  hasSysAdminUsers,
-} from "@/features/organizations/db";
+import { getOrganizationById } from "@/features/organizations/db";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
-import { DeleteOrganization } from "./delete";
 import { UpdateOrganization } from "./form";
 
 type Props = {
@@ -13,10 +9,7 @@ type Props = {
 export const OrganizationDetails = async (props: Props) => {
   const { organizationId } = props;
 
-  const [organization, isProtected] = await Promise.all([
-    getOrganizationById(organizationId),
-    hasSysAdminUsers(organizationId),
-  ]);
+  const organization = await getOrganizationById(organizationId);
 
   if (!organization) {
     return (
@@ -25,20 +18,13 @@ export const OrganizationDetails = async (props: Props) => {
   }
 
   return (
-    <>
-      <UpdateOrganization
-        organization={organization}
-        stripeCustomerUrl={
-          organization.stripeCustomerId
-            ? stripeDashboardUrl("customers", organization.stripeCustomerId)
-            : null
-        }
-      />
-      {isProtected ? null : (
-        <div className="flex justify-end">
-          <DeleteOrganization organizationId={organization.id} />
-        </div>
-      )}
-    </>
+    <UpdateOrganization
+      organization={organization}
+      stripeCustomerUrl={
+        organization.stripeCustomerId
+          ? stripeDashboardUrl("customers", organization.stripeCustomerId)
+          : null
+      }
+    />
   );
 };
