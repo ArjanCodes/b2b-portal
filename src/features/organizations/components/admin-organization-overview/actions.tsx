@@ -7,6 +7,7 @@ import {
   MailPlus,
   Power,
   PowerOff,
+  Trash2,
 } from "lucide-react";
 import { type ReactNode, useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ import { CreateEmptySeats } from "@/features/organizations/components/admin-org-
 import { ToggleOrganizationStatus } from "@/features/organizations/components/admin-organization-status";
 import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
 import { CreateQuote } from "@/features/quotes/components/create";
+import { DeleteOrganization } from "./delete-organization";
 import { ImpersonateAdmin } from "./impersonate-admin";
 
 type Props = {
@@ -29,6 +31,7 @@ type Props = {
   status: OrganizationStatus;
   adminUser: { id: string; email: string } | null;
   courses: Course[];
+  canDelete: boolean;
   activate: ReactNode;
 };
 
@@ -39,6 +42,7 @@ export const OverviewActions = (props: Props) => {
     status,
     adminUser,
     courses,
+    canDelete,
     activate,
   } = props;
   const toggleStatus =
@@ -47,6 +51,7 @@ export const OverviewActions = (props: Props) => {
   const [inviteOpen, setInviteOpen] = useState(false);
   const [quoteOpen, setQuoteOpen] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
     <div className="ml-auto flex flex-wrap items-center gap-2">
@@ -77,24 +82,30 @@ export const OverviewActions = (props: Props) => {
             <FilePlus2 className="size-4 text-muted-foreground" />
             Create quote
           </DropdownMenuItem>
-          {toggleStatus ? (
-            <>
-              <DropdownMenuSeparator />
-              {toggleStatus === "ACTIVE" ? (
-                <DropdownMenuItem
-                  className="text-destructive focus:text-destructive"
-                  onSelect={() => setStatusOpen(true)}
-                >
-                  <PowerOff className="size-4" />
-                  Disable organization
-                </DropdownMenuItem>
-              ) : (
-                <DropdownMenuItem onSelect={() => setStatusOpen(true)}>
-                  <Power className="size-4 text-muted-foreground" />
-                  Enable organization
-                </DropdownMenuItem>
-              )}
-            </>
+          {toggleStatus || canDelete ? <DropdownMenuSeparator /> : null}
+          {toggleStatus === "ACTIVE" ? (
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => setStatusOpen(true)}
+            >
+              <PowerOff className="size-4" />
+              Disable organization
+            </DropdownMenuItem>
+          ) : null}
+          {toggleStatus === "DISABLED" ? (
+            <DropdownMenuItem onSelect={() => setStatusOpen(true)}>
+              <Power className="size-4 text-muted-foreground" />
+              Enable organization
+            </DropdownMenuItem>
+          ) : null}
+          {canDelete ? (
+            <DropdownMenuItem
+              className="text-destructive focus:text-destructive"
+              onSelect={() => setDeleteOpen(true)}
+            >
+              <Trash2 className="size-4" />
+              Delete organization
+            </DropdownMenuItem>
           ) : null}
         </DropdownMenuContent>
       </DropdownMenu>
@@ -119,6 +130,14 @@ export const OverviewActions = (props: Props) => {
           status={toggleStatus}
           open={statusOpen}
           onOpenChange={setStatusOpen}
+        />
+      ) : null}
+      {canDelete ? (
+        <DeleteOrganization
+          organizationId={organizationId}
+          organizationName={organizationName}
+          open={deleteOpen}
+          onOpenChange={setDeleteOpen}
         />
       ) : null}
     </div>

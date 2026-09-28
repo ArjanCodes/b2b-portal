@@ -5,7 +5,10 @@ import { countLearnersByOrganization } from "@/features/learners/db";
 import { ActivateOrganization } from "@/features/organizations/components/admin-organization-status";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { getAndValidateAdminUser } from "@/features/organizations/core";
-import { getOrganizationById } from "@/features/organizations/db";
+import {
+  getOrganizationById,
+  hasSysAdminUsers,
+} from "@/features/organizations/db";
 import { countSeatsByOrganization } from "@/features/seats/db";
 import { OverviewActions } from "./actions";
 import { AtAGlance } from "./at-a-glance";
@@ -29,6 +32,7 @@ export const OrganizationOverview = async (props: Props) => {
     userCount,
     seatCounts,
     learnerCount,
+    isProtected,
   ] = await Promise.all([
     getOrganizationById(organizationId),
     getOrganizationById(organizationId).then((organization) =>
@@ -42,6 +46,7 @@ export const OrganizationOverview = async (props: Props) => {
     countUsersByOrganization(organizationId),
     countSeatsByOrganization(organizationId),
     countLearnersByOrganization(organizationId),
+    hasSysAdminUsers(organizationId),
   ]);
 
   if (!organization) {
@@ -65,6 +70,7 @@ export const OrganizationOverview = async (props: Props) => {
           status={status}
           adminUser={adminUser}
           courses={courses}
+          canDelete={!isProtected}
           activate={
             status === "PENDING" ? (
               <ActivateOrganization
