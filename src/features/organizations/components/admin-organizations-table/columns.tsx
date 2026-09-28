@@ -41,7 +41,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
     accessorKey: "name",
     header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => (
-      <span className="block truncate pl-2 text-sm font-semibold">
+      <span className="block truncate text-sm font-semibold">
         {row.original.name}
       </span>
     ),
@@ -105,7 +105,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
     header: () => null,
     enableSorting: false,
     cell: () => (
-      <ChevronRight className="ml-auto mr-2 size-4 text-muted-foreground" />
+      <ChevronRight className="ml-auto size-4 text-muted-foreground" />
     ),
   },
 ];
