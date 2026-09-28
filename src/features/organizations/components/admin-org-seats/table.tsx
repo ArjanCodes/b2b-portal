@@ -3,7 +3,7 @@
 import type { Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import { useState } from "react";
-import { ListToolbar } from "@/components/admin/list-rows";
+import { ADMIN_TABLE, ListToolbar } from "@/components/admin/list-rows";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { DataTableFacetedFilter } from "@/features/organizations/components/admin-organizations-table/filter";
@@ -166,7 +166,7 @@ export function SeatsTable(props: { data: SeatRow[]; organizationId: string }) {
       ]}
       initialColumnVisibility={{ kind: false }}
       rowClassName="h-[52px] hover:bg-muted-foreground/6 data-[state=selected]:bg-primary/6"
-      tableClassName="table-fixed"
+      tableClassName={ADMIN_TABLE}
       emptyState="No seats yet."
       countLabel="seats"
       toolbar={(table) => <Toolbar table={table} data={data} />}

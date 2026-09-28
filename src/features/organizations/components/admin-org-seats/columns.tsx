@@ -24,7 +24,7 @@ export const currentSelectionKind = (table: Table<SeatRow>) =>
 export const columns: ColumnDef<SeatRow>[] = [
   {
     id: "select",
-    size: 36,
+    size: 44,
     enableSorting: false,
     enableGlobalFilter: false,
     header: ({ table }) => {
@@ -125,7 +125,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "actions",
-    size: 108,
+    size: 116,
     enableSorting: false,
     enableGlobalFilter: false,
     header: () => null,
