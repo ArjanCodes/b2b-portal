@@ -1,6 +1,7 @@
 "use client";
 
-import { Button } from "@/components/ui/button";
+import { Ban } from "lucide-react";
+import { RowAction } from "@/components/admin/row-action";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { cancelQuoteAction } from "@/features/quotes/actions";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
@@ -25,22 +26,22 @@ export const CancelQuote = (props: Props) => {
   );
 
   return (
-    <ConfirmActionDialog
-      open={open}
-      onOpenChange={setOpen}
-      title="Cancel quote"
-      description={`Cancel ${number ? `quote ${number}` : "this quote"} for ${organizationName}? The customer can no longer accept it.`}
-      confirmLabel="Cancel quote"
-      isExecuting={isExecuting}
-      onConfirm={() => executeAsync({ organizationId, quoteId })}
-      trigger={
-        <Button
-          variant="ghost"
-          className="rounded-lg text-secondary-foreground"
-        >
-          Cancel
-        </Button>
-      }
-    />
+    <>
+      <RowAction
+        icon={Ban}
+        label="Cancel"
+        danger
+        onClick={() => setOpen(true)}
+      />
+      <ConfirmActionDialog
+        open={open}
+        onOpenChange={setOpen}
+        title="Cancel quote"
+        description={`Cancel ${number ? `quote ${number}` : "this quote"} for ${organizationName}? The customer can no longer accept it.`}
+        confirmLabel="Cancel quote"
+        isExecuting={isExecuting}
+        onConfirm={() => executeAsync({ organizationId, quoteId })}
+      />
+    </>
   );
 };
