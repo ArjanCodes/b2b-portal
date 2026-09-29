@@ -26,6 +26,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import { logoutAction } from "@/features/auth/actions";
+import { initials } from "@/lib/helpers/string";
 
 export const AvatarMenu = (props: {
   name: string;
@@ -34,11 +35,6 @@ export const AvatarMenu = (props: {
   supportEmail?: string;
 }) => {
   const { name, email, isSysAdmin, supportEmail } = props;
-
-  const initials = name
-    .split(" ")
-    .map((n) => n[0])
-    .join("");
 
   const [isDialogOpen, setIsDialogOpen] = useState(false);
 
@@ -70,7 +66,7 @@ export const AvatarMenu = (props: {
               className="rounded-full text-primary hover:text-primary focus-visible:ring-primary"
             >
               <Avatar className="size-9">
-                <AvatarFallback>{initials}</AvatarFallback>
+                <AvatarFallback>{initials(name)}</AvatarFallback>
               </Avatar>
               <span className="sr-only">Toggle user menu</span>
             </Button>

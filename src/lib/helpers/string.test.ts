@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ellipsis, formatCurrencyFromCents } from "@/lib/helpers/string";
+import {
+  ellipsis,
+  formatCurrencyFromCents,
+  initials,
+} from "@/lib/helpers/string";
 
 describe("ellipsis", () => {
   it("leaves short strings untouched", () => {
@@ -36,5 +40,23 @@ describe("formatCurrencyFromCents", () => {
 
   it("formats negative amounts", () => {
     expect(formatCurrencyFromCents(-1234, "eur")).toBe("-€12.34");
+  });
+});
+
+describe("initials", () => {
+  it("takes the first letter of the first and last word", () => {
+    expect(initials("Daan Vos")).toBe("DV");
+  });
+
+  it("skips middle words", () => {
+    expect(initials("Anna Maria de Vries")).toBe("AV");
+  });
+
+  it("uppercases a single word", () => {
+    expect(initials("madonna")).toBe("M");
+  });
+
+  it("returns an empty string for blank input", () => {
+    expect(initials("  ")).toBe("");
   });
 });

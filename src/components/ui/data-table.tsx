@@ -98,16 +98,14 @@ export function DataTable<TData, TValue>({
     getPaginationRowModel: getPaginationRowModel(),
     getSortedRowModel: getSortedRowModel(),
     getFilteredRowModel: getFilteredRowModel(),
+    initialState: { pagination: { pageSize: 10 } },
     state: { sorting, columnFilters, columnVisibility, rowSelection },
   });
 
   return (
     <div className="w-full">
       {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
-      <div
-        data-admin-card
-        className="overflow-hidden rounded-xl border bg-card"
-      >
+      <div className="overflow-hidden rounded-xl border bg-card">
         <Table className={tableClassName}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -182,7 +180,7 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
-        <div className="border-t px-2 py-2">
+        <div className="border-t px-4 py-2.5">
           <DataTablePagination table={table} countLabel={countLabel} />
         </div>
       </div>

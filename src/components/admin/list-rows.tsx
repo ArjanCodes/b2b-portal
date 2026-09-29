@@ -1,19 +1,17 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
+import { RowActionLink } from "@/components/admin/row-action";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
 export const ROW =
   "grid items-center gap-4 px-4 py-3 transition-colors hover:bg-muted-foreground/6";
 
+export const ADMIN_TABLE =
+  "table-fixed [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4";
+
 export const OpenInStripe = (props: { href: string }) => (
-  <Button asChild variant="outline" className="gap-2 rounded-lg">
-    <a href={props.href} target="_blank" rel="noreferrer">
-      <ExternalLink className="size-4 text-muted-foreground" />
-      Open in Stripe
-    </a>
-  </Button>
+  <RowActionLink icon={ExternalLink} label="Open in Stripe" href={props.href} />
 );
 
 export const RowNumber = (props: { children: string; caption?: string }) => (
@@ -127,10 +125,7 @@ export const ListCard = (props: {
   const { title, count, hint, columns, footer, empty, children } = props;
 
   return (
-    <section
-      data-admin-card
-      className="overflow-hidden rounded-xl border bg-card"
-    >
+    <section className="overflow-hidden rounded-xl border bg-card">
       <header className="flex items-center gap-2.5 px-4 py-3.5">
         <h2
           aria-label={`${title} (${count})`}

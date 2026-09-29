@@ -80,10 +80,7 @@ export const AtAGlance = (props: Props) => {
   ];
 
   return (
-    <section
-      data-admin-card
-      className="grid gap-4 rounded-xl border bg-card p-4 px-[18px]"
-    >
+    <section className="grid gap-4 rounded-xl border bg-card p-4 px-[18px]">
       <div className="flex items-center justify-between gap-4">
         <h2 className="text-[15px] font-semibold">At a glance</h2>
         <Link

@@ -33,7 +33,7 @@ import {
 import { loadQuotesList, type QuoteListRow } from "@/features/quotes/load";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_20rem]";
+const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_12.75rem]";
 
 const QUOTE_ROW = `${ROW} ${QUOTE_GRID}`;
 
@@ -68,11 +68,15 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
         {row.statusLabel}
       </StatusPill>
       <RowDate>{formatUnixDate(row.expiresAt)}</RowDate>
-      <div className="flex justify-end gap-1.5">
-        <OpenInStripe href={row.dashboardUrl} />
+      <div className="flex justify-end gap-0.5">
         {row.statusLabel === "Open" && organization ? (
           <>
-            <AcceptQuote organizationId={organization.id} quoteId={row.id} />
+            <AcceptQuote
+              organizationId={organization.id}
+              organizationName={organization.name}
+              quoteId={row.id}
+              number={row.number}
+            />
             <CancelQuote
               organizationId={organization.id}
               organizationName={organization.name}
@@ -81,6 +85,7 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
             />
           </>
         ) : null}
+        <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
   );

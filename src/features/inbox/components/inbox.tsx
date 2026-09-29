@@ -21,7 +21,7 @@ const ORGANIZATION_GRID =
   "grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_9.5rem_1.25rem]";
 
 const ITEM_GRID =
-  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_15rem]";
+  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_10.75rem]";
 
 const Age = (props: {
   age: string;
@@ -144,14 +144,14 @@ export const QuoteRow = (props: {
         isStale={row.isStale}
         staleAfterDays={STALE_AFTER_DAYS.quote}
       />
-      <div className="flex justify-end gap-1.5">
-        <OpenInStripe href={row.dashboardUrl} />
+      <div className="flex justify-end gap-0.5">
         <CancelQuote
           organizationId={row.organizationId}
           organizationName={row.organizationName}
           quoteId={row.id}
           number={row.number}
         />
+        <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
   );
