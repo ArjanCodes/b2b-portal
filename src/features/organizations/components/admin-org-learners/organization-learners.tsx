@@ -1,12 +1,7 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { getLearnersByOrganization } from "@/features/learners/db";
+import { PageHeader } from "@/components/admin/page";
+import { toLearnerTableRows } from "@/features/learners/core";
+import { getLearnersWithSeats } from "@/features/learners/db";
+import { getOrganizationById } from "@/features/organizations/db";
 import { CreateLearner } from "./create";
 import { Learners } from "./table";
 
@@ -17,28 +12,28 @@ type Props = {
 export const OrganizationLearners = async (props: Props) => {
   const { organizationId } = props;
 
-  const learners = await getLearnersByOrganization(organizationId);
+  const [organization, learners] = await Promise.all([
+    getOrganizationById(organizationId),
+    getLearnersWithSeats(organizationId),
+  ]);
 
-  const data = (learners || []).map((learner) => {
-    return {
-      id: learner.id || "",
-      name: learner.name || "",
-      email: learner.email || "",
-    };
-  });
+  if (!organization) {
+    return (
+      <p className="text-sm text-muted-foreground">Organization not found.</p>
+    );
+  }
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Learners</CardTitle>
-        <CardDescription>View and manage learners.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <Learners data={data} />
-      </CardContent>
-      <CardFooter>
-        <CreateLearner />
-      </CardFooter>
-    </Card>
+    <>
+      <PageHeader
+        title="Learners"
+        description={`Employees of ${organization.name} who can hold a seat. Assign courses from the Seats page.`}
+        action={<CreateLearner />}
+      />
+      <Learners
+        data={toLearnerTableRows(learners)}
+        organizationName={organization.name}
+      />
+    </>
   );
 };

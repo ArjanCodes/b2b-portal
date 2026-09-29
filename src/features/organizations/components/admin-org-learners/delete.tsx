@@ -1,18 +1,20 @@
 "use client";
 
-import { Trash2Icon } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import { useParams } from "next/navigation";
-import { Button } from "@/components/ui/button";
+import { RowAction } from "@/components/admin/row-action";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { adminDeleteLearnerAction } from "@/features/learners/actions";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
+  name: string;
   email: string;
+  organizationName: string;
 };
 
 export const DeleteLearner = (props: Props) => {
-  const { email } = props;
+  const { name, email, organizationName } = props;
   const { organizationId } = useParams<{
     organizationId: string;
   }>();
@@ -20,8 +22,8 @@ export const DeleteLearner = (props: Props) => {
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     adminDeleteLearnerAction,
     {
-      successMessage: "Learner deleted successfully",
-      errorMessage: "An error occurred while deleting the learner",
+      successMessage: "Learner removed",
+      errorMessage: "The learner could not be removed",
     },
   );
 
@@ -29,14 +31,18 @@ export const DeleteLearner = (props: Props) => {
     <ConfirmActionDialog
       open={open}
       onOpenChange={setOpen}
-      title="Delete learner"
-      description="Are you sure you want to delete this learner? This action is irreversible."
+      title="Remove learner"
+      description={`Remove ${name} from ${organizationName}? Their seats become unassigned.`}
+      confirmLabel="Remove"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId, email })}
       trigger={
-        <Button size="icon" variant="destructive">
-          <Trash2Icon className="size-4" />
-        </Button>
+        <RowAction
+          icon={Trash2}
+          label="Remove"
+          ariaLabel={`Remove ${name}`}
+          danger
+        />
       }
     />
   );

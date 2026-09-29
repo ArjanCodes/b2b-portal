@@ -115,6 +115,7 @@ export function toLearnerTableRows(learners: LearnerWithSeats[]) {
     id: learner.id,
     name: learner.name,
     email: learner.email,
+    createdAt: learner.createdAt,
     courses: learner.seats.map((seat) => seat.course.name),
   }));
 }

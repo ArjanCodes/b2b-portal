@@ -13,7 +13,6 @@ import {
   deleteLearnerById,
   getLearnerByEmail,
   getLearnerById,
-  getLearnersByEmail,
   updateLearnerById,
 } from "@/features/learners/db";
 import {
@@ -368,9 +367,9 @@ export const adminCreateLearnerAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const existingLearners = await getLearnersByEmail(email);
+    const existingLearner = await getLearnerByEmail(email, organizationId);
 
-    if (existingLearners.length > 0) {
+    if (existingLearner) {
       logger.error(`Learner already exists for ${email}`);
       throw new ActionError("A learner with this email already exists.");
     }
@@ -384,6 +383,8 @@ export const adminCreateLearnerAction = sysAdminActionClient
     logger.info(`Learner created ${learner.id}`);
 
     revalidatePath("/dashboard/learners");
+    revalidatePath(`/admin/organizations/${organizationId}/learners`);
+    revalidatePath(`/admin/organizations/${organizationId}/seats`);
 
     return { learner };
   });
@@ -422,6 +423,8 @@ export const adminDeleteLearnerAction = sysAdminActionClient
     logger.info(`Learner deleted ${learnerId}`);
 
     revalidatePath("/dashboard");
+    revalidatePath(`/admin/organizations/${organizationId}/learners`);
+    revalidatePath(`/admin/organizations/${organizationId}/seats`);
 
     return { user: deletedLearner };
   });

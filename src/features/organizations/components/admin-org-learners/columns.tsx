@@ -1,54 +1,83 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
+import { InitialsAvatar } from "@/components/admin/initials-avatar";
+import { SortHeader } from "@/components/admin/sort-header";
+import {
+  type CourseFilter,
+  matchesCourseFilter,
+} from "@/features/learners/course-filter";
+import { formatDateShort } from "@/lib/helpers/date";
 import { DeleteLearner } from "./delete";
 import type { TableLearner } from "./table";
 
-export const columns: ColumnDef<TableLearner>[] = [
+export const learnerColumns = (
+  organizationName: string,
+): ColumnDef<TableLearner>[] => [
   {
     accessorKey: "name",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    meta: { width: "40%" },
+    header: ({ column }) => <SortHeader column={column} label="Learner" />,
     cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+      <div className="flex min-w-0 items-center gap-3 pl-2">
+        <InitialsAvatar name={row.original.name} />
+        <div className="grid min-w-0">
+          <span className="truncate text-sm font-semibold">
+            {row.original.name}
+          </span>
+          <span className="truncate text-[13px] text-muted-foreground">
+            {row.original.email}
+          </span>
+        </div>
+      </div>
     ),
   },
   {
     accessorKey: "email",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
-
   {
-    accessorKey: "actions",
-    header: () => <div className="text-right">Actions</div>,
-    cell: ({ row }) => {
-      const original = row.original as TableLearner;
-
-      return (
-        <div className="text-right">
-          <DeleteLearner email={original.email} />
-        </div>
-      );
-    },
+    accessorKey: "courses",
+    meta: { width: "auto" },
+    enableSorting: false,
+    header: () => (
+      <span className="text-xs font-semibold tracking-[0.01em] text-muted-foreground">
+        Courses
+      </span>
+    ),
+    cell: ({ row }) =>
+      row.original.courses.length > 0 ? (
+        <span className="block truncate text-[13px] text-secondary-foreground">
+          {row.original.courses.join(" · ")}
+        </span>
+      ) : (
+        <span className="text-[13px] text-muted-foreground italic">
+          No seat yet
+        </span>
+      ),
+    filterFn: (row, _columnId, filter: CourseFilter) =>
+      matchesCourseFilter(row.original.courses, filter),
+  },
+  {
+    accessorKey: "createdAt",
+    size: 140,
+    header: ({ column }) => <SortHeader column={column} label="Added" />,
+    cell: ({ row }) => (
+      <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+        Added {formatDateShort(row.original.createdAt)}
+      </span>
+    ),
+  },
+  {
+    id: "actions",
+    size: 120,
+    enableSorting: false,
+    header: () => null,
+    cell: ({ row }) => (
+      <div className="flex justify-end">
+        <DeleteLearner
+          name={row.original.name}
+          email={row.original.email}
+          organizationName={organizationName}
+        />
+      </div>
+    ),
   },
 ];

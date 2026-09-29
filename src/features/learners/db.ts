@@ -41,12 +41,6 @@ export const countLearnersByOrganization = async (organizationId: string) => {
   });
 };
 
-export const getLearnersByEmail = async (email: string) => {
-  return db.learner.findMany({
-    where: { email },
-  });
-};
-
 export const getLearnerById = async (id: string) => {
   return db.learner.findUnique({
     where: { id },
@@ -92,6 +86,7 @@ export const getLearnersWithSeats = async (organizationId: string) => {
       id: true,
       name: true,
       email: true,
+      createdAt: true,
       seats: {
         include: {
           course: true,
