@@ -91,7 +91,7 @@ const formatAge = (elapsed: number) => {
   return relativeTime.format(-Math.floor(elapsed / milliseconds), unit);
 };
 
-const formatCountry = (country: string) => {
+export const formatCountry = (country: string) => {
   if (!/^[A-Za-z]{2}$/.test(country)) {
     return country;
   }
