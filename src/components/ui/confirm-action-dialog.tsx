@@ -47,7 +47,7 @@ export function ConfirmActionDialog({
   onConfirm,
   isExecuting = false,
   confirmLabel = "Confirm",
-  confirmVariant = "destructive",
+  confirmVariant = "danger",
   confirmDisabled = false,
   trigger,
   stopPropagation = false,

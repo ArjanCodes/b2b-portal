@@ -56,7 +56,7 @@ const statusButtonConfig: Record<
     label: string;
     action: OrganizationStatusAction;
     description: string;
-    confirmVariant: "destructive" | "default";
+    confirmVariant: "danger" | "default";
     successMessage: string;
     errorMessage: string;
   }
@@ -66,7 +66,7 @@ const statusButtonConfig: Record<
     action: "disable",
     description:
       "Its users are locked out of the customer portal until the organization is enabled again.",
-    confirmVariant: "destructive",
+    confirmVariant: "danger",
     successMessage: "Organization disabled",
     errorMessage: "An error occurred while disabling the organization",
   },
