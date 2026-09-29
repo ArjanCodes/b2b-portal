@@ -1,6 +1,10 @@
 export const ALL_STATUSES = "all";
 
-export const PAGE_SIZE = 25;
+export const DEFAULT_PAGE_SIZE = 25;
+
+export const PAGE_SIZE_OPTIONS = [10, 25, 50] as const;
+
+export type PageSize = (typeof PAGE_SIZE_OPTIONS)[number];
 
 export type StatusOption<Value extends string> = {
   value: Value;
@@ -9,7 +13,12 @@ export type StatusOption<Value extends string> = {
 
 export const listHref = (
   pathname: string,
-  params: { status?: string; organization?: string; page?: number },
+  params: {
+    status?: string;
+    organization?: string;
+    page?: number;
+    pageSize?: number;
+  },
 ) => {
   const search = new URLSearchParams();
 
@@ -22,6 +31,9 @@ export const listHref = (
   if (params.page && params.page > 1) {
     search.set("page", String(params.page));
   }
+  if (params.pageSize && params.pageSize !== DEFAULT_PAGE_SIZE) {
+    search.set("pageSize", String(params.pageSize));
+  }
 
   const query = search.toString();
 
@@ -33,10 +45,12 @@ export const statusHref = (props: {
   status: string;
   defaultStatus: string;
   organization?: string;
+  pageSize?: number;
 }) =>
   listHref(props.pathname, {
     status: props.status === props.defaultStatus ? undefined : props.status,
     organization: props.organization,
+    pageSize: props.pageSize,
   });
 
 export const parseStatus = <Value extends string>(
@@ -62,12 +76,20 @@ export const parsePage = (raw: string | string[] | undefined) => {
   return Number.isFinite(page) ? Math.max(1, page) : 1;
 };
 
-export const paginate = <Item>(items: Item[], page: number) => {
+export const parsePageSize = (raw: string | string[] | undefined) =>
+  PAGE_SIZE_OPTIONS.find((option) => String(option) === raw) ??
+  DEFAULT_PAGE_SIZE;
+
+export const paginate = <Item>(
+  items: Item[],
+  page: number,
+  pageSize: number,
+) => {
   const total = items.length;
-  const pageCount = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const pageCount = Math.max(1, Math.ceil(total / pageSize));
   const current = Math.min(Math.max(1, page), pageCount);
-  const offset = (current - 1) * PAGE_SIZE;
-  const pageItems = items.slice(offset, offset + PAGE_SIZE);
+  const offset = (current - 1) * pageSize;
+  const pageItems = items.slice(offset, offset + pageSize);
 
   return {
     items: pageItems,

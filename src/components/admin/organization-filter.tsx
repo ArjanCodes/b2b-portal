@@ -25,10 +25,11 @@ type Props = {
   selected?: string;
   pathname: string;
   status?: string;
+  pageSize?: number;
 };
 
 export const OrganizationFilter = (props: Props) => {
-  const { options, selected, pathname, status } = props;
+  const { options, selected, pathname, status, pageSize } = props;
   const router = useRouter();
   const [open, setOpen] = useState(false);
   const current = options.find((option) => option.id === selected);
@@ -39,6 +40,7 @@ export const OrganizationFilter = (props: Props) => {
       listHref(pathname, {
         status,
         organization: id === selected ? undefined : id,
+        pageSize,
       }),
     );
   };
