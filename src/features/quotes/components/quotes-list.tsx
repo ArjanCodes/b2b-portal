@@ -156,18 +156,20 @@ export const QuotesList = async (props: Props) => {
             pageSize={pageSize}
           />
         ) : null}
-        <Link
-          href={statusHref({
-            pathname,
-            status: statusToggle.status,
-            defaultStatus,
-            organization,
-            pageSize,
-          })}
-          className="px-1.5 text-[13px] text-muted-foreground hover:text-foreground"
-        >
-          {statusToggle.label}
-        </Link>
+        {defaultStatus === ALL_STATUSES ? null : (
+          <Link
+            href={statusHref({
+              pathname,
+              status: statusToggle.status,
+              defaultStatus,
+              organization,
+              pageSize,
+            })}
+            className="px-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+          >
+            {statusToggle.label}
+          </Link>
+        )}
       </ListToolbar>
       <ListCard
         title={title}
