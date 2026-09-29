@@ -37,7 +37,7 @@ test("sysadmin creates a quote priced exactly like a direct order", async ({
 
   const actionId = await findServerActionId(
     request,
-    adminPagePath,
+    `${adminPagePath}/quotes`,
     admin.cookieHeader,
     "createQuoteAction",
   );
@@ -91,7 +91,7 @@ test("an archived course cannot be quoted", async ({ fake, request }) => {
 
   const actionId = await findServerActionId(
     request,
-    adminPagePath,
+    `${adminPagePath}/quotes`,
     admin.cookieHeader,
     "createQuoteAction",
   );
@@ -119,7 +119,7 @@ test("a non-sysadmin cannot create a quote", async ({ fake, request }) => {
   // organization admin: the action itself must refuse.
   const actionId = await findServerActionId(
     request,
-    adminPagePath,
+    `${adminPagePath}/quotes`,
     admin.cookieHeader,
     "createQuoteAction",
   );
@@ -155,7 +155,7 @@ test("accepting a quote finalizes the generated invoice and fulfills seats via t
 
   const actionId = await findServerActionId(
     request,
-    adminPagePath,
+    `${adminPagePath}/quotes`,
     admin.cookieHeader,
     "acceptQuoteAction",
   );
@@ -220,7 +220,7 @@ test("accepting a quote for a manual-finalization org leaves the invoice a draft
 
   const actionId = await findServerActionId(
     request,
-    adminPagePath,
+    `${adminPagePath}/quotes`,
     admin.cookieHeader,
     "acceptQuoteAction",
   );

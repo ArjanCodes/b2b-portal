@@ -1,12 +1,5 @@
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import {
-  Breadcrumb,
-  BreadcrumbItem,
-  BreadcrumbList,
-  BreadcrumbPage,
-  BreadcrumbSeparator,
-} from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
 import { CancelQuote } from "@/features/inbox/components/cancel-quote";
 import {
@@ -183,15 +176,6 @@ export const Inbox = (props: { inbox: LoadedInbox }) => {
 
   return (
     <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <div>
-        <Breadcrumb>
-          <BreadcrumbList>
-            <BreadcrumbItem>Admin</BreadcrumbItem>
-            <BreadcrumbSeparator />
-            <BreadcrumbPage>Inbox</BreadcrumbPage>
-          </BreadcrumbList>
-        </Breadcrumb>
-      </div>
       <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
       {inbox.total === 0 ? (
         <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">

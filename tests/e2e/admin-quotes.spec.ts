@@ -37,9 +37,8 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   });
 
   await context.addCookies([admin.sessionCookie]);
-  await page.goto(adminPagePath);
+  await page.goto(`${adminPagePath}/quotes`);
 
-  await page.getByRole("tab", { name: "Quotes" }).click();
   await page.getByRole("button", { name: "New quote" }).click();
 
   // The promo code field hides behind the (off) promo flag, and archived
@@ -76,8 +75,7 @@ test("sysadmin records acceptance and the generated invoice fulfills seats", asy
   });
 
   await context.addCookies([admin.sessionCookie]);
-  await page.goto(adminPagePath);
-  await page.getByRole("tab", { name: "Quotes" }).click();
+  await page.goto(`${adminPagePath}/quotes`);
 
   await page.getByRole("button", { name: "Accept" }).click();
 
