@@ -3,8 +3,8 @@ export const organizationSections = [
   { segment: "users", label: "Users" },
   { segment: "seats", label: "Seats" },
   { segment: "learners", label: "Learners" },
-  { segment: "quotes", label: "Quotes" },
   { segment: "invoices", label: "Invoices" },
+  { segment: "quotes", label: "Quotes" },
 ] as const;
 
 export type OrganizationSectionSegment =

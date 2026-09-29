@@ -17,8 +17,8 @@ import { useSidebarOrganization } from "./organization-context";
 
 const sections = [
   { href: "/admin/organizations", label: "Organizations", icon: Building },
-  { href: "/admin/quotes", label: "Quotes", icon: FileText },
   { href: "/admin/invoices", label: "Invoices", icon: ReceiptText },
+  { href: "/admin/quotes", label: "Quotes", icon: FileText },
   { href: "/admin/courses", label: "Courses", icon: BookOpenText },
 ];
 
