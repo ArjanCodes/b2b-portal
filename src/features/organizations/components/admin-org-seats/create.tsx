@@ -63,7 +63,7 @@ export const CreateEmptySeats = (props: Props) => {
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
-        <Button variant={variant}>
+        <Button variant={variant} className="rounded-lg">
           <PlusIcon className="mr-2 size-4" />
           Generate empty seats
         </Button>

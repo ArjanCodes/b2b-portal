@@ -6,10 +6,16 @@ export default async function Page(props: {
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   await requireSysAdmin();
-  const [{ organizationId }, { status }] = await Promise.all([
+  const [{ organizationId }, { status, page }] = await Promise.all([
     props.params,
     props.searchParams,
   ]);
 
-  return <OrganizationQuotes organizationId={organizationId} status={status} />;
+  return (
+    <OrganizationQuotes
+      organizationId={organizationId}
+      status={status}
+      page={page}
+    />
+  );
 }

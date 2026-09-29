@@ -23,13 +23,16 @@ export function OrganizationsDataTable({
         { id: "lastActive", desc: true },
         { id: "name", desc: false },
       ]}
-      rowClassName="h-12 hover:bg-muted/60"
+      rowClassName="h-[52px] hover:bg-muted-foreground/6"
       emptyState="No organizations found for this filter."
+      countLabel="organizations"
+      tableClassName="table-fixed"
       toolbar={(table) => (
         <div className="flex items-center gap-2">
           <DataTableSearch
             table={table}
-            placeholder="Filter by name, admin email..."
+            placeholder="Filter by name or admin email"
+            className="w-80"
           />
           {table.getColumn("status") && (
             <DataTableFacetedFilter

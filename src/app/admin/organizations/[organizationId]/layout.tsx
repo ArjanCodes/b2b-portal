@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { SidebarOrganization } from "@/components/admin/layout/organization-context";
+import { AdminPage } from "@/components/admin/page";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -28,8 +29,8 @@ export default async function Layout({
   }
 
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <Breadcrumb>
+    <AdminPage className="gap-4">
+      <Breadcrumb className="text-[13px]">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/admin/organizations">
@@ -44,6 +45,6 @@ export default async function Layout({
         organization={{ id: organization.id, name: organization.name }}
       />
       {children}
-    </div>
+    </AdminPage>
   );
 }

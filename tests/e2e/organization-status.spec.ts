@@ -1,6 +1,7 @@
 /**
  * Sys-admin control over an organization's lifecycle after activation: the
- * Disable / Enable toggle on the status row, and the dashboard lock it drives.
+ * Disable / Enable organization items in the overview More menu (each behind
+ * a confirmation dialog), and the dashboard lock they drive.
  *
  * The whole journey runs against one organization and one activation email,
  * so disabling and re-enabling it must not send any mail of its own, and
@@ -97,7 +98,14 @@ test("activates, disables, and re-enables an organization", async ({
 
   // --- 2. sys admin disables the organization ------------------------------
 
-  await adminPage.getByRole("button", { name: "Disable" }).click();
+  await adminPage.getByRole("button", { name: "More" }).click();
+  await adminPage
+    .getByRole("menuitem", { name: "Disable organization" })
+    .click();
+  await adminPage
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Disable" })
+    .click();
   await expect(adminPage.getByText("Organization disabled")).toBeVisible();
 
   await expect
@@ -109,8 +117,14 @@ test("activates, disables, and re-enables an organization", async ({
     })
     .toBe("DISABLED");
 
-  await expect(adminPage.getByRole("button", { name: "Enable" })).toBeVisible();
-  await expect(adminPage.getByRole("button", { name: "Disable" })).toBeHidden();
+  await adminPage.getByRole("button", { name: "More" }).click();
+  await expect(
+    adminPage.getByRole("menuitem", { name: "Enable organization" }),
+  ).toBeVisible();
+  await expect(
+    adminPage.getByRole("menuitem", { name: "Disable organization" }),
+  ).toBeHidden();
+  await adminPage.keyboard.press("Escape");
 
   // --- 3. the org admin's dashboard is locked with the disabled banner ----
 
@@ -135,7 +149,14 @@ test("activates, disables, and re-enables an organization", async ({
 
   // --- 4. sys admin re-enables the organization ----------------------------
 
-  await adminPage.getByRole("button", { name: "Enable" }).click();
+  await adminPage.getByRole("button", { name: "More" }).click();
+  await adminPage
+    .getByRole("menuitem", { name: "Enable organization" })
+    .click();
+  await adminPage
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Enable" })
+    .click();
   await expect(adminPage.getByText("Organization enabled")).toBeVisible();
 
   await expect
@@ -147,9 +168,11 @@ test("activates, disables, and re-enables an organization", async ({
     })
     .toBe("ACTIVE");
 
+  await adminPage.getByRole("button", { name: "More" }).click();
   await expect(
-    adminPage.getByRole("button", { name: "Disable" }),
+    adminPage.getByRole("menuitem", { name: "Disable organization" }),
   ).toBeVisible();
+  await adminPage.keyboard.press("Escape");
 
   // --- 5. the org admin's dashboard unlocks --------------------------------
 

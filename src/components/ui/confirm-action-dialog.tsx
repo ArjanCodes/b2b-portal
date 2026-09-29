@@ -63,7 +63,7 @@ export function ConfirmActionDialog({
           {trigger}
         </AlertDialogTrigger>
       ) : null}
-      <AlertDialogContent className="sm:max-w-[425px]" onClick={stop}>
+      <AlertDialogContent className="sm:max-w-[440px]" onClick={stop}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>

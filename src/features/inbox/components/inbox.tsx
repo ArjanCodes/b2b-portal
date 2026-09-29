@@ -1,18 +1,27 @@
+import { ChevronRight, Clock } from "lucide-react";
 import Link from "next/link";
 import {
+  ListCard,
   OpenInStripe,
-  ROW_GRID,
+  ROW,
   RowAmount,
   RowOrganization,
 } from "@/components/admin/list-rows";
+import { AdminPage, PageHeader } from "@/components/admin/page";
 import {
   type InboxOrganizationRow,
   STALE_AFTER_DAYS,
 } from "@/features/inbox/core";
 import type { LoadedInbox } from "@/features/inbox/load";
 import { CancelQuote } from "@/features/quotes/components/cancel-quote";
-import { formatUnixDateLong } from "@/lib/helpers/date";
+import { formatUnixDate } from "@/lib/helpers/date";
 import { cn } from "@/lib/utils";
+
+const ORGANIZATION_GRID =
+  "grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_9.5rem_1.25rem]";
+
+const ITEM_GRID =
+  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_15rem]";
 
 const Age = (props: {
   age: string;
@@ -24,11 +33,12 @@ const Age = (props: {
   return (
     <span
       className={cn(
-        "text-sm tabular-nums",
-        isStale && "font-medium text-destructive",
+        "flex items-center gap-1.5 text-[13px] tabular-nums",
+        isStale ? "font-medium text-stale" : "text-muted-foreground",
       )}
       title={isStale ? `Waiting longer than ${staleAfterDays} days` : undefined}
     >
+      {isStale ? <Clock className="size-3.5" /> : null}
       {age}
     </span>
   );
@@ -42,42 +52,59 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
       <Link
         href={row.href}
         className={cn(
-          ROW_GRID,
-          "transition-colors hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
+          ROW,
+          ORGANIZATION_GRID,
+          "focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring focus-visible:ring-inset",
         )}
       >
-        <div className="min-w-0">
-          <p className="truncate font-medium">{row.name}</p>
-          {row.adminEmail ? (
-            <p className="truncate text-sm text-muted-foreground">
-              {row.adminEmail}
-            </p>
-          ) : null}
-        </div>
-        <span className="text-sm text-muted-foreground">{row.country}</span>
+        <span className="truncate text-sm font-semibold">{row.name}</span>
+        <span className="truncate text-[13px] text-secondary-foreground">
+          {row.adminEmail}
+        </span>
+        <span className="truncate text-[13px] text-muted-foreground">
+          {row.country}
+        </span>
         <Age
           age={row.age}
           isStale={row.isStale}
           staleAfterDays={STALE_AFTER_DAYS.organization}
         />
-        <div className="flex justify-end" />
+        <ChevronRight className="size-4 text-muted-foreground" />
       </Link>
     </li>
   );
 };
 
+const Lead = (props: {
+  lead?: string;
+  organizationName: string;
+  href: string;
+}) =>
+  props.lead ? (
+    <span className="text-sm font-semibold">{props.lead}</span>
+  ) : (
+    <RowOrganization
+      organization={{ name: props.organizationName, href: props.href }}
+    />
+  );
+
 export const InvoiceRow = (props: {
   row: LoadedInbox["draftInvoices"][number];
+  lead?: string;
 }) => {
-  const { row } = props;
+  const { row, lead } = props;
 
   return (
-    <li className={ROW_GRID}>
-      <RowOrganization
-        organization={{ name: row.organizationName, href: row.href }}
-        detail={row.lineSummary}
+    <li className={cn(ROW, ITEM_GRID)}>
+      <Lead
+        lead={lead}
+        organizationName={row.organizationName}
+        href={row.href}
       />
       <RowAmount amount={row.amountTotal} currency={row.currency} />
+      <span className="truncate text-[13px] text-secondary-foreground">
+        {row.lineSummary}
+      </span>
       <Age
         age={row.age}
         isStale={row.isStale}
@@ -90,26 +117,34 @@ export const InvoiceRow = (props: {
   );
 };
 
-export const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
-  const { row } = props;
+export const QuoteRow = (props: {
+  row: LoadedInbox["openQuotes"][number];
+  lead?: string;
+}) => {
+  const { row, lead } = props;
 
   return (
-    <li className={ROW_GRID}>
-      <RowOrganization
-        organization={{ name: row.organizationName, href: row.href }}
-        detail={row.lineSummary}
+    <li className={cn(ROW, ITEM_GRID)}>
+      <Lead
+        lead={lead}
+        organizationName={row.organizationName}
+        href={row.href}
       />
-      <RowAmount
-        amount={row.amountTotal}
-        currency={row.currency}
-        caption={`Expires ${formatUnixDateLong(row.expiresAt)}`}
-      />
+      <RowAmount amount={row.amountTotal} currency={row.currency} />
+      <div className="min-w-0">
+        <p className="truncate text-[13px] text-secondary-foreground">
+          {row.lineSummary}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Expires {formatUnixDate(row.expiresAt)}
+        </p>
+      </div>
       <Age
         age={row.age}
         isStale={row.isStale}
         staleAfterDays={STALE_AFTER_DAYS.quote}
       />
-      <div className="flex justify-end gap-2">
+      <div className="flex justify-end gap-1.5">
         <OpenInStripe href={row.dashboardUrl} />
         <CancelQuote
           organizationId={row.organizationId}
@@ -125,23 +160,19 @@ export const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
 export const InboxGroup = (props: {
   title: string;
   count: number;
+  hint?: string;
   children: React.ReactNode;
 }) => {
-  const { title, count, children } = props;
+  const { title, count, hint, children } = props;
 
   if (count === 0) {
     return null;
   }
 
   return (
-    <section className="grid gap-2">
-      <h2 className="text-sm font-semibold text-muted-foreground">
-        {title} ({count})
-      </h2>
-      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
-        {children}
-      </ul>
-    </section>
+    <ListCard title={title} count={count} hint={hint}>
+      {children}
+    </ListCard>
   );
 };
 
@@ -149,10 +180,13 @@ export const Inbox = (props: { inbox: LoadedInbox }) => {
   const { inbox } = props;
 
   return (
-    <div className="grid gap-4 p-4 lg:gap-6 lg:p-6">
-      <h1 className="text-2xl font-semibold tracking-tight">Inbox</h1>
+    <AdminPage>
+      <PageHeader
+        title="Inbox"
+        description="Open work across every organization. Items disappear once handled."
+      />
       {inbox.total === 0 ? (
-        <div className="rounded-lg border border-dashed p-8 text-center text-sm text-muted-foreground">
+        <div className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
           Nothing to review
         </div>
       ) : (
@@ -160,23 +194,32 @@ export const Inbox = (props: { inbox: LoadedInbox }) => {
           <InboxGroup
             title="Awaiting review"
             count={inbox.awaitingReview.length}
+            hint="Signed up and waiting for activation"
           >
             {inbox.awaitingReview.map((row) => (
               <OrganizationRow key={row.id} row={row} />
             ))}
           </InboxGroup>
-          <InboxGroup title="Draft invoices" count={inbox.draftInvoices.length}>
+          <InboxGroup
+            title="Draft invoices"
+            count={inbox.draftInvoices.length}
+            hint="Finalize in Stripe"
+          >
             {inbox.draftInvoices.map((row) => (
               <InvoiceRow key={row.id} row={row} />
             ))}
           </InboxGroup>
-          <InboxGroup title="Open quotes" count={inbox.openQuotes.length}>
+          <InboxGroup
+            title="Open quotes"
+            count={inbox.openQuotes.length}
+            hint="Waiting on the customer"
+          >
             {inbox.openQuotes.map((row) => (
               <QuoteRow key={row.id} row={row} />
             ))}
           </InboxGroup>
         </>
       )}
-    </div>
+    </AdminPage>
   );
 };

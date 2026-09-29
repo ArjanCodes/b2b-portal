@@ -2,10 +2,7 @@ import { countUsersByOrganization } from "@/features/auth/db";
 import { getCourses } from "@/features/courses/db";
 import { loadOrganizationOpenItems } from "@/features/inbox/load";
 import { countLearnersByOrganization } from "@/features/learners/db";
-import {
-  ActivateOrganization,
-  ToggleOrganizationStatus,
-} from "@/features/organizations/components/admin-organization-status";
+import { ActivateOrganization } from "@/features/organizations/components/admin-organization-status";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { getAndValidateAdminUser } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
@@ -54,32 +51,31 @@ export const OrganizationOverview = async (props: Props) => {
   const { status } = organization;
 
   return (
-    <div className="grid gap-4">
-      <div className="flex flex-wrap items-center gap-3">
-        <h1 className="text-2xl font-semibold tracking-tight">
-          {organization.name}
-        </h1>
-        <OrganizationStatusBadge status={status} />
-        {status === "ACTIVE" || status === "DISABLED" ? (
-          <ToggleOrganizationStatus
-            organizationId={organizationId}
-            status={status}
-          />
-        ) : null}
+    <div className="grid gap-6">
+      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+        <div className="flex min-w-0 flex-wrap items-center gap-3">
+          <h1 className="truncate text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
+            {organization.name}
+          </h1>
+          <OrganizationStatusBadge status={status} />
+        </div>
+        <OverviewActions
+          organizationId={organizationId}
+          organizationName={organization.name}
+          status={status}
+          adminUser={adminUser}
+          courses={courses}
+          activate={
+            status === "PENDING" ? (
+              <ActivateOrganization
+                organizationId={organizationId}
+                organizationName={organization.name}
+                adminEmail={adminUser?.email ?? "no admin user"}
+              />
+            ) : null
+          }
+        />
       </div>
-      <OverviewActions
-        organizationId={organizationId}
-        adminUser={adminUser}
-        courses={courses}
-        activate={
-          status === "PENDING" ? (
-            <ActivateOrganization
-              organizationId={organizationId}
-              adminEmail={adminUser?.email ?? "no admin user"}
-            />
-          ) : null
-        }
-      />
       <OpenItems isPending={status === "PENDING"} openItems={openItems} />
       <SummaryCards
         organizationId={organizationId}
