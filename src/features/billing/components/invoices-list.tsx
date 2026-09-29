@@ -3,6 +3,7 @@ import {
   ALL_STATUSES,
   paginate,
   parsePage,
+  parsePageSize,
   parseStatus,
   statusHref,
 } from "@/components/admin/list";
@@ -79,6 +80,7 @@ type Props = {
   pathname: string;
   status?: string | string[];
   page?: string | string[];
+  pageSize?: string | string[];
   defaultStatus: InvoiceStatusFilter;
   organizationId?: string;
   showOrganizationFilter?: boolean;
@@ -102,9 +104,11 @@ export const InvoicesList = async (props: Props) => {
   ]);
 
   const organization = showOrganizationFilter ? organizationId : undefined;
+  const pageSize = parsePageSize(props.pageSize);
   const { items, page, pageCount, start, end, total } = paginate(
     rows,
     parsePage(props.page),
+    pageSize,
   );
   const statusLabel =
     status === ALL_STATUSES
@@ -114,6 +118,10 @@ export const InvoicesList = async (props: Props) => {
     status === ALL_STATUSES
       ? "All invoices"
       : `${INVOICE_STATUS_OPTIONS.find((option) => option.value === status)?.label} invoices`;
+  const statusToggle =
+    status === ALL_STATUSES
+      ? { status: defaultStatus, label: "Show drafts only" }
+      : { status: ALL_STATUSES, label: "Show open, paid and void" };
 
   return (
     <div className="grid gap-4">
@@ -124,6 +132,7 @@ export const InvoicesList = async (props: Props) => {
           defaultStatus={defaultStatus}
           pathname={pathname}
           organization={organization}
+          pageSize={pageSize}
         />
         {showOrganizationFilter ? (
           <OrganizationFilter
@@ -131,8 +140,21 @@ export const InvoicesList = async (props: Props) => {
             selected={organizationId}
             pathname={pathname}
             status={status === defaultStatus ? undefined : status}
+            pageSize={pageSize}
           />
         ) : null}
+        <Link
+          href={statusHref({
+            pathname,
+            status: statusToggle.status,
+            defaultStatus,
+            organization,
+            pageSize,
+          })}
+          className="px-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+        >
+          {statusToggle.label}
+        </Link>
       </ListToolbar>
       <ListCard
         title={title}
@@ -162,40 +184,14 @@ export const InvoicesList = async (props: Props) => {
                 ? `${start}-${end} of ${total} ${statusLabel}`
                 : `${total} ${statusLabel}`}
             </span>
-            <div className="flex items-center gap-4">
-              {status === ALL_STATUSES ? (
-                <Link
-                  href={statusHref({
-                    pathname,
-                    status: defaultStatus,
-                    defaultStatus,
-                    organization,
-                  })}
-                  className="hover:text-foreground"
-                >
-                  Show drafts only
-                </Link>
-              ) : (
-                <Link
-                  href={statusHref({
-                    pathname,
-                    status: ALL_STATUSES,
-                    defaultStatus,
-                    organization,
-                  })}
-                  className="hover:text-foreground"
-                >
-                  Show open, paid and void
-                </Link>
-              )}
-              <ListPager
-                pathname={pathname}
-                page={page}
-                pageCount={pageCount}
-                status={status === defaultStatus ? undefined : status}
-                organization={organization}
-              />
-            </div>
+            <ListPager
+              pathname={pathname}
+              page={page}
+              pageCount={pageCount}
+              pageSize={pageSize}
+              status={status === defaultStatus ? undefined : status}
+              organization={organization}
+            />
           </>
         }
       >

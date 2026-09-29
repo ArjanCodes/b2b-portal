@@ -6,10 +6,11 @@ type Props = {
   organizationId: string;
   status?: string | string[];
   page?: string | string[];
+  pageSize?: string | string[];
 };
 
 export const OrganizationQuotes = async (props: Props) => {
-  const { organizationId, status, page } = props;
+  const { organizationId, status, page, pageSize } = props;
   const courses = await getCourses();
 
   return (
@@ -17,6 +18,7 @@ export const OrganizationQuotes = async (props: Props) => {
       pathname={`/admin/organizations/${organizationId}/quotes`}
       status={status}
       page={page}
+      pageSize={pageSize}
       defaultStatus="all"
       organizationId={organizationId}
       action={

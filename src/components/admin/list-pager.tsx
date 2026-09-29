@@ -1,17 +1,28 @@
-import { ChevronLeft, ChevronRight } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  ChevronsLeft,
+  ChevronsRight,
+} from "lucide-react";
 import Link from "next/link";
 import { listHref } from "@/components/admin/list";
+import { PageSizeSelect } from "@/components/admin/page-size-select";
+import { buttonVariants } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 type Props = {
   pathname: string;
   page: number;
   pageCount: number;
+  pageSize: number;
   status?: string;
   organization?: string;
 };
 
-const PAGER_BUTTON =
-  "inline-flex size-8 items-center justify-center rounded-lg text-muted-foreground transition-colors hover:bg-accent hover:text-foreground";
+const PAGER_BUTTON = cn(
+  buttonVariants({ variant: "outline" }),
+  "size-8 rounded-lg p-0",
+);
 
 const PagerLink = (props: {
   href: string | null;
@@ -26,39 +37,57 @@ const PagerLink = (props: {
     <span
       aria-hidden
       aria-disabled
-      className={`${PAGER_BUTTON} pointer-events-none opacity-35`}
+      className={cn(PAGER_BUTTON, "pointer-events-none opacity-35")}
     >
       {props.children}
     </span>
   );
 
 export const ListPager = (props: Props) => {
-  const { pathname, page, pageCount, status, organization } = props;
-
-  if (pageCount <= 1) {
-    return null;
-  }
+  const { pathname, page, pageCount, pageSize, status, organization } = props;
 
   const hrefFor = (target: number) =>
-    listHref(pathname, { status, organization, page: target });
+    listHref(pathname, { status, organization, page: target, pageSize });
+  const canPrevious = page > 1;
+  const canNext = page < pageCount;
 
   return (
-    <div className="flex items-center gap-1">
-      <PagerLink
-        href={page > 1 ? hrefFor(page - 1) : null}
-        label="Previous page"
-      >
-        <ChevronLeft className="size-4" />
-      </PagerLink>
-      <span className="text-[13px] text-muted-foreground">
-        Page {page} of {pageCount}
-      </span>
-      <PagerLink
-        href={page < pageCount ? hrefFor(page + 1) : null}
-        label="Next page"
-      >
-        <ChevronRight className="size-4" />
-      </PagerLink>
+    <div className="flex items-center gap-4">
+      <PageSizeSelect
+        pathname={pathname}
+        pageSize={pageSize}
+        status={status}
+        organization={organization}
+      />
+      <div className="flex items-center gap-1.5">
+        <PagerLink
+          href={canPrevious ? hrefFor(1) : null}
+          label="Go to first page"
+        >
+          <ChevronsLeft className="size-4" />
+        </PagerLink>
+        <PagerLink
+          href={canPrevious ? hrefFor(page - 1) : null}
+          label="Go to previous page"
+        >
+          <ChevronLeft className="size-4" />
+        </PagerLink>
+        <span className="min-w-[88px] text-center text-[13px] text-muted-foreground">
+          Page {page} of {pageCount}
+        </span>
+        <PagerLink
+          href={canNext ? hrefFor(page + 1) : null}
+          label="Go to next page"
+        >
+          <ChevronRight className="size-4" />
+        </PagerLink>
+        <PagerLink
+          href={canNext ? hrefFor(pageCount) : null}
+          label="Go to last page"
+        >
+          <ChevronsRight className="size-4" />
+        </PagerLink>
+      </div>
     </div>
   );
 };

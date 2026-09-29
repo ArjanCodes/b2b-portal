@@ -7,10 +7,12 @@ type Props<Value extends string> = {
   defaultStatus: Value;
   pathname: string;
   organization?: string;
+  pageSize?: number;
 };
 
 export const StatusFilter = <Value extends string>(props: Props<Value>) => {
-  const { options, current, defaultStatus, pathname, organization } = props;
+  const { options, current, defaultStatus, pathname, organization, pageSize } =
+    props;
   const currentLabel =
     options.find((option) => option.value === current)?.label ?? current;
 
@@ -26,6 +28,7 @@ export const StatusFilter = <Value extends string>(props: Props<Value>) => {
           status: option.value,
           defaultStatus,
           organization,
+          pageSize,
         }),
       }))}
     />
