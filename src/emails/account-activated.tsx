@@ -46,7 +46,7 @@ const AccountActivatedMail = (props: AccountActivatedMailProps) => {
         <Head />
         <Preview>Your account is now active</Preview>
         <Body className="text-center font-sans">
-          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px] shadow-xs">
+          <Container className="mx-auto mt-5 w-full max-w-md rounded-lg border border-solid border-gray-100 bg-white p-[20px]">
             <Section>
               <Img
                 src={`${config.url}/logo-light.png`}
@@ -83,7 +83,7 @@ const AccountActivatedMail = (props: AccountActivatedMailProps) => {
                 <Img
                   src={config.portalOverviewVideo.thumbnailUrl}
                   alt="ArjanCodes - Business Portal Overview"
-                  className="w-full rounded-lg"
+                  className="h-auto w-full max-w-full rounded-lg"
                 />
               </Link>
             </Section>
