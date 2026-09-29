@@ -1,56 +1,45 @@
 "use client";
 
-import { Loader2, UserCheck } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
+import { Eye } from "lucide-react";
+import { RowAction } from "@/components/admin/row-action";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { impersonateUser } from "@/features/auth/actions";
-import type { TableUser } from "./table";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
-  user: TableUser;
+  userId: string;
+  name: string;
 };
 
 export const ImpersonateUser = (props: Props) => {
-  const { user } = props;
-  const { executeAsync, isExecuting } = useAction(impersonateUser, {
-    onSuccess: () => {
-      toast.success(`Impersonating user:${user.name}`);
-    },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to impersonate user");
-    },
-  });
+  const { userId, name } = props;
 
-  const handleImpersonation = async () => {
-    await executeAsync({
-      userId: user?.id || "",
-    });
-  };
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    impersonateUser,
+    {
+      successMessage: `Impersonating ${name}`,
+      errorMessage: "Failed to impersonate user",
+    },
+  );
+
   return (
-    <TooltipProvider>
-      <Tooltip>
-        <TooltipTrigger asChild>
-          <Button
-            onClick={handleImpersonation}
-            disabled={isExecuting}
-            size="icon"
-          >
-            {isExecuting ? (
-              <Loader2 className="size-4 animate-spin" />
-            ) : (
-              <UserCheck className="size-4" />
-            )}
-          </Button>
-        </TooltipTrigger>
-        <TooltipContent side="bottom">Impersonate user</TooltipContent>
-      </Tooltip>
-    </TooltipProvider>
+    <>
+      <RowAction
+        icon={Eye}
+        label="Impersonate"
+        ariaLabel={`Impersonate ${name}`}
+        onClick={() => setOpen(true)}
+      />
+      <ConfirmActionDialog
+        open={open}
+        onOpenChange={setOpen}
+        title={`Impersonate ${name}?`}
+        description={`This opens the customer portal signed in as ${name}. You act on their behalf until you select End impersonation in the banner at the top.`}
+        confirmLabel="Impersonate"
+        confirmVariant="default"
+        isExecuting={isExecuting}
+        onConfirm={() => executeAsync({ userId })}
+      />
+    </>
   );
 };

@@ -2,6 +2,7 @@
 
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -39,9 +40,12 @@ export const CreateUser = (props: Props) => {
     createUserAction,
     {
       defaultValues: { name: "", email: "", role: "ADMIN", organizationId },
-      successMessage: "User created successfully",
-      errorMessage: "An error occurred while creating the user",
-      onSuccess: () => setIsOpen(false),
+      errorMessage: "An error occurred while adding the user",
+      onSuccess: ({ input, form }) => {
+        toast.success(`Invite sent to ${input.email}`);
+        form.reset();
+        setIsOpen(false);
+      },
     },
   );
 
@@ -49,15 +53,15 @@ export const CreateUser = (props: Props) => {
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
       <DialogTrigger asChild>
         <Button>
-          <PlusIcon className="mr-2 size-4" />
-          Create user
+          <PlusIcon className="size-4" />
+          Add user
         </Button>
       </DialogTrigger>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Create user in organization</DialogTitle>
+          <DialogTitle>Add user</DialogTitle>
           <DialogDescription>
-            Fill in the details below to create a new user in the organization.
+            They receive an email invite to set up their account.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -102,7 +106,7 @@ export const CreateUser = (props: Props) => {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Submit
+            Add user
           </Button>
         </DialogFooter>
       </DialogContent>

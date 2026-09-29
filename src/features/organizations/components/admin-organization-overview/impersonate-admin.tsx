@@ -1,36 +1,38 @@
 "use client";
 
-import { EyeIcon, Loader2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
+import { EyeIcon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { impersonateUser } from "@/features/auth/actions";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 export const ImpersonateAdmin = (props: { userId: string }) => {
   const { userId } = props;
 
-  const { execute, isExecuting } = useAction(impersonateUser, {
-    onSuccess: () => {
-      toast.success("Impersonating admin");
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    impersonateUser,
+    {
+      successMessage: "Impersonating admin",
+      errorMessage: "Failed to impersonate user",
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to impersonate user");
-    },
-  });
+  );
 
   return (
-    <Button
-      variant="outline"
-      className="rounded-lg"
-      disabled={isExecuting}
-      onClick={() => execute({ userId })}
-    >
-      {isExecuting ? (
-        <Loader2Icon className="mr-2 size-4 animate-spin" />
-      ) : (
-        <EyeIcon className="mr-2 size-4 text-muted-foreground" />
-      )}
-      Impersonate admin
-    </Button>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Impersonate admin?"
+      description="This opens the customer portal signed in as the admin user. You act on their behalf until you select End impersonation in the banner at the top."
+      confirmLabel="Impersonate"
+      confirmVariant="default"
+      isExecuting={isExecuting}
+      onConfirm={() => executeAsync({ userId })}
+      trigger={
+        <Button variant="outline" className="rounded-lg">
+          <EyeIcon className="mr-2 size-4 text-muted-foreground" />
+          Impersonate admin
+        </Button>
+      }
+    />
   );
 };
