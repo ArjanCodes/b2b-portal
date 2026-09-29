@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import {
   Breadcrumb,
@@ -6,12 +7,37 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import {
-  type Inbox as InboxData,
   type InboxOrganizationRow,
   STALE_AFTER_DAYS,
 } from "@/features/inbox/core";
+import type { LoadedInbox } from "@/features/inbox/load";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
+
+const ROW_GRID =
+  "grid grid-cols-[minmax(0,1fr)_auto_auto_7rem] items-center gap-4 px-4 py-3";
+
+const Age = (props: {
+  age: string;
+  isStale: boolean;
+  staleAfterDays: number;
+}) => {
+  const { age, isStale, staleAfterDays } = props;
+
+  return (
+    <span
+      className={cn(
+        "text-sm tabular-nums",
+        isStale && "font-medium text-destructive",
+      )}
+      title={isStale ? `Waiting longer than ${staleAfterDays} days` : undefined}
+    >
+      {age}
+    </span>
+  );
+};
 
 const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
   const { row } = props;
@@ -20,9 +46,12 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
     <li>
       <Link
         href={row.href}
-        className="flex items-center gap-4 px-4 py-3 transition-colors hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
+        className={cn(
+          ROW_GRID,
+          "transition-colors hover:bg-muted/60 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring",
+        )}
       >
-        <div className="min-w-0 flex-1">
+        <div className="min-w-0">
           <p className="truncate font-medium">{row.name}</p>
           {row.adminEmail ? (
             <p className="truncate text-sm text-muted-foreground">
@@ -31,25 +60,77 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
           ) : null}
         </div>
         <span className="text-sm text-muted-foreground">{row.country}</span>
-        <span
-          className={cn(
-            "text-sm tabular-nums",
-            row.isStale && "font-medium text-destructive",
-          )}
-          title={
-            row.isStale
-              ? `Waiting longer than ${STALE_AFTER_DAYS.organization} days`
-              : undefined
-          }
-        >
-          {row.age}
-        </span>
+        <Age
+          age={row.age}
+          isStale={row.isStale}
+          staleAfterDays={STALE_AFTER_DAYS.organization}
+        />
+        <div className="flex justify-end" />
       </Link>
     </li>
   );
 };
 
-export const Inbox = (props: { inbox: InboxData }) => {
+const InvoiceRow = (props: { row: LoadedInbox["draftInvoices"][number] }) => {
+  const { row } = props;
+
+  return (
+    <li className={ROW_GRID}>
+      <div className="min-w-0">
+        <Link
+          href={row.href}
+          className="block truncate font-medium hover:underline"
+        >
+          {row.organizationName}
+        </Link>
+        <p className="truncate text-sm text-muted-foreground">
+          {row.lineSummary}
+        </p>
+      </div>
+      <span className="text-sm text-muted-foreground tabular-nums">
+        {formatCurrencyFromCents(row.amountTotal, row.currency)}
+      </span>
+      <Age
+        age={row.age}
+        isStale={row.isStale}
+        staleAfterDays={STALE_AFTER_DAYS.invoice}
+      />
+      <div className="flex justify-end">
+        <Button asChild size="sm" variant="outline">
+          <a href={row.dashboardUrl} target="_blank" rel="noreferrer">
+            <ExternalLink className="size-3.5" />
+            Open in Stripe
+          </a>
+        </Button>
+      </div>
+    </li>
+  );
+};
+
+const InboxGroup = (props: {
+  title: string;
+  count: number;
+  children: React.ReactNode;
+}) => {
+  const { title, count, children } = props;
+
+  if (count === 0) {
+    return null;
+  }
+
+  return (
+    <section className="grid gap-2">
+      <h2 className="text-sm font-semibold text-muted-foreground">
+        {title} ({count})
+      </h2>
+      <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+        {children}
+      </ul>
+    </section>
+  );
+};
+
+export const Inbox = (props: { inbox: LoadedInbox }) => {
   const { inbox } = props;
 
   return (
@@ -69,16 +150,21 @@ export const Inbox = (props: { inbox: InboxData }) => {
           Nothing to review
         </div>
       ) : (
-        <section className="grid gap-2">
-          <h2 className="text-sm font-semibold text-muted-foreground">
-            Awaiting review ({inbox.awaitingReview.length})
-          </h2>
-          <ul className="divide-y overflow-hidden rounded-lg border bg-card">
+        <>
+          <InboxGroup
+            title="Awaiting review"
+            count={inbox.awaitingReview.length}
+          >
             {inbox.awaitingReview.map((row) => (
               <OrganizationRow key={row.id} row={row} />
             ))}
-          </ul>
-        </section>
+          </InboxGroup>
+          <InboxGroup title="Draft invoices" count={inbox.draftInvoices.length}>
+            {inbox.draftInvoices.map((row) => (
+              <InvoiceRow key={row.id} row={row} />
+            ))}
+          </InboxGroup>
+        </>
       )}
     </div>
   );

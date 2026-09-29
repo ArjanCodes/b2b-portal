@@ -62,6 +62,45 @@ export function stripeAddressToBillingAddress(
   };
 }
 
+export type InvoiceView = {
+  id: string;
+  number: string;
+  status: Stripe.Invoice.Status;
+  amountTotal: number;
+  currency: string;
+  dueDate: number | null;
+  createdAt: number;
+  lineSummary: string;
+  customerId: string | null;
+};
+
+const summarizeLines = (lines: Stripe.InvoiceLineItem[]) => {
+  if (lines.length === 0) {
+    return "No lines";
+  }
+
+  return lines
+    .map((line) => `${line.quantity ?? 1} × ${line.description || "seats"}`)
+    .join(", ");
+};
+
+export function toInvoiceView(invoice: Stripe.Invoice): InvoiceView {
+  const { customer } = invoice;
+
+  return {
+    id: invoice.id,
+    number: invoice.number ?? "",
+    status: invoice.status ?? "draft",
+    amountTotal: invoice.total,
+    currency: invoice.currency,
+    dueDate: invoice.due_date,
+    createdAt: invoice.created,
+    lineSummary: summarizeLines(invoice.lines?.data ?? []),
+    customerId:
+      typeof customer === "string" ? customer : (customer?.id ?? null),
+  };
+}
+
 /**
  * Returns a Stripe coupon for the given percentage, creating it on demand.
  *

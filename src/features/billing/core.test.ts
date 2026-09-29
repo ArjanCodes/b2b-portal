@@ -6,6 +6,7 @@ import {
   constructInvoice,
   findApplicableCoupon,
   prepareInvoiceData,
+  toInvoiceView,
 } from "@/features/billing/core";
 import {
   addInvoiceLine,
@@ -280,5 +281,87 @@ describe("constructInvoice", () => {
       expect.not.objectContaining({ discounts: expect.anything() }),
     );
     expect(mockRetrieveCoupon).not.toHaveBeenCalled();
+  });
+});
+
+function makeLine(
+  quantity: number | null,
+  description: string | null,
+): Stripe.InvoiceLineItem {
+  return { quantity, description } as Stripe.InvoiceLineItem;
+}
+
+function makeStripeInvoice(
+  overrides: Partial<Stripe.Invoice> = {},
+): Stripe.Invoice {
+  return {
+    id: "in_1",
+    number: "INV-0001",
+    status: "open",
+    total: 125_000,
+    currency: "eur",
+    due_date: 1_790_000_000,
+    created: 1_780_000_000,
+    customer: "cus_123",
+    lines: { data: [makeLine(3, "Pro Course")] },
+    ...overrides,
+  } as Stripe.Invoice;
+}
+
+describe("toInvoiceView", () => {
+  it("maps a finalized invoice to a plain row", () => {
+    expect(toInvoiceView(makeStripeInvoice())).toEqual({
+      id: "in_1",
+      number: "INV-0001",
+      status: "open",
+      amountTotal: 125_000,
+      currency: "eur",
+      dueDate: 1_790_000_000,
+      createdAt: 1_780_000_000,
+      lineSummary: "3 × Pro Course",
+      customerId: "cus_123",
+    });
+  });
+
+  it.each([
+    ["no number yet", { number: null }, { number: "" }],
+    ["no status", { status: null }, { status: "draft" }],
+    ["paid", { status: "paid" }, { status: "paid" }],
+    ["no due date", { due_date: null }, { dueDate: null }],
+    ["a zero total", { total: 0 }, { amountTotal: 0 }],
+    [
+      "an expanded customer",
+      { customer: { id: "cus_456" } as Stripe.Customer },
+      { customerId: "cus_456" },
+    ],
+    ["no customer", { customer: null }, { customerId: null }],
+  ] satisfies [
+    string,
+    Partial<Stripe.Invoice>,
+    object,
+  ][])("maps an invoice with %s", (_, overrides, expected) => {
+    expect(toInvoiceView(makeStripeInvoice(overrides))).toMatchObject(expected);
+  });
+
+  it.each([
+    ["one line", [makeLine(3, "Pro Course")], "3 × Pro Course"],
+    [
+      "several lines",
+      [makeLine(3, "Pro Course"), makeLine(2, "Team Course")],
+      "3 × Pro Course, 2 × Team Course",
+    ],
+    ["a line without description", [makeLine(4, null)], "4 × seats"],
+    [
+      "a line without quantity",
+      [makeLine(null, "Pro Course")],
+      "1 × Pro Course",
+    ],
+    ["no lines", [], "No lines"],
+  ])("summarizes %s", (_, lines, lineSummary) => {
+    const invoice = makeStripeInvoice({
+      lines: { data: lines } as Stripe.ApiList<Stripe.InvoiceLineItem>,
+    });
+
+    expect(toInvoiceView(invoice).lineSummary).toBe(lineSummary);
   });
 });

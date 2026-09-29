@@ -115,7 +115,7 @@ function appendLine(
   invoice.lines.push({
     id: store.nextId("il"),
     price: price.id,
-    description: product ? `${quantity} x ${product.name}` : price.id,
+    description: product ? product.name : price.id,
     quantity,
     unit_amount: price.unit_amount,
     amount: price.unit_amount * quantity,
@@ -268,9 +268,11 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
   return {
     [STRIPE_ROUTES.listInvoices]: (request) => {
       const customerId = asString(request.input.customer);
+      const status = asString(request.input.status);
       const limit = asNumber(request.input.limit) ?? 10;
 
       const invoices = invoicesFor(store, customerId)
+        .filter((invoice) => !status || invoice.status === status)
         .sort((left, right) => right.created - left.created)
         .slice(0, limit);
 
