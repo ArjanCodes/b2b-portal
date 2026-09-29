@@ -73,9 +73,9 @@ describe("statusHref", () => {
         pathname: "/admin/quotes",
         status: "open",
         defaultStatus: "open",
-        pageSize: 10,
+        pageSize: 25,
       }),
-    ).toBe("/admin/quotes?pageSize=10");
+    ).toBe("/admin/quotes?pageSize=25");
   });
 });
 
@@ -130,7 +130,7 @@ describe("parsePage", () => {
 
 describe("parsePageSize", () => {
   test("accepts a known page size", () => {
-    expect(parsePageSize("10")).toBe(10);
+    expect(parsePageSize("25")).toBe(25);
     expect(parsePageSize("50")).toBe(50);
   });
 
