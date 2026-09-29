@@ -5,8 +5,8 @@ import {
   type Organization,
   SeatAccessPolicy,
 } from "@prisma/client";
-import { InfoIcon, Loader2Icon } from "lucide-react";
-import Link from "next/link";
+import { ExternalLink, Loader2Icon } from "lucide-react";
+import { PageHeader } from "@/components/admin/page";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -27,21 +27,58 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip";
 import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
+import {
+  INVOICE_FINALIZATION_LABELS,
+  SEAT_ACCESS_LABELS,
+} from "@/features/organizations/labels";
 import { adminUpdateOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
+import { cn } from "@/lib/utils";
 
 type Props = {
   organization: Organization;
   stripeCustomerUrl: string | null;
 };
+
+const labelClassName = "text-[13px] font-medium";
+const descriptionClassName = "text-xs text-muted-foreground";
+const numberInputClassName =
+  "rounded-lg [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
+
+const Group = (props: {
+  title: string;
+  description?: string;
+  first?: boolean;
+  children: React.ReactNode;
+}) => (
+  <div
+    className={cn(
+      "grid grid-cols-1 gap-8 py-6 lg:grid-cols-[220px_minmax(0,1fr)]",
+      props.first ? "pt-0" : "border-t",
+    )}
+  >
+    <div>
+      <h2 className="text-[15px] font-semibold">{props.title}</h2>
+      {props.description ? (
+        <p className="mt-1 text-[13px] text-muted-foreground">
+          {props.description}
+        </p>
+      ) : null}
+    </div>
+    <div className="grid gap-3.5">{props.children}</div>
+  </div>
+);
+
+const Pair = (props: { children: React.ReactNode }) => (
+  <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">{props.children}</div>
+);
+
+const Suffix = (props: { children: React.ReactNode }) => (
+  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-muted-foreground">
+    {props.children}
+  </span>
+);
 
 export const UpdateOrganization = (props: Props) => {
   const { organization, stripeCustomerUrl } = props;
@@ -72,338 +109,417 @@ export const UpdateOrganization = (props: Props) => {
         notes: organization?.notes || "",
       },
       successMessage: "Organization updated successfully",
-      errorMessage: "An error occurred while creating the organization",
+      errorMessage: "An error occurred while updating the organization",
+      onSuccess: ({ form }) => form.reset(form.getValues()),
     },
   );
 
   return (
-    <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4" id="add-org">
-        <FormField
-          control={form.control}
-          name="name"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Organization name</FormLabel>
-              <FormControl>
-                <Input placeholder="Acme Inc." {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="billingEmail"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Billing email</FormLabel>
-              <FormControl>
-                <Input
-                  type="email"
-                  placeholder="billing@company.com"
-                  {...field}
+    <>
+      <PageHeader
+        title="Details"
+        description={`Contact, billing and policy settings for ${organization.name}. Changes apply to future quotes and invoices.`}
+      />
+      <Form {...form}>
+        <section>
+          <form id="org-details" onSubmit={onSubmit}>
+            <Group first title="Organization">
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="name"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>Name</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Acme Inc."
+                          className="rounded-lg"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
                 />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="seatAccessPolicy"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Seat access policy</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a policy" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.values(SeatAccessPolicy).map((policy) => (
-                    <SelectItem key={policy} value={policy}>
-                      {policy
-                        .replace(/_/g, " ")
-                        .toLowerCase()
-                        .replace(/\b\w/g, (char) => char.toUpperCase())}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormDescription>
-                The policy that determines when the seat fulfillment will be
-                done. Default is when the invoice is created.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="invoiceFinalizationPolicy"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Invoice finalization policy</FormLabel>
-              <Select onValueChange={field.onChange} defaultValue={field.value}>
-                <FormControl>
-                  <SelectTrigger>
-                    <SelectValue placeholder="Select a policy" />
-                  </SelectTrigger>
-                </FormControl>
-                <SelectContent>
-                  {Object.values(InvoiceFinalizationPolicy).map((policy) => (
-                    <SelectItem key={policy} value={policy}>
-                      {policy
-                        .replace(/_/g, " ")
-                        .toLowerCase()
-                        .replace(/\b\w/g, (char) => char.toUpperCase())}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <FormDescription>
-                The policy that determines when the seat fulfillment will be
-                done. Default is when the invoice is created.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="paymentTermDays"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Payment term days</FormLabel>
-              <FormControl>
-                <Input type="number" min={1} max={100} {...field} />
-              </FormControl>
-              <FormDescription>
-                The number of days before the invoice is due. Default is 30
-                days.
-              </FormDescription>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="stripeCustomerId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel className="inline-flex items-center">
-                {stripeCustomerUrl ? (
-                  <Link
-                    href={stripeCustomerUrl}
-                    className="hover:underline"
-                    target="_blank"
-                  >
-                    Stripe customer ID
-                  </Link>
-                ) : (
-                  "Stripe customer ID"
+                <FormField
+                  control={form.control}
+                  name="billingEmail"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Billing email
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          type="email"
+                          placeholder="billing@company.com"
+                          className="rounded-lg"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+              <FormField
+                control={form.control}
+                name="notes"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={labelClassName}>Notes</FormLabel>
+                    <FormControl>
+                      <AutosizeTextarea
+                        placeholder="Remarks about the organization, only visible to admins"
+                        className="min-h-[68px] resize-none rounded-lg"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
                 )}
+              />
+            </Group>
 
-                <TooltipProvider>
-                  <Tooltip>
-                    <TooltipTrigger asChild>
-                      <Link
-                        href={`https://stripe.com/docs/api/customers`}
-                        target="_blank"
+            <Group
+              title="Billing address"
+              description="Printed on quotes and invoices."
+            >
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="billingAddress.country"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>Country</FormLabel>
+                      <FormControl>
+                        <CountryDropdown
+                          value={field.value}
+                          onChange={field.onChange}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="billingAddress.state"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        State or province
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          className="rounded-lg"
+                          {...field}
+                          value={field.value || ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="billingAddress.city"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>City</FormLabel>
+                      <FormControl>
+                        <Input className="rounded-lg" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="billingAddress.postalCode"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Postal code
+                      </FormLabel>
+                      <FormControl>
+                        <Input className="rounded-lg" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="billingAddress.line1"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Address line 1
+                      </FormLabel>
+                      <FormControl>
+                        <Input className="rounded-lg" {...field} />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="billingAddress.line2"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Address line 2 (optional)
+                      </FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Floor, suite, building"
+                          className="rounded-lg"
+                          {...field}
+                          value={field.value || ""}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+            </Group>
+
+            <Group
+              title="Billing"
+              description="Customer record, tax and terms that apply to every new invoice."
+            >
+              <FormField
+                control={form.control}
+                name="stripeCustomerId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={labelClassName}>
+                      Stripe customer ID
+                    </FormLabel>
+                    <div className="flex gap-2">
+                      <FormControl>
+                        <Input
+                          placeholder="cus_xxxxxxxxxxxxxx"
+                          className="rounded-lg"
+                          {...field}
+                        />
+                      </FormControl>
+                      {stripeCustomerUrl ? (
+                        <Button
+                          asChild
+                          variant="outline"
+                          size="icon"
+                          className="shrink-0 rounded-lg"
+                        >
+                          <a
+                            href={stripeCustomerUrl}
+                            target="_blank"
+                            rel="noreferrer"
+                            aria-label="Stripe customer ID"
+                          >
+                            <ExternalLink className="size-4" />
+                          </a>
+                        </Button>
+                      ) : null}
+                    </div>
+                    <FormDescription className={descriptionClassName}>
+                      Created automatically on activation. Change only when
+                      merging duplicate customers.
+                    </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="taxId"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel className={labelClassName}>Tax ID</FormLabel>
+                    <FormControl>
+                      <Input
+                        placeholder="Tax ID"
+                        className="rounded-lg"
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="discountPercentage"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>Discount</FormLabel>
+                      <div className="relative">
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={0}
+                            max={100}
+                            step={0.01}
+                            className={cn(numberInputClassName, "pr-9")}
+                            {...field}
+                          />
+                        </FormControl>
+                        <Suffix>%</Suffix>
+                      </div>
+                      <FormDescription className={descriptionClassName}>
+                        Applied to every invoice. Leave empty for none.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="paymentTermDays"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Payment term
+                      </FormLabel>
+                      <div className="relative">
+                        <FormControl>
+                          <Input
+                            type="number"
+                            min={1}
+                            max={100}
+                            className={cn(numberInputClassName, "pr-14")}
+                            {...field}
+                          />
+                        </FormControl>
+                        <Suffix>days</Suffix>
+                      </div>
+                      <FormDescription className={descriptionClassName}>
+                        Sets the due date on new invoices.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+            </Group>
+
+            <Group
+              title="Policies"
+              description="How seats and invoices behave for this organization."
+            >
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="seatAccessPolicy"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Seat access
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
                       >
-                        <InfoIcon className="ml-1 size-3" />
-                      </Link>
-                    </TooltipTrigger>
-                    <TooltipContent>
-                      <p>Click here to view the customer in the Stripe.</p>
-                    </TooltipContent>
-                  </Tooltip>
-                </TooltipProvider>
-              </FormLabel>
-              <FormControl>
-                <Input placeholder="cus_xxxxxxxxxxxxxx" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="taxId"
-          render={({ field }) => (
-            <FormItem>
-              <FormLabel>Tax ID</FormLabel>
-              <FormControl>
-                <Input placeholder="Tax ID" {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-
-        <FormField
-          control={form.control}
-          name="discountPercentage"
-          render={({ field }) => {
-            return (
-              <FormItem>
-                <FormLabel>Discount Percentage</FormLabel>
-                <FormControl>
-                  <Input
-                    type="number"
-                    min={0}
-                    max={100}
-                    step={0.01}
-                    placeholder="Discount percentage"
-                    {...field}
-                  />
-                </FormControl>
-                <FormDescription>
-                  Optional discount percentage to be applied to all invoices for
-                  this organization. Leave empty if no discount is to be
-                  applied.
-                </FormDescription>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
-        />
-
-        <FormField
-          control={form.control}
-          name="notes"
-          render={({ field }) => {
-            return (
-              <FormItem>
-                <FormLabel>Notes</FormLabel>
-                <FormControl>
-                  <AutosizeTextarea
-                    placeholder="Remarks about the organization"
-                    className="resize-none"
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            );
-          }}
-        />
-        <div className="py-4">
-          <Separator />
-        </div>
-        <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
-          <div className="lg:col-span-2">
-            <h3 className="text-base font-medium">Billing Address</h3>
+                        <FormControl>
+                          <SelectTrigger className="rounded-lg">
+                            <SelectValue placeholder="Select a policy" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {Object.values(SeatAccessPolicy).map((policy) => (
+                            <SelectItem key={policy} value={policy}>
+                              {SEAT_ACCESS_LABELS[policy]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription className={descriptionClassName}>
+                        When purchased seats become usable. Default is when the
+                        invoice is created.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="invoiceFinalizationPolicy"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>
+                        Invoice finalization
+                      </FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="rounded-lg">
+                            <SelectValue placeholder="Select a policy" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {Object.values(InvoiceFinalizationPolicy).map(
+                            (policy) => (
+                              <SelectItem key={policy} value={policy}>
+                                {INVOICE_FINALIZATION_LABELS[policy]}
+                              </SelectItem>
+                            ),
+                          )}
+                        </SelectContent>
+                      </Select>
+                      <FormDescription className={descriptionClassName}>
+                        Manual keeps new invoices as drafts until an admin
+                        finalizes them in Stripe.
+                      </FormDescription>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
+            </Group>
+          </form>
+        </section>
+        {form.formState.isDirty ? (
+          <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t bg-background px-5 py-3 lg:-mx-10 lg:-mb-10 lg:px-10">
+            <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-amber-500" />
+              Unsaved changes
+            </span>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="ghost"
+                type="button"
+                className="rounded-lg"
+                onClick={() => form.reset()}
+                disabled={isExecuting}
+              >
+                Discard
+              </Button>
+              <Button
+                type="submit"
+                form="org-details"
+                className="rounded-lg"
+                disabled={isExecuting}
+              >
+                {isExecuting ? (
+                  <Loader2Icon className="mr-2 size-4 animate-spin" />
+                ) : null}
+                Save changes
+              </Button>
+            </div>
           </div>
-          <FormField
-            control={form.control}
-            name="billingAddress.country"
-            render={({ field }) => {
-              return (
-                <FormItem>
-                  <FormLabel>Country</FormLabel>
-                  <FormControl>
-                    <CountryDropdown
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              );
-            }}
-          />
-          <FormField
-            control={form.control}
-            name="billingAddress.state"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>State</FormLabel>
-                <FormControl>
-                  <Input
-                    placeholder="State"
-                    {...field}
-                    value={field.value || ""}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="billingAddress.city"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>City</FormLabel>
-                <FormControl>
-                  <Input placeholder="City" {...field} />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="billingAddress.postalCode"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Postal Code</FormLabel>
-                <FormControl>
-                  <Input placeholder="Postal code" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <div className="lg:col-span-2">
-            <FormField
-              control={form.control}
-              name="billingAddress.line1"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address Line 1</FormLabel>
-                  <FormControl>
-                    <Input placeholder="Address line 1" {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-          <div className="lg:col-span-2">
-            <FormField
-              control={form.control}
-              name="billingAddress.line2"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Address Line 2</FormLabel>
-                  <FormControl>
-                    <Input
-                      placeholder="Address line 2"
-                      {...field}
-                      value={field.value || ""}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
-        </div>
-
-        <Button type="submit" disabled={isExecuting}>
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Save
-        </Button>
-      </form>
-    </Form>
+        ) : null}
+      </Form>
+    </>
   );
 };
