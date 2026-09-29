@@ -1,79 +1,178 @@
 "use client";
 
-import { useParams } from "next/navigation";
-import { DataTable } from "@/components/ui/data-table";
-import { Input } from "@/components/ui/input";
-import { columns } from "./columns";
-import { DeleteSeats } from "./delete";
+import type { Table } from "@tanstack/react-table";
+import { X } from "lucide-react";
+import { useState } from "react";
+import { ADMIN_TABLE, ListToolbar } from "@/components/admin/list-rows";
+import { Button } from "@/components/ui/button";
+import { DataTable, DataTableSearch } from "@/components/ui/data-table";
+import { DataTableFacetedFilter } from "@/features/organizations/components/admin-organizations-table/filter";
+import { cn } from "@/lib/utils";
+import { AssignSeatDialog } from "./assign";
+import { columns, currentSelectionKind } from "./columns";
+import { RevokeSeats } from "./revoke";
+import { pluralizeSeats, type SeatKind, seatKind } from "./selection";
 
-export type Seat = {
+export type SeatRow = {
   id: string;
-  name: string;
-  email: string;
-  course?: {
-    name: string;
-    id: string;
-  };
+  courseId: string;
+  courseName: string;
+  learner: { name: string; email: string } | null;
   assignedAt: Date | null;
 };
 
-export function SeatsTable({ data }: { data: Seat[] }) {
-  const { organizationId } = useParams<{
-    organizationId: string;
-  }>();
+const chips: { label: string; kind: SeatKind | null }[] = [
+  { label: "All", kind: null },
+  { label: "Assigned", kind: "assigned" },
+  { label: "Unassigned", kind: "unassigned" },
+];
+
+const resetSelection = (table: Table<SeatRow>) => {
+  table.resetRowSelection();
+  table.setPageIndex(0);
+};
+
+const Toolbar = (props: { table: Table<SeatRow>; data: SeatRow[] }) => {
+  const { table, data } = props;
+  const kindColumn = table.getColumn("kind");
+  const activeKind =
+    (kindColumn?.getFilterValue() as SeatKind | undefined) ?? null;
+  const courseNames = [...new Set(data.map((seat) => seat.courseName))].sort();
+
+  const count = (kind: SeatKind | null) =>
+    kind ? data.filter((seat) => seatKind(seat) === kind).length : data.length;
+
+  return (
+    <ListToolbar
+      action={
+        <DataTableSearch
+          table={table}
+          placeholder="Search learner or email"
+          className="w-[260px] max-w-none"
+        />
+      }
+    >
+      <fieldset
+        aria-label="Seat status"
+        className="inline-flex rounded-lg border bg-card p-0.5"
+      >
+        {chips.map((chip) => {
+          const isActive = chip.kind === activeKind;
+
+          return (
+            <button
+              key={chip.label}
+              type="button"
+              aria-pressed={isActive}
+              onClick={() => {
+                kindColumn?.setFilterValue(chip.kind ?? undefined);
+                resetSelection(table);
+              }}
+              className={cn(
+                "inline-flex h-[30px] items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors",
+                isActive
+                  ? "bg-muted font-semibold text-foreground"
+                  : "bg-transparent text-secondary-foreground hover:text-foreground",
+              )}
+            >
+              {chip.label}{" "}
+              <span className="tabular-nums">{count(chip.kind)}</span>
+            </button>
+          );
+        })}
+      </fieldset>
+      <DataTableFacetedFilter
+        column={table.getColumn("course")}
+        title="Course"
+        options={courseNames.map((name) => ({ label: name, value: name }))}
+        onFilterChange={() => resetSelection(table)}
+      />
+    </ListToolbar>
+  );
+};
+
+const BulkBar = (props: { table: Table<SeatRow>; organizationId: string }) => {
+  const { table, organizationId } = props;
+  const [assignSeats, setAssignSeats] = useState<SeatRow[]>([]);
+  const [assignOpen, setAssignOpen] = useState(false);
+
+  const kind = currentSelectionKind(table);
+  const seats = table.getSelectedRowModel().rows.map((row) => row.original);
+  const clear = () => table.resetRowSelection();
+
+  return (
+    <>
+      {kind && seats.length > 0 ? (
+        <div
+          className={cn(
+            "flex items-center justify-between gap-4 border-b px-4 py-2",
+            kind === "unassigned" ? "bg-primary/8" : "bg-destructive/8",
+          )}
+        >
+          <span className="text-sm font-medium">{seats.length} selected</span>
+          <div className="flex items-center gap-2">
+            {kind === "unassigned" ? (
+              <Button
+                size="sm"
+                className="rounded-lg"
+                onClick={() => {
+                  setAssignSeats(seats);
+                  setAssignOpen(true);
+                }}
+              >
+                Assign {pluralizeSeats(seats.length)}
+              </Button>
+            ) : (
+              <RevokeSeats
+                organizationId={organizationId}
+                seats={seats}
+                onRevoked={clear}
+              />
+            )}
+            <Button
+              size="sm"
+              variant="ghost"
+              className="gap-1.5 rounded-lg"
+              onClick={clear}
+            >
+              <X className="size-4" />
+              Clear
+            </Button>
+          </div>
+        </div>
+      ) : null}
+      <AssignSeatDialog
+        seats={assignSeats}
+        open={assignOpen}
+        onOpenChange={setAssignOpen}
+        onAssigned={clear}
+      />
+    </>
+  );
+};
+
+export function SeatsTable(props: { data: SeatRow[]; organizationId: string }) {
+  const { data, organizationId } = props;
 
   return (
     <DataTable
       columns={columns}
       data={data}
       getRowId={(row) => row.id}
-      initialSorting={[{ id: "name", desc: false }]}
-      initialColumnVisibility={{
-        select: true,
-        name: true,
-        email: true,
-        assignedAt: true,
-      }}
-      rowClassName="h-12"
-      emptyState="No seats found."
-      toolbar={(table) => {
-        const selectedRows = table.getSelectedRowModel().rows;
-
-        // When rows are selected the toolbar becomes a bulk-action bar; otherwise
-        // it's the search box (which filters globally + on the course column).
-        if (selectedRows.length > 0) {
-          return (
-            <div className="flex items-center justify-between rounded-md border px-4 py-2">
-              <div>
-                <span className="font-semibold">{selectedRows.length}</span>{" "}
-                {selectedRows.length > 1 ? "seats" : "seat"} selected
-              </div>
-              <DeleteSeats
-                organizationId={organizationId}
-                seats={selectedRows.map((row) => ({
-                  id: row.id,
-                  courseId: row.original.course?.id ?? "",
-                }))}
-                onSettled={() => table.resetRowSelection()}
-              />
-            </div>
-          );
-        }
-
-        return (
-          <Input
-            placeholder="Filter by name, email, or course name..."
-            value={table.getState().globalFilter ?? ""}
-            onChange={(event) => {
-              table.setGlobalFilter(event.target.value || undefined);
-              table.setColumnFilters([
-                { id: "course", value: event.target.value },
-              ]);
-            }}
-            className="max-w-sm"
-          />
-        );
-      }}
+      initialSorting={[
+        { id: "kind", desc: false },
+        { id: "course", desc: false },
+        { id: "learner", desc: false },
+      ]}
+      initialColumnVisibility={{ kind: false }}
+      rowClassName="h-[52px] hover:bg-muted-foreground/6 data-[state=selected]:bg-primary/6"
+      tableClassName={ADMIN_TABLE}
+      emptyState="No seats yet."
+      countLabel="seats"
+      toolbar={(table) => <Toolbar table={table} data={data} />}
+      banner={(table) => (
+        <BulkBar table={table} organizationId={organizationId} />
+      )}
     />
   );
 }

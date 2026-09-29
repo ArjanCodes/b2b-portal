@@ -9,6 +9,7 @@ import {
   getFilteredRowModel,
   getPaginationRowModel,
   getSortedRowModel,
+  type RowData,
   type SortingState,
   type Table as TableInstance,
   useReactTable,
@@ -36,11 +37,19 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
+declare module "@tanstack/react-table" {
+  interface ColumnMeta<TData extends RowData, TValue> {
+    width?: string;
+  }
+}
+
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
   /** Bespoke toolbar (filters, column-visibility, selection actions); receives the table instance. */
   toolbar?: (table: TableInstance<TData>) => React.ReactNode;
+  /** Rendered inside the card above the header row, e.g. a bulk-action bar. */
+  banner?: (table: TableInstance<TData>) => React.ReactNode;
   /** Rendered in place of the rows when there are none. Defaults to "No results." */
   emptyState?: React.ReactNode;
   initialSorting?: SortingState;
@@ -68,6 +77,7 @@ export function DataTable<TData, TValue>({
   columns,
   data,
   toolbar,
+  banner,
   emptyState = "No results.",
   initialSorting = [],
   initialColumnVisibility = {},
@@ -106,6 +116,7 @@ export function DataTable<TData, TValue>({
     <div className="w-full">
       {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
       <div className="overflow-hidden rounded-xl border bg-card">
+        {banner?.(table)}
         <Table className={tableClassName}>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
@@ -114,9 +125,11 @@ export function DataTable<TData, TValue>({
                   <TableHead
                     key={header.id}
                     style={
-                      header.column.columnDef.size
-                        ? { width: header.getSize() }
-                        : undefined
+                      header.column.columnDef.meta?.width
+                        ? { width: header.column.columnDef.meta.width }
+                        : header.column.columnDef.size
+                          ? { width: header.getSize() }
+                          : undefined
                     }
                   >
                     {header.isPlaceholder

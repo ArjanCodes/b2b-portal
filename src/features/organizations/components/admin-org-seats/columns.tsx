@@ -1,129 +1,142 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import type { ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
-import { Checkbox } from "@/components/ui/checkbox";
-import { formatLocalDateTime } from "@/lib/helpers/date";
+import type { ColumnDef, Table } from "@tanstack/react-table";
+import { SortHeader } from "@/features/organizations/components/admin-organizations-table/columns";
+import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
 import { RevokeSeat } from "./revoke";
-import type { Seat } from "./table";
+import {
+  canSelect,
+  canSelectAll,
+  type SeatKind,
+  seatKind,
+  selectionKind,
+} from "./selection";
+import type { SeatRow } from "./table";
 
-export const columns: ColumnDef<Seat>[] = [
+const checkboxClassName =
+  "size-4 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-30";
+
+export const currentSelectionKind = (table: Table<SeatRow>) =>
+  selectionKind(
+    table.getCoreRowModel().rows.map((row) => row.original),
+    Object.keys(table.getState().rowSelection),
+  );
+
+export const columns: ColumnDef<SeatRow>[] = [
   {
     id: "select",
-    header: ({ table }) => (
-      <Checkbox
-        checked={
-          table.getIsAllPageRowsSelected() ||
-          (table.getIsSomePageRowsSelected() && "indeterminate")
-        }
-        onCheckedChange={(value) => table.toggleAllPageRowsSelected(!!value)}
-        aria-label="Select all"
-      />
-    ),
-    cell: ({ row }) => (
-      <Checkbox
-        checked={row.getIsSelected()}
-        onCheckedChange={(value) => row.toggleSelected(!!value)}
-        aria-label="Select row"
-      />
-    ),
+    size: 44,
     enableSorting: false,
-    enableHiding: false,
-  },
-  {
-    accessorKey: "name",
-    header: ({ column }) => {
+    enableGlobalFilter: false,
+    header: ({ table }) => {
+      const pageRows = table.getRowModel().rows;
+      const enabled = canSelectAll(
+        pageRows.map((row) => row.original),
+        currentSelectionKind(table),
+      );
+      const allSelected = table.getIsAllPageRowsSelected();
+
       return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
+        <input
+          type="checkbox"
+          aria-label="Select all seats on this page"
+          className={checkboxClassName}
+          disabled={!enabled}
+          checked={enabled && allSelected}
+          ref={(input) => {
+            if (input) {
+              input.indeterminate =
+                !allSelected && table.getIsSomePageRowsSelected();
+            }
+          }}
+          onChange={(event) =>
+            table.toggleAllPageRowsSelected(event.target.checked)
+          }
+        />
       );
     },
-    cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+    cell: ({ row, table }) => (
+      <input
+        type="checkbox"
+        aria-label={`Select seat for ${row.original.courseName}${row.original.learner ? ` held by ${row.original.learner.name}` : ""}`}
+        className={checkboxClassName}
+        disabled={!canSelect(row.original, currentSelectionKind(table))}
+        checked={row.getIsSelected()}
+        onChange={(event) => row.toggleSelected(event.target.checked)}
+      />
     ),
   },
   {
-    accessorKey: "email",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
+    id: "kind",
+    accessorFn: (seat) => (seatKind(seat) === "unassigned" ? 0 : 1),
+    enableGlobalFilter: false,
+    filterFn: (row, _columnId, kind: SeatKind) =>
+      seatKind(row.original) === kind,
   },
   {
-    accessorKey: "course.name",
-    header: ({ column }) => {
+    id: "course",
+    meta: { width: "auto" },
+    accessorFn: (seat) => seat.courseName,
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader column={column} label="Course" />,
+    cell: ({ row }) => (
+      <span className="block truncate text-sm">{row.original.courseName}</span>
+    ),
+    filterFn: (row, columnId, courses: string[]) =>
+      courses.includes(row.getValue(columnId)),
+  },
+  {
+    id: "learner",
+    meta: { width: "auto" },
+    accessorFn: (seat) =>
+      seat.learner ? `${seat.learner.name} ${seat.learner.email}` : "",
+    header: ({ column }) => <SortHeader column={column} label="Learner" />,
+    cell: ({ row }) => {
+      const { learner } = row.original;
+
+      if (!learner) {
+        return (
+          <span className="text-sm text-muted-foreground italic">
+            Unassigned
+          </span>
+        );
+      }
+
       return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Course name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
+        <div className="min-w-0">
+          <p className="truncate text-sm font-semibold">{learner.name}</p>
+          <p className="truncate text-[13px] text-muted-foreground">
+            {learner.email}
+          </p>
+        </div>
       );
     },
   },
   {
     accessorKey: "assignedAt",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Assigned at
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
-    cell: ({ row }) => {
-      const assignedAt = row.getValue("assignedAt") as Date;
-      const name = row.getValue("name") as string;
-
-      if (!name || !assignedAt) {
-        return <div />;
-      }
-
-      return <div>{formatLocalDateTime(assignedAt)}</div>;
-    },
+    size: 120,
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader column={column} label="Assigned" />,
+    cell: ({ row }) =>
+      row.original.assignedAt ? (
+        <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+          {formatDateShort(row.original.assignedAt)}
+        </span>
+      ) : null,
   },
   {
-    accessorKey: "actions",
-    header: () => <div className="text-right">Actions</div>,
-    cell: ({ row }) => {
-      const original = row.original;
-      if (original.assignedAt || original.name) {
-        return (
-          <div className="text-right">
-            <RevokeSeat
-              seatId={original.id}
-              courseName={original.course?.name || "Unknown Course"}
-            />
-          </div>
-        );
-      }
-
-      return (
-        <div className="text-right">
-          <AssignSeat
-            seatId={original.id}
-            courseId={original.course?.id ?? ""}
-          />
-        </div>
-      );
-    },
+    id: "actions",
+    size: 116,
+    enableSorting: false,
+    enableGlobalFilter: false,
+    header: () => null,
+    cell: ({ row }) => (
+      <div className="flex justify-end">
+        {seatKind(row.original) === "unassigned" ? (
+          <AssignSeat seat={row.original} />
+        ) : (
+          <RevokeSeat seat={row.original} />
+        )}
+      </div>
+    ),
   },
 ];

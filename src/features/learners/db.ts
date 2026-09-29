@@ -53,6 +53,13 @@ export const getLearnerById = async (id: string) => {
   });
 };
 
+export const getLearnersByIds = async (ids: string[]) => {
+  return db.learner.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true, email: true },
+  });
+};
+
 export const getLearnerByEmail = async (
   email: string,
   organizationId: string,
