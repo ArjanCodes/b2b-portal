@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client";
+import type { OrganizationStatus, Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
 export const getOrganizationById = async (id: string) => {
@@ -62,6 +62,18 @@ export const updateOrganizationById = async (
 
 export const getOrganizations = async () => {
   return db.organization.findMany();
+};
+
+export const getOrganizationsByStatus = async (status: OrganizationStatus) => {
+  return db.organization.findMany({
+    where: { status },
+    include: {
+      users: {
+        where: { role: "ADMIN" },
+        select: { email: true },
+      },
+    },
+  });
 };
 
 export const deleteOrganization = async (id: string) => {

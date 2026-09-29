@@ -86,7 +86,7 @@ export const createOrganizationAction = sysAdminActionClient
       },
     });
 
-    revalidatePath("/admin");
+    revalidatePath("/admin", "layout");
 
     return {
       organization,
@@ -148,7 +148,7 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
 
     logger.info(`Organization updated ${organizationId}`);
 
-    revalidatePath("/admin/");
+    revalidatePath("/admin", "layout");
 
     return {
       organization: updatedOrganization,
@@ -183,8 +183,7 @@ export const updateOrganizationStatusAction = sysAdminActionClient
       await sendActivationEmail(adminUser);
     }
 
-    revalidatePath(`/admin/organizations/${organizationId}`);
-    revalidatePath("/admin");
+    revalidatePath("/admin", "layout");
 
     return { status };
   });
@@ -226,7 +225,7 @@ export const deleteOrganizationAction = sysAdminActionClient
 
     logger.info(`Organization deleted ${organizationId}`);
 
-    revalidatePath("/admin/");
+    revalidatePath("/admin", "layout");
 
     return {
       organization: deletedOrganization,

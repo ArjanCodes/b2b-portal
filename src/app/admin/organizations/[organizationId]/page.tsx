@@ -41,7 +41,9 @@ export default async function Page({
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbItem>
-              <BreadcrumbLink href="/admin">Organizations</BreadcrumbLink>
+              <BreadcrumbLink href="/admin/organizations">
+                Organizations
+              </BreadcrumbLink>
             </BreadcrumbItem>
             <BreadcrumbSeparator />
             <BreadcrumbPage>{organization.name}</BreadcrumbPage>
