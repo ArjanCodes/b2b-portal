@@ -2,6 +2,10 @@ import { Stripe } from "stripe";
 import { countryTaxIdMap } from "@/lib/helpers/country";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
+import {
+  collectPages,
+  STRIPE_PAGE_SIZE,
+} from "@/lib/integrations/stripe-pagination";
 
 export const retrieveCoupon = async (
   couponId: string,
@@ -51,10 +55,20 @@ export const getInvoicesByCustomerId = async (
   return invoices;
 };
 
-export const getDraftInvoices = async () => {
-  const invoices = await stripe.invoices.list({ status: "draft", limit: 100 });
-
-  return invoices.data;
+export const listInvoices = async (
+  filter: {
+    status?: Stripe.InvoiceListParams.Status;
+    customerId?: string;
+  } = {},
+) => {
+  return await collectPages((startingAfter) =>
+    stripe.invoices.list({
+      status: filter.status,
+      customer: filter.customerId,
+      limit: STRIPE_PAGE_SIZE,
+      starting_after: startingAfter,
+    }),
+  );
 };
 
 export const createInvoice = async (

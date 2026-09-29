@@ -1,59 +1,28 @@
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { getCourses } from "@/features/courses/db";
-import { getOrganizationById } from "@/features/organizations/db";
-import { toQuoteView } from "@/features/quotes/core";
-import { listQuotes } from "@/features/quotes/stripe";
 import { CreateQuote } from "./create";
-import { QuotesTable } from "./table";
+import { QuotesList } from "./quotes-list";
 
 type Props = {
   organizationId: string;
+  status?: string | string[];
 };
 
 export const OrganizationQuotes = async (props: Props) => {
-  const { organizationId } = props;
-
-  const [organization, courses] = await Promise.all([
-    getOrganizationById(organizationId),
-    getCourses(),
-  ]);
-
-  if (!organization) {
-    return null;
-  }
-
-  // An organization without a Stripe customer has no quotes to list; the tab
-  // still renders with its empty state.
-  const quotes = organization.stripeCustomerId
-    ? (await listQuotes({ customer: organization.stripeCustomerId })).data.map(
-        toQuoteView,
-      )
-    : [];
+  const { organizationId, status } = props;
+  const courses = await getCourses();
 
   return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Quotes</CardTitle>
-        <CardDescription>View and manage organization quotes.</CardDescription>
-      </CardHeader>
-      <CardContent>
-        <QuotesTable
-          data={quotes.map((quote) => ({ ...quote, organizationId }))}
-        />
-      </CardContent>
-      <CardFooter>
+    <QuotesList
+      pathname={`/admin/organizations/${organizationId}/quotes`}
+      status={status}
+      defaultStatus="all"
+      organizationId={organizationId}
+      action={
         <CreateQuote
           organizationId={organizationId}
           courses={courses.filter((course) => !course.archived)}
         />
-      </CardFooter>
-    </Card>
+      }
+    />
   );
 };
