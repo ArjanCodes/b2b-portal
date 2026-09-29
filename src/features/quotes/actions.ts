@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { resetInboxCountMemo } from "@/features/inbox/load";
 import {
   defaultPriceOf,
   getProductWithDefaultPrice,
@@ -96,7 +97,9 @@ export const acceptQuoteAction = sysAdminActionClient
 
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 
+    resetInboxCountMemo();
     revalidatePath(`/admin/organizations/${organizationId}`);
+    revalidatePath("/admin", "layout");
   });
 
 export const cancelQuoteAction = sysAdminActionClient
@@ -104,7 +107,9 @@ export const cancelQuoteAction = sysAdminActionClient
   .action(async ({ parsedInput: { organizationId, quoteId } }) => {
     await cancelQuote(quoteId);
 
+    resetInboxCountMemo();
     revalidatePath(`/admin/organizations/${organizationId}`);
+    revalidatePath("/admin", "layout");
   });
 
 export const requestQuoteAction = activeOrganizationActionClient

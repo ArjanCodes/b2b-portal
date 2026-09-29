@@ -29,6 +29,16 @@ export const listQuotes = async (params: Stripe.QuoteListParams) => {
   return await stripe.quotes.list(params);
 };
 
+export const listOpenQuotes = async () => {
+  const { data } = await stripe.quotes.list({
+    status: "open",
+    limit: 100,
+    expand: ["data.line_items"],
+  });
+
+  return data;
+};
+
 export const retrieveQuote = async (quoteId: string) => {
   return await stripe.quotes.retrieve(quoteId);
 };

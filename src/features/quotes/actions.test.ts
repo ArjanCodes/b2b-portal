@@ -1,8 +1,10 @@
 import type { Course, Organization } from "@prisma/client";
+import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { resetInboxCountMemo } from "@/features/inbox/load";
 import {
   getProductWithDefaultPrice,
   resolvePromoDiscountPct,
@@ -134,6 +136,10 @@ vi.mock("@/features/billing/core", () => ({
 
 vi.mock("@/lib/integrations/teams", () => ({
   notifyQuoteRequested: vi.fn(),
+}));
+
+vi.mock("@/features/inbox/load", () => ({
+  resetInboxCountMemo: vi.fn(),
 }));
 
 const mockBuildQuoteParams = vi.mocked(buildQuoteParams);
@@ -324,7 +330,7 @@ describe("acceptQuoteAction", () => {
 });
 
 describe("cancelQuoteAction", () => {
-  it("cancels the quote", async () => {
+  it("cancels the quote and refreshes the Inbox", async () => {
     mockCancelQuote.mockResolvedValue(makeQuote({ status: "canceled" }));
 
     const result = await cancelQuoteAction({
@@ -334,6 +340,8 @@ describe("cancelQuoteAction", () => {
 
     expect(result?.serverError).toBeUndefined();
     expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
+    expect(resetInboxCountMemo).toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
   });
 });
 

@@ -9,18 +9,10 @@ import {
 } from "@/features/quotes/core";
 import { DomainError } from "@/lib/errors";
 
-vi.mock("@/features/billing/core", async () => {
-  const { config } =
-    await vi.importActual<typeof import("@/config")>("@/config");
-
-  return {
-    findApplicableCoupon: vi.fn(),
-    // The real module drags in mail and Stripe integrations; re-declare the
-    // pure fallback instead of loading it.
-    paymentTermDaysFor: (organization: Pick<Organization, "paymentTermDays">) =>
-      organization.paymentTermDays || config.stripe.paymentTermsDays,
-  };
-});
+vi.mock("@/features/billing/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/billing/core")>()),
+  findApplicableCoupon: vi.fn(),
+}));
 
 const mockFindApplicableCoupon = vi.mocked(findApplicableCoupon);
 
@@ -187,7 +179,38 @@ describe("toQuoteView", () => {
       currency: "eur",
       expiresAt: NOW_SECONDS + 30 * DAY_SECONDS,
       createdAt: NOW_SECONDS - DAY_SECONDS,
+      lineSummary: "No lines",
+      customerId: "cus_123",
     });
+  });
+
+  const lineItem = (quantity: number | null, description: string) =>
+    ({ quantity, description }) as Stripe.LineItem;
+
+  const lineItems = (data: Stripe.LineItem[]) =>
+    ({ object: "list", data }) as Stripe.ApiList<Stripe.LineItem>;
+
+  it.each([
+    ["one line", lineItems([lineItem(3, "Pro Course")]), "3 × Pro Course"],
+    [
+      "several lines",
+      lineItems([lineItem(3, "Pro Course"), lineItem(null, "")]),
+      "3 × Pro Course, 1 × seats",
+    ],
+    ["no lines", lineItems([]), "No lines"],
+    ["unexpanded line items", undefined, "No lines"],
+  ])("summarizes %s", (_, line_items, lineSummary) => {
+    expect(toQuoteView(makeQuote({ line_items })).lineSummary).toBe(
+      lineSummary,
+    );
+  });
+
+  it.each([
+    ["a customer id", "cus_123", "cus_123"],
+    ["an expanded customer", { id: "cus_456" } as Stripe.Customer, "cus_456"],
+    ["no customer", null, null],
+  ])("resolves the customer id from %s", (_, customer, customerId) => {
+    expect(toQuoteView(makeQuote({ customer })).customerId).toBe(customerId);
   });
 
   it("coerces a missing quote number to an empty string", () => {

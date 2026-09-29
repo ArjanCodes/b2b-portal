@@ -8,16 +8,18 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
+import { CancelQuote } from "@/features/inbox/components/cancel-quote";
 import {
   type InboxOrganizationRow,
   STALE_AFTER_DAYS,
 } from "@/features/inbox/core";
 import type { LoadedInbox } from "@/features/inbox/load";
+import { formatUnixDateLong } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
 const ROW_GRID =
-  "grid grid-cols-[minmax(0,1fr)_auto_auto_7rem] items-center gap-4 px-4 py-3";
+  "grid grid-cols-[minmax(0,1fr)_auto_auto_12.5rem] items-center gap-4 px-4 py-3";
 
 const Age = (props: {
   age: string;
@@ -71,6 +73,15 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
   );
 };
 
+const OpenInStripe = (props: { href: string }) => (
+  <Button asChild size="sm" variant="outline">
+    <a href={props.href} target="_blank" rel="noreferrer">
+      <ExternalLink className="size-3.5" />
+      Open in Stripe
+    </a>
+  </Button>
+);
+
 const InvoiceRow = (props: { row: LoadedInbox["draftInvoices"][number] }) => {
   const { row } = props;
 
@@ -96,12 +107,49 @@ const InvoiceRow = (props: { row: LoadedInbox["draftInvoices"][number] }) => {
         staleAfterDays={STALE_AFTER_DAYS.invoice}
       />
       <div className="flex justify-end">
-        <Button asChild size="sm" variant="outline">
-          <a href={row.dashboardUrl} target="_blank" rel="noreferrer">
-            <ExternalLink className="size-3.5" />
-            Open in Stripe
-          </a>
-        </Button>
+        <OpenInStripe href={row.dashboardUrl} />
+      </div>
+    </li>
+  );
+};
+
+const QuoteRow = (props: { row: LoadedInbox["openQuotes"][number] }) => {
+  const { row } = props;
+
+  return (
+    <li className={ROW_GRID}>
+      <div className="min-w-0">
+        <Link
+          href={row.href}
+          className="block truncate font-medium hover:underline"
+        >
+          {row.organizationName}
+        </Link>
+        <p className="truncate text-sm text-muted-foreground">
+          {row.lineSummary}
+        </p>
+      </div>
+      <div>
+        <p className="text-sm text-muted-foreground tabular-nums">
+          {formatCurrencyFromCents(row.amountTotal, row.currency)}
+        </p>
+        <p className="text-xs text-muted-foreground">
+          Expires {formatUnixDateLong(row.expiresAt)}
+        </p>
+      </div>
+      <Age
+        age={row.age}
+        isStale={row.isStale}
+        staleAfterDays={STALE_AFTER_DAYS.quote}
+      />
+      <div className="flex justify-end gap-2">
+        <OpenInStripe href={row.dashboardUrl} />
+        <CancelQuote
+          organizationId={row.organizationId}
+          organizationName={row.organizationName}
+          quoteId={row.id}
+          number={row.number}
+        />
       </div>
     </li>
   );
@@ -162,6 +210,11 @@ export const Inbox = (props: { inbox: LoadedInbox }) => {
           <InboxGroup title="Draft invoices" count={inbox.draftInvoices.length}>
             {inbox.draftInvoices.map((row) => (
               <InvoiceRow key={row.id} row={row} />
+            ))}
+          </InboxGroup>
+          <InboxGroup title="Open quotes" count={inbox.openQuotes.length}>
+            {inbox.openQuotes.map((row) => (
+              <QuoteRow key={row.id} row={row} />
             ))}
           </InboxGroup>
         </>
