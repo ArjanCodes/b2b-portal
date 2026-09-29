@@ -1,6 +1,6 @@
 "use client";
 
-import { Trash2Icon } from "lucide-react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { deleteOrganizationAction } from "@/features/organizations/actions/admin";
@@ -12,6 +12,7 @@ type Props = {
 
 export const DeleteOrganization = (props: Props) => {
   const { organizationId } = props;
+  const router = useRouter();
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     deleteOrganizationAction,
@@ -19,6 +20,7 @@ export const DeleteOrganization = (props: Props) => {
       successMessage: "Organization deleted successfully",
       errorMessage: "An error occurred while deleting the organization",
       closeOn: "settled",
+      onSuccess: () => router.push("/admin/organizations"),
     },
   );
 
@@ -31,13 +33,11 @@ export const DeleteOrganization = (props: Props) => {
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ organizationId })}
       trigger={
-        // Stop the click from bubbling to the table row's navigation handler.
         <Button
-          size="icon"
-          variant="destructive"
-          onClick={(e) => e.stopPropagation()}
+          variant="outline"
+          className="border-destructive/50 text-destructive hover:bg-destructive/10 hover:text-destructive"
         >
-          <Trash2Icon className="size-4" />
+          Delete organization
         </Button>
       }
     />

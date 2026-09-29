@@ -1,7 +1,10 @@
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
-import { updateStripeCustomer } from "@/features/organizations/core";
+import {
+  toOrganizationDirectoryRow,
+  updateStripeCustomer,
+} from "@/features/organizations/core";
 import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
 
@@ -128,5 +131,54 @@ describe("updateStripeCustomer", () => {
       "DE123456789",
       "US",
     );
+  });
+});
+
+describe("toOrganizationDirectoryRow", () => {
+  const organization = {
+    id: "org-1",
+    name: "Acme Inc",
+    status: "ACTIVE" as const,
+    createdAt: new Date("2026-01-01"),
+    _count: { seats: 3 },
+  };
+
+  it("picks the admin email and last login and counts users and seats", () => {
+    const adminLastActive = new Date("2026-02-01");
+
+    const row = toOrganizationDirectoryRow({
+      ...organization,
+      users: [
+        {
+          email: "user@acme.com",
+          role: "USER",
+          lastActive: new Date("2026-03-01"),
+        },
+        {
+          email: "admin@acme.com",
+          role: "ADMIN",
+          lastActive: adminLastActive,
+        },
+      ],
+    });
+
+    expect(row).toEqual({
+      id: "org-1",
+      name: "Acme Inc",
+      status: "ACTIVE",
+      createdAt: organization.createdAt,
+      adminEmail: "admin@acme.com",
+      lastActive: adminLastActive,
+      usersCount: 2,
+      seatsCount: 3,
+    });
+  });
+
+  it("falls back when the organization has no admin", () => {
+    const row = toOrganizationDirectoryRow({ ...organization, users: [] });
+
+    expect(row.adminEmail).toBe("N/A");
+    expect(row.lastActive).toBeNull();
+    expect(row.usersCount).toBe(0);
   });
 });
