@@ -1,14 +1,14 @@
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
-import type Stripe from "stripe";
 import { Button } from "@/components/ui/button";
+import type { InvoiceView } from "@/features/billing/core";
 import { formatUnixDateShort } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
-export const columns: ColumnDef<Stripe.Invoice>[] = [
+export const columns: ColumnDef<InvoiceView>[] = [
   {
-    accessorKey: "course",
+    accessorKey: "firstLineDescription",
     header: ({ column }) => {
       return (
         <Button
@@ -21,13 +21,11 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       );
     },
     cell: ({ row }) => (
-      <div className="ml-4 capitalize">
-        {row.original.lines.data[0].description}
-      </div>
+      <div className="ml-4 capitalize">{row.original.firstLineDescription}</div>
     ),
   },
   {
-    accessorKey: "amount_due",
+    accessorKey: "amountDue",
     header: ({ column }) => {
       return (
         <Button
@@ -40,7 +38,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       );
     },
     cell: ({ row }) => {
-      const amountDue = (row.getValue("amount_due") as number) || 0;
+      const { amountDue } = row.original;
       if (!amountDue) return null;
       return (
         <div>{formatCurrencyFromCents(amountDue, row.original.currency)}</div>
@@ -49,7 +47,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
   },
 
   {
-    accessorKey: "created",
+    accessorKey: "createdAt",
     header: ({ column }) => {
       return (
         <Button
@@ -62,9 +60,9 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       );
     },
     cell: ({ row }) => {
-      const dueDate = row.getValue("created") as number;
-      if (!dueDate) return null;
-      return <div className="capitalize">{formatUnixDateShort(dueDate)}</div>;
+      const { createdAt } = row.original;
+      if (!createdAt) return null;
+      return <div className="capitalize">{formatUnixDateShort(createdAt)}</div>;
     },
   },
   {
@@ -84,8 +82,8 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
       const invoice = row.original;
 
       return invoice.status === "open" ? (
-        invoice.due_date && (
-          <span>Due on {formatUnixDateShort(invoice.due_date)}</span>
+        invoice.dueDate && (
+          <span>Due on {formatUnixDateShort(invoice.dueDate)}</span>
         )
       ) : (
         <div className="capitalize">{invoice.status}</div>
@@ -105,13 +103,7 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => {
-      const customFields = row.original.custom_fields;
-      const referenceField = (customFields || []).find(
-        (field) => field.name === "Reference",
-      );
-      return <div>{referenceField?.value}</div>;
-    },
+    cell: ({ row }) => <div>{row.original.reference}</div>,
   },
 
   {
@@ -132,11 +124,11 @@ export const columns: ColumnDef<Stripe.Invoice>[] = [
               variant="outline"
               onClick={(e) => e.stopPropagation()}
             >
-              <Link href={invoice.invoice_pdf || ""}>Download Invoice</Link>
+              <Link href={invoice.invoicePdf || ""}>Download Invoice</Link>
             </Button>
           ) : (
             <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
-              <Link href={invoice.hosted_invoice_url || ""} target="_blank">
+              <Link href={invoice.hostedInvoiceUrl || ""} target="_blank">
                 Pay Invoice
               </Link>
             </Button>

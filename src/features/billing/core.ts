@@ -67,11 +67,16 @@ export type InvoiceView = {
   number: string;
   status: Stripe.Invoice.Status;
   amountTotal: number;
+  amountDue: number;
   currency: string;
   dueDate: number | null;
   createdAt: number;
   lineSummary: string;
+  firstLineDescription: string | null;
+  reference: string | null;
   customerId: string | null;
+  hostedInvoiceUrl: string | null;
+  invoicePdf: string | null;
 };
 
 export const summarizeLines = (
@@ -88,18 +93,26 @@ export const summarizeLines = (
 
 export function toInvoiceView(invoice: Stripe.Invoice): InvoiceView {
   const { customer } = invoice;
+  const lines = invoice.lines?.data ?? [];
 
   return {
     id: invoice.id,
     number: invoice.number ?? "",
     status: invoice.status ?? "draft",
     amountTotal: invoice.total,
+    amountDue: invoice.amount_due,
     currency: invoice.currency,
     dueDate: invoice.due_date,
     createdAt: invoice.created,
-    lineSummary: summarizeLines(invoice.lines?.data ?? []),
+    lineSummary: summarizeLines(lines),
+    firstLineDescription: lines[0]?.description ?? null,
+    reference:
+      invoice.custom_fields?.find((field) => field.name === "Reference")
+        ?.value ?? null,
     customerId:
       typeof customer === "string" ? customer : (customer?.id ?? null),
+    hostedInvoiceUrl: invoice.hosted_invoice_url ?? null,
+    invoicePdf: invoice.invoice_pdf ?? null,
   };
 }
 
