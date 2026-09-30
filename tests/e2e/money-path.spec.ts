@@ -182,7 +182,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   // amounts themselves are the quantity-5 row of `VOLUME_TIER_CASES` below.
   await page.getByRole("button", { name: "5", exact: true }).click();
   await expect(page.getByLabel("Number of seats")).toHaveValue("5");
-  await expect(page.getByText("You save €25.00 per unit!")).toBeVisible();
+  await expect(page.getByText("You save €25.00 per seat!")).toBeVisible();
 
   // 3. Placing the order is what creates the invoice: the app builds a draft
   // (`POST /v1/invoices`) and then adds the priced line to it.

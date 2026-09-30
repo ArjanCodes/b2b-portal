@@ -34,7 +34,7 @@ export const UnitPrice = () => {
             unitPrice - discountedUnitPrice,
             config.stripe.baseCurrency,
           )}{" "}
-          per unit!
+          per seat!
         </div>
       ) : null}
     </div>
