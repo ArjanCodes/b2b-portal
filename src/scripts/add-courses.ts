@@ -24,24 +24,6 @@ export interface CourseSeed {
 // step 2.
 export const COURSE_SEEDS: CourseSeed[] = [
   {
-    offerId: "2151207259",
-    name: "Software Design Mastery - BASIC",
-    slug: "sdm-basic",
-    description:
-      "A guided software design path in three levels (Core, System, and Master Designer), with hands-on exercises, a private community, and monthly live sessions.",
-    priceInCents: 79900, // €799.00
-    currency: "eur",
-  },
-  {
-    offerId: "2151207249",
-    name: "Software Design Mastery - COMPLETE",
-    slug: "sdm-complete",
-    description:
-      "A guided software design path in three levels (Core, System, and Master Designer), plus a growing library of mini-courses, a private community, and monthly live sessions.",
-    priceInCents: 129900, // €1299.00
-    currency: "eur",
-  },
-  {
     offerId: "2150959786",
     name: "Software Design Mastery - Lifetime Access Pass",
     slug: "sdm-lt",
