@@ -12,6 +12,10 @@ export interface CourseSeed {
   description: string;
   priceInCents: number;
   currency: Currency;
+  // Seat term in days. Omit for lifetime access.
+  durationDays?: number;
+  // Overrides the Kajabi offer image.
+  imageUrl?: string;
 }
 
 // The courses to add (as archived), keyed by their Kajabi offer id. `name`,
@@ -20,24 +24,33 @@ export interface CourseSeed {
 // step 2.
 export const COURSE_SEEDS: CourseSeed[] = [
   {
-    offerId: "2151207259",
-    name: "Software Design Mastery - BASIC",
-    slug: "sdm-basic",
+    offerId: "2150959786",
+    name: "Software Design Mastery - Lifetime Access Pass",
+    slug: "sdm-lt",
     description:
-      "A guided software design path in three levels (Core, System, and Master Designer), with hands-on exercises, a private community, and monthly live sessions.",
-    priceInCents: 79900, // €799.00
-    currency: "eur",
-  },
-  {
-    offerId: "2151207249",
-    name: "Software Design Mastery - COMPLETE",
-    slug: "sdm-complete",
-    description:
-      "A guided software design path in three levels (Core, System, and Master Designer), plus a growing library of mini-courses, a private community, and monthly live sessions.",
+      "Lifetime access to a guided software design path in three levels (Core, System, and Master Designer), plus a growing library of courses and a private community.",
     priceInCents: 129900, // €1299.00
     currency: "eur",
+    imageUrl: "https://i.ytimg.com/vi/H04A-M1xNl4/maxresdefault.jpg",
+  },
+  {
+    offerId: "2151331957",
+    name: "Software Design Mastery - 1-Year Access Pass",
+    slug: "sdm-1y",
+    description:
+      "One year access to a guided software design path in three levels (Core, System, and Master Designer), plus a growing library of courses and a private community.",
+    priceInCents: 54900, // €549.00
+    currency: "eur",
+    durationDays: 365,
+    imageUrl: "https://i.ytimg.com/vi/H04A-M1xNl4/maxresdefault.jpg",
   },
 ];
+
+export const seedMetadata = (seed: CourseSeed): Record<string, string> => ({
+  offer_id: seed.offerId,
+  slug: seed.slug,
+  ...(seed.durationDays ? { duration_days: String(seed.durationDays) } : {}),
+});
 
 // Marker for the stripeProductId until the real Stripe product is created and
 // linked in step 2 (see sync-courses-stripe.ts).
@@ -63,7 +76,8 @@ export const addCourses = async (dryRun: boolean = true) => {
   let updated = 0;
   let skipped = 0;
 
-  for (const { offerId, name, slug, description } of COURSE_SEEDS) {
+  for (const seed of COURSE_SEEDS) {
+    const { offerId, name, slug, description } = seed;
     try {
       const existing = await db.course.findUnique({ where: { slug } });
       if (existing) {
@@ -98,8 +112,8 @@ export const addCourses = async (dryRun: boolean = true) => {
         name,
         slug,
         description,
-        imageUrl: offer.imageUrl,
-        metadata: { offer_id: offerId, slug },
+        imageUrl: seed.imageUrl ?? offer.imageUrl,
+        metadata: seedMetadata(seed),
         stripeProductId: `${PLACEHOLDER_PREFIX}${offerId}`,
         archived: true,
         prices: [],
