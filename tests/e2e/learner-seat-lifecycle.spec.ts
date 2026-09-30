@@ -202,6 +202,42 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
   });
 }
 
+test("undoing from the learner page at the grace period boundary is blocked", async ({
+  context,
+  page,
+  fake,
+}) => {
+  const { course, learner } = await seedSeatFixture(fake, context);
+
+  await assignSeatViaUi(page, learner.id, course.name);
+  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
+
+  const undoButton = page
+    .getByRole("row", { name: course.name })
+    .getByRole("button", { name: "Undo", exact: true });
+  await expect(undoButton).toBeVisible();
+
+  const seat = await prisma.seat.findFirstOrThrow({
+    where: { courseId: course.id },
+  });
+  await backdateSeatAssignment(seat.id, hoursAgo(GRACE_PERIOD_HOURS));
+
+  const revokesBefore = fake.requestCount(KAJABI_ROUTES.revokeOffer);
+  await undoButton.click();
+  await page.getByRole("button", { name: "Undo assignment" }).click();
+
+  await expect(
+    page.getByText("This assignment can no longer be undone."),
+  ).toBeVisible();
+
+  const stillAssigned = await prisma.seat.findUniqueOrThrow({
+    where: { id: seat.id },
+  });
+  expect(stillAssigned.learnerId).toBe(learner.id);
+  expect(stillAssigned.assignedAt).not.toBeNull();
+  expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(revokesBefore);
+});
+
 test("deleting a learner whose seats are within grace releases them first", async ({
   context,
   page,
