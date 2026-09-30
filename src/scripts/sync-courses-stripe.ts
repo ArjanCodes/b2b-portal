@@ -1,7 +1,7 @@
 import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
-import { COURSE_SEEDS, PLACEHOLDER_PREFIX } from "./add-courses";
+import { COURSE_SEEDS, PLACEHOLDER_PREFIX, seedMetadata } from "./add-courses";
 
 const SEED_BY_OFFER = new Map(COURSE_SEEDS.map((seed) => [seed.offerId, seed]));
 
@@ -35,11 +35,6 @@ export const syncCoursesToStripe = async (dryRun: boolean = true) => {
       const offerId =
         meta.offer_id ??
         course.stripeProductId.slice(PLACEHOLDER_PREFIX.length);
-      const metadata: Record<string, string> = {
-        offer_id: offerId,
-        slug: course.slug,
-      };
-
       const seed = SEED_BY_OFFER.get(offerId);
       if (!seed) {
         logger.error(
@@ -48,6 +43,8 @@ export const syncCoursesToStripe = async (dryRun: boolean = true) => {
         skipped++;
         continue;
       }
+
+      const metadata = seedMetadata(seed);
 
       // Idempotency: reuse an existing Stripe product for this offer if a prior
       // run created one but failed before linking it.
