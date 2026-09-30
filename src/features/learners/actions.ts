@@ -324,7 +324,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
     }
 
     if (isSeatExpired(seat)) {
-      throw new ActionError("Cannot unassign an expired seat");
+      throw new ActionError("This seat has expired.");
     }
 
     const learner = await getLearnerById(seat.learnerId);

@@ -35,7 +35,6 @@ export default async function Page({
       .map((seat) => seat.course.id),
   );
 
-  // Format current seats for the SeatsManagement component
   const currentSeats = learner.seats
     .filter(
       (seat): seat is typeof seat & { assignedAt: Date } =>
@@ -48,6 +47,8 @@ export default async function Page({
         name: seat.course.name,
       },
       assignedAt: seat.assignedAt,
+      durationDays: seat.durationDays,
+      expiresAt: seat.expiresAt,
     }));
 
   const hasAssignedSeats = currentSeats.length > 0;
@@ -91,6 +92,7 @@ export default async function Page({
         />
         <SeatsManagement
           learnerId={learner.id}
+          learnerName={learner.name}
           availableCourses={availableCourses}
           currentSeats={currentSeats}
         />

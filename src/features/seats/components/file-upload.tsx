@@ -29,8 +29,7 @@ export const BulkAssign = (props: Props) => {
     <BulkUploadForm
       action={bulkSeatAssignmentReportingFailures}
       fields={{ courseId }}
-      description="Make sure the file contains the columns: name, email."
-      submitLabel="Submit"
+      submitLabel="Assign seats"
       successMessage="Seats assigned successfully"
       errorMessage="Failed to assign seats"
       disabled={disabled}

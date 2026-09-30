@@ -1,4 +1,4 @@
-import { UserCheckIcon, UserIcon } from "lucide-react";
+import { UserIcon } from "lucide-react";
 import { notFound } from "next/navigation";
 import { StartTour } from "@/components/tour/start-tour";
 import {
@@ -30,7 +30,8 @@ import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { getSeatsForCourse } from "@/features/seats/db";
-import { isSeatExpired, seatState } from "@/features/seats/term";
+import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
+import { termLabel } from "@/features/seats/term-label";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
@@ -57,9 +58,7 @@ export default async function Page(props: Props) {
       Boolean(seat.learnerId && seat.assignedAt),
   );
 
-  const availableSeats = seats.filter(
-    (seat) => seatState(seat) === "available",
-  ).length;
+  const durationDays = parseDurationDays(course.metadata);
 
   const tableData = await Promise.all(
     assignedSeats.map(async (seat) => {
@@ -70,6 +69,7 @@ export default async function Page(props: Props) {
         email: learner?.email || "Unknown",
         assignedAt: seat.assignedAt,
         expiresAt: seat.expiresAt,
+        durationDays: seat.durationDays,
       };
     }),
   );
@@ -124,24 +124,12 @@ export default async function Page(props: Props) {
             )}
           </p>
 
-          <div className="flex items-center gap-4" id="seat-step2">
-            <div className="flex items-center gap-2 text-primary">
-              <UserIcon className="size-5" />
-              <span className="font-medium">
-                {assignedSeats.length === 0
-                  ? "No seats assigned"
-                  : `${assignedSeats.length} seat${assignedSeats.length > 1 ? "s" : ""} assigned`}
-              </span>
-            </div>
-            <Separator orientation="vertical" className="h-6" />
-            <div className="flex items-center gap-2 text-primary">
-              <UserCheckIcon className="size-5" />
-              <span className="font-medium">
-                {availableSeats === 0
-                  ? "No seats remaining"
-                  : `${availableSeats} seat${availableSeats > 1 ? "s" : ""} remaining`}
-              </span>
-            </div>
+          <div className="flex items-center gap-2 text-primary" id="seat-step2">
+            <UserIcon className="size-5" />
+            <span className="font-medium">
+              {assignedSeats.length} of {seats.length} seat
+              {seats.length === 1 ? "" : "s"} assigned
+            </span>
           </div>
         </div>
         <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
@@ -160,10 +148,8 @@ export default async function Page(props: Props) {
               Assign seats
             </CardTitle>
             <CardDescription className="md:text-base">
-              You can assign seats for your learners to join the course. There
-              is a grace period of 24 hours for the assigned seats to be
-              confirmed. After the grace period, the assigned seats will be made
-              permanent.
+              Each seat gives one person {termLabel(durationDays).toLowerCase()}{" "}
+              to this course and cannot be transferred.
             </CardDescription>
           </CardHeader>
           <CardContent className="flex flex-col gap-4">
@@ -181,8 +167,7 @@ export default async function Page(props: Props) {
 
             <div className="space-y-4" id="seat-step7">
               <div className="text-muted-foreground">
-                Alternatively, you can bulk upload the list of learners to
-                assign seats. The file should be in .xlsx or .csv format.
+                Or upload a .xlsx or .csv file with name and email columns.
               </div>
 
               <BulkAssign courseId={course.id} />
@@ -194,13 +179,9 @@ export default async function Page(props: Props) {
             <CardTitle className="font-semibold md:text-xl">
               Assigned seats
             </CardTitle>
-            <CardDescription className="md:text-base">
-              You can view the list of assigned seats here. You can also
-              unassign seats if the grace period of 24 hours has not passed.
-            </CardDescription>
           </CardHeader>
           <CardContent>
-            <SeatsTable data={tableData} />
+            <SeatsTable data={tableData} courseName={course.name} />
           </CardContent>
         </Card>
       </div>

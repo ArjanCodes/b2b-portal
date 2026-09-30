@@ -12,6 +12,7 @@ import {
   assignSeatsToCourse,
   claimAndGrantSeat,
   type SeatAssignmentOutcome,
+  SeatUnassignmentError,
   unassignSeat,
 } from "@/features/seats/core";
 import {
@@ -112,14 +113,33 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
     };
   });
 
+const UNDO_ERROR_MESSAGES: Partial<
+  Record<SeatUnassignmentError["reason"], string>
+> = {
+  grace_period_expired: "This assignment can no longer be undone.",
+  expired: "This seat has expired.",
+  failed: "Something went wrong. The assignment was not undone.",
+};
+
 export const unassignSeatAction = activeOrganizationActionClient
   .inputSchema(unassignSeatActionSchema)
   .action(async ({ parsedInput: { seatId, courseId }, ctx }) => {
-    await unassignSeat({
-      organizationId: ctx.organization.id,
-      courseId,
-      seatId,
-    });
+    try {
+      await unassignSeat({
+        organizationId: ctx.organization.id,
+        courseId,
+        seatId,
+      });
+    } catch (error) {
+      // The core messages are shared with the public API, so the dashboard
+      // wording is applied here instead.
+      const message =
+        error instanceof SeatUnassignmentError
+          ? UNDO_ERROR_MESSAGES[error.reason]
+          : undefined;
+
+      throw message ? new ActionError(message) : error;
+    }
 
     revalidatePath(`/dashboard/courses/${courseId}/seats`);
 

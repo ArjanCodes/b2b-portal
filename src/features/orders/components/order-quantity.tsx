@@ -33,7 +33,7 @@ export const OrderQuantity = () => {
           id={orderStepId(String(params.courseId), 4, "quantity")}
           className="w-fit"
         >
-          <FormLabel>Quantity</FormLabel>
+          <FormLabel>Number of seats</FormLabel>
           <div className="flex w-fit items-center space-x-2">
             {[2, 5, 10, 25, 50].map((value) => (
               <Button

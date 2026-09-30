@@ -2,63 +2,50 @@
 
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { config } from "@/config";
 import { unassignSeatFromLearnerAction } from "@/features/learners/actions";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
+  learnerName: string;
   seat: {
     id: string;
     course: {
-      id: string;
       name: string;
     };
-    assignedAt: Date;
   };
 };
 
 export const UnassignSeat = (props: Props) => {
-  const { seat } = props;
-
-  // Reading the wall clock to decide whether the grace period has elapsed is an
-  // intentional render-time check.
-  const gracePeriodEnded =
-    seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
-    // eslint-disable-next-line react-hooks/purity
-    Date.now();
+  const { learnerName, seat } = props;
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     unassignSeatFromLearnerAction,
     {
-      successMessage: "Seat unassigned successfully",
-      errorMessage: "Failed to unassign seat",
+      successMessage: "Assignment undone",
+      errorMessage: "Failed to undo the assignment",
     },
   );
-
-  if (gracePeriodEnded) {
-    return null;
-  }
 
   return (
     <ConfirmActionDialog
       open={open}
       onOpenChange={setOpen}
-      title="Are you absolutely sure?"
+      title="Undo this assignment?"
       description={
         <>
-          This action cannot be undone. This will unassign the seat from the
-          course{" "}
-          <span className="font-semibold text-primary">{seat.course.name}</span>
-          .
+          <span className="font-semibold text-primary">{learnerName}</span>{" "}
+          loses access to{" "}
+          <span className="font-semibold">{seat.course.name}</span> and the seat
+          is free to assign again.
         </>
       }
-      confirmLabel="Continue"
+      confirmLabel="Undo assignment"
       confirmVariant="default"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ seatId: seat.id })}
       trigger={
         <Button variant="outline" size="sm">
-          Unassign seat
+          Undo
         </Button>
       }
     />

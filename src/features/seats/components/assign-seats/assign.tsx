@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
 import { assignSeatAction } from "@/features/seats/actions";
+import { UndoWindowNote } from "@/features/seats/components/assignment-status";
 import { partialFailureMessage } from "@/features/seats/components/outcome-message";
 import { assignSeatActionSchema } from "@/features/seats/schema";
 import { useActionForm } from "@/hooks/use-action-form";
@@ -82,7 +83,7 @@ export const AssignSeats = (props: Props) => {
             />
           ))}
 
-          <div className="my-2">
+          <div className="my-2 flex flex-wrap items-center gap-4">
             <Button
               type="submit"
               disabled={disabled || isExecuting || form.formState.isSubmitting}
@@ -91,8 +92,9 @@ export const AssignSeats = (props: Props) => {
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />
               ) : null}
-              Submit
+              {fieldArray.fields.length > 1 ? "Assign seats" : "Assign seat"}
             </Button>
+            <UndoWindowNote />
           </div>
         </div>
       </form>

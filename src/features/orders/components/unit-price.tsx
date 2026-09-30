@@ -14,7 +14,7 @@ export const UnitPrice = () => {
   return (
     <div>
       <span className="mb-1 block text-sm font-semibold text-muted-foreground">
-        Unit Price
+        Price per seat
       </span>
       <span className={cn("text-2xl", hasDiscount ? "line-through" : "")}>
         {formatCurrencyFromCents(unitPrice, config.stripe.baseCurrency)}

@@ -205,7 +205,7 @@ export async function releaseSeatsForLearnerDeletion(
 
   if (hasSeatPastGrace) {
     throw new DomainError(
-      "Cannot delete learner: one or more assigned seats are past the unassignment grace period",
+      "Cannot delete learner: one or more of their seats can no longer be undone.",
     );
   }
 

@@ -2,12 +2,13 @@ import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { AssignmentStatus } from "@/features/seats/components/assignment-status";
 import { isSeatExpired } from "@/features/seats/term";
 import { formatLocalDateTime } from "@/lib/helpers/date";
 import type { Seat } from "./table";
 import { UnassignSeat } from "./unassign";
 
-export const columns: ColumnDef<Seat>[] = [
+export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     accessorKey: "name",
     header: ({ column }) => {
@@ -48,7 +49,7 @@ export const columns: ColumnDef<Seat>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Assigned at
+          Assigned
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
@@ -100,9 +101,11 @@ export const columns: ColumnDef<Seat>[] = [
       }
 
       return (
-        <div className="flex items-center justify-end">
-          <UnassignSeat seat={seat} />
-        </div>
+        <AssignmentStatus
+          assignedAt={seat.assignedAt}
+          durationDays={seat.durationDays}
+          undo={<UnassignSeat seat={seat} courseName={courseName} />}
+        />
       );
     },
   },

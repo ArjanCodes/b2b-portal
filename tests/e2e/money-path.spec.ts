@@ -156,7 +156,7 @@ async function expectBreakdown(
 
 /** Types a quantity into the number field, the way a custom amount is entered. */
 async function setQuantity(page: Page, quantity: number) {
-  await page.getByLabel("Quantity").fill(String(quantity));
+  await page.getByLabel("Number of seats").fill(String(quantity));
 }
 
 test("an approved admin orders seats, is invoiced, and gets the seats on fulfillment", async ({
@@ -181,7 +181,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   // tier, so the unit price is struck through and the saving is shown. The
   // amounts themselves are the quantity-5 row of `VOLUME_TIER_CASES` below.
   await page.getByRole("button", { name: "5", exact: true }).click();
-  await expect(page.getByLabel("Quantity")).toHaveValue("5");
+  await expect(page.getByLabel("Number of seats")).toHaveValue("5");
   await expect(page.getByText("You save €25.00 per unit!")).toBeVisible();
 
   // 3. Placing the order is what creates the invoice: the app builds a draft
@@ -277,8 +277,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   }
 
   await page.goto(seeded.seatsUrl);
-  await expect(page.getByText("No seats assigned")).toBeVisible();
-  await expect(page.getByText("5 seats remaining")).toBeVisible();
+  await expect(page.getByText("0 of 5 seats assigned")).toBeVisible();
 });
 
 /**
@@ -289,7 +288,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
 const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   {
     quantity: 4,
-    lineItemLabel: "x 4 (excl. tax)",
+    lineItemLabel: ", 4 seats (excl. tax)",
     lineItem: "€1,000.00",
     discountLabel: "Discount",
     discount: "-€0.00",
@@ -300,7 +299,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
   {
     quantity: 5,
-    lineItemLabel: "x 5 (excl. tax)",
+    lineItemLabel: ", 5 seats (excl. tax)",
     lineItem: "€1,250.00",
     discountLabel: "Volume Discount (10%)",
     discount: "-€125.00",
@@ -311,7 +310,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
   {
     quantity: 9,
-    lineItemLabel: "x 9 (excl. tax)",
+    lineItemLabel: ", 9 seats (excl. tax)",
     lineItem: "€2,250.00",
     discountLabel: "Volume Discount (10%)",
     discount: "-€225.00",
@@ -322,7 +321,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
   {
     quantity: 10,
-    lineItemLabel: "x 10 (excl. tax)",
+    lineItemLabel: ", 10 seats (excl. tax)",
     lineItem: "€2,500.00",
     discountLabel: "Volume Discount (15%)",
     discount: "-€375.00",
@@ -333,7 +332,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
   {
     quantity: 24,
-    lineItemLabel: "x 24 (excl. tax)",
+    lineItemLabel: ", 24 seats (excl. tax)",
     lineItem: "€6,000.00",
     discountLabel: "Volume Discount (15%)",
     discount: "-€900.00",
@@ -344,7 +343,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
   {
     quantity: 25,
-    lineItemLabel: "x 25 (excl. tax)",
+    lineItemLabel: ", 25 seats (excl. tax)",
     lineItem: "€6,250.00",
     discountLabel: "Volume Discount (20%)",
     discount: "-€1,250.00",
@@ -370,7 +369,7 @@ test("editing the quantity walks the price preview through every volume tier", a
 
     await expectBreakdown(page, seeded.course.id, {
       ...expectation,
-      lineItemLabel: `${seeded.course.name} ${expectation.lineItemLabel}`,
+      lineItemLabel: `${seeded.course.name}${expectation.lineItemLabel}`,
     });
   }
 
@@ -423,10 +422,10 @@ for (const regime of TAX_REGIME_CASES) {
 
     // The default quantity of two stays under every volume tier, so the tax is
     // the only thing that moves between these three cases.
-    await expect(page.getByLabel("Quantity")).toHaveValue("2");
+    await expect(page.getByLabel("Number of seats")).toHaveValue("2");
 
     await expectBreakdown(page, seeded.course.id, {
-      lineItemLabel: `${seeded.course.name} x 2${regime.lineItemSuffix}`,
+      lineItemLabel: `${seeded.course.name}, 2 seats${regime.lineItemSuffix}`,
       lineItem: "€500.00",
       discountLabel: "Discount",
       discount: "-€0.00",

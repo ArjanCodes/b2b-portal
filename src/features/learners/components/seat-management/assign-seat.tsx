@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/select";
 import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import { assignSeatToLearnerSchema } from "@/features/learners/schema";
+import { UndoWindowNote } from "@/features/seats/components/assignment-status";
 import { useActionForm } from "@/hooks/use-action-form";
 
 type Props = {
@@ -49,13 +50,16 @@ export const AssignSeat = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="flex flex-col items-start gap-4">
+      <form
+        onSubmit={onSubmit}
+        className="flex flex-wrap items-center gap-x-4 gap-y-2"
+      >
         <FormField
           control={form.control}
           name="courseId"
           render={({ field }) => (
-            <FormItem className="w-full">
-              <FormLabel>Course</FormLabel>
+            <FormItem className="w-full space-y-0 sm:w-auto sm:min-w-72">
+              <FormLabel className="sr-only">Course</FormLabel>
               <Select onValueChange={field.onChange} value={field.value}>
                 <FormControl>
                   <SelectTrigger>
@@ -79,6 +83,7 @@ export const AssignSeat = (props: Props) => {
           {isAssigning && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Assign seat
         </Button>
+        <UndoWindowNote />
       </form>
     </Form>
   );
