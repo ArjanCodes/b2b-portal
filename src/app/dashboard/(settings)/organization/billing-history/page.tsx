@@ -14,6 +14,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
+import { toInvoiceView } from "@/features/billing/core";
 import { getInvoicesByCustomerId } from "@/features/billing/stripe";
 import { requireOrganization } from "@/lib/auth/rsc";
 
@@ -21,8 +22,10 @@ const Page = async () => {
   const { organization } = await requireOrganization();
 
   const invoices = organization.stripeCustomerId
-    ? await getInvoicesByCustomerId(organization.stripeCustomerId)
-    : null;
+    ? (await getInvoicesByCustomerId(organization.stripeCustomerId)).data.map(
+        toInvoiceView,
+      )
+    : [];
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -50,7 +53,7 @@ const Page = async () => {
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <InvoicesTable data={invoices?.data ?? []} />
+          <InvoicesTable data={invoices} />
         </CardContent>
       </Card>
     </main>

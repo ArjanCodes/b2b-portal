@@ -29,11 +29,16 @@ const draft = (
   number: "",
   status: "draft",
   amountTotal: 125_000,
+  amountDue: 125_000,
   currency: "eur",
   dueDate: null,
   createdAt: secondsAgo(0),
   lineSummary: "3 × Pro Course",
+  firstLineDescription: "Pro Course",
+  reference: null,
   customerId: "cus_acme",
+  hostedInvoiceUrl: null,
+  invoicePdf: null,
   ...overrides,
 });
 

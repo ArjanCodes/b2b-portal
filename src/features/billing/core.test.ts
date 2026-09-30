@@ -299,10 +299,14 @@ function makeStripeInvoice(
     number: "INV-0001",
     status: "open",
     total: 125_000,
+    amount_due: 125_000,
     currency: "eur",
     due_date: 1_790_000_000,
     created: 1_780_000_000,
     customer: "cus_123",
+    custom_fields: [{ name: "Reference", value: "PO-42" }],
+    hosted_invoice_url: "https://pay.example.com/in_1",
+    invoice_pdf: "https://pay.example.com/in_1.pdf",
     lines: { data: [makeLine(3, "Pro Course")] },
     ...overrides,
   } as Stripe.Invoice;
@@ -315,12 +319,34 @@ describe("toInvoiceView", () => {
       number: "INV-0001",
       status: "open",
       amountTotal: 125_000,
+      amountDue: 125_000,
       currency: "eur",
       dueDate: 1_790_000_000,
       createdAt: 1_780_000_000,
       lineSummary: "3 × Pro Course",
+      firstLineDescription: "Pro Course",
+      reference: "PO-42",
       customerId: "cus_123",
+      hostedInvoiceUrl: "https://pay.example.com/in_1",
+      invoicePdf: "https://pay.example.com/in_1.pdf",
     });
+  });
+
+  it("carries no Stripe class instances across the client boundary", () => {
+    const invoice = makeStripeInvoice({
+      lines: {
+        data: [
+          {
+            ...makeLine(3, "Pro Course"),
+            quantity_decimal: { toJSON: () => "3" },
+          } as unknown as Stripe.InvoiceLineItem,
+        ],
+      } as Stripe.ApiList<Stripe.InvoiceLineItem>,
+    });
+
+    expect(JSON.parse(JSON.stringify(toInvoiceView(invoice)))).toEqual(
+      toInvoiceView(invoice),
+    );
   });
 
   it.each([
@@ -335,6 +361,27 @@ describe("toInvoiceView", () => {
       { customerId: "cus_456" },
     ],
     ["no customer", { customer: null }, { customerId: null }],
+    ["no custom fields", { custom_fields: null }, { reference: null }],
+    [
+      "custom fields without a reference",
+      { custom_fields: [{ name: "PO", value: "42" }] },
+      { reference: null },
+    ],
+    [
+      "no hosted url yet",
+      { hosted_invoice_url: null },
+      { hostedInvoiceUrl: null },
+    ],
+    ["no pdf yet", { invoice_pdf: null }, { invoicePdf: null }],
+    [
+      "no lines",
+      {
+        lines: {
+          data: [],
+        } as unknown as Stripe.ApiList<Stripe.InvoiceLineItem>,
+      },
+      { firstLineDescription: null },
+    ],
   ] satisfies [
     string,
     Partial<Stripe.Invoice>,
