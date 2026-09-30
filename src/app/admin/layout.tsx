@@ -1,3 +1,4 @@
+import { AdminHeader } from "@/components/admin/layout/header";
 import { OrganizationSidebarProvider } from "@/components/admin/layout/organization-context";
 import { AdminSidebar } from "@/components/admin/layout/sidebar";
 import { loadInboxCount } from "@/features/inbox/load";
@@ -16,12 +17,13 @@ const Layout = async (props: Props) => {
   return (
     <OrganizationSidebarProvider>
       <div className="flex h-screen w-full">
-        <div className="border-r bg-sidebar">
-          <AdminSidebar user={user} inboxCount={inboxCount} />
+        <div className="border-r bg-muted/40">
+          <AdminSidebar inboxCount={inboxCount} />
         </div>
-        <main data-admin-main className="flex w-full flex-col overflow-y-auto">
-          {children}
-        </main>
+        <div data-admin-main className="flex w-full flex-col overflow-y-auto">
+          <AdminHeader user={user} />
+          <main className="flex-1">{children}</main>
+        </div>
       </div>
     </OrganizationSidebarProvider>
   );
