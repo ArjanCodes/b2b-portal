@@ -1,5 +1,7 @@
 import { AdminPage, PageHeader } from "@/components/admin/page";
-import { QuotesList } from "@/features/quotes/components";
+import { getCourses } from "@/features/courses/db";
+import { getOrganizationOptions } from "@/features/organizations/db";
+import { CreateQuote, QuotesList } from "@/features/quotes/components";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page(props: {
@@ -7,6 +9,12 @@ export default async function Page(props: {
 }) {
   await requireSysAdmin();
   const { status, organization, page, pageSize } = await props.searchParams;
+  const organizationId =
+    typeof organization === "string" ? organization : undefined;
+  const [courses, organizations] = await Promise.all([
+    getCourses(),
+    getOrganizationOptions(),
+  ]);
 
   return (
     <AdminPage>
@@ -20,10 +28,16 @@ export default async function Page(props: {
         page={page}
         pageSize={pageSize}
         defaultStatus="open"
-        organizationId={
-          typeof organization === "string" ? organization : undefined
-        }
+        organizationId={organizationId}
         showOrganizationFilter
+        action={
+          <CreateQuote
+            key={organizationId}
+            organizationId={organizationId}
+            organizations={organizations}
+            courses={courses.filter((course) => !course.archived)}
+          />
+        }
       />
     </AdminPage>
   );

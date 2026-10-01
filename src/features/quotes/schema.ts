@@ -10,7 +10,7 @@ const quantitySchema = z.coerce
   .max(100);
 
 export const createQuoteSchema = z.object({
-  organizationId: z.string(),
+  organizationId: z.string().min(1, { error: "Select an organization" }),
   stripeProductId: z.string(),
   quantity: quantitySchema,
   reference: z.string().optional(),
