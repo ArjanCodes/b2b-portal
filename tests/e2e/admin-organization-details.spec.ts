@@ -1,4 +1,14 @@
-import { disconnectTestDb, seedOrganization, seedSysAdmin } from "../helpers";
+import {
+  daysAgo,
+  disconnectTestDb,
+  prisma,
+  seatsFor,
+  seedCourse,
+  seedLearner,
+  seedOrganization,
+  seedSysAdmin,
+  uniqueEmail,
+} from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 import { BASE_URL } from "../setup/sandbox";
 
@@ -40,4 +50,44 @@ test("edits and saves organization details", async ({
 
   await expect(form.getByLabel("Name", { exact: true })).toHaveValue(newName);
   await expect(form.getByLabel("Payment term")).toHaveValue("45");
+});
+
+test("the overview counts expired seats apart from assigned ones", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const sysAdmin = await seedSysAdmin();
+  const stripeCustomerId = fake.stripe.seedCustomer();
+  const { organization } = await seedOrganization({ stripeCustomerId });
+  const { course } = await seedCourse({
+    organizationId: organization.id,
+    seats: 3,
+  });
+  const [current, expired] = await Promise.all([
+    seedLearner({ organizationId: organization.id, email: uniqueEmail() }),
+    seedLearner({ organizationId: organization.id, email: uniqueEmail() }),
+  ]);
+  const seats = await seatsFor(organization.id, course.id);
+
+  await prisma.seat.update({
+    where: { id: seats[0].id },
+    data: { learnerId: current.id, assignedAt: daysAgo(10) },
+  });
+  await prisma.seat.update({
+    where: { id: seats[1].id },
+    data: {
+      learnerId: expired.id,
+      assignedAt: daysAgo(400),
+      durationDays: 365,
+      expiresAt: daysAgo(35),
+    },
+  });
+
+  await context.addCookies([sysAdmin.sessionCookie]);
+  await page.goto(`${BASE_URL}/admin/organizations/${organization.id}`);
+
+  await expect(
+    page.getByText("1 assigned · 1 unassigned · 1 expired"),
+  ).toBeVisible();
 });

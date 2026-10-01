@@ -68,12 +68,24 @@ export const getSeatsByOrganization = async (organizationId: string) => {
 };
 
 export const countSeatsByOrganization = async (organizationId: string) => {
-  const [total, assigned] = await Promise.all([
+  const [total, taken, expired] = await Promise.all([
     db.seat.count({ where: { organizationId } }),
     db.seat.count({ where: { organizationId, learnerId: { not: null } } }),
+    db.seat.count({
+      where: {
+        organizationId,
+        learnerId: { not: null },
+        expiresAt: { lte: new Date() },
+      },
+    }),
   ]);
 
-  return { total, assigned, unassigned: total - assigned };
+  return {
+    total,
+    assigned: taken - expired,
+    expired,
+    unassigned: total - taken,
+  };
 };
 
 export const getSeatsForCourse = async (
