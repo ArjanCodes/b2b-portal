@@ -17,9 +17,11 @@ import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
+import { TermBadge } from "./term-badge";
 
 type Props = {
   id: string;
+  durationDays: number | null;
   imageUrl: string;
   name: string;
   description: string;
@@ -27,7 +29,7 @@ type Props = {
 };
 
 export const CourseCard = async (props: Props) => {
-  const { id, imageUrl, name, description, archived } = props;
+  const { id, durationDays, imageUrl, name, description, archived } = props;
 
   const authed = await getCurrentSession();
 
@@ -85,6 +87,7 @@ export const CourseCard = async (props: Props) => {
         </div>
         <div className="flex h-full flex-col gap-6">
           <div className="space-y-2">
+            <TermBadge durationDays={durationDays} />
             <CardTitle className="text-2xl font-bold">{name}</CardTitle>
             <CardDescription className="text-base text-muted-foreground">
               {description}

@@ -1,5 +1,6 @@
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { getSeatsByOrganization } from "@/features/seats/db";
+import { parseDurationDays } from "@/features/seats/term";
 import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
@@ -51,6 +52,7 @@ export const CoursesList = async (props: Props) => {
         <CourseCard
           key={course.id}
           id={course.id}
+          durationDays={parseDurationDays(course.metadata)}
           imageUrl={course.imageUrl ?? ""}
           name={course.name}
           description={course.description ?? ""}

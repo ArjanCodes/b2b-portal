@@ -24,6 +24,7 @@ import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
 import { getOrderCustomer } from "@/features/orders/stripe";
 import { RequestQuoteButton } from "@/features/quotes/components/request-quote-button";
+import { parseDurationDays } from "@/features/seats/term";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
 type Props = {
@@ -62,6 +63,8 @@ export default async function Page(props: Props) {
 
   const markdownDescription = await loadCourseContent(course.slug);
 
+  const durationDays = parseDurationDays(course.metadata);
+
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -96,6 +99,7 @@ export default async function Page(props: Props) {
               description={course.description || ""}
               imageUrl={course.imageUrl}
               markdownDescription={markdownDescription}
+              durationDays={durationDays}
             />
             <CreateOrderForm />
             <PriceBreakdown productName={course.name} />

@@ -1,13 +1,20 @@
 /**
- * Reads `duration_days` off a Stripe product's metadata. Only a positive
- * integer is a term; anything else (missing, empty, `-1`, malformed) means
- * infinite (`null`). Never throws: malformed metadata must never block
- * fulfillment.
+ * Reads `duration_days` off a product's metadata, whether that's a Stripe
+ * product's raw metadata or a synced `Course.metadata` JSON value. Only a
+ * positive integer is a term; anything else (missing, empty, `-1`, malformed,
+ * non-object) means infinite (`null`). Never throws: malformed metadata must
+ * never block fulfillment.
  */
-export function parseDurationDays(
-  metadata: Record<string, string> | null | undefined,
-): number | null {
-  const parsed = Number(metadata?.duration_days);
+export function parseDurationDays(metadata: unknown): number | null {
+  if (typeof metadata !== "object" || metadata === null) {
+    return null;
+  }
+
+  if (!("duration_days" in metadata)) {
+    return null;
+  }
+
+  const parsed = Number(metadata.duration_days);
 
   return Number.isInteger(parsed) && parsed > 0 ? parsed : null;
 }
