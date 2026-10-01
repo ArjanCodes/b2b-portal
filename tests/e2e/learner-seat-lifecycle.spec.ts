@@ -238,6 +238,38 @@ test("undoing from the learner page at the grace period boundary is blocked", as
   expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(revokesBefore);
 });
 
+test("an expired seat no longer locks the learner's email", async ({
+  context,
+  page,
+  fake,
+}) => {
+  const { course, learner } = await seedSeatFixture(fake, context);
+
+  await assignSeatViaUi(page, learner.id, course.name);
+  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
+
+  const emailField = page.getByRole("textbox", { name: "Email" });
+  await expect(emailField).toBeDisabled();
+
+  const seat = await prisma.seat.findFirstOrThrow({
+    where: { courseId: course.id },
+  });
+  await prisma.seat.update({
+    where: { id: seat.id },
+    data: {
+      assignedAt: daysAgo(400),
+      durationDays: 365,
+      expiresAt: daysAgo(35),
+    },
+  });
+
+  await page.reload();
+  await expect(
+    page.getByRole("row", { name: course.name }).getByText(/^Expired /),
+  ).toBeVisible();
+  await expect(emailField).toBeEnabled();
+});
+
 test("deleting a learner whose seats are within grace releases them first", async ({
   context,
   page,
