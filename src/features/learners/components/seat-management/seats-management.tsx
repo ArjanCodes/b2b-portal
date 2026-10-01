@@ -18,6 +18,7 @@ type SeatsManagementProps = {
     id: string;
     name: string;
     availableSeats: number;
+    learnerAlreadyHasSeat: boolean;
   }[];
   currentSeats: LearnerSeat[];
 };
@@ -28,6 +29,10 @@ export function SeatsManagement({
   availableCourses,
   currentSeats,
 }: SeatsManagementProps) {
+  const assignableCourses = availableCourses.filter(
+    (course) => !course.learnerAlreadyHasSeat,
+  );
+
   return (
     <Card>
       <CardHeader>
@@ -38,15 +43,17 @@ export function SeatsManagement({
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-6">
-        {availableCourses.length === 0 ? (
-          <p className="text-sm text-muted-foreground">
-            No courses with available seats found.
-          </p>
-        ) : (
+        {assignableCourses.length > 0 ? (
           <AssignSeat
-            availableCourses={availableCourses}
+            availableCourses={assignableCourses}
             learnerId={learnerId}
           />
+        ) : (
+          <p className="text-sm text-muted-foreground">
+            {availableCourses.length === 0
+              ? "No open seats to assign. Order seats from the courses page."
+              : "This learner already has a seat in every course with open seats."}
+          </p>
         )}
 
         {currentSeats.length === 0 ? (

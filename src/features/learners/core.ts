@@ -98,9 +98,7 @@ export async function getAvailableCoursesForLearner(
         learnerAlreadyHasSeat: assignedCourseIds.includes(course.id),
       };
     })
-    .filter(
-      (course) => course.availableSeats > 0 && !course.learnerAlreadyHasSeat,
-    );
+    .filter((course) => course.availableSeats > 0);
 }
 
 type LearnerWithSeats = Awaited<
