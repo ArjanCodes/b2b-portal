@@ -1,4 +1,4 @@
-import { InvoicesList } from "@/features/billing/components/invoices-list";
+import { OrganizationInvoices } from "@/features/billing/components/organization-invoices";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 
 export default async function Page(props: {
@@ -12,13 +12,11 @@ export default async function Page(props: {
   ]);
 
   return (
-    <InvoicesList
-      pathname={`/admin/organizations/${organizationId}/invoices`}
+    <OrganizationInvoices
+      organizationId={organizationId}
       status={status}
       page={page}
       pageSize={pageSize}
-      defaultStatus="all"
-      organizationId={organizationId}
     />
   );
 }

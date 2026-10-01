@@ -1,4 +1,6 @@
+import { PageHeader } from "@/components/admin/page";
 import { getCourses } from "@/features/courses/db";
+import { getOrganizationById } from "@/features/organizations/db";
 import { CreateQuote } from "./create";
 import { QuotesList } from "./quotes-list";
 
@@ -11,22 +13,37 @@ type Props = {
 
 export const OrganizationQuotes = async (props: Props) => {
   const { organizationId, status, page, pageSize } = props;
-  const courses = await getCourses();
+  const [organization, courses] = await Promise.all([
+    getOrganizationById(organizationId),
+    getCourses(),
+  ]);
+
+  if (!organization) {
+    return (
+      <p className="text-sm text-muted-foreground">Organization not found.</p>
+    );
+  }
 
   return (
-    <QuotesList
-      pathname={`/admin/organizations/${organizationId}/quotes`}
-      status={status}
-      page={page}
-      pageSize={pageSize}
-      defaultStatus="all"
-      organizationId={organizationId}
-      action={
-        <CreateQuote
-          organizationId={organizationId}
-          courses={courses.filter((course) => !course.archived)}
-        />
-      }
-    />
+    <>
+      <PageHeader
+        title="Quotes"
+        description={`Stripe quotes for ${organization.name}.`}
+      />
+      <QuotesList
+        pathname={`/admin/organizations/${organizationId}/quotes`}
+        status={status}
+        page={page}
+        pageSize={pageSize}
+        defaultStatus="all"
+        organizationId={organizationId}
+        action={
+          <CreateQuote
+            organizationId={organizationId}
+            courses={courses.filter((course) => !course.archived)}
+          />
+        }
+      />
+    </>
   );
 };
