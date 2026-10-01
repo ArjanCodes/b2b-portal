@@ -1,6 +1,5 @@
 import { LoadingImage } from "@/components/ui/loading-image";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
-import { TermBadge } from "@/features/courses/components/term-badge";
 import { termLabel } from "@/features/seats/term-label";
 import { UnitPrice } from "./unit-price";
 
@@ -20,7 +19,6 @@ export const CourseInfo = (props: Props) => {
     <div className="grid items-center gap-8 pb-6 xl:grid-cols-2">
       <div className="order-2 w-full space-y-4 xl:order-1">
         <div className="space-y-4">
-          <TermBadge durationDays={durationDays} />
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             {name}
           </h1>

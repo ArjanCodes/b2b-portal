@@ -19,7 +19,7 @@ import {
 } from "@/components/ui/select";
 import { assignSeatToLearnerAction } from "@/features/learners/actions";
 import { assignSeatToLearnerSchema } from "@/features/learners/schema";
-import { UndoWindowNote } from "@/features/seats/components/assignment-status";
+import { UndoWindowNote } from "@/features/seats/components/seat-access";
 import { useActionForm } from "@/hooks/use-action-form";
 
 type Props = {

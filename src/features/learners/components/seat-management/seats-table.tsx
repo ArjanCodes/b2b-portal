@@ -6,8 +6,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
-import { AssignmentStatus } from "@/features/seats/components/assignment-status";
-import { isSeatExpired } from "@/features/seats/term";
+import { SeatAccess } from "@/features/seats/components/seat-access";
 import { formatDateTimeShort } from "@/lib/helpers/date";
 import { UnassignSeat } from "./unassign-seat";
 
@@ -35,9 +34,7 @@ export const SeatsTable = (props: Props) => {
         <TableRow>
           <TableHead>Course</TableHead>
           <TableHead>Assigned</TableHead>
-          <TableHead className="text-right">
-            <span className="sr-only">Status</span>
-          </TableHead>
+          <TableHead className="text-right">Access</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -46,17 +43,10 @@ export const SeatsTable = (props: Props) => {
             <TableCell className="font-medium">{seat.course.name}</TableCell>
             <TableCell>{formatDateTimeShort(seat.assignedAt)}</TableCell>
             <TableCell>
-              {isSeatExpired(seat) ? (
-                <div className="text-right text-sm text-muted-foreground">
-                  Expired
-                </div>
-              ) : (
-                <AssignmentStatus
-                  assignedAt={seat.assignedAt}
-                  durationDays={seat.durationDays}
-                  undo={<UnassignSeat seat={seat} learnerName={learnerName} />}
-                />
-              )}
+              <SeatAccess
+                seat={seat}
+                undo={<UnassignSeat seat={seat} learnerName={learnerName} />}
+              />
             </TableCell>
           </TableRow>
         ))}
