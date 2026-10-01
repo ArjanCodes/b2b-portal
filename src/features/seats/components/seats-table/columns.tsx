@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { AssignmentStatus } from "@/features/seats/components/assignment-status";
 import { isSeatExpired } from "@/features/seats/term";
-import { formatLocalDateTime } from "@/lib/helpers/date";
+import { formatDateTimeShort } from "@/lib/helpers/date";
 import type { Seat } from "./table";
 import { UnassignSeat } from "./unassign";
 
@@ -57,7 +57,7 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
     cell: ({ row }) => {
       const assignedAt = row.getValue("assignedAt") as Date;
 
-      return <div>{formatLocalDateTime(assignedAt)}</div>;
+      return <div>{formatDateTimeShort(assignedAt)}</div>;
     },
   },
   {
@@ -82,7 +82,7 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
 
       return (
         <div className="flex items-center gap-2">
-          {formatLocalDateTime(expiresAt)}
+          {formatDateTimeShort(expiresAt)}
           {isSeatExpired({ expiresAt }) ? (
             <Badge variant="secondary">Expired</Badge>
           ) : null}
