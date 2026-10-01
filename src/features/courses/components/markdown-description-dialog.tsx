@@ -21,9 +21,9 @@ export function MarkdownDescriptionDialog(props: Props) {
   return (
     <Dialog>
       <DialogTrigger asChild>{trigger}</DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[85dvh] grid-rows-[minmax(0,1fr)_auto] sm:max-w-xl">
         <DialogTitle className="sr-only">Course description</DialogTitle>
-        <div className="prose-sm prose-ul:list-disc">
+        <div className="prose-sm prose-ul:list-disc overflow-y-auto pr-2">
           <Markdown remarkPlugins={[]}>{description}</Markdown>
         </div>
         <DialogFooter className="sm:justify-start">
