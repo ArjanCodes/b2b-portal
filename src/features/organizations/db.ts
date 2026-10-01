@@ -195,3 +195,26 @@ export const deleteInvitationById = async (id: string) => {
     },
   });
 };
+
+export const getInvitationById = async (id: string) => {
+  return db.invitation.findUnique({
+    where: {
+      id,
+    },
+  });
+};
+
+export const updateInvitationById = async (
+  id: string,
+  data: Prisma.XOR<
+    Prisma.InvitationUpdateInput,
+    Prisma.InvitationUncheckedUpdateInput
+  >,
+) => {
+  return db.invitation.update({
+    where: {
+      id,
+    },
+    data,
+  });
+};

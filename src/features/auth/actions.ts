@@ -8,7 +8,6 @@ import { redirect } from "next/navigation";
 import { render } from "react-email";
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
-import ResetPasswordMail from "@/emails/reset-password";
 import VerifyMail from "@/emails/verify-email";
 import { acceptInvitation } from "@/features/auth/core";
 import {
@@ -21,6 +20,7 @@ import {
   updateSessionById,
   updateUserById,
 } from "@/features/auth/db";
+import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import {
   acceptInvitationSchema,
   changePasswordSchema,
@@ -40,7 +40,6 @@ import {
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { generatePasswordResetToken } from "@/lib/auth/password-reset";
 import {
   clearSessionCookie,
   getCurrentSession,
@@ -289,22 +288,7 @@ export const requestResetPasswordAction = publicActionClient
       throw new ActionError("User not found");
     }
 
-    logger.info(`Generating password reset token for user: ${user.id}`);
-    const verificationCode = await generatePasswordResetToken(user.id);
-
-    logger.info(`Sending password reset email to user: ${user.id}`);
-
-    const emailHtml = await render(
-      ResetPasswordMail({
-        resetPasswordUrl: `${config.url}/auth/reset-password/${verificationCode}`,
-      }),
-    );
-
-    await sendMail({
-      to: email,
-      subject: "Reset your password",
-      html: emailHtml,
-    });
+    await sendPasswordResetLink(user);
 
     return {
       success: true,

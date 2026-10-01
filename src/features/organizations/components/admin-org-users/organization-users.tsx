@@ -18,10 +18,12 @@ import { formatDateShort } from "@/lib/helpers/date";
 import { cn } from "@/lib/utils";
 import { CreateUser } from "./create";
 import { RemoveUser } from "./delete";
+import { EditUser } from "./edit";
 import { ImpersonateUser } from "./impersonate";
 import { ReinviteUser } from "./reinvite";
+import { ResetUserPassword } from "./reset-password";
 
-const GRID = "grid-cols-[minmax(0,1fr)_150px_120px_160px_164px]";
+const GRID = "grid-cols-[minmax(0,1fr)_150px_120px_160px_256px]";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -81,8 +83,22 @@ const UserRow = (props: {
             {invited ? (
               <ReinviteUser organizationId={organizationId} email={row.email} />
             ) : (
-              <ImpersonateUser userId={row.id} name={displayName} />
+              <>
+                <ImpersonateUser userId={row.id} name={displayName} />
+                <ResetUserPassword
+                  organizationId={organizationId}
+                  userId={row.id}
+                  email={row.email}
+                />
+              </>
             )}
+            <EditUser
+              organizationId={organizationId}
+              kind={row.kind}
+              id={row.id}
+              name={row.name}
+              email={row.email}
+            />
             <RemoveUser
               organizationId={organizationId}
               organizationName={organizationName}

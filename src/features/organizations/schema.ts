@@ -164,3 +164,24 @@ export const updateOrganizationStatusSchema = z.object({
   }),
   action: z.enum(organizationStatusActions),
 });
+
+export const adminSendPasswordResetLinkSchema = z.object({
+  organizationId: z.string().min(1, {
+    error: "Organization ID is required",
+  }),
+  userId: z.string().min(1, { error: "User ID is required" }),
+});
+
+export const adminUpdateUserSchema = z.object({
+  organizationId: z.string().min(1, {
+    error: "Organization ID is required",
+  }),
+  kind: z.enum(["user", "invitation"]),
+  id: z.string().min(1, { error: "ID is required" }),
+  name: z.string().min(2, {
+    error: "Name is required and must be at least 2 characters",
+  }),
+  email: z
+    .email({ error: "Please provide a valid email address" })
+    .toLowerCase(),
+});

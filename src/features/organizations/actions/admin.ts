@@ -4,7 +4,13 @@ import { revalidatePath } from "next/cache";
 import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
-import { deleteUserById, getUserByEmail } from "@/features/auth/db";
+import {
+  deleteUserById,
+  getUserByEmail,
+  getUserById,
+  updateUserById,
+} from "@/features/auth/db";
+import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
   getAndValidateAdminUser,
@@ -16,15 +22,19 @@ import {
   deleteInvitationById,
   deleteOrganization,
   getInvitationByEmail,
+  getInvitationById,
   getOrganizationById,
   getOrganizationByStripeCustomerId,
+  updateInvitationById,
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
   addOrganizationSchema,
   adminReinviteUserSchema,
+  adminSendPasswordResetLinkSchema,
   adminUpdateOrganizationSchema,
+  adminUpdateUserSchema,
   createUserSchema,
   deleteOrganizationSchema,
   deleteUserSchema,
@@ -360,6 +370,95 @@ export const deleteUserAction = sysAdminActionClient
     revalidatePath("/dashboard");
     revalidatePath(`/admin/organizations/${organizationId}/users`);
     return {};
+  });
+
+export const adminSendPasswordResetLinkAction = sysAdminActionClient
+  .inputSchema(adminSendPasswordResetLinkSchema)
+  .action(async ({ parsedInput: { organizationId, userId } }) => {
+    const user = await getUserById(userId);
+
+    if (!user || user.organizationId !== organizationId || user.isSysAdmin) {
+      logger.error(`User not found for ${userId} in ${organizationId}`);
+      throw new ActionError("User not found");
+    }
+
+    await sendPasswordResetLink(user);
+
+    return { success: true };
+  });
+
+export const adminUpdateUserAction = sysAdminActionClient
+  .inputSchema(adminUpdateUserSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, kind, id, name, email } = parsedInput;
+
+    const revalidate = () => {
+      revalidatePath(`/admin/organizations/${organizationId}/users`);
+      revalidatePath("/dashboard/organization/members");
+    };
+
+    if (kind === "user") {
+      const user = await getUserById(id);
+
+      if (!user || user.organizationId !== organizationId || user.isSysAdmin) {
+        logger.error(`User not found for ${id} in ${organizationId}`);
+        throw new ActionError("User not found");
+      }
+
+      if (email !== user.email) {
+        const existingUser = await getUserByEmail(email);
+
+        if (existingUser && existingUser.id !== user.id) {
+          throw new ActionError("A user with this email already exists");
+        }
+      }
+
+      await updateUserById(user.id, { name, email });
+
+      revalidate();
+
+      return { invitationResent: false };
+    }
+
+    const invitation = await getInvitationById(id);
+
+    if (
+      !invitation ||
+      invitation.organizationId !== organizationId ||
+      invitation.status === "ACCEPTED"
+    ) {
+      logger.error(`Invitation not found for ${id} in ${organizationId}`);
+      throw new ActionError("Invitation not found");
+    }
+
+    if (email === invitation.email) {
+      await updateInvitationById(invitation.id, { name });
+
+      revalidate();
+
+      return { invitationResent: false };
+    }
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    await createAndSendInvitation({
+      organizationId,
+      organizationName: organization.name,
+      email,
+      name,
+      role: invitation.role,
+    });
+
+    await deleteInvitationById(invitation.id);
+
+    revalidate();
+
+    return { invitationResent: true };
   });
 
 export const sendPasswordResetAction = sysAdminActionClient
