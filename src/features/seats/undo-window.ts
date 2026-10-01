@@ -23,12 +23,12 @@ export function undoTimeLeftLabel(assignedAt: Date, now = new Date()): string {
   );
 
   if (hours >= 2) {
-    return `${hours} hours left`;
+    return `${hours} hours to undo`;
   }
 
   if (hours === 1) {
-    return "1 hour left";
+    return "1 hour to undo";
   }
 
-  return "Less than 1 hour left";
+  return "Less than 1 hour to undo";
 }

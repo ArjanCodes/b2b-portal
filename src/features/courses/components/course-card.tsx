@@ -1,4 +1,10 @@
-import { ShoppingCart, UserRoundIcon, UserRoundPlusIcon } from "lucide-react";
+import {
+  CalendarClockIcon,
+  InfinityIcon,
+  ShoppingCart,
+  UserRoundIcon,
+  UserRoundPlusIcon,
+} from "lucide-react";
 import Link from "next/link";
 import type Stripe from "stripe";
 import { Button, buttonVariants } from "@/components/ui/button";
@@ -14,11 +20,11 @@ import { config } from "@/config";
 import { getOrganizationById } from "@/features/organizations/db";
 import { getSeatsForCourse } from "@/features/seats/db";
 import { isSeatExpired } from "@/features/seats/term";
+import { termLabel } from "@/features/seats/term-label";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
-import { TermBadge } from "./term-badge";
 
 type Props = {
   id: string;
@@ -89,8 +95,15 @@ export const CourseCard = async (props: Props) => {
         </div>
         <div className="flex h-full flex-col gap-6">
           <div className="space-y-2">
-            <TermBadge durationDays={durationDays} />
             <CardTitle className="text-2xl font-bold">{name}</CardTitle>
+            <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
+              {durationDays === null ? (
+                <InfinityIcon className="size-4" />
+              ) : (
+                <CalendarClockIcon className="size-4" />
+              )}
+              {termLabel(durationDays)}
+            </p>
             <CardDescription className="text-base text-muted-foreground">
               {description}
             </CardDescription>
