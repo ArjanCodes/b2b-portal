@@ -200,6 +200,8 @@ model Seat {
   organizationId  String    @db.ObjectId
   courseId        String    @db.ObjectId
   assignedAt      DateTime?
+  durationDays    Int?
+  expiresAt       DateTime?
   stripeInvoiceId String?
   metadata        Json?
 

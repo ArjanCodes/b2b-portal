@@ -24,6 +24,7 @@ import {
 import { getCourseByStripeId } from "@/features/courses/db";
 import { defaultPriceOf } from "@/features/orders/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
+import { parseDurationDays } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
@@ -474,6 +475,7 @@ export async function fulfillInvoiceSeats(
       }
 
       const quantity = lineItem.quantity || 0;
+      const durationDays = parseDurationDays(product.metadata);
       logger.info(
         `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
       );
@@ -482,6 +484,7 @@ export async function fulfillInvoiceSeats(
         organization.id,
         quantity,
         invoice.id,
+        durationDays,
       );
       logger.info(
         `Created ${created} empty seats for course ${course.id} in organization ${organization.id}`,

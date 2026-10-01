@@ -30,6 +30,7 @@ import { claimAndGrantSeat } from "@/features/seats/core";
 import {
   getSeatById,
   getSeatsForCourse,
+  releasedSeatData,
   updateSeatById,
 } from "@/features/seats/db";
 import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
@@ -337,10 +338,7 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
     logger.info(`Seat for ${learner.id} revoked in Kajabi`);
 
     // Unassign the seat
-    const updatedSeat = await updateSeatById(seatId, {
-      learnerId: null,
-      assignedAt: null,
-    });
+    const updatedSeat = await updateSeatById(seatId, releasedSeatData);
 
     logger.info(`Unassigned seat ${seatId} from learner: ${learner?.id}`);
 
