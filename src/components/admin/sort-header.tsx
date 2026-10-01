@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils";
 export function SortHeader<TData, TValue>(props: {
   column: Column<TData, TValue>;
   label: string;
-  align?: "right";
+  align?: "right" | "center";
 }) {
   const { column, label, align } = props;
   const sorted = column.getIsSorted();
@@ -19,6 +19,7 @@ export function SortHeader<TData, TValue>(props: {
       className={cn(
         "inline-flex h-full items-center gap-1 text-xs font-semibold tracking-[0.01em] text-muted-foreground transition-colors hover:text-foreground",
         align === "right" && "w-full justify-end",
+        align === "center" && "w-full justify-center",
       )}
     >
       {label}
