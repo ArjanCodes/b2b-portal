@@ -14,6 +14,7 @@ const DateCell = (props: { date: Date | null }) => (
 export const columns: ColumnDef<TableOrganization>[] = [
   {
     accessorKey: "name",
+    meta: { width: "auto" },
     header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => (
       <span className="block truncate text-sm font-semibold">
@@ -23,6 +24,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "adminEmail",
+    meta: { width: "24%" },
     header: ({ column }) => <SortHeader column={column} label="Admin email" />,
     cell: ({ row }) => (
       <span className="block truncate text-[13px] text-secondary-foreground">
@@ -32,7 +34,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "status",
-    size: 110,
+    size: 100,
     header: ({ column }) => <SortHeader column={column} label="Status" />,
     cell: ({ row }) => <OrganizationStatusBadge status={row.original.status} />,
     filterFn: (row, columnId, statuses: string[]) =>
@@ -40,37 +42,37 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "usersCount",
-    size: 80,
+    size: 72,
     header: ({ column }) => (
-      <SortHeader column={column} label="Users" align="right" />
+      <SortHeader column={column} label="Users" align="center" />
     ),
     cell: ({ row }) => (
-      <span className="block text-right text-sm tabular-nums">
+      <span className="block text-center text-sm tabular-nums">
         {row.original.usersCount}
       </span>
     ),
   },
   {
     accessorKey: "seatsCount",
-    size: 80,
+    size: 72,
     header: ({ column }) => (
-      <SortHeader column={column} label="Seats" align="right" />
+      <SortHeader column={column} label="Seats" align="center" />
     ),
     cell: ({ row }) => (
-      <span className="block text-right text-sm tabular-nums">
+      <span className="block text-center text-sm tabular-nums">
         {row.original.seatsCount}
       </span>
     ),
   },
   {
     accessorKey: "createdAt",
-    size: 130,
+    size: 110,
     header: ({ column }) => <SortHeader column={column} label="Created" />,
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
   },
   {
     accessorKey: "lastActive",
-    size: 130,
+    size: 110,
     header: ({ column }) => <SortHeader column={column} label="Last login" />,
     cell: ({ row }) => <DateCell date={row.original.lastActive} />,
   },
