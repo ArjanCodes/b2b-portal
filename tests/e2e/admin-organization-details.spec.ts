@@ -72,7 +72,7 @@ test("the overview counts expired seats apart from assigned ones", async ({
 
   await prisma.seat.update({
     where: { id: seats[0].id },
-    data: { learnerId: current.id, assignedAt: daysAgo(10) },
+    data: { learnerId: current.id, assignedAt: daysAgo(10), expiresAt: null },
   });
   await prisma.seat.update({
     where: { id: seats[1].id },

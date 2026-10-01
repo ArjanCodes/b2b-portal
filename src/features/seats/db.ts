@@ -75,7 +75,7 @@ export const countSeatsByOrganization = async (organizationId: string) => {
       where: {
         organizationId,
         learnerId: { not: null },
-        expiresAt: { lte: new Date() },
+        expiresAt: { not: null, lte: new Date() },
       },
     }),
   ]);
