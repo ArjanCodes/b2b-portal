@@ -1,6 +1,6 @@
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { getSeatsByOrganization } from "@/features/seats/db";
-import { parseDurationDays } from "@/features/seats/term";
+import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
 import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
@@ -17,7 +17,9 @@ export const CoursesList = async (props: Props) => {
 
   const seats = await getSeatsByOrganization(user.organizationId);
 
-  const ownedCourseIds = new Set(seats.map((seat) => seat.courseId));
+  const ownedCourseIds = new Set(
+    seats.filter((seat) => !isSeatExpired(seat)).map((seat) => seat.courseId),
+  );
 
   const allCourses = await getCoursesWithAvailableSeats(user.organizationId);
 

@@ -1,5 +1,7 @@
 import type { ColumnDef, Table } from "@tanstack/react-table";
 import { SortHeader } from "@/components/admin/sort-header";
+import { Badge } from "@/components/ui/badge";
+import { isSeatExpired } from "@/features/seats/term";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
 import { RevokeSeat } from "./revoke";
@@ -124,19 +126,49 @@ export const columns: ColumnDef<SeatRow>[] = [
       ) : null,
   },
   {
+    accessorKey: "expiresAt",
+    size: 190,
+    enableGlobalFilter: false,
+    header: ({ column }) => <SortHeader column={column} label="Expires" />,
+    cell: ({ row }) => {
+      const { expiresAt } = row.original;
+
+      if (!expiresAt) {
+        return null;
+      }
+
+      return (
+        <div className="flex items-center gap-2">
+          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+            {formatDateShort(expiresAt)}
+          </span>
+          {isSeatExpired(row.original) ? (
+            <Badge variant="secondary">Expired</Badge>
+          ) : null}
+        </div>
+      );
+    },
+  },
+  {
     id: "actions",
     size: 116,
     enableSorting: false,
     enableGlobalFilter: false,
     header: () => null,
-    cell: ({ row }) => (
-      <div className="flex justify-end">
-        {seatKind(row.original) === "unassigned" ? (
-          <AssignSeat seat={row.original} />
-        ) : (
-          <RevokeSeat seat={row.original} />
-        )}
-      </div>
-    ),
+    cell: ({ row }) => {
+      if (isSeatExpired(row.original)) {
+        return null;
+      }
+
+      return (
+        <div className="flex justify-end">
+          {seatKind(row.original) === "unassigned" ? (
+            <AssignSeat seat={row.original} />
+          ) : (
+            <RevokeSeat seat={row.original} />
+          )}
+        </div>
+      );
+    },
   },
 ];

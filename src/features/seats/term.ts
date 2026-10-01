@@ -33,3 +33,36 @@ export function expiresAtFor(
 
   return new Date(assignedAt.getTime() + durationDays * 86_400_000);
 }
+
+/**
+ * A seat is expired once its (set) expiry has passed. An infinite seat
+ * (`expiresAt: null`) never expires.
+ */
+export function isSeatExpired(
+  seat: { expiresAt: Date | null },
+  now = new Date(),
+): boolean {
+  return seat.expiresAt !== null && seat.expiresAt <= now;
+}
+
+export type SeatState = "available" | "assigned" | "expired";
+
+/**
+ * The derived state of a seat. Expiry takes priority: an expired seat still
+ * carries its learner and assignment fields as auditable history, but reads
+ * as `"expired"`, never `"assigned"`.
+ */
+export function seatState(
+  seat: {
+    learnerId: string | null;
+    assignedAt: Date | null;
+    expiresAt: Date | null;
+  },
+  now = new Date(),
+): SeatState {
+  if (isSeatExpired(seat, now)) {
+    return "expired";
+  }
+
+  return seat.learnerId && seat.assignedAt ? "assigned" : "available";
+}

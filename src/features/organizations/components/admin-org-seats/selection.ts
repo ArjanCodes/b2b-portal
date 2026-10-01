@@ -1,3 +1,5 @@
+import { isSeatExpired } from "@/features/seats/term";
+
 export type SeatKind = "assigned" | "unassigned";
 
 export type AssignOutcome = "assigned" | "skipped" | "failed";
@@ -5,6 +7,7 @@ export type AssignOutcome = "assigned" | "skipped" | "failed";
 type SeatState = {
   assignedAt: Date | null;
   learner: unknown;
+  expiresAt: Date | null;
 };
 
 export const seatKind = (seat: SeatState): SeatKind =>
@@ -21,17 +24,18 @@ export const selectionKind = (
 };
 
 export const canSelect = (seat: SeatState, kind: SeatKind | null) =>
-  kind === null || seatKind(seat) === kind;
+  !isSeatExpired(seat) && (kind === null || seatKind(seat) === kind);
 
 export const canSelectAll = (pageSeats: SeatState[], kind: SeatKind | null) => {
-  const [first] = pageSeats;
+  const selectable = pageSeats.filter((seat) => !isSeatExpired(seat));
+  const [first] = selectable;
 
   if (!first) return false;
 
   const pageKind = seatKind(first);
 
   return (
-    pageSeats.every((seat) => seatKind(seat) === pageKind) &&
+    selectable.every((seat) => seatKind(seat) === pageKind) &&
     canSelect(first, kind)
   );
 };

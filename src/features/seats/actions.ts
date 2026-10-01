@@ -33,7 +33,7 @@ import {
   revokeSeatsSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
-import { parseDurationDays } from "@/features/seats/term";
+import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
@@ -252,6 +252,10 @@ async function revokeSeat(seatId: string) {
 
   if (!seat.learnerId) {
     throw new ActionError("Seat is not assigned to any learner");
+  }
+
+  if (isSeatExpired(seat)) {
+    throw new ActionError("Cannot revoke an expired seat");
   }
 
   const learner = await getLearnerById(seat.learnerId);

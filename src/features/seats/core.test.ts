@@ -128,6 +128,36 @@ describe("assignSeatsToCourse validation", () => {
     expect(error.reason).toBe("all_already_assigned");
   });
 
+  it("does not block re-assigning a learner whose seat in this course has expired", async () => {
+    mockGetCourseById.mockResolvedValue(course);
+    mockGetSeatsForCourse.mockResolvedValue([
+      makeSeat({ id: "free" }),
+      makeSeat({
+        id: "expired",
+        learnerId: "learner_1",
+        assignedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
+        expiresAt: new Date(Date.now() - 1000),
+      }),
+    ]);
+    mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
+    mockClaimSeatById.mockResolvedValue(true);
+    mockGrantStripeOffer.mockResolvedValue({ success: true });
+    mockGetSeatWithLearnerById.mockResolvedValue({
+      id: "free",
+      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
+      assignedAt: new Date(),
+    });
+
+    const { outcomes } = await assignSeatsToCourse(baseArgs);
+
+    expect(outcomes).toEqual([
+      {
+        status: "assigned",
+        seat: expect.objectContaining({ id: "free" }),
+      },
+    ]);
+  });
+
   it("throws not_enough_seats when learners outnumber free seats", async () => {
     mockGetCourseById.mockResolvedValue(course);
     mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
@@ -382,6 +412,22 @@ describe("unassignSeat", () => {
 
     const error = await unassignSeat(baseArgs).catch((e) => e);
     expect(error.reason).toBe("grace_period_expired");
+    expect(error.status).toBe(400);
+  });
+
+  it("throws expired (400) when the seat has expired", async () => {
+    mockGetCourseById.mockResolvedValue(course);
+    mockGetSeat.mockResolvedValue(
+      makeSeat({
+        learnerId: "learner_1",
+        assignedAt: new Date(),
+        expiresAt: new Date(Date.now() - 1000),
+      }),
+    );
+
+    const error = await unassignSeat(baseArgs).catch((e) => e);
+    expect(error).toBeInstanceOf(SeatUnassignmentError);
+    expect(error.reason).toBe("expired");
     expect(error.status).toBe(400);
   });
 

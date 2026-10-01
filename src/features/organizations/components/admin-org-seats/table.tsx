@@ -11,7 +11,12 @@ import { cn } from "@/lib/utils";
 import { AssignSeatDialog } from "./assign";
 import { columns, currentSelectionKind } from "./columns";
 import { RevokeSeats } from "./revoke";
-import { pluralizeSeats, type SeatKind, seatKind } from "./selection";
+import {
+  canSelect,
+  pluralizeSeats,
+  type SeatKind,
+  seatKind,
+} from "./selection";
 
 export type SeatRow = {
   id: string;
@@ -19,6 +24,7 @@ export type SeatRow = {
   courseName: string;
   learner: { name: string; email: string } | null;
   assignedAt: Date | null;
+  expiresAt: Date | null;
 };
 
 const chips: { label: string; kind: SeatKind | null }[] = [
@@ -159,6 +165,7 @@ export function SeatsTable(props: { data: SeatRow[]; organizationId: string }) {
       columns={columns}
       data={data}
       getRowId={(row) => row.id}
+      enableRowSelection={(row) => canSelect(row, null)}
       initialSorting={[
         { id: "kind", desc: false },
         { id: "course", desc: false },
