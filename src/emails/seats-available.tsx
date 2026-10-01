@@ -56,13 +56,19 @@ const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
               />
             </Section>
             <Heading className="text-center">
-              Your seats are now available
+              Your seats are ready to assign
             </Heading>
             <Section className="mx-auto my-0">
               <Text className="text-left text-base">
                 Thank you for placing your order. We&apos;re happy to confirm
                 that the course seats you ordered are now available to you in
                 the ArjanCodes business portal.
+              </Text>
+              <Text className="text-left text-base">
+                <strong>Each seat is for one person.</strong> Once assigned, a
+                seat stays with that team member. You can undo an assignment for{" "}
+                {config.seats.gracePeriodHours} hours, after that the seat
+                cannot be transferred.
               </Text>
               <Text className="text-left text-base">
                 You&apos;ll receive a separate email with the invoice. For a

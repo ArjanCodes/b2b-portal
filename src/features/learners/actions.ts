@@ -1,6 +1,5 @@
 "use server";
 
-import type { Course } from "@prisma/client";
 import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
 import {
@@ -27,14 +26,9 @@ import {
 } from "@/features/learners/schema";
 import { getOrganizationById } from "@/features/organizations/db";
 import { claimAndGrantSeat } from "@/features/seats/core";
-import {
-  getSeatById,
-  getSeatsForCourse,
-  releasedSeatData,
-  updateSeatById,
-} from "@/features/seats/db";
-import { revokeStripeOffer } from "@/features/seats/offer-fulfillment";
+import { getSeatById, getSeatsForCourse } from "@/features/seats/db";
 import { isSeatExpired } from "@/features/seats/term";
+import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
@@ -310,45 +304,18 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
 
 export const unassignSeatFromLearnerAction = activeOrganizationActionClient
   .inputSchema(unassignSeatFromLearnerSchema)
-  .action(async ({ parsedInput, ctx }) => {
-    const { seatId } = parsedInput;
-
+  .action(async ({ parsedInput: { seatId }, ctx }) => {
     const seat = await getSeatById(seatId);
 
-    if (!seat || seat.organizationId !== ctx.user.organizationId) {
+    if (!seat || seat.organizationId !== ctx.organization.id) {
       throw new ActionError("Seat not found");
     }
 
-    if (!seat.learnerId) {
-      throw new ActionError("Seat is not assigned to any learner");
-    }
-
-    if (isSeatExpired(seat)) {
-      throw new ActionError("Cannot unassign an expired seat");
-    }
-
-    const learner = await getLearnerById(seat.learnerId);
-
-    logger.info(`Revoking seat for ${seat.id} in Kajabi`);
-
-    if (!learner) {
-      logger.error(`Learner not found for ${seat.learnerId}`);
-      throw new ActionError(`Learner not found for ${seat.learnerId}`);
-    }
-
-    const course = (await getCourseById(seat.courseId)) as Course;
-
-    await revokeStripeOffer({
-      stripeProductId: course.stripeProductId,
-      email: learner.email,
+    const updatedSeat = await undoSeatAssignment({
+      organizationId: ctx.organization.id,
+      courseId: seat.courseId,
+      seatId,
     });
-
-    logger.info(`Seat for ${learner.id} revoked in Kajabi`);
-
-    // Unassign the seat
-    const updatedSeat = await updateSeatById(seatId, releasedSeatData);
-
-    logger.info(`Unassigned seat ${seatId} from learner: ${learner?.id}`);
 
     revalidatePath("/dashboard");
     revalidatePath(`/dashboard/learners/${seat.learnerId}`);

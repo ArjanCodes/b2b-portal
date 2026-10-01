@@ -90,8 +90,7 @@ test("assigning a seat grants the offer exactly once and updates the seat counts
   expect(seat?.assignedAt).not.toBeNull();
 
   await page.goto(`/dashboard/courses/${course.id}/seats`);
-  await expect(page.getByText("1 seat assigned")).toBeVisible();
-  await expect(page.getByText("2 seats remaining")).toBeVisible();
+  await expect(page.getByText("1 of 3 seats assigned")).toBeVisible();
   await expect(page.getByText(learner.email)).toBeVisible();
 
   // Still exactly one grant: rendering the course page must not re-grant.
@@ -110,10 +109,9 @@ test("unassigning inside the grace period frees the seat", async ({
 
   await page.goto(`/dashboard/courses/${course.id}/seats`);
   await unassignSeatViaUi(page, learner.email);
-  await expect(page.getByText("Seat unassigned successfully")).toBeVisible();
+  await expect(page.getByText("Assignment undone")).toBeVisible();
 
-  await expect(page.getByText("No seats assigned")).toBeVisible();
-  await expect(page.getByText("2 seats remaining")).toBeVisible();
+  await expect(page.getByText("0 of 2 seats assigned")).toBeVisible();
 
   const seat = await prisma.seat.findFirst({ where: { courseId: course.id } });
   expect(seat?.learnerId).toBeNull();
@@ -160,7 +158,7 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
     // hides the control on its own once the grace period has elapsed, which
     // would otherwise leave the exclusive comparison uncovered.
     await page.goto(`/dashboard/courses/${course.id}/seats`);
-    await expect(page.getByText("1 seat assigned")).toBeVisible();
+    await expect(page.getByText("1 of 1 seat assigned")).toBeVisible();
 
     await backdateSeatAssignment(seat.id, hoursAgo(boundaryCase.ageInHours));
 
@@ -168,9 +166,7 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
     await unassignSeatViaUi(page, learner.email);
 
     if (boundaryCase.releases) {
-      await expect(
-        page.getByText("Seat unassigned successfully"),
-      ).toBeVisible();
+      await expect(page.getByText("Assignment undone")).toBeVisible();
 
       const freed = await prisma.seat.findUniqueOrThrow({
         where: { id: seat.id },
@@ -181,7 +177,7 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
     }
 
     await expect(
-      page.getByText(new RegExp(`after ${GRACE_PERIOD_HOURS} hours`, "i")),
+      page.getByText("This assignment can no longer be undone."),
     ).toBeVisible();
 
     const stillAssigned = await prisma.seat.findUniqueOrThrow({
@@ -196,10 +192,51 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
     await page.reload();
     await expect(page.getByText(learner.email)).toBeVisible();
     await expect(
-      page.getByRole("button", { name: "Unassign seat" }),
+      page.getByRole("button", { name: "Undo", exact: true }),
     ).toHaveCount(0);
+    await expect(
+      page
+        .getByRole("row", { name: learner.email })
+        .getByText("Lifetime access", { exact: true }),
+    ).toBeVisible();
   });
 }
+
+test("undoing from the learner page at the grace period boundary is blocked", async ({
+  context,
+  page,
+  fake,
+}) => {
+  const { course, learner } = await seedSeatFixture(fake, context);
+
+  await assignSeatViaUi(page, learner.id, course.name);
+  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
+
+  const undoButton = page
+    .getByRole("row", { name: course.name })
+    .getByRole("button", { name: "Undo", exact: true });
+  await expect(undoButton).toBeVisible();
+
+  const seat = await prisma.seat.findFirstOrThrow({
+    where: { courseId: course.id },
+  });
+  await backdateSeatAssignment(seat.id, hoursAgo(GRACE_PERIOD_HOURS));
+
+  const revokesBefore = fake.requestCount(KAJABI_ROUTES.revokeOffer);
+  await undoButton.click();
+  await page.getByRole("button", { name: "Undo assignment" }).click();
+
+  await expect(
+    page.getByText("This assignment can no longer be undone."),
+  ).toBeVisible();
+
+  const stillAssigned = await prisma.seat.findUniqueOrThrow({
+    where: { id: seat.id },
+  });
+  expect(stillAssigned.learnerId).toBe(learner.id);
+  expect(stillAssigned.assignedAt).not.toBeNull();
+  expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(revokesBefore);
+});
 
 test("deleting a learner whose seats are within grace releases them first", async ({
   context,
@@ -281,7 +318,9 @@ test("deleting a learner with a seat past grace releases nothing", async ({
   await row.getByRole("button").click();
   await listPage.getByRole("button", { name: "Continue" }).click();
   await expect(
-    listPage.getByText(/past the unassignment grace period/i),
+    listPage.getByText(
+      "Cannot delete learner: one or more of their seats can no longer be undone.",
+    ),
   ).toBeVisible();
 
   // Fail-closed: the learner survives and *neither* seat was released, not even
@@ -373,7 +412,7 @@ test("a failing Kajabi revoke frees the seat anyway", async ({
 
   await page.goto(`/dashboard/courses/${course.id}/seats`);
   await unassignSeatViaUi(page, learner.email);
-  await expect(page.getByText("Seat unassigned successfully")).toBeVisible();
+  await expect(page.getByText("Assignment undone")).toBeVisible();
 
   // Deliberate current behaviour: a Kajabi that cannot revoke must not keep a
   // paid seat hostage, so the seat is recycled even though the grant survives

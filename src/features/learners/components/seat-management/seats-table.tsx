@@ -6,29 +6,38 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { AssignmentStatus } from "@/features/seats/components/assignment-status";
+import { isSeatExpired } from "@/features/seats/term";
 import { formatDateTime } from "@/lib/helpers/date";
 import { UnassignSeat } from "./unassign-seat";
 
-type Props = {
-  seats: {
+export type LearnerSeat = {
+  id: string;
+  course: {
     id: string;
-    course: {
-      id: string;
-      name: string;
-    };
-    assignedAt: Date;
-  }[];
+    name: string;
+  };
+  assignedAt: Date;
+  durationDays: number | null;
+  expiresAt: Date | null;
+};
+
+type Props = {
+  learnerName: string;
+  seats: LearnerSeat[];
 };
 
 export const SeatsTable = (props: Props) => {
-  const { seats } = props;
+  const { learnerName, seats } = props;
   return (
     <Table>
       <TableHeader>
         <TableRow>
           <TableHead>Course</TableHead>
-          <TableHead>Assigned Date</TableHead>
-          <TableHead className="w-[100px]">Actions</TableHead>
+          <TableHead>Assigned</TableHead>
+          <TableHead className="text-right">
+            <span className="sr-only">Status</span>
+          </TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
@@ -37,7 +46,17 @@ export const SeatsTable = (props: Props) => {
             <TableCell className="font-medium">{seat.course.name}</TableCell>
             <TableCell>{formatDateTime(seat.assignedAt)}</TableCell>
             <TableCell>
-              <UnassignSeat seat={seat} />
+              {isSeatExpired(seat) ? (
+                <div className="text-right text-sm text-muted-foreground">
+                  Expired
+                </div>
+              ) : (
+                <AssignmentStatus
+                  assignedAt={seat.assignedAt}
+                  durationDays={seat.durationDays}
+                  undo={<UnassignSeat seat={seat} learnerName={learnerName} />}
+                />
+              )}
             </TableCell>
           </TableRow>
         ))}

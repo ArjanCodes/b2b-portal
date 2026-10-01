@@ -66,3 +66,17 @@ describe("email templates", () => {
     expect(html).toContain("max-width:28rem");
   });
 });
+
+describe("seats available email", () => {
+  test("explains that a seat is for one person", async () => {
+    const element = SeatsAvailableMail({ seatAssignmentUrl: URL });
+    const html = await render(element);
+    const text = await render(element, { plainText: true });
+
+    expect(html).toContain("Your seats are ready to assign");
+    expect(text).toContain("Each seat is for one person.");
+    expect(text).toContain(
+      "You can undo an assignment for 24 hours, after that the seat cannot be transferred.",
+    );
+  });
+});

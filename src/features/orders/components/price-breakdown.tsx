@@ -47,7 +47,7 @@ export const PriceBreakdown = (props: Props) => {
       <li className="font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
-          {productName} x {quantity}{" "}
+          {productName}, {quantity} seat{quantity === 1 ? "" : "s"}{" "}
           {tax.type === "exclusive" ? "(excl. tax)" : ""}
         </span>
         <span>

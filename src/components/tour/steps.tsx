@@ -125,7 +125,7 @@ export const steps: {
         content: (
           <>
             You can either select a predefined number of seats or select a
-            custom amount of seats.
+            custom amount of seats. One seat is for one person.
           </>
         ),
         selector: "#order-step4",
@@ -189,7 +189,9 @@ export const steps: {
         content: (
           <>
             In this page you can view and manage all the seats that are part of
-            a course you have purchased.
+            a course you have purchased. A seat stays with the person you assign
+            it to. You can undo an assignment for{" "}
+            {config.seats.gracePeriodHours} hours.
           </>
         ),
         selector: "#seat-step1",
@@ -201,10 +203,7 @@ export const steps: {
         icon: <></>,
         title: "Seat overview",
         content: (
-          <>
-            Here you can see how many seats you have assigned and how many are
-            remaining.
-          </>
+          <>Here you can see how many of your seats you have assigned.</>
         ),
         selector: "#seat-step2",
         side: "bottom",
@@ -258,10 +257,10 @@ export const steps: {
       },
       {
         icon: <></>,
-        title: "Submit to assign the seat(s)",
+        title: "Assign the seat(s)",
         content: (
           <>
-            Click the &quot;Submit&quot; button to assign seat(s) to your
+            Click the &quot;Assign seat&quot; button to assign seat(s) to your
             course. If you tried to add a seat that already exists, they will be
             skipped.
           </>
@@ -301,12 +300,12 @@ export const steps: {
       },
       {
         icon: <></>,
-        title: "Submit the file to add learners",
+        title: "Assign the seats from the file",
         content: (
           <>
-            Finally, click the &quot;Submit&quot; button to assign the seats
-            from the file. If you tried to add a seat that already exists, they
-            will be skipped.
+            Finally, click the &quot;Assign seats&quot; button to assign the
+            seats from the file. If you tried to add a seat that already exists,
+            they will be skipped.
           </>
         ),
         selector: "#seat-step9",

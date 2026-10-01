@@ -2,7 +2,7 @@
  * Browser drivers for the admin dashboard.
  *
  * These are the click paths several specs share: getting a seeded admin signed
- * in, assigning and unassigning a seat, and inviting a member. They stay thin on
+ * in, assigning a seat and undoing the assignment, and inviting a member. They stay thin on
  * purpose. Every one of them ends where the spec's own assertions begin, so what
  * a test claims is visible in the test.
  */
@@ -41,16 +41,16 @@ export async function assignSeatViaUi(
   await page.getByRole("button", { name: "Assign seat", exact: true }).click();
 }
 
-/** Unassigns a seat from the course seats page and confirms the dialog. */
+/** Undoes a seat assignment from the course seats page and confirms the dialog. */
 export async function unassignSeatViaUi(
   page: Page,
   learnerEmail: string,
 ): Promise<void> {
   await page
     .getByRole("row", { name: learnerEmail })
-    .getByRole("button", { name: "Unassign seat" })
+    .getByRole("button", { name: "Undo", exact: true })
     .click();
-  await page.getByRole("button", { name: "Continue" }).click();
+  await page.getByRole("button", { name: "Undo assignment" }).click();
 }
 
 /** Fills and submits the add-member modal, reached the way an admin reaches it. */

@@ -1,6 +1,7 @@
 import { LoadingImage } from "@/components/ui/loading-image";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { TermBadge } from "@/features/courses/components/term-badge";
+import { termLabel } from "@/features/seats/term-label";
 import { UnitPrice } from "./unit-price";
 
 type Props = {
@@ -37,6 +38,10 @@ export const CourseInfo = (props: Props) => {
             )}
           </p>
           <UnitPrice />
+          <p className="text-sm text-muted-foreground">
+            One seat gives one person {termLabel(durationDays).toLowerCase()}.
+            It cannot be transferred.
+          </p>
         </div>
       </div>
 

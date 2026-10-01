@@ -12,7 +12,6 @@ import {
   assignSeatsToCourse,
   claimAndGrantSeat,
   type SeatAssignmentOutcome,
-  unassignSeat,
 } from "@/features/seats/core";
 import {
   createSeats,
@@ -34,6 +33,7 @@ import {
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
 import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
+import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
@@ -115,7 +115,7 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
 export const unassignSeatAction = activeOrganizationActionClient
   .inputSchema(unassignSeatActionSchema)
   .action(async ({ parsedInput: { seatId, courseId }, ctx }) => {
-    await unassignSeat({
+    await undoSeatAssignment({
       organizationId: ctx.organization.id,
       courseId,
       seatId,

@@ -3,53 +3,41 @@
 import { useParams } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { config } from "@/config";
-
 import { unassignSeatAction } from "@/features/seats/actions";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 import type { Seat } from "./table";
 
 type Props = {
   seat: Seat;
+  courseName: string;
 };
 
 export const UnassignSeat = (props: Props) => {
-  const { seat } = props;
+  const { seat, courseName } = props;
 
   const params = useParams();
-
-  // Reading the wall clock to decide whether the grace period has elapsed is an
-  // intentional render-time check.
-  const gracePeriodEnded =
-    seat.assignedAt.getTime() + config.seats.gracePeriodHours * 60 * 60 * 1000 <
-    // eslint-disable-next-line react-hooks/purity
-    Date.now();
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
     unassignSeatAction,
     {
-      successMessage: "Seat unassigned successfully",
-      errorMessage: "Failed to unassign seat",
+      successMessage: "Assignment undone",
+      errorMessage: "Failed to undo the assignment",
     },
   );
-
-  if (gracePeriodEnded) {
-    return null;
-  }
 
   return (
     <ConfirmActionDialog
       open={open}
       onOpenChange={setOpen}
-      title="Are you absolutely sure?"
+      title="Undo this assignment?"
       description={
         <>
-          This action cannot be undone. This will unassign the seat from{" "}
-          <span className="font-semibold text-primary">{seat.name}</span> and
-          remove their access to the course.
+          <span className="font-semibold text-primary">{seat.name}</span> loses
+          access to <span className="font-semibold">{courseName}</span> and the
+          seat is free to assign again.
         </>
       }
-      confirmLabel="Continue"
+      confirmLabel="Undo assignment"
       confirmVariant="default"
       isExecuting={isExecuting}
       onConfirm={() =>
@@ -60,7 +48,7 @@ export const UnassignSeat = (props: Props) => {
       }
       trigger={
         <Button variant="outline" size="sm">
-          Unassign seat
+          Undo
         </Button>
       }
     />

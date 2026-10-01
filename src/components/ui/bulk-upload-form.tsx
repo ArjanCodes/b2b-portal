@@ -35,7 +35,7 @@ type Props<Action extends AnyUploadAction> = {
   action: Action;
   /** Extra string fields appended to the FormData alongside the file (e.g. courseId). */
   fields?: Record<string, string>;
-  description: ReactNode;
+  description?: ReactNode;
   submitLabel: string;
   /** Icon shown on the submit button while idle. */
   submitIcon?: ReactNode;
@@ -110,7 +110,9 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
                   id={inputId}
                 />
               </FormControl>
-              <FormDescription>{description}</FormDescription>
+              {description ? (
+                <FormDescription>{description}</FormDescription>
+              ) : null}
               <FormMessage />
             </FormItem>
           )}
