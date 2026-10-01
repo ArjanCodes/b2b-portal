@@ -15,6 +15,7 @@ export function MemberTable({ data }: { data: TableMember[] }) {
     <DataTable
       columns={columns}
       data={data}
+      variant="flat"
       rowClassName="h-12"
       emptyState="You haven't assigned any seats yet."
       toolbar={(table) => (

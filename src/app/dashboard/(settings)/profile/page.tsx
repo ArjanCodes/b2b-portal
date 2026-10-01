@@ -1,4 +1,8 @@
 import {
+  PageHeader,
+  SettingsSections,
+} from "@/components/dashboard/page-section";
+import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbList,
@@ -26,18 +30,15 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Profile</h1>
-      </div>
-
-      <div className="grid gap-6">
+      <PageHeader title="Profile" />
+      <SettingsSections>
         <ProfileInfo />
         <TwoFactorAuth />
         <ChangePassword />
         {isActiveOrg(organization) && !session.impersonatedBy ? (
           <Onboarding />
         ) : null}
-      </div>
+      </SettingsSections>
     </main>
   );
 }

@@ -1,5 +1,6 @@
 import { UserIcon } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Section } from "@/components/dashboard/page-section";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -9,15 +10,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
-import { Separator } from "@/components/ui/separator";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { loadCourseContent } from "@/features/courses/content";
 import { getCourseById } from "@/features/courses/db";
@@ -103,14 +96,14 @@ export default async function Page(props: Props) {
         </Breadcrumb>
       </div>
       <div
-        className="grid items-center gap-8 p-2 pb-6 xl:grid-cols-2"
+        className="grid items-center gap-8 xl:grid-cols-[minmax(0,1fr)_320px] xl:gap-12"
         id="seat-step1"
       >
-        <div className="order-2 space-y-4 xl:order-1">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+        <div className="order-2 flex flex-col gap-2.5 xl:order-1">
+          <h1 className="text-[28px] leading-tight font-semibold tracking-[-0.025em]">
             {course.name}
           </h1>
-          <p className="text-base text-muted-foreground md:text-lg">
+          <p className="max-w-[600px] text-sm leading-relaxed text-muted-foreground">
             {course.description}{" "}
             {markdownDescription && (
               <MarkdownDescriptionDialog
@@ -124,15 +117,18 @@ export default async function Page(props: Props) {
             )}
           </p>
 
-          <div className="flex items-center gap-2 text-primary" id="seat-step2">
-            <UserIcon className="size-5" />
+          <div
+            className="mt-1 flex items-center gap-2 text-[13.5px] text-primary"
+            id="seat-step2"
+          >
+            <UserIcon className="size-4" />
             <span className="font-medium">
               {assignedSeats.length} of {seats.length} seat
               {seats.length === 1 ? "" : "s"} assigned
             </span>
           </div>
         </div>
-        <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
+        <div className="order-1 overflow-hidden rounded-lg xl:order-2">
           <LoadingImage
             src={course.imageUrl ?? ""}
             width={1280}
@@ -141,50 +137,30 @@ export default async function Page(props: Props) {
           />
         </div>
       </div>
-      <div className="flex flex-col gap-8" id="assign">
-        <Card id="seat-step3">
-          <CardHeader>
-            <CardTitle className="font-semibold md:text-xl">
-              Assign seats
-            </CardTitle>
-            <CardDescription className="md:text-base">
-              Each seat gives one person {termLabel(durationDays).toLowerCase()}{" "}
-              to this course and cannot be transferred.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="flex flex-col gap-4">
-            <AssignSeats
-              courseId={course.id}
-              learners={learners.filter(
-                (learner) =>
-                  !assignedSeats.some(
-                    (seat) =>
-                      seat.learnerId === learner.id && !isSeatExpired(seat),
-                  ),
-              )}
-            />
-            <Separator className="my-2" />
-
-            <div className="space-y-4" id="seat-step7">
-              <div className="text-muted-foreground">
-                Or upload a .xlsx or .csv file with name and email columns.
-              </div>
-
-              <BulkAssign courseId={course.id} />
-            </div>
-          </CardContent>
-        </Card>
-        <Card id="seat-step10">
-          <CardHeader>
-            <CardTitle className="font-semibold md:text-xl">
-              Assigned seats
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SeatsTable data={tableData} courseName={course.name} />
-          </CardContent>
-        </Card>
-      </div>
+      <Section
+        id="seat-step3"
+        title="Assign seats"
+        description={`Each seat gives one person ${termLabel(durationDays).toLowerCase()} to this course and cannot be transferred.`}
+      >
+        <AssignSeats
+          courseId={course.id}
+          learners={learners.filter(
+            (learner) =>
+              !assignedSeats.some(
+                (seat) => seat.learnerId === learner.id && !isSeatExpired(seat),
+              ),
+          )}
+        />
+        <div className="mt-3 flex flex-col gap-3" id="seat-step7">
+          <p className="max-w-[680px] text-sm leading-relaxed text-muted-foreground">
+            Or upload a .xlsx or .csv file with name and email columns.
+          </p>
+          <BulkAssign courseId={course.id} />
+        </div>
+      </Section>
+      <Section id="seat-step10" title="Assigned seats">
+        <SeatsTable data={tableData} courseName={course.name} />
+      </Section>
       {showOnboarding ? <StartTour tour="SEAT" /> : null}
     </main>
   );

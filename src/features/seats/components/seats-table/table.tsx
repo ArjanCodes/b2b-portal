@@ -35,6 +35,7 @@ export function SeatsTable({ data, courseName }: Props) {
         assignedAt: true,
         expiresAt: true,
       }}
+      variant="flat"
       rowClassName="h-12"
       emptyState="You haven't assigned any seats yet."
       toolbar={(table) => (

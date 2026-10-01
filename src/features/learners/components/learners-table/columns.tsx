@@ -68,7 +68,7 @@ export const columns: ColumnDef<Learner>[] = [
 
       return (
         <div>
-          <Badge variant="outline" className="mr-2">
+          <Badge variant="secondary" className="mr-2 px-2 font-medium">
             {visibleBadge}
           </Badge>
 
@@ -82,7 +82,11 @@ export const columns: ColumnDef<Learner>[] = [
                   <h4 className="text-sm font-semibold">Assigned courses</h4>
                   <div className="flex flex-wrap gap-2">
                     {courses.map((badge) => (
-                      <Badge key={badge} variant="outline">
+                      <Badge
+                        key={badge}
+                        variant="secondary"
+                        className="px-2 font-medium"
+                      >
                         {badge}
                       </Badge>
                     ))}

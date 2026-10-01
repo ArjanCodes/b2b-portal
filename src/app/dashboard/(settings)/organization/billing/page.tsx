@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { PageHeader } from "@/components/dashboard/page-section";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -8,13 +9,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { UpdateBillingForm } from "@/features/billing/components/update";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
@@ -48,25 +42,13 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div>
-        <Card>
-          <CardHeader id="billing-step1">
-            <CardTitle>Billing information</CardTitle>
-            <CardDescription>
-              Manage your organization&apos;s billing information. This will be
-              used when generating invoices.
-            </CardDescription>
-          </CardHeader>
-          <CardContent className="grid gap-4">
-            <UpdateBillingForm
-              organization={organization}
-              taxIdVerificationStatus={
-                customer.tax_ids?.data[0]?.verification?.status || null
-              }
-            />
-          </CardContent>
-        </Card>
-      </div>
+      <PageHeader title="Billing" />
+      <UpdateBillingForm
+        organization={organization}
+        taxIdVerificationStatus={
+          customer.tax_ids?.data[0]?.verification?.status || null
+        }
+      />
       {showOnboarding ? <StartTour tour="BILLING" /> : null}
     </main>
   );

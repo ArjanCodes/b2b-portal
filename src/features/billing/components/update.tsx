@@ -5,6 +5,7 @@ import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
 import type Stripe from "stripe";
+import { SettingsSection } from "@/components/dashboard/page-section";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -75,8 +76,12 @@ export const UpdateBillingForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-8">
-        <div className="grid grid-cols-1 gap-4">
+      <form onSubmit={onSubmit} className="flex flex-col gap-8">
+        <SettingsSection
+          headerId="billing-step1"
+          title="Billing information"
+          description="Manage your organization's billing information. This will be used when generating invoices."
+        >
           <div id="billing-step2" className="space-y-4">
             <FormField
               control={form.control}
@@ -135,115 +140,113 @@ export const UpdateBillingForm = (props: Props) => {
               </FormItem>
             )}
           />
-        </div>
-        <div
-          className="grid grid-cols-1 gap-4 lg:grid-cols-2"
-          id="billing-step4"
+        </SettingsSection>
+        <SettingsSection
+          title="Billing Address"
+          description="The billing address associated with your organization."
         >
-          <div className="grid gap-2 lg:col-span-2">
-            <h3 className="text-base font-medium">Billing Address</h3>
-            <p className="text-sm text-muted-foreground">
-              The billing address associated with your organization.
-            </p>
-          </div>
-
-          <FormField
-            control={form.control}
-            name="address.line1"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Address Line 1</FormLabel>
-                <FormControl>
-                  <Input placeholder="Address line 1" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="address.line2"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Address Line 2</FormLabel>
-                <FormControl>
-                  <Input placeholder="Address line 2" {...field} />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="address.city"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>City</FormLabel>
-                <FormControl>
-                  <Input placeholder="City" {...field} />
-                </FormControl>
-
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="address.state"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>State</FormLabel>
-                <FormControl>
-                  <Input placeholder="State" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="address.postal_code"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Postal Code</FormLabel>
-                <FormControl>
-                  <Input placeholder="Postal code" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="address.country"
-            render={({ field }) => {
-              return (
+          <div
+            className="grid grid-cols-1 gap-4 sm:grid-cols-2"
+            id="billing-step4"
+          >
+            <FormField
+              control={form.control}
+              name="address.line1"
+              render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Country</FormLabel>
+                  <FormLabel>Address Line 1</FormLabel>
                   <FormControl>
-                    <CountryDropdown
-                      value={field.value}
-                      onChange={field.onChange}
-                    />
+                    <Input placeholder="Address line 1" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
-              );
-            }}
-          />
-        </div>
-        <Button
-          type="submit"
-          disabled={isExecuting || !form.formState.isDirty}
-          className="w-fit"
-          id="billing-step5"
-        >
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Save changes
-        </Button>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address.line2"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Address Line 2</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Address line 2" {...field} />
+                  </FormControl>
+
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address.city"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>City</FormLabel>
+                  <FormControl>
+                    <Input placeholder="City" {...field} />
+                  </FormControl>
+
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address.state"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>State</FormLabel>
+                  <FormControl>
+                    <Input placeholder="State" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address.postal_code"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Postal Code</FormLabel>
+                  <FormControl>
+                    <Input placeholder="Postal code" {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="address.country"
+              render={({ field }) => {
+                return (
+                  <FormItem>
+                    <FormLabel>Country</FormLabel>
+                    <FormControl>
+                      <CountryDropdown
+                        value={field.value}
+                        onChange={field.onChange}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                );
+              }}
+            />
+          </div>
+          <Button
+            type="submit"
+            disabled={isExecuting || !form.formState.isDirty}
+            className="mt-2 w-fit"
+            id="billing-step5"
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            Save changes
+          </Button>
+        </SettingsSection>
       </form>
     </Form>
   );

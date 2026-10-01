@@ -121,18 +121,18 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
   const renderFormFields = useCallback(() => {
     return fields.map((field, index) => (
       <div
-        className="flex items-center gap-4"
+        className="flex items-center gap-2"
         key={field.id}
         id={index === 0 ? "learner-step3" : undefined}
       >
-        <div className="grid grow grid-cols-3 gap-4">
+        <div className="grid grow grid-cols-3 gap-2">
           <FormField
             control={form.control}
             name={`learners.${index}.name`}
             render={({ field }) => (
               <FormItem>
                 <FormControl>
-                  <Input placeholder="Full name" className="h-10" {...field} />
+                  <Input placeholder="Full name" className="h-9" {...field} />
                 </FormControl>
               </FormItem>
             )}
@@ -147,7 +147,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                     type="email"
                     placeholder="Email address"
                     required
-                    className="h-10"
+                    className="h-9"
                     {...field}
                   />
                 </FormControl>
@@ -164,7 +164,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                     options={optionsForRow(field.value)}
                     selected={field.value}
                     onChange={field.onChange}
-                    className="h-10"
+                    className="h-9"
                     disabled={disabled}
                   />
                 </FormControl>
@@ -173,7 +173,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
           />
         </div>
 
-        <div className="ml-2 flex gap-2">
+        <div className="flex">
           <Button
             size="icon"
             variant="ghost"
@@ -213,22 +213,20 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
   return (
     <Form {...form}>
       <form className="w-full" onSubmit={onSubmit}>
-        <div className="grid gap-4">
-          {renderFormFields()}
-          <div className="my-2 ml-auto">
-            <Button
-              type="submit"
-              disabled={isExecuting || form.formState.isSubmitting}
-              id="learner-step5"
-            >
-              {isExecuting ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : (
-                <PlusIcon className="mr-2 size-4" />
-              )}
-              Add learner(s)
-            </Button>
-          </div>
+        <div className="flex items-end gap-2">
+          <div className="grid grow gap-2">{renderFormFields()}</div>
+          <Button
+            type="submit"
+            disabled={isExecuting || form.formState.isSubmitting}
+            id="learner-step5"
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : (
+              <PlusIcon className="mr-2 size-4" />
+            )}
+            Add learner(s)
+          </Button>
         </div>
       </form>
     </Form>

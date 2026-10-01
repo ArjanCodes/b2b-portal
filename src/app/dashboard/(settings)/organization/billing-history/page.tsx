@@ -1,3 +1,4 @@
+import { PageHeader } from "@/components/dashboard/page-section";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -6,13 +7,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
 import { toInvoiceView } from "@/features/billing/core";
 import { getInvoicesByCustomerId } from "@/features/billing/stripe";
@@ -44,18 +38,11 @@ const Page = async () => {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Billing history</CardTitle>
-          <CardDescription>
-            Here you can find all the orders you have made. You can view the
-            status of each order and either pay or download the invoices.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InvoicesTable data={invoices} />
-        </CardContent>
-      </Card>
+      <PageHeader
+        title="Billing history"
+        description="Here you can find all the orders you have made. You can view the status of each order and either pay or download the invoices."
+      />
+      <InvoicesTable data={invoices} />
     </main>
   );
 };

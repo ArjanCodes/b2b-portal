@@ -45,9 +45,9 @@ export const OnboardingForm = (props: Props) => {
           control={form.control}
           name="isOnboardingEnabled"
           render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
+            <FormItem className="flex flex-row items-center justify-between gap-4">
               <div className="space-y-0.5">
-                <FormLabel className="text-base">Enable Onboarding</FormLabel>
+                <FormLabel>Enable Onboarding</FormLabel>
                 <FormDescription>
                   Turn on/off all onboarding features
                 </FormDescription>
@@ -98,7 +98,7 @@ export const OnboardingForm = (props: Props) => {
             />
           ))}
         </div> */}
-        <Button type="submit" className="mt-8" disabled={isExecuting}>
+        <Button type="submit" className="mt-6" disabled={isExecuting}>
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}

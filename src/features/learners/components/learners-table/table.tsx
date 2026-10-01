@@ -29,6 +29,7 @@ export function LearnersTable({ data }: { data: Learner[] }) {
         email: true,
         assignedAt: true,
       }}
+      variant="flat"
       rowClassName="h-12"
       emptyState="No learners to display."
       onRowClick={(learner) => router.push(`/dashboard/learners/${learner.id}`)}

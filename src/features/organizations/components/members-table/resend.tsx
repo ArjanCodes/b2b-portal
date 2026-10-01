@@ -1,8 +1,8 @@
 "use client";
-import { Loader2Icon } from "lucide-react";
+import { SendIcon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
 import { toast } from "sonner";
-import { Button } from "@/components/ui/button";
+import { RowAction } from "@/components/admin/row-action";
 import { reinviteOrganizationMemberAction } from "@/features/organizations/actions/members";
 
 type Props = {
@@ -27,11 +27,12 @@ export const ResendInvite = (props: Props) => {
   };
 
   return (
-    <Button variant="outline" onClick={handleResend} disabled={isExecuting}>
-      {isExecuting ? (
-        <Loader2Icon className="mr-2 size-4 animate-spin" />
-      ) : null}
-      Resend invitation
-    </Button>
+    <RowAction
+      icon={SendIcon}
+      label="Resend invitation"
+      ariaLabel={`Resend invitation to ${props.email}`}
+      onClick={handleResend}
+      disabled={isExecuting}
+    />
   );
 };

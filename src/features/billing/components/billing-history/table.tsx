@@ -10,6 +10,7 @@ export function InvoicesTable({ data }: { data: InvoiceView[] }) {
       columns={columns}
       data={data}
       initialSorting={[{ id: "createdAt", desc: false }]}
+      variant="flat"
       rowClassName="h-12"
       emptyState="No invoices found"
     />

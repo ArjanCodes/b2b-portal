@@ -1,3 +1,4 @@
+import { PageHeader, Section } from "@/components/dashboard/page-section";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -7,14 +8,6 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Separator } from "@/components/ui/separator";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import {
   AddLearnersFileUpload,
@@ -54,59 +47,39 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex flex-col gap-2" id="learner-step1">
-        <h1 className="text-lg font-semibold md:text-2xl">Learners</h1>
-        <p className="text-sm text-muted-foreground md:text-base">
-          You can view and manage all the learners that are part of your
-          organization. You can also add new learners to your organization.
-        </p>
-      </div>
-
-      <Card id="learner-step2">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            Add new learners
-          </CardTitle>
-          <CardDescription className="md:text-base">
-            You can add new learners to your organization by either filling in
-            their details manually or by importing a csv/xlsx file. You can
-            optionally assign them a seat. A seat stays with that person and
-            cannot be transferred.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <AddLearnersManual
-            courses={courses
-              .filter((course) => course.seats.length > 0)
-              .map((course) => ({
-                name: course.name,
-                id: course.id,
-                // `seats` from getCoursesWithAvailableSeats is already filtered
-                // to unassigned seats, so its length is the available count.
-                availableSeats: course.seats.length,
-              }))}
-            disabled={!isActiveOrg(organization)}
-          />
-          <Separator className="my-2" />
-          <div className="space-y-4" id="learner-step6">
-            <div className="text-muted-foreground">
-              Alternatively, you can bulk upload the list of learners to add.
-              The file should be in .xlsx or .csv format.
-            </div>
-            <AddLearnersFileUpload />
-          </div>
-        </CardContent>
-      </Card>
-      <Card id="learner-step9">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            View learners
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <LearnersTable data={data} />
-        </CardContent>
-      </Card>
+      <PageHeader
+        id="learner-step1"
+        title="Learners"
+        description="You can view and manage all the learners that are part of your organization. You can also add new learners to your organization."
+      />
+      <Section
+        id="learner-step2"
+        title="Add new learners"
+        description="You can add new learners to your organization by either filling in their details manually or by importing a csv/xlsx file. You can optionally assign them a seat. A seat stays with that person and cannot be transferred."
+      >
+        <AddLearnersManual
+          courses={courses
+            .filter((course) => course.seats.length > 0)
+            .map((course) => ({
+              name: course.name,
+              id: course.id,
+              // `seats` from getCoursesWithAvailableSeats is already filtered
+              // to unassigned seats, so its length is the available count.
+              availableSeats: course.seats.length,
+            }))}
+          disabled={!isActiveOrg(organization)}
+        />
+        <div className="mt-3 flex flex-col gap-3" id="learner-step6">
+          <p className="max-w-[680px] text-sm leading-relaxed text-muted-foreground">
+            Alternatively, you can bulk upload the list of learners to add. The
+            file should be in .xlsx or .csv format.
+          </p>
+          <AddLearnersFileUpload />
+        </div>
+      </Section>
+      <Section id="learner-step9" title="View learners">
+        <LearnersTable data={data} />
+      </Section>
       {showOnboarding ? <StartTour tour="LEARNER" /> : null}
     </main>
   );

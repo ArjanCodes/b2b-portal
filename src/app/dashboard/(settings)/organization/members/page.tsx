@@ -1,5 +1,6 @@
 import { UserRoundPlusIcon } from "lucide-react";
 import Link from "next/link";
+import { PageHeader } from "@/components/dashboard/page-section";
 import {
   Breadcrumb,
   BreadcrumbItem,
@@ -9,14 +10,6 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { getUsersByOrganization } from "@/features/auth/db";
 import {
   MemberTable,
@@ -69,29 +62,18 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization members</CardTitle>
-            <CardDescription>
-              View and manage organization members. You can add a new member by
-              clicking the button below.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MemberTable data={tableData} />
-          </CardContent>
-          <CardFooter>
-            <div>
-              <Button asChild>
-                <Link href="/dashboard/organization/members/add">
-                  <UserRoundPlusIcon className="mr-2 size-4" />
-                  Add member
-                </Link>
-              </Button>
-            </div>
-          </CardFooter>
-        </Card>
+      <PageHeader
+        title="Organization members"
+        description="View and manage organization members. You can add a new member by clicking the button below."
+      />
+      <div className="flex flex-col gap-4">
+        <MemberTable data={tableData} />
+        <Button asChild className="w-fit">
+          <Link href="/dashboard/organization/members/add">
+            <UserRoundPlusIcon className="mr-2 size-4" />
+            Add member
+          </Link>
+        </Button>
       </div>
     </main>
   );

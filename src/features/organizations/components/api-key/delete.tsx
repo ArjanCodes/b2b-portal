@@ -17,7 +17,7 @@ export const DeleteApiKey = () => {
 
   return (
     <Button
-      variant="destructive"
+      variant="danger"
       className="w-full"
       onClick={async () => {
         await executeAsync();

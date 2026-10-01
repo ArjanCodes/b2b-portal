@@ -90,7 +90,7 @@ export const columns: ColumnDef<TableMember>[] = [
       }
 
       return (
-        <div className="flex items-center justify-end space-x-4">
+        <div className="flex items-center justify-end gap-1">
           <ResendInvite email={email} />
           <DeleteInvite email={email} />
         </div>

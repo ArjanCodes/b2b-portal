@@ -1,6 +1,7 @@
 import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
-import Link from "next/link";
+import { CreditCardIcon, DownloadIcon } from "lucide-react";
+import { RowActionLink } from "@/components/admin/row-action";
 import { Button } from "@/components/ui/button";
 import type { InvoiceView } from "@/features/billing/core";
 import { formatUnixDateShort } from "@/lib/helpers/date";
@@ -116,22 +117,22 @@ export const columns: ColumnDef<InvoiceView>[] = [
         return;
       }
       return (
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end">
           {invoice.status === "paid" ? (
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
+            <RowActionLink
+              icon={DownloadIcon}
+              label="Download invoice"
+              href={invoice.invoicePdf || ""}
+              target={undefined}
               onClick={(e) => e.stopPropagation()}
-            >
-              <Link href={invoice.invoicePdf || ""}>Download Invoice</Link>
-            </Button>
+            />
           ) : (
-            <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
-              <Link href={invoice.hostedInvoiceUrl || ""} target="_blank">
-                Pay Invoice
-              </Link>
-            </Button>
+            <RowActionLink
+              icon={CreditCardIcon}
+              label="Pay invoice"
+              href={invoice.hostedInvoiceUrl || ""}
+              onClick={(e) => e.stopPropagation()}
+            />
           )}
         </div>
       );

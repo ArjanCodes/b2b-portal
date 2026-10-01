@@ -67,6 +67,7 @@ interface DataTableProps<TData, TValue> {
   countLabel?: string;
   /** Extra classes for the table element, e.g. "table-fixed". */
   tableClassName?: string;
+  variant?: "card" | "flat";
 }
 
 /**
@@ -90,7 +91,10 @@ export function DataTable<TData, TValue>({
   rowClassName,
   countLabel,
   tableClassName,
+  variant = "card",
 }: DataTableProps<TData, TValue>) {
+  const flat = variant === "flat";
+
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
@@ -121,10 +125,21 @@ export function DataTable<TData, TValue>({
   return (
     <div className="w-full">
       {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
-      <div className="overflow-hidden rounded-xl border bg-card">
+      <div
+        className={cn(
+          !flat && "overflow-hidden rounded-xl border bg-card",
+          flat &&
+            "[&_tbody_tr]:border-border/60 [&_tr>*:first-child]:pl-0 [&_tr>*:last-child]:pr-0",
+        )}
+      >
         {banner?.(table)}
         <Table className={tableClassName}>
-          <TableHeader>
+          <TableHeader
+            className={cn(
+              flat &&
+                "[&_th]:text-[12.5px] [&_th_button]:text-[12.5px] [&_th_button]:font-medium",
+            )}
+          >
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => (
@@ -199,7 +214,7 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
-        <div className="border-t px-4 py-2.5">
+        <div className={cn("border-t py-2.5", !flat && "px-4")}>
           <DataTablePagination table={table} countLabel={countLabel} />
         </div>
       </div>

@@ -1,17 +1,15 @@
 import {
+  PageHeader,
+  SettingsSection,
+  SettingsSections,
+} from "@/components/dashboard/page-section";
+import {
   Breadcrumb,
   BreadcrumbItem,
   BreadcrumbList,
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
 import { isActiveOrg } from "@/lib/auth/policy";
@@ -31,25 +29,16 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Organization</h1>
-      </div>
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization Details</CardTitle>
-            <CardDescription>Update your organization details.</CardDescription>
-          </CardHeader>
-          <CardContent>
-            <UpdateOrganizationForm name={organization.name} />
-          </CardContent>
-        </Card>
-      </div>
-      {isActiveOrg(organization) ? (
-        <div>
-          <ApiKeySettings />
-        </div>
-      ) : null}
+      <PageHeader title="Organization" />
+      <SettingsSections>
+        <SettingsSection
+          title="Organization Details"
+          description="Update your organization details."
+        >
+          <UpdateOrganizationForm name={organization.name} />
+        </SettingsSection>
+        {isActiveOrg(organization) ? <ApiKeySettings /> : null}
+      </SettingsSections>
     </main>
   );
 }
