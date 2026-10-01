@@ -14,7 +14,12 @@ import {
 type Props = {
   organizationId: string;
   users: number;
-  seats: { total: number; assigned: number; unassigned: number };
+  seats: {
+    total: number;
+    assigned: number;
+    expired: number;
+    unassigned: number;
+  };
   learners: number;
 };
 
@@ -45,6 +50,15 @@ const SummaryCard = (props: {
   );
 };
 
+const seatsDetail = (seats: Props["seats"]) =>
+  [
+    `${seats.assigned} assigned`,
+    `${seats.unassigned} unassigned`,
+    seats.expired > 0 ? `${seats.expired} expired` : null,
+  ]
+    .filter((part) => part !== null)
+    .join(" · ");
+
 export const SummaryCards = (props: Props) => {
   const { organizationId, users, seats, learners } = props;
 
@@ -65,11 +79,7 @@ export const SummaryCards = (props: Props) => {
         icon={Armchair}
         label="Seats"
         count={seats.total}
-        detail={
-          seats.total === 0
-            ? "None purchased yet"
-            : `${seats.assigned} assigned · ${seats.unassigned} unassigned`
-        }
+        detail={seats.total === 0 ? "None purchased yet" : seatsDetail(seats)}
       />
       <SummaryCard
         href={hrefOf("learners")}
