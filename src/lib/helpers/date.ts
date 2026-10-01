@@ -69,24 +69,6 @@ export function formatUnixDateShort(timestamp: number): string {
   });
 }
 
-/**
- * Formats a date as an en-GB date-time in the Europe/Amsterdam timezone.
- */
-export function formatDateTime(date: Date | string | number): string {
-  return new Date(date).toLocaleString("en-GB", {
-    timeZone: "Europe/Amsterdam",
-  });
-}
-
-/**
- * Formats a date as a browser-locale date followed by time, e.g.
- * "6/4/2026 2:30:45 PM". Preserves the original date + " " + time output
- * (note: no comma separator, unlike toLocaleString()).
- */
-export function formatLocalDateTime(date: Date): string {
-  return `${date.toLocaleDateString()} ${date.toLocaleTimeString()}`;
-}
-
 const shortDateParts = (date: Date, withTime: boolean) =>
   Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {

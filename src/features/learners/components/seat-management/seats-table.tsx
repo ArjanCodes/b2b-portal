@@ -8,7 +8,7 @@ import {
 } from "@/components/ui/table";
 import { AssignmentStatus } from "@/features/seats/components/assignment-status";
 import { isSeatExpired } from "@/features/seats/term";
-import { formatDateTime } from "@/lib/helpers/date";
+import { formatDateTimeShort } from "@/lib/helpers/date";
 import { UnassignSeat } from "./unassign-seat";
 
 export type LearnerSeat = {
@@ -44,7 +44,7 @@ export const SeatsTable = (props: Props) => {
         {seats.map((seat) => (
           <TableRow key={seat.id}>
             <TableCell className="font-medium">{seat.course.name}</TableCell>
-            <TableCell>{formatDateTime(seat.assignedAt)}</TableCell>
+            <TableCell>{formatDateTimeShort(seat.assignedAt)}</TableCell>
             <TableCell>
               {isSeatExpired(seat) ? (
                 <div className="text-right text-sm text-muted-foreground">
