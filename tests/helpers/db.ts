@@ -16,8 +16,15 @@
 import { PrismaClient } from "@prisma/client";
 import { DATABASE_URL } from "../setup/sandbox";
 
-/** Shared Prisma client for tests. Use it for assertions the helpers do not cover. */
-export const prisma = new PrismaClient({ datasourceUrl: DATABASE_URL });
+/**
+ * Shared Prisma client for tests. Use it for assertions the helpers do not cover.
+ *
+ * `TEST_DATABASE_URL` points the same helpers at another database: the
+ * long-lived sandbox (`tests/sandbox`) sets it before it seeds a scenario.
+ */
+export const prisma = new PrismaClient({
+  datasourceUrl: process.env.TEST_DATABASE_URL ?? DATABASE_URL,
+});
 
 /**
  * Closes the shared connection. Optional: Playwright tears its workers down at

@@ -45,3 +45,18 @@ export const backdateSeatAssignment = (
   assignedAt: Date,
 ): Promise<Seat> =>
   prisma.seat.update({ where: { id: seatId }, data: { assignedAt } });
+
+/**
+ * Assigns a seat to a learner directly in the database, skipping the Kajabi
+ * grant the app would make. For specs and scenarios that need occupied seats
+ * as a starting state, not for testing assignment itself.
+ */
+export const assignSeat = (
+  seatId: string,
+  learnerId: string,
+  assignedAt: Date = new Date(),
+): Promise<Seat> =>
+  prisma.seat.update({
+    where: { id: seatId },
+    data: { learnerId, assignedAt },
+  });
