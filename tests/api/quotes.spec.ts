@@ -178,6 +178,8 @@ test("accepting a quote finalizes the generated invoice and fulfills seats via t
   const invoiceId = quote?.invoice as string;
   expect(fake.stripe.getInvoice(invoiceId)?.status).toBe("open");
   expect(fake.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(1);
+  expect(fake.stripe.getInvoice(invoiceId)?.auto_advance).toBe(true);
+  expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(1);
 
   // The finalized webhook then provisions seats tagged with the generated
   // invoice, through the untouched fulfillment pipeline.

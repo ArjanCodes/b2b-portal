@@ -3,6 +3,7 @@ import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
+import { enableInvoiceAutoAdvance } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import {
@@ -134,6 +135,10 @@ vi.mock("@/features/billing/core", () => ({
   finalizeAndSendInvoiceIfNeeded: vi.fn(),
 }));
 
+vi.mock("@/features/billing/stripe", () => ({
+  enableInvoiceAutoAdvance: vi.fn(),
+}));
+
 vi.mock("@/lib/integrations/teams", () => ({
   notifyQuoteRequested: vi.fn(),
 }));
@@ -155,6 +160,7 @@ const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
 const mockFinalizeAndSendInvoiceIfNeeded = vi.mocked(
   finalizeAndSendInvoiceIfNeeded,
 );
+const mockEnableInvoiceAutoAdvance = vi.mocked(enableInvoiceAutoAdvance);
 const mockNotifyQuoteRequested = vi.mocked(notifyQuoteRequested);
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
@@ -313,6 +319,7 @@ describe("acceptQuoteAction", () => {
     expect(result?.serverError).toBeUndefined();
     expect(mockAcceptQuote).toHaveBeenCalledWith("qt_1");
     expect(mockGeneratedInvoiceOf).toHaveBeenCalledWith(accepted);
+    expect(mockEnableInvoiceAutoAdvance).toHaveBeenCalledWith("in_9");
     expect(mockFinalizeAndSendInvoiceIfNeeded).toHaveBeenCalledWith(
       invoice,
       organization,
