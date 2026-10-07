@@ -358,6 +358,11 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           invoice.due_date = dueDate;
         }
 
+        const autoAdvance = asBoolean(request.input.auto_advance);
+        if (autoAdvance !== undefined) {
+          invoice.auto_advance = autoAdvance;
+        }
+
         return ok(serializeInvoice(store, invoice));
       }),
 
