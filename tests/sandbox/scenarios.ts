@@ -1,0 +1,126 @@
+import type { FakeServices } from "../fakes/fake-services";
+import { seedGrantableCourse } from "../helpers/grants";
+import { seedLearner } from "../helpers/learners";
+import {
+  type SeededOrganization,
+  type SeededSession,
+  seedOrganization,
+  seedOrganizationCustomer,
+  seedPendingOrganization,
+} from "../helpers/organizations";
+import { assignSeat } from "../helpers/seats";
+import { seedSysAdmin } from "../helpers/sysadmin";
+import { seedUser } from "../helpers/users";
+
+export type Persona = {
+  email: string;
+  password: string;
+  cookie: { name: string; value: string };
+  landing: string;
+};
+
+type Scenario = (fake: FakeServices) => Promise<Record<string, Persona>>;
+
+const persona = (
+  email: string,
+  password: string,
+  { sessionCookie }: SeededSession,
+  landing: string,
+): Persona => ({
+  email,
+  password,
+  cookie: { name: sessionCookie.name, value: sessionCookie.value },
+  landing,
+});
+
+const withCustomer = (
+  fake: FakeServices,
+  seeded: SeededOrganization,
+): SeededOrganization => {
+  seedOrganizationCustomer(fake, seeded);
+  return seeded;
+};
+
+const seedDefault: Scenario = async (fake) => {
+  const sysadmin = withCustomer(
+    fake,
+    await seedSysAdmin({
+      name: "Sandbox Admin",
+      adminEmail: "sysadmin@sandbox.test",
+      adminName: "Sam Sysadmin",
+    }),
+  );
+
+  const owner = withCustomer(
+    fake,
+    await seedOrganization({
+      name: "Acme Learning",
+      adminEmail: "owner@acme.test",
+      adminName: "Olivia Owner",
+    }),
+  );
+  const organizationId = owner.organization.id;
+
+  const member = await seedUser({
+    organizationId,
+    email: "member@acme.test",
+    name: "Mark Member",
+  });
+
+  const designer = await seedGrantableCourse(fake, {
+    organizationId,
+    seats: 5,
+    name: "The Software Designer Mindset",
+    slug: "software-designer-mindset",
+  });
+  await seedGrantableCourse(fake, {
+    organizationId,
+    seats: 3,
+    name: "Software Architecture",
+    slug: "software-architecture",
+  });
+
+  const learners = await Promise.all([
+    seedLearner({
+      organizationId,
+      name: "Lara Lovelace",
+      email: "lara@acme.test",
+    }),
+    seedLearner({ organizationId, name: "Leo Turing", email: "leo@acme.test" }),
+  ]);
+  await Promise.all(
+    learners.map((learner, index) =>
+      assignSeat(designer.seats[index].id, learner.id),
+    ),
+  );
+
+  const pending = withCustomer(
+    fake,
+    await seedPendingOrganization({
+      name: "Newco",
+      adminEmail: "pending@newco.test",
+      adminName: "Paula Pending",
+    }),
+  );
+
+  return {
+    sysadmin: persona(
+      "sysadmin@sandbox.test",
+      sysadmin.password,
+      sysadmin,
+      "/admin",
+    ),
+    owner: persona("owner@acme.test", owner.password, owner, "/dashboard"),
+    member: persona("member@acme.test", member.password, member, "/dashboard"),
+    pending: persona(
+      "pending@newco.test",
+      pending.password,
+      pending,
+      "/dashboard",
+    ),
+  };
+};
+
+export const scenarios: Record<string, Scenario> = {
+  default: seedDefault,
+};

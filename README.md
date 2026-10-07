@@ -35,6 +35,30 @@ pnpm dev
 
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
+## Sandbox
+
+The sandbox is a running copy of the app with seeded data. It needs no `.env` file. Fakes replace Stripe, Kajabi and Scaleway, and the database is an in-memory MongoDB. The app runs with `next dev`, so code changes hot reload.
+
+```bash
+pnpm sandbox start            # boot it, or print the details if it already runs
+pnpm sandbox status           # print the details, or "not running"
+pnpm sandbox reset [scenario] # empty the database and seed a scenario (default: default)
+pnpm sandbox stop             # stop the app, the fakes and the database
+```
+
+The details are in `.sandbox/demo.json`: the app URL, the fake services URL, the database URL and one entry per persona. Each persona has an email, a password, a session cookie and a landing page. The log is in `.sandbox/sandbox.log`.
+
+The app runs on port 3200, the fakes on 3202 and MongoDB on 27022. Set `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` or `SANDBOX_MONGO_PORT` to run a second sandbox from another worktree.
+
+The `default` scenario seeds these personas. All of them use the password `Sandbox-Passw0rd!`.
+
+| Persona | Email | Organization | Landing |
+|---|---|---|---|
+| sysadmin | sysadmin@sandbox.test | Sandbox Admin | `/admin` |
+| owner | owner@acme.test | Acme Learning (admin, approved, two courses with seats, two learners) | `/dashboard` |
+| member | member@acme.test | Acme Learning (user) | `/dashboard` |
+| pending | pending@newco.test | Newco (admin, awaiting approval) | `/dashboard` |
+
 ## General Architecture
 
 The application is a Next.js monolith built with Prisma and MongoDB, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS.

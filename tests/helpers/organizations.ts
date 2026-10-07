@@ -24,9 +24,14 @@ import type { Adapter } from "@/lib/auth/adapter";
 import { Authenticator } from "@/lib/auth/core";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
+import type { FakeServices } from "../fakes/fake-services";
 import { BASE_URL } from "../setup/sandbox";
 import { hashApiKey } from "./api-key";
-import { mintStripeCustomerId, TEST_BILLING_ADDRESS } from "./billing";
+import {
+  mintStripeCustomerId,
+  TEST_BILLING_ADDRESS,
+  TEST_STRIPE_ADDRESS,
+} from "./billing";
 import { prisma } from "./db";
 
 /**
@@ -102,18 +107,12 @@ export type ApiHeaders = {
   "X-API-KEY": string;
 };
 
-export type SeededOrganization = {
+export type SeededOrganization = SeededSession & {
   organization: Organization;
   /** The admin user created alongside the organization. */
   admin: User;
   /** The admin's plaintext password, for specs that drive the login form. */
   password: string;
-  /** Id of the session row; also the value carried by the session cookie. */
-  sessionId: string;
-  /** Pass to `context.addCookies([seeded.sessionCookie])` in browser specs. */
-  sessionCookie: SessionCookie;
-  /** `auth_session=<id>`; pass as the `cookie` header from a request context. */
-  cookieHeader: string;
   /** Pass as `{ headers: seeded.apiHeaders }` on any `/api/v0` request. */
   apiHeaders: ApiHeaders;
   /** The organization's public app id (`X-APP-ID`). */
@@ -123,6 +122,42 @@ export type SeededOrganization = {
   /** The Stripe customer id stored on the organization, never null. */
   stripeCustomerId: string;
 };
+
+export type SeededSession = {
+  /** Id of the session row; also the value carried by the session cookie. */
+  sessionId: string;
+  /** Pass to `context.addCookies([seeded.sessionCookie])` in browser specs. */
+  sessionCookie: SessionCookie;
+  /** `auth_session=<id>`; pass as the `cookie` header from a request context. */
+  cookieHeader: string;
+};
+
+/** Seeds an active session for an existing user, as a successful login would. */
+export async function seedSession(userId: string): Promise<SeededSession> {
+  const session = await prisma.session.create({
+    data: {
+      userId,
+      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
+      twoFactorVerified: false,
+    },
+  });
+
+  return {
+    sessionId: session.id,
+    sessionCookie: {
+      name: SESSION_COOKIE_NAME,
+      value: session.id,
+      domain: new URL(BASE_URL).hostname,
+      path: "/",
+      httpOnly: true,
+      // The sandbox runs with `APP_ENV=development`, where the app itself
+      // issues a non-secure cookie, so a plain-http request carries it back.
+      secure: false,
+      sameSite: "Lax",
+    },
+    cookieHeader: `${SESSION_COOKIE_NAME}=${session.id}`,
+  };
+}
 
 /**
  * Seeds an approved organization, its admin user, an active session and a set
@@ -190,31 +225,13 @@ export async function seedOrganization(
     },
   });
 
-  const session = await prisma.session.create({
-    data: {
-      userId: admin.id,
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-      twoFactorVerified: false,
-    },
-  });
+  const session = await seedSession(admin.id);
 
   return {
     organization,
     admin,
     password,
-    sessionId: session.id,
-    sessionCookie: {
-      name: SESSION_COOKIE_NAME,
-      value: session.id,
-      domain: new URL(BASE_URL).hostname,
-      path: "/",
-      httpOnly: true,
-      // The sandbox runs with `APP_ENV=development`, where the app itself
-      // issues a non-secure cookie, so a plain-http request carries it back.
-      secure: false,
-      sameSite: "Lax",
-    },
-    cookieHeader: `${SESSION_COOKIE_NAME}=${session.id}`,
+    ...session,
     apiHeaders: { "X-APP-ID": appId, "X-API-KEY": apiKey },
     appId,
     apiKey,
@@ -232,4 +249,21 @@ export function seedPendingOrganization(
   options: Omit<SeedOrganizationOptions, "approved"> = {},
 ): Promise<SeededOrganization> {
   return seedOrganization({ ...options, approved: false });
+}
+
+/**
+ * Seeds the fake Stripe customer behind a seeded organization, under the same
+ * id, name, email and address. Pages that read the customer (the dashboard
+ * home among them) answer `500` without it.
+ */
+export function seedOrganizationCustomer(
+  fake: FakeServices,
+  seeded: SeededOrganization,
+): void {
+  fake.stripe.seedCustomer({
+    id: seeded.stripeCustomerId,
+    name: seeded.organization.name,
+    email: seeded.organization.billingEmail,
+    address: TEST_STRIPE_ADDRESS,
+  });
 }
