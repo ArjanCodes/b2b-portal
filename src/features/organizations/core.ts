@@ -71,6 +71,7 @@ export async function sendActivationEmail(adminUser: {
     to: adminUser.email,
     subject: "Your ArjanCodes Business Portal account is now active",
     html: emailHtml,
+    cc: [config.email.main],
     replyTo: config.email.support,
   });
 }
