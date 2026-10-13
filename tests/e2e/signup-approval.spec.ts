@@ -213,6 +213,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   const [activationEmail] = activationEmails;
   expect(activationEmail.headers["Reply-To"]).toBe("support@arjancodes.com");
   expect(activationEmail.from.email).toBe("business@arjancodes.com");
+  expect(activationEmail.cc).toEqual(["business@arjancodes.com"]);
   expect(activationEmail.html).toContain("/dashboard/courses");
   expect(activationEmail.html).toContain("Nina");
 
