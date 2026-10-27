@@ -51,7 +51,6 @@ vi.mock("@/config", async (importOriginal) => {
       stripe: {
         ...actual.config.stripe,
         paymentTermsDays: 30,
-        baseCurrency: "eur",
       },
     },
   };
@@ -165,6 +164,7 @@ function makeOrganization(overrides: Partial<Organization> = {}): Organization {
     discountPercentage: 0,
     paymentTermDays: null,
     invoiceFinalizationPolicy: "AUTOMATIC",
+    currency: "eur",
     ...overrides,
   } as Organization;
 }
@@ -175,6 +175,10 @@ function makeCourse(overrides: Partial<Course> = {}): Course {
     name: "Test Course",
     stripeProductId: "prod_1",
     archived: false,
+    prices: [
+      { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+      { stripePriceId: "price_usd", amount: 139_900, currency: "usd" },
+    ],
     ...overrides,
   } as Course;
 }
@@ -221,7 +225,7 @@ describe("createQuoteAction", () => {
     expiresInDays: 30,
   };
 
-  it("builds params from the order pricing rule, creates and finalizes the quote", async () => {
+  it("builds params with the EUR price for a EUR organization, creates and finalizes the quote", async () => {
     const organization = makeOrganization();
     mockGetOrganizationById.mockResolvedValue(organization);
     const params = { customer: "cus_123" };
@@ -233,7 +237,7 @@ describe("createQuoteAction", () => {
     expect(mockBuildQuoteParams).toHaveBeenCalledWith(
       expect.objectContaining({
         organization,
-        defaultPriceId: "price_1",
+        priceId: "price_eur",
         quantity: 10,
         reference: "PO-42",
         promoDiscountPct: 0,
@@ -242,6 +246,39 @@ describe("createQuoteAction", () => {
     );
     expect(mockCreateQuote).toHaveBeenCalledWith(params);
     expect(mockFinalizeQuote).toHaveBeenCalledWith("qt_1");
+  });
+
+  it("quotes the USD price for a USD organization", async () => {
+    mockGetOrganizationById.mockResolvedValue(
+      makeOrganization({ currency: "usd" }),
+    );
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
+      expect.objectContaining({ priceId: "price_usd" }),
+    );
+  });
+
+  it("refuses a course without a price in the organization's currency", async () => {
+    mockGetOrganizationById.mockResolvedValue(
+      makeOrganization({ currency: "usd" }),
+    );
+    mockGetCourseByStripeId.mockResolvedValue(
+      makeCourse({
+        prices: [
+          { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+        ],
+      }),
+    );
+
+    const result = await createQuoteAction({ ...input, promoCode: "SAVE25" });
+
+    expect(result?.serverError).toBe("This course has no price in USD");
+    expect(mockResolvePromoDiscountPct).not.toHaveBeenCalled();
+    expect(mockBuildQuoteParams).not.toHaveBeenCalled();
+    expect(mockCreateQuote).not.toHaveBeenCalled();
   });
 
   it("resolves the promo code server-side against the org's customer", async () => {

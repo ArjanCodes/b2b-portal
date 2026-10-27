@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course } from "@prisma/client";
+import type { Course, Currency } from "@prisma/client";
 import {
   CheckIcon,
   ChevronsUpDownIcon,
@@ -49,19 +49,35 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { config } from "@/config";
+import { priceInCurrency } from "@/features/courses/core";
 import { createQuoteAction } from "@/features/quotes/actions";
 import { createQuoteSchema } from "@/features/quotes/schema";
 import { useActionForm } from "@/hooks/use-action-form";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
+
+type OrganizationOption = { id: string; name: string; currency: Currency };
 
 type Props = {
   courses: Course[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 } & (
-  | { organizationId: string; organizations?: never }
-  | { organizationId?: string; organizations: { id: string; name: string }[] }
+  | { organizationId: string; currency: Currency; organizations?: never }
+  | {
+      organizationId?: string;
+      currency?: never;
+      organizations: OrganizationOption[];
+    }
 );
+
+const pricedCoursesIn = (courses: Course[], currency: Currency | undefined) =>
+  currency
+    ? courses.flatMap((course) => {
+        const price = priceInCurrency(course, currency);
+        return price ? [{ course, price }] : [];
+      })
+    : [];
 
 export const CreateQuote = (props: Props) => {
   const { organizationId, organizations, courses, open, onOpenChange } = props;
@@ -72,6 +88,10 @@ export const CreateQuote = (props: Props) => {
   const setIsOpen = onOpenChange ?? setInternalOpen;
   const router = useRouter();
 
+  const currencyOf = (id: string | undefined) =>
+    props.currency ??
+    organizations?.find((organization) => organization.id === id)?.currency;
+
   const { form, onSubmit, isExecuting } = useActionForm(
     createQuoteSchema,
     createQuoteAction,
@@ -79,7 +99,9 @@ export const CreateQuote = (props: Props) => {
       mode: "onChange",
       defaultValues: {
         organizationId: organizationId ?? "",
-        stripeProductId: courses[0]?.stripeProductId ?? "",
+        stripeProductId:
+          pricedCoursesIn(courses, currencyOf(organizationId))[0]?.course
+            .stripeProductId ?? "",
         quantity: 1,
         reference: "",
         promoCode: "",
@@ -94,6 +116,25 @@ export const CreateQuote = (props: Props) => {
       },
     },
   );
+
+  const currency = currencyOf(form.watch("organizationId"));
+  const pricedCourses = pricedCoursesIn(courses, currency);
+  const selectedPrice = pricedCourses.find(
+    ({ course }) => course.stripeProductId === form.watch("stripeProductId"),
+  )?.price;
+  const coursePlaceholder = !currency
+    ? "Select an organization first"
+    : pricedCourses.length === 0
+      ? `No courses priced in ${currency.toUpperCase()}`
+      : "Select a course";
+
+  const selectOrganization = (id: string) => {
+    form.setValue("organizationId", id, { shouldValidate: true });
+    form.setValue(
+      "stripeProductId",
+      pricedCoursesIn(courses, currencyOf(id))[0]?.course.stripeProductId ?? "",
+    );
+  };
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -125,7 +166,7 @@ export const CreateQuote = (props: Props) => {
                     <OrganizationPicker
                       organizations={organizations}
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={selectOrganization}
                     />
                     <FormMessage />
                   </FormItem>
@@ -140,24 +181,41 @@ export const CreateQuote = (props: Props) => {
                   <FormLabel>Course</FormLabel>
                   <Select
                     onValueChange={field.onChange}
-                    defaultValue={field.value}
+                    value={field.value}
+                    disabled={pricedCourses.length === 0}
                   >
                     <FormControl>
                       <SelectTrigger>
-                        <SelectValue placeholder="Select a course" />
+                        <SelectValue placeholder={coursePlaceholder} />
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
-                      {courses.map((course) => (
-                        <SelectItem
-                          key={course.id}
-                          value={course.stripeProductId}
-                        >
-                          {course.name}
-                        </SelectItem>
-                      ))}
+                      {currency
+                        ? pricedCourses.map(({ course, price }) => (
+                            <SelectItem
+                              key={course.id}
+                              value={course.stripeProductId}
+                            >
+                              {course.name}
+                              <span className="text-muted-foreground">
+                                {" · "}
+                                {formatCurrencyFromCents(
+                                  price.amount,
+                                  currency,
+                                )}
+                              </span>
+                            </SelectItem>
+                          ))
+                        : null}
                     </SelectContent>
                   </Select>
+                  {currency && selectedPrice ? (
+                    <p className="text-sm text-muted-foreground">
+                      Unit price{" "}
+                      {formatCurrencyFromCents(selectedPrice.amount, currency)}{" "}
+                      ({currency.toUpperCase()})
+                    </p>
+                  ) : null}
                   <FormMessage />
                 </FormItem>
               )}

@@ -66,7 +66,7 @@ describe("buildQuoteParams", () => {
     await expect(
       buildQuoteParams({
         organization: makeOrganization({ stripeCustomerId: null }),
-        defaultPriceId: "price_1",
+        priceId: "price_1",
         quantity: 5,
       }),
     ).rejects.toThrow(DomainError);
@@ -75,7 +75,7 @@ describe("buildQuoteParams", () => {
   it("builds send-invoice quote params mirroring direct orders", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization(),
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 3,
     });
 
@@ -91,10 +91,20 @@ describe("buildQuoteParams", () => {
     );
   });
 
+  it("quotes the given price", async () => {
+    const params = await buildQuoteParams({
+      organization: makeOrganization(),
+      priceId: "price_usd",
+      quantity: 4,
+    });
+
+    expect(params.line_items).toEqual([{ price: "price_usd", quantity: 4 }]);
+  });
+
   it("uses the organization's payment terms for days_until_due", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization({ paymentTermDays: 45 }),
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 3,
     });
 
@@ -104,7 +114,7 @@ describe("buildQuoteParams", () => {
   it("honors a custom expiry window", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization(),
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 3,
       expiresInDays: 60,
     });
@@ -120,7 +130,7 @@ describe("buildQuoteParams", () => {
 
     const params = await buildQuoteParams({
       organization,
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 10,
       promoDiscountPct: 20,
     });
@@ -134,7 +144,7 @@ describe("buildQuoteParams", () => {
 
     const params = await buildQuoteParams({
       organization,
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 2,
     });
 
@@ -145,7 +155,7 @@ describe("buildQuoteParams", () => {
   it("carries the reference onto the quote and its metadata", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization(),
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 3,
       reference: "PO-42",
     });
@@ -159,7 +169,7 @@ describe("buildQuoteParams", () => {
   it("leaves description unset without a reference", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization(),
-      defaultPriceId: "price_1",
+      priceId: "price_1",
       quantity: 3,
     });
 
@@ -241,8 +251,14 @@ describe("toQuoteView", () => {
     expect(view.statusLabel).toBe("Accepted");
   });
 
-  it("falls back to the base currency when the quote has none", () => {
-    expect(toQuoteView(makeQuote({ currency: null })).currency).toBe("eur");
+  it("keeps the quote's own currency", () => {
+    expect(toQuoteView(makeQuote({ currency: "usd" })).currency).toBe("usd");
+  });
+
+  it("throws DomainError when the quote has no currency", () => {
+    expect(() => toQuoteView(makeQuote({ currency: null }))).toThrow(
+      DomainError,
+    );
   });
 });
 
