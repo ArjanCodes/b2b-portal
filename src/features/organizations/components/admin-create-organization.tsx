@@ -66,7 +66,7 @@ export const CreateOrganization = () => {
           Create organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add an organization</DialogTitle>
           <DialogDescription>
