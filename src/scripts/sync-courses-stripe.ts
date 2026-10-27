@@ -9,7 +9,8 @@ const SEED_BY_OFFER = new Map(COURSE_SEEDS.map((seed) => [seed.offerId, seed]));
  * Step 2 of a two-step process. For each course still holding a placeholder
  * `stripeProductId` (created by step 1, add-courses.ts), creates a Stripe
  * product + price, overwrites the placeholder with the real product id, and
- * attaches the price to the course.
+ * attaches the price to the course. Once the product exists, sync-prices-from-stripe.ts
+ * owns the course's prices and this script does not touch them again.
  *
  * @param dryRun when true (default), logs what would happen without writing to
  *   Stripe or the database.

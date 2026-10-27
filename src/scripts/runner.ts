@@ -13,6 +13,10 @@ loadEnvConfig(process.cwd());
   // const { syncCoursesToStripe } = await import("./sync-courses-stripe");
   // await syncCoursesToStripe(false);
 
+  // Replace course prices with the active Stripe prices (pass false to apply):
+  // const { syncPricesFromStripe } = await import("./sync-prices-from-stripe");
+  // await syncPricesFromStripe(true);
+
   // List Kajabi courses/products:
   // const { listKajabiCourses } = await import("./list-courses");
   // await listKajabiCourses();

@@ -59,7 +59,8 @@ export const PLACEHOLDER_PREFIX = "pending:";
 /**
  * Step 1 of a two-step process. Creates the courses in COURSE_SEEDS in the
  * `courses` collection as archived, with a placeholder `stripeProductId`. Step 2
- * (sync-courses-stripe.ts) creates the Stripe products and links them.
+ * (sync-courses-stripe.ts) creates the Stripe products and links them. After
+ * that, sync-prices-from-stripe.ts owns the course prices.
  *
  * If a course already exists (matched by slug), its `description` is backfilled
  * from the seed when it has drifted, so the seed stays the source of truth
