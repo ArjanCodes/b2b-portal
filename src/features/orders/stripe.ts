@@ -4,25 +4,6 @@ import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
 
-export const getProductWithDefaultPrice = async (productId: string) => {
-  const product = await stripe.products.retrieve(productId, {
-    expand: ["default_price"],
-  });
-
-  return product;
-};
-
-/** The product's expanded default price, or a `DomainError` without one. */
-export function defaultPriceOf(product: Stripe.Product): Stripe.Price {
-  const defaultPrice = product.default_price;
-
-  if (!defaultPrice || typeof defaultPrice === "string") {
-    throw new DomainError("Course has no default price");
-  }
-
-  return defaultPrice;
-}
-
 /**
  * Fetches the customer (with tax ids) needed to render the order page.
  * Returns a plain serializable object since it is passed down to client
