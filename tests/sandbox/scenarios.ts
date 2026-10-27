@@ -1,7 +1,6 @@
 import type { FakeServices } from "../fakes/fake-services";
 import { type SeedPrice, seedStripeCourse } from "../helpers/courses";
 import { prisma } from "../helpers/db";
-import { seedGrantableCourse } from "../helpers/grants";
 import { seedLearner } from "../helpers/learners";
 import {
   type SeededOrganization,
@@ -47,31 +46,36 @@ type SandboxCourse = {
   name: string;
   slug: string;
   seats: number;
-  prices?: [SeedPrice, ...SeedPrice[]];
+  prices: [SeedPrice, ...SeedPrice[]];
 };
 
 const seedSandboxCourse = (
   fake: FakeServices,
   organizationId: string,
-  { prices, ...course }: SandboxCourse,
+  course: SandboxCourse,
 ) =>
-  prices
-    ? seedStripeCourse(fake, {
-        organizationId,
-        ...course,
-        prices,
-        metadata: { offer_id: fake.kajabi.seedOffer() },
-      })
-    : seedGrantableCourse(fake, { organizationId, ...course });
+  seedStripeCourse(fake, {
+    organizationId,
+    ...course,
+    metadata: { offer_id: fake.kajabi.seedOffer() },
+  });
 
 type BaseCoursePrices = {
-  designer?: [SeedPrice, ...SeedPrice[]];
-  architecture?: [SeedPrice, ...SeedPrice[]];
+  designer: [SeedPrice, ...SeedPrice[]];
+  architecture: [SeedPrice, ...SeedPrice[]];
+};
+
+const DESIGNER_EUR_PRICE: SeedPrice = { amount: 129_900, currency: "eur" };
+const ARCHITECTURE_EUR_PRICE: SeedPrice = { amount: 99_900, currency: "eur" };
+
+const EUR_PRICES: BaseCoursePrices = {
+  designer: [DESIGNER_EUR_PRICE],
+  architecture: [ARCHITECTURE_EUR_PRICE],
 };
 
 const seedBase = async (
   fake: FakeServices,
-  prices: BaseCoursePrices = {},
+  prices: BaseCoursePrices,
 ): Promise<Record<string, Persona>> => {
   const sysadmin = withCustomer(
     fake,
@@ -152,7 +156,7 @@ const seedBase = async (
   };
 };
 
-const seedDefault: Scenario = (fake) => seedBase(fake);
+const seedDefault: Scenario = (fake) => seedBase(fake, EUR_PRICES);
 
 const GLOBEX_BILLING_ADDRESS = {
   line1: "1 Campus Drive",
@@ -164,11 +168,8 @@ const GLOBEX_BILLING_ADDRESS = {
 
 const seedCurrency: Scenario = async (fake) => {
   const personas = await seedBase(fake, {
-    designer: [
-      { amount: 129_900, currency: "eur" },
-      { amount: 149_900, currency: "usd" },
-    ],
-    architecture: [{ amount: 99_900, currency: "eur" }],
+    ...EUR_PRICES,
+    designer: [DESIGNER_EUR_PRICE, { amount: 149_900, currency: "usd" }],
   });
 
   const globex = await seedOrganization({
