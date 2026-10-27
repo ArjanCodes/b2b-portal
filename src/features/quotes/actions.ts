@@ -3,7 +3,6 @@
 import { revalidatePath } from "next/cache";
 import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
-import { enableInvoiceAutoAdvance } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import {
@@ -96,7 +95,6 @@ export const acceptQuoteAction = sysAdminActionClient
     const quote = await acceptQuote(quoteId);
     const invoice = generatedInvoiceOf(quote);
 
-    await enableInvoiceAutoAdvance(invoice.id);
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 
     resetInboxCountMemo();
