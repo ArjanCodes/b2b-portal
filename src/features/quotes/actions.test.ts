@@ -5,10 +5,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
-import {
-  getProductWithDefaultPrice,
-  resolvePromoDiscountPct,
-} from "@/features/orders/stripe";
+import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
   acceptQuoteAction,
@@ -112,12 +109,7 @@ vi.mock("@/features/quotes/stripe", () => ({
   retrieveQuote: vi.fn(),
 }));
 
-// Only the fetchers are mocked; the real defaultPriceOf stays in play.
-vi.mock("@/features/orders/stripe", async () => ({
-  ...(await vi.importActual<typeof import("@/features/orders/stripe")>(
-    "@/features/orders/stripe",
-  )),
-  getProductWithDefaultPrice: vi.fn(),
+vi.mock("@/features/orders/stripe", () => ({
   resolvePromoDiscountPct: vi.fn(),
 }));
 
@@ -147,7 +139,6 @@ const mockCreateQuote = vi.mocked(createQuote);
 const mockFinalizeQuote = vi.mocked(finalizeQuote);
 const mockAcceptQuote = vi.mocked(acceptQuote);
 const mockCancelQuote = vi.mocked(cancelQuote);
-const mockGetProduct = vi.mocked(getProductWithDefaultPrice);
 const mockResolvePromoDiscountPct = vi.mocked(resolvePromoDiscountPct);
 const mockGetOrganizationById = vi.mocked(getOrganizationById);
 const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
@@ -183,14 +174,6 @@ function makeCourse(overrides: Partial<Course> = {}): Course {
   } as Course;
 }
 
-function makeProduct(): Stripe.Response<Stripe.Product> {
-  return {
-    id: "prod_1",
-    name: "Test Course",
-    default_price: { id: "price_1" },
-  } as Stripe.Response<Stripe.Product>;
-}
-
 function makeQuote(
   overrides: Partial<Stripe.Quote> = {},
 ): Stripe.Response<Stripe.Quote> {
@@ -209,7 +192,6 @@ beforeEach(() => {
   flags.quoteRequestEnabled = false;
   requestingOrganization.current = makeOrganization();
   mockResolvePromoDiscountPct.mockResolvedValue(0);
-  mockGetProduct.mockResolvedValue(makeProduct());
   mockGetOrganizationById.mockResolvedValue(makeOrganization());
   mockGetCourseByStripeId.mockResolvedValue(makeCourse());
   mockBuildQuoteParams.mockResolvedValue({ customer: "cus_123" });
@@ -403,7 +385,7 @@ describe("requestQuoteAction", () => {
     expect(mockCreateQuote).toHaveBeenCalledWith(
       expect.objectContaining({
         customer: "cus_123",
-        line_items: [{ price: "price_1", quantity: 5 }],
+        line_items: [{ price: "price_eur", quantity: 5 }],
       }),
     );
     expect(mockCreateQuote).not.toHaveBeenCalledWith(
@@ -430,5 +412,37 @@ describe("requestQuoteAction", () => {
 
     expect(result?.serverError).toBeTruthy();
     expect(mockCreateQuote).not.toHaveBeenCalled();
+  });
+
+  it("requests the USD price for a USD organization", async () => {
+    flags.quoteRequestEnabled = true;
+    requestingOrganization.current = makeOrganization({ currency: "usd" });
+
+    const result = await requestQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(mockCreateQuote).toHaveBeenCalledWith(
+      expect.objectContaining({
+        line_items: [{ price: "price_usd", quantity: 5 }],
+      }),
+    );
+  });
+
+  it("refuses a course without a price in the organization's currency", async () => {
+    flags.quoteRequestEnabled = true;
+    requestingOrganization.current = makeOrganization({ currency: "usd" });
+    mockGetCourseByStripeId.mockResolvedValue(
+      makeCourse({
+        prices: [
+          { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+        ],
+      }),
+    );
+
+    const result = await requestQuoteAction(input);
+
+    expect(result?.serverError).toBe("This course has no price in USD");
+    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(mockNotifyQuoteRequested).not.toHaveBeenCalled();
   });
 });
