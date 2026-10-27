@@ -217,7 +217,7 @@ export function prepareInvoiceData(
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
     description: `${quantity} x ${stripeProduct.name}`,
-    auto_advance: true,
+    auto_advance: false,
     automatic_tax: {
       enabled: true,
     },
