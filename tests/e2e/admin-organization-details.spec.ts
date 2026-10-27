@@ -91,3 +91,100 @@ test("the overview counts expired seats apart from assigned ones", async ({
     page.getByText("1 assigned · 1 unassigned · 1 expired"),
   ).toBeVisible();
 });
+
+test("switches the organization currency from EUR to USD", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const sysAdmin = await seedSysAdmin();
+  const stripeCustomerId = fake.stripe.seedCustomer();
+  const { organization } = await seedOrganization({
+    stripeCustomerId,
+    currency: "eur",
+  });
+
+  await context.addCookies([sysAdmin.sessionCookie]);
+  await page.goto(`${BASE_URL}/admin/organizations/${organization.id}/details`);
+
+  const currency = page.locator("#org-details").getByLabel("Currency");
+  await expect(currency).toHaveText("EUR");
+
+  await currency.click();
+  await page.getByRole("option", { name: "USD" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(
+    page.getByText("Organization updated successfully"),
+  ).toBeVisible();
+
+  await page.reload();
+
+  await expect(currency).toHaveText("USD");
+  const stored = await prisma.organization.findUniqueOrThrow({
+    where: { id: organization.id },
+  });
+  expect(stored.currency).toBe("usd");
+});
+
+test("refuses the currency switch while a EUR quote is open", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const sysAdmin = await seedSysAdmin();
+  const stripeCustomerId = fake.stripe.seedCustomer();
+  const { organization } = await seedOrganization({
+    stripeCustomerId,
+    currency: "eur",
+  });
+  const { priceId } = fake.stripe.seedProduct({
+    currency: "eur",
+    unitAmount: 25_000,
+  });
+  fake.stripe.seedQuote({
+    customerId: stripeCustomerId,
+    lines: [{ priceId, quantity: 1 }],
+    status: "open",
+  });
+
+  await context.addCookies([sysAdmin.sessionCookie]);
+  await page.goto(`${BASE_URL}/admin/organizations/${organization.id}/details`);
+
+  const currency = page.locator("#org-details").getByLabel("Currency");
+  await currency.click();
+  await page.getByRole("option", { name: "USD" }).click();
+  await page.getByRole("button", { name: "Save changes" }).click();
+
+  await expect(
+    page.getByText(
+      "A quote in EUR is still open. Cancel it before switching to USD.",
+    ),
+  ).toBeVisible();
+
+  const stored = await prisma.organization.findUniqueOrThrow({
+    where: { id: organization.id },
+  });
+  expect(stored.currency).toBe("eur");
+});
+
+test("the organizations table shows each organization's currency", async ({
+  context,
+  page,
+}) => {
+  const sysAdmin = await seedSysAdmin();
+  const { organization } = await seedOrganization({ currency: "usd" });
+
+  await context.addCookies([sysAdmin.sessionCookie]);
+  await page.goto(`${BASE_URL}/admin/organizations`);
+  await page
+    .getByPlaceholder("Filter by name or admin email")
+    .fill(organization.name);
+
+  await expect(
+    page.getByRole("row", { name: organization.name }).getByRole("cell", {
+      name: "USD",
+      exact: true,
+    }),
+  ).toBeVisible();
+});

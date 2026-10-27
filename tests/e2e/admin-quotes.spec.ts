@@ -8,6 +8,7 @@
  * contract.
  */
 
+import type { FakeServices } from "../fakes/fake-services";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
@@ -113,6 +114,90 @@ test("sysadmin records acceptance and the generated invoice fulfills seats", asy
   for (const seat of seats) {
     expect(seat.stripeInvoiceId).toBe(invoiceId);
   }
+});
+
+const USD_UNIT_AMOUNT = 149_900;
+
+const seedUsdQuoteScenario = (fake: FakeServices) =>
+  seedQuoteScenario(fake, {
+    currency: "usd",
+    prices: [
+      { amount: UNIT_AMOUNT, currency: "eur" },
+      { amount: USD_UNIT_AMOUNT, currency: "usd" },
+    ],
+  });
+
+test("sysadmin creates a USD quote for a USD organization", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, course, priceId, adminPagePath } =
+    await seedUsdQuoteScenario(fake);
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  await page.getByRole("button", { name: "New quote" }).click();
+  await page.getByRole("combobox").click();
+  await page
+    .getByRole("option", { name: `${course.name} · $1,499.00` })
+    .click();
+  await expect(page.getByText("Unit price $1,499.00 (USD)")).toBeVisible();
+  await page.getByLabel("Quantity").fill("10");
+  await page.getByRole("button", { name: "Create quote" }).click();
+
+  const row = page.getByRole("listitem").filter({ hasText: "$12,741.50" });
+  await expect(row).toBeVisible();
+  await expect(row.getByText("Open", { exact: true })).toBeVisible();
+
+  const quotes = fake.stripe.listQuotes(customerId);
+  expect(quotes).toHaveLength(1);
+  expect(quotes[0].currency).toBe("usd");
+  expect(quotes[0].lines.map((line) => line.price)).toEqual([priceId]);
+});
+
+test("accepting a USD quote yields a USD invoice", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, priceId, adminPagePath } =
+    await seedUsdQuoteScenario(fake);
+
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const quoteNumber = fake.stripe.getQuote(quoteId)?.number;
+  if (!quoteNumber) {
+    throw new Error(`Seeded quote ${quoteId} has no number`);
+  }
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  const row = page.getByRole("listitem").filter({ hasText: quoteNumber });
+  await expect(row).toContainText("$4,497.00");
+
+  await page.getByRole("button", { name: "Accept" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Accept quote" })
+    .click();
+  await expect(row).toContainText("Accepted");
+
+  const invoiceId = fake.stripe.getQuote(quoteId)?.invoice;
+  if (!invoiceId) {
+    throw new Error(`Accepted quote ${quoteId} has no invoice`);
+  }
+
+  const invoice = fake.stripe.getInvoice(invoiceId);
+  expect(invoice?.currency).toBe("usd");
+  expect(invoice?.lines.map((line) => [line.price, line.quantity])).toEqual([
+    [priceId, 3],
+  ]);
 });
 
 test("the order page shows no request-a-quote button while the flag is off", async ({
