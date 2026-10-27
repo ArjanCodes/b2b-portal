@@ -1,3 +1,9 @@
+import type { Currency } from "@prisma/client";
+import type Stripe from "stripe";
+
+type PaymentMethodType =
+  Stripe.InvoiceCreateParams.PaymentSettings.PaymentMethodType;
+
 const ENVIRONMENTS = ["development", "devserver", "production"] as const;
 type Environment = (typeof ENVIRONMENTS)[number];
 
@@ -36,18 +42,22 @@ const featureFlags = {
   quoteRequestEnabled: false,
 };
 
-const SUPPORTED_PAYMENT_METHODS = [
-  "card",
-  "bancontact",
-  "ideal",
-  "sepa_debit",
-  "customer_balance",
-  "link",
-  "revolut_pay",
-  "eps",
-  "giropay",
-  "p24",
-] as const;
+const paymentMethodsByCurrency: Record<Currency, readonly PaymentMethodType[]> =
+  {
+    eur: [
+      "card",
+      "bancontact",
+      "ideal",
+      "sepa_debit",
+      "customer_balance",
+      "link",
+      "revolut_pay",
+      "eps",
+      "giropay",
+      "p24",
+    ],
+    usd: ["card", "link"],
+  };
 
 export const config = {
   ...envConfigs[environment],
@@ -57,9 +67,8 @@ export const config = {
     support: "support@arjancodes.com",
   },
   stripe: {
-    supportedPaymentMethods: SUPPORTED_PAYMENT_METHODS,
+    paymentMethodsByCurrency,
     paymentTermsDays: 30,
-    baseCurrency: "eur",
   },
   seats: {
     gracePeriodHours: 24,

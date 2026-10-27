@@ -1,4 +1,4 @@
-import type { Course, Organization, Prisma } from "@prisma/client";
+import type { Course, Organization, Price, Prisma } from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
@@ -22,7 +22,6 @@ import {
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
-import { defaultPriceOf } from "@/features/orders/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { parseDurationDays } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
@@ -202,7 +201,7 @@ export function calculateDueDate(paymentTermDays: number | null): number {
  */
 export function prepareInvoiceData(
   organization: Organization,
-  stripeProduct: Stripe.Product,
+  productName: string,
   quantity: number,
   reference?: string,
 ): Stripe.InvoiceCreateParams {
@@ -214,15 +213,18 @@ export function prepareInvoiceData(
 
   const invoiceData: Stripe.InvoiceCreateParams = {
     customer: organization.stripeCustomerId,
+    currency: organization.currency,
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
-    description: `${quantity} x ${stripeProduct.name}`,
+    description: `${quantity} x ${productName}`,
     auto_advance: false,
     automatic_tax: {
       enabled: true,
     },
     payment_settings: {
-      payment_method_types: [...config.stripe.supportedPaymentMethods],
+      payment_method_types: [
+        ...config.stripe.paymentMethodsByCurrency[organization.currency],
+      ],
     },
   };
 
@@ -268,12 +270,12 @@ export async function applyCouponToInvoice(
  */
 export async function createInvoiceWithLineItems(
   invoiceData: Stripe.InvoiceCreateParams,
-  stripeProduct: Stripe.Product,
+  price: Price,
   quantity: number,
 ): Promise<Stripe.Invoice> {
   const invoice = await createInvoice(invoiceData);
 
-  await addInvoiceLine(invoice.id, defaultPriceOf(stripeProduct).id, quantity);
+  await addInvoiceLine(invoice.id, price.stripePriceId, quantity);
 
   return invoice;
 }
@@ -289,17 +291,18 @@ export async function createInvoiceWithLineItems(
  */
 export async function constructInvoice(params: {
   organization: Organization;
-  stripeProduct: Stripe.Product;
+  course: Pick<Course, "name">;
+  price: Price;
   quantity: number;
   reference?: string;
   promoDiscountPct: number;
 }): Promise<Stripe.Invoice> {
-  const { organization, stripeProduct, quantity, reference, promoDiscountPct } =
+  const { organization, course, price, quantity, reference, promoDiscountPct } =
     params;
 
   let invoiceData = prepareInvoiceData(
     organization,
-    stripeProduct,
+    course.name,
     quantity,
     reference,
   );
@@ -311,7 +314,7 @@ export async function constructInvoice(params: {
     promoDiscountPct,
   );
 
-  return await createInvoiceWithLineItems(invoiceData, stripeProduct, quantity);
+  return await createInvoiceWithLineItems(invoiceData, price, quantity);
 }
 
 /**

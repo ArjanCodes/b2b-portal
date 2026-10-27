@@ -1,12 +1,11 @@
 "use client";
 
-import { config } from "@/config";
 import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
 export const UnitPrice = () => {
-  const { pricing } = useOrderForm();
+  const { pricing, currency } = useOrderForm();
   const { unitPrice, discountedUnitPrice } = pricing;
 
   const hasDiscount = discountedUnitPrice !== unitPrice;
@@ -17,23 +16,17 @@ export const UnitPrice = () => {
         Price per seat
       </span>
       <span className={cn("text-2xl", hasDiscount ? "line-through" : "")}>
-        {formatCurrencyFromCents(unitPrice, config.stripe.baseCurrency)}
+        {formatCurrencyFromCents(unitPrice, currency)}
       </span>
       {hasDiscount ? (
         <span className="ml-2 text-2xl font-semibold text-primary dark:font-normal">
-          {formatCurrencyFromCents(
-            discountedUnitPrice,
-            config.stripe.baseCurrency,
-          )}
+          {formatCurrencyFromCents(discountedUnitPrice, currency)}
         </span>
       ) : null}
       {hasDiscount ? (
         <div className="mt-1 text-base font-semibold text-primary dark:font-normal">
           You save{" "}
-          {formatCurrencyFromCents(
-            unitPrice - discountedUnitPrice,
-            config.stripe.baseCurrency,
-          )}{" "}
+          {formatCurrencyFromCents(unitPrice - discountedUnitPrice, currency)}{" "}
           per seat!
         </div>
       ) : null}

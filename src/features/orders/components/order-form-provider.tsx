@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import type { Currency } from "@prisma/client";
 import { useParams, useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import {
@@ -37,6 +38,7 @@ type PromoState = {
 type OrderFormContextValue = {
   form: UseFormReturn<OrderFormValues>;
   pricing: OrderPricing;
+  currency: Currency;
   orgDiscountPct: number;
   submitStatus: OrderFormStatus;
   submit: (values: OrderFormValues) => Promise<void>;
@@ -61,6 +63,7 @@ export function useOrderForm() {
 type Props = {
   stripeProductId: string;
   unitPriceCents: number;
+  currency: Currency;
   country: string | null;
   orgDiscountPct: number;
   children: ReactNode;
@@ -75,8 +78,14 @@ const DEFAULT_QUANTITY = 2;
  * there is no client state to keep in sync.
  */
 export function OrderFormProvider(props: Props) {
-  const { stripeProductId, unitPriceCents, country, orgDiscountPct, children } =
-    props;
+  const {
+    stripeProductId,
+    unitPriceCents,
+    currency,
+    country,
+    orgDiscountPct,
+    children,
+  } = props;
 
   const router = useRouter();
   const params = useParams();
@@ -162,6 +171,7 @@ export function OrderFormProvider(props: Props) {
     () => ({
       form,
       pricing,
+      currency,
       orgDiscountPct,
       submitStatus,
       submit: async (values) => {
@@ -185,6 +195,7 @@ export function OrderFormProvider(props: Props) {
     [
       form,
       pricing,
+      currency,
       orgDiscountPct,
       submitStatus,
       promoState,

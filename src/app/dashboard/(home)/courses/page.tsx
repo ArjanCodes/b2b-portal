@@ -65,7 +65,10 @@ export default async function Page({
           </div>
         }
       >
-        <CoursesList filterOwned={filterOwned} />
+        <CoursesList
+          filterOwned={filterOwned}
+          currency={organization.currency}
+        />
       </Suspense>
       {showOnboarding ? <StartTour tour="ORDER" /> : null}
     </main>

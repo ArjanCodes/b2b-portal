@@ -1,4 +1,4 @@
-import type { Course, Organization } from "@prisma/client";
+import type { Course, Organization, Price } from "@prisma/client";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -101,6 +101,7 @@ function makeOrganization(overrides: Partial<Organization> = {}): Organization {
     stripeCustomerId: "cus_123",
     discountPercentage: 0,
     paymentTermDays: null,
+    currency: "eur",
     ...overrides,
   } as Organization;
 }
@@ -119,10 +120,17 @@ function makeInvoice(id: string): Stripe.Response<Stripe.Invoice> {
   return { id } as unknown as Stripe.Response<Stripe.Invoice>;
 }
 
-const stripeProduct = {
-  name: "Pro Course",
-  default_price: { id: "price_123" },
-} as unknown as Stripe.Product;
+const course = { name: "Pro Course" };
+const eurPrice: Price = {
+  stripePriceId: "price_eur",
+  amount: 50_000,
+  currency: "eur",
+};
+const usdPrice: Price = {
+  stripePriceId: "price_usd",
+  amount: 55_000,
+  currency: "usd",
+};
 
 function makeCourse(overrides: Partial<Course> = {}): Course {
   return {
@@ -304,7 +312,7 @@ describe("calculateDueDate", () => {
 
 describe("prepareInvoiceData", () => {
   it("sets send_invoice collection and disables auto_advance", () => {
-    const data = prepareInvoiceData(makeOrganization(), stripeProduct, 3);
+    const data = prepareInvoiceData(makeOrganization(), "Pro Course", 3);
 
     expect(data.collection_method).toBe("send_invoice");
     expect(data.auto_advance).toBe(false);
@@ -312,15 +320,47 @@ describe("prepareInvoiceData", () => {
     expect(data.description).toBe("3 x Pro Course");
   });
 
+  it("invoices a EUR organization in EUR with the full payment method list", () => {
+    const data = prepareInvoiceData(makeOrganization(), "Pro Course", 3);
+
+    expect(data.currency).toBe("eur");
+    expect(data.payment_settings?.payment_method_types).toEqual([
+      "card",
+      "bancontact",
+      "ideal",
+      "sepa_debit",
+      "customer_balance",
+      "link",
+      "revolut_pay",
+      "eps",
+      "giropay",
+      "p24",
+    ]);
+  });
+
+  it("invoices a USD organization in USD with card and Link only", () => {
+    const data = prepareInvoiceData(
+      makeOrganization({ currency: "usd" }),
+      "Pro Course",
+      3,
+    );
+
+    expect(data.currency).toBe("usd");
+    expect(data.payment_settings?.payment_method_types).toEqual([
+      "card",
+      "link",
+    ]);
+  });
+
   it("omits the Reference custom field when no reference is given", () => {
-    const data = prepareInvoiceData(makeOrganization(), stripeProduct, 3);
+    const data = prepareInvoiceData(makeOrganization(), "Pro Course", 3);
     expect(data.custom_fields).toBeUndefined();
   });
 
   it("adds a Reference custom field only when provided", () => {
     const data = prepareInvoiceData(
       makeOrganization(),
-      stripeProduct,
+      "Pro Course",
       3,
       "PO-42",
     );
@@ -331,7 +371,7 @@ describe("prepareInvoiceData", () => {
     expect(() =>
       prepareInvoiceData(
         makeOrganization({ stripeCustomerId: null }),
-        stripeProduct,
+        "Pro Course",
         3,
       ),
     ).toThrow(/no Stripe customer ID/);
@@ -348,7 +388,8 @@ describe("constructInvoice", () => {
 
     const invoice = await constructInvoice({
       organization: makeOrganization({ discountPercentage: 20 }),
-      stripeProduct,
+      course,
+      price: eurPrice,
       quantity: 25,
       promoDiscountPct: 0,
     });
@@ -357,7 +398,27 @@ describe("constructInvoice", () => {
     expect(mockCreateInvoice).toHaveBeenCalledWith(
       expect.objectContaining({ discounts: [{ coupon: "org-discount-20" }] }),
     );
-    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_123", "price_123", 25);
+    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_123", "price_eur", 25);
+  });
+
+  it("adds the USD price to a USD organization's USD invoice", async () => {
+    mockCreateInvoice.mockResolvedValue(makeInvoice("in_usd"));
+    mockAddInvoiceLine.mockResolvedValue(
+      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
+    );
+
+    await constructInvoice({
+      organization: makeOrganization({ currency: "usd" }),
+      course,
+      price: usdPrice,
+      quantity: 4,
+      promoDiscountPct: 0,
+    });
+
+    expect(mockCreateInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: "usd" }),
+    );
+    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_usd", "price_usd", 4);
   });
 
   it("creates an invoice without discounts when none apply", async () => {
@@ -368,7 +429,8 @@ describe("constructInvoice", () => {
 
     await constructInvoice({
       organization: makeOrganization(),
-      stripeProduct,
+      course,
+      price: eurPrice,
       quantity: 1,
       promoDiscountPct: 0,
     });
@@ -557,6 +619,34 @@ describe("fulfillInvoiceSeats", () => {
       1,
       "in_2",
       null,
+    );
+  });
+
+  it("grants seats for a USD invoice like a EUR one", async () => {
+    mockRetrieveProduct.mockResolvedValue({
+      id: "prod_1",
+      metadata: { duration_days: "365" },
+    } as unknown as Stripe.Response<Stripe.Product>);
+
+    const invoice = {
+      ...makeFulfillableInvoice({
+        invoiceId: "in_usd",
+        lineId: "il_usd",
+        productId: "prod_1",
+        quantity: 5,
+      }),
+      currency: "usd",
+    } as Stripe.Invoice;
+
+    await fulfillInvoiceSeats(invoice, makeOrganization({ currency: "usd" }));
+
+    expect(mockGetCourseByStripeId).toHaveBeenCalledWith("prod_1");
+    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
+      "course_1",
+      "org_1",
+      5,
+      "in_usd",
+      365,
     );
   });
 

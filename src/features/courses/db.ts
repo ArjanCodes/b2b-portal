@@ -68,6 +68,7 @@ export const getCoursesWithAvailableSeats = async (organizationId: string) => {
       description: true,
       imageUrl: true,
       archived: true,
+      prices: true,
       seats: {
         where: {
           organizationId,
