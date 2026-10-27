@@ -1,4 +1,9 @@
-import type { Organization, Prisma, User } from "@prisma/client";
+import {
+  Currency,
+  type Organization,
+  type Prisma,
+  type User,
+} from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
@@ -28,8 +33,17 @@ export async function getAndValidateAdminUser(organizationId: string) {
   return adminUser;
 }
 
+export function currencyForCountry(
+  country: string | null | undefined,
+): Currency {
+  return country?.trim().toUpperCase() === "US" ? Currency.usd : Currency.eur;
+}
+
 export function toOrganizationDirectoryRow(
-  organization: Pick<Organization, "id" | "name" | "status" | "createdAt"> & {
+  organization: Pick<
+    Organization,
+    "id" | "name" | "status" | "currency" | "createdAt"
+  > & {
     users: Pick<User, "email" | "role" | "lastActive">[];
     _count: { seats: number };
   },
@@ -40,6 +54,7 @@ export function toOrganizationDirectoryRow(
     id: organization.id,
     name: organization.name,
     status: organization.status,
+    currency: organization.currency,
     createdAt: organization.createdAt,
     adminEmail: admin?.email ?? "N/A",
     lastActive: admin?.lastActive ?? null,
@@ -212,8 +227,8 @@ export async function provisionOrganization(input: {
   taxId?: { value: string; country: string } | null;
   organization: Omit<
     Prisma.OrganizationCreateInput,
-    "appId" | "stripeCustomerId"
-  >;
+    "appId" | "stripeCustomerId" | "billingAddress"
+  > & { billingAddress: Prisma.BillingAddressCreateInput };
   adminUser: Omit<Prisma.UserUncheckedCreateInput, "organizationId">;
 }) {
   // Compensating cleanups, applied in reverse on any failure. Each step pushes
@@ -261,6 +276,9 @@ export async function provisionOrganization(input: {
     logger.info(`Creating organization ${input.organization.name}`);
     const organization = await createOrganization({
       ...input.organization,
+      currency:
+        input.organization.currency ??
+        currencyForCountry(input.organization.billingAddress.country),
       appId: randomToken(),
       stripeCustomerId,
     });

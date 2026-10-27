@@ -57,7 +57,7 @@ import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 export const createOrganizationAction = sysAdminActionClient
   .inputSchema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {
-    const { name, contactPerson, billingEmail } = parsedInput;
+    const { name, contactPerson, billingEmail, currency } = parsedInput;
 
     if (parsedInput.stripeCustomerId) {
       const existingOrganization = await getOrganizationByStripeCustomerId(
@@ -78,6 +78,7 @@ export const createOrganizationAction = sysAdminActionClient
       organization: {
         name,
         billingEmail: billingEmail || contactPerson.email,
+        currency,
         billingAddress: {
           line1: "",
           line2: "",
@@ -114,6 +115,7 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       stripeCustomerId,
       seatAccessPolicy,
       invoiceFinalizationPolicy,
+      currency,
       paymentTermDays,
       billingAddress,
       taxId,
@@ -137,6 +139,7 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       stripeCustomerId,
       seatAccessPolicy,
       invoiceFinalizationPolicy,
+      currency,
       paymentTermDays,
       discountPercentage,
       notes,

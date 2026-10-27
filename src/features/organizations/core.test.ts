@@ -1,10 +1,15 @@
+import { Currency, type Organization, type User } from "@prisma/client";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { createUser } from "@/features/auth/db";
 import { updateTaxIdForCustomer } from "@/features/billing/stripe";
 import {
+  currencyForCountry,
+  provisionOrganization,
   toOrganizationDirectoryRow,
   updateStripeCustomer,
 } from "@/features/organizations/core";
+import { createOrganization } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
 
@@ -139,6 +144,7 @@ describe("toOrganizationDirectoryRow", () => {
     id: "org-1",
     name: "Acme Inc",
     status: "ACTIVE" as const,
+    currency: Currency.usd,
     createdAt: new Date("2026-01-01"),
     _count: { seats: 3 },
   };
@@ -166,6 +172,7 @@ describe("toOrganizationDirectoryRow", () => {
       id: "org-1",
       name: "Acme Inc",
       status: "ACTIVE",
+      currency: "usd",
       createdAt: organization.createdAt,
       adminEmail: "admin@acme.com",
       lastActive: adminLastActive,
@@ -180,5 +187,66 @@ describe("toOrganizationDirectoryRow", () => {
     expect(row.adminEmail).toBe("N/A");
     expect(row.lastActive).toBeNull();
     expect(row.usersCount).toBe(0);
+  });
+});
+
+describe("currencyForCountry", () => {
+  it.each([
+    ["US", Currency.usd],
+    ["us", Currency.usd],
+    [" US ", Currency.usd],
+    ["NL", Currency.eur],
+    ["", Currency.eur],
+    [null, Currency.eur],
+    [undefined, Currency.eur],
+  ])("maps %j to %s", (country, currency) => {
+    expect(currencyForCountry(country)).toBe(currency);
+  });
+});
+
+describe("provisionOrganization currency", () => {
+  const mockCreateOrganization = vi.mocked(createOrganization);
+  const mockCreateUser = vi.mocked(createUser);
+
+  const provision = (
+    country: string,
+    currency?: Currency,
+  ): ReturnType<typeof provisionOrganization> =>
+    provisionOrganization({
+      stripeCustomer: { existingId: "cus_1" },
+      organization: {
+        name: "Acme Inc",
+        billingAddress: { ...baseInput.billingAddress, country },
+        currency,
+      },
+      adminUser: {
+        email: "admin@acme.test",
+        name: "Admin",
+        passwordHash: "hash",
+      },
+    });
+
+  beforeEach(() => {
+    mockCreateOrganization.mockResolvedValue({ id: "org-1" } as Organization);
+    mockCreateUser.mockResolvedValue({ id: "user-1" } as User);
+  });
+
+  it.each([
+    ["US", Currency.usd],
+    ["NL", Currency.eur],
+  ])("derives the currency from billing country %s", async (country, currency) => {
+    await provision(country);
+
+    expect(mockCreateOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({ currency }),
+    );
+  });
+
+  it("keeps an explicit currency over the country default", async () => {
+    await provision("NL", Currency.usd);
+
+    expect(mockCreateOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({ currency: Currency.usd }),
+    );
   });
 });

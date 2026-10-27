@@ -2,6 +2,7 @@ import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
 import { SortHeader } from "@/components/admin/sort-header";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
+import { CURRENCY_LABELS } from "@/features/organizations/labels";
 import { formatDateShort } from "@/lib/helpers/date";
 import type { TableOrganization } from "./data-table";
 
@@ -39,6 +40,16 @@ export const columns: ColumnDef<TableOrganization>[] = [
     cell: ({ row }) => <OrganizationStatusBadge status={row.original.status} />,
     filterFn: (row, columnId, statuses: string[]) =>
       statuses.includes(row.getValue(columnId)),
+  },
+  {
+    accessorKey: "currency",
+    size: 90,
+    header: ({ column }) => <SortHeader column={column} label="Currency" />,
+    cell: ({ row }) => (
+      <span className="text-[13px] text-secondary-foreground">
+        {CURRENCY_LABELS[row.original.currency]}
+      </span>
+    ),
   },
   {
     accessorKey: "usersCount",

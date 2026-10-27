@@ -135,6 +135,7 @@ model Organization {
   seatAccessPolicy          SeatAccessPolicy          @default(INVOICE_FINALIZED)
   invoiceFinalizationPolicy InvoiceFinalizationPolicy @default(MANUAL)
   paymentTermDays           Int                       @default(30)
+  currency                  Currency                  @default(eur)
   billingAddress            BillingAddress
   billingEmail              String?
   taxId                     String?

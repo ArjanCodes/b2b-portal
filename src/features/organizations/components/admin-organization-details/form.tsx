@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  Currency,
   InvoiceFinalizationPolicy,
   type Organization,
   SeatAccessPolicy,
@@ -29,6 +30,7 @@ import {
 } from "@/components/ui/select";
 import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
 import {
+  CURRENCY_LABELS,
   INVOICE_FINALIZATION_LABELS,
   SEAT_ACCESS_LABELS,
 } from "@/features/organizations/labels";
@@ -95,6 +97,7 @@ export const UpdateOrganization = (props: Props) => {
         seatAccessPolicy: organization.seatAccessPolicy || "INVOICE_FINALIZED",
         invoiceFinalizationPolicy:
           organization.invoiceFinalizationPolicy || "MANUAL",
+        currency: organization.currency,
         paymentTermDays: organization.paymentTermDays || 30,
         billingAddress: organization.billingAddress || {
           line1: "",
@@ -338,23 +341,52 @@ export const UpdateOrganization = (props: Props) => {
                   </FormItem>
                 )}
               />
-              <FormField
-                control={form.control}
-                name="taxId"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel className={labelClassName}>Tax ID</FormLabel>
-                    <FormControl>
-                      <Input
-                        placeholder="Tax ID"
-                        className="rounded-lg"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
+              <Pair>
+                <FormField
+                  control={form.control}
+                  name="taxId"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>Tax ID</FormLabel>
+                      <FormControl>
+                        <Input
+                          placeholder="Tax ID"
+                          className="rounded-lg"
+                          {...field}
+                        />
+                      </FormControl>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+                <FormField
+                  control={form.control}
+                  name="currency"
+                  render={({ field }) => (
+                    <FormItem>
+                      <FormLabel className={labelClassName}>Currency</FormLabel>
+                      <Select
+                        onValueChange={field.onChange}
+                        value={field.value}
+                      >
+                        <FormControl>
+                          <SelectTrigger className="rounded-lg">
+                            <SelectValue placeholder="Select a currency" />
+                          </SelectTrigger>
+                        </FormControl>
+                        <SelectContent>
+                          {Object.values(Currency).map((currency) => (
+                            <SelectItem key={currency} value={currency}>
+                              {CURRENCY_LABELS[currency]}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                      <FormMessage />
+                    </FormItem>
+                  )}
+                />
+              </Pair>
               <Pair>
                 <FormField
                   control={form.control}
