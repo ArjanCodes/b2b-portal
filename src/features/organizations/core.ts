@@ -12,6 +12,7 @@ import { createUser, getUsersByOrganization } from "@/features/auth/db";
 import {
   createCustomer,
   deleteCustomer,
+  listCurrencyLocks,
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
 import { randomToken } from "@/lib/auth/crypto";
@@ -37,6 +38,53 @@ export function currencyForCountry(
   country: string | null | undefined,
 ): Currency {
   return country?.trim().toUpperCase() === "US" ? Currency.usd : Currency.eur;
+}
+
+export function currencySwitchBlocker(input: {
+  quotes: Stripe.Quote[];
+  invoices: Stripe.Invoice[];
+  invoiceItems: Stripe.InvoiceItem[];
+  from: Currency;
+  to: Currency;
+}): string | null {
+  const { quotes, invoices, invoiceItems } = input;
+
+  if (input.from === input.to) {
+    return null;
+  }
+
+  const from = input.from.toUpperCase();
+  const to = input.to.toUpperCase();
+
+  if (
+    quotes.some((quote) => quote.status === "draft" || quote.status === "open")
+  ) {
+    return `A quote in ${from} is still open. Cancel it before switching to ${to}.`;
+  }
+
+  if (invoiceItems.some((item) => item.invoice === null)) {
+    return `A pending invoice item in ${from} blocks the switch. Remove it before switching to ${to}.`;
+  }
+
+  if (invoices.some((invoice) => invoice.status === "open")) {
+    return `An invoice in ${from} is still open. Pay or cancel it before switching to ${to}.`;
+  }
+
+  return null;
+}
+
+export async function findCurrencySwitchBlocker(
+  stripeCustomerId: string,
+  from: Currency,
+  to: Currency,
+): Promise<string | null> {
+  if (from === to) {
+    return null;
+  }
+
+  const locks = await listCurrencyLocks(stripeCustomerId);
+
+  return currencySwitchBlocker({ ...locks, from, to });
 }
 
 export function toOrganizationDirectoryRow(

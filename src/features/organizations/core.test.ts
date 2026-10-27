@@ -2,9 +2,14 @@ import { Currency, type Organization, type User } from "@prisma/client";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser } from "@/features/auth/db";
-import { updateTaxIdForCustomer } from "@/features/billing/stripe";
+import {
+  listCurrencyLocks,
+  updateTaxIdForCustomer,
+} from "@/features/billing/stripe";
 import {
   currencyForCountry,
+  currencySwitchBlocker,
+  findCurrencySwitchBlocker,
   provisionOrganization,
   toOrganizationDirectoryRow,
   updateStripeCustomer,
@@ -19,6 +24,7 @@ vi.mock("@/lib/integrations/stripe", () => ({
 vi.mock("@/features/billing/stripe", () => ({
   createCustomer: vi.fn(),
   deleteCustomer: vi.fn(),
+  listCurrencyLocks: vi.fn(),
   updateTaxIdForCustomer: vi.fn(),
 }));
 vi.mock("@/lib/integrations/scaleway", () => ({ sendMail: vi.fn() }));
@@ -248,5 +254,127 @@ describe("provisionOrganization currency", () => {
     expect(mockCreateOrganization).toHaveBeenCalledWith(
       expect.objectContaining({ currency: Currency.usd }),
     );
+  });
+});
+
+describe("currencySwitchBlocker", () => {
+  const openQuote = { id: "qt_1", status: "open" } as Stripe.Quote;
+  const draftQuote = { id: "qt_2", status: "draft" } as Stripe.Quote;
+  const acceptedQuote = { id: "qt_3", status: "accepted" } as Stripe.Quote;
+  const pendingItem = { id: "ii_1", invoice: null } as Stripe.InvoiceItem;
+  const invoicedItem = { id: "ii_2", invoice: "in_9" } as Stripe.InvoiceItem;
+  const openInvoice = { id: "in_1", status: "open" } as Stripe.Invoice;
+  const paidInvoice = { id: "in_2", status: "paid" } as Stripe.Invoice;
+
+  const clear = {
+    quotes: [],
+    invoices: [],
+    invoiceItems: [],
+    from: Currency.eur,
+    to: Currency.usd,
+  };
+
+  it("allows keeping the same currency even with open items", () => {
+    expect(
+      currencySwitchBlocker({
+        quotes: [openQuote],
+        invoices: [openInvoice],
+        invoiceItems: [pendingItem],
+        from: Currency.eur,
+        to: Currency.eur,
+      }),
+    ).toBeNull();
+  });
+
+  it("allows the switch when nothing is open", () => {
+    expect(currencySwitchBlocker(clear)).toBeNull();
+  });
+
+  it("ignores closed quotes, invoiced items and paid invoices", () => {
+    expect(
+      currencySwitchBlocker({
+        ...clear,
+        quotes: [acceptedQuote],
+        invoiceItems: [invoicedItem],
+        invoices: [paidInvoice],
+      }),
+    ).toBeNull();
+  });
+
+  it.each([
+    ["open", openQuote],
+    ["draft", draftQuote],
+  ])("names a %s quote", (_status, quote) => {
+    expect(currencySwitchBlocker({ ...clear, quotes: [quote] })).toBe(
+      "A quote in EUR is still open. Cancel it before switching to USD.",
+    );
+  });
+
+  it("names a pending invoice item", () => {
+    expect(
+      currencySwitchBlocker({
+        ...clear,
+        from: Currency.usd,
+        to: Currency.eur,
+        invoiceItems: [pendingItem],
+      }),
+    ).toBe(
+      "A pending invoice item in USD blocks the switch. Remove it before switching to EUR.",
+    );
+  });
+
+  it("names an open invoice", () => {
+    expect(currencySwitchBlocker({ ...clear, invoices: [openInvoice] })).toBe(
+      "An invoice in EUR is still open. Pay or cancel it before switching to USD.",
+    );
+  });
+
+  it("names the quote before the invoice item and the invoice", () => {
+    expect(
+      currencySwitchBlocker({
+        ...clear,
+        quotes: [openQuote],
+        invoiceItems: [pendingItem],
+        invoices: [openInvoice],
+      }),
+    ).toBe("A quote in EUR is still open. Cancel it before switching to USD.");
+  });
+
+  it("names the invoice item before the invoice", () => {
+    expect(
+      currencySwitchBlocker({
+        ...clear,
+        invoiceItems: [pendingItem],
+        invoices: [openInvoice],
+      }),
+    ).toBe(
+      "A pending invoice item in EUR blocks the switch. Remove it before switching to USD.",
+    );
+  });
+});
+
+describe("findCurrencySwitchBlocker", () => {
+  const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
+
+  it("skips Stripe when the currency does not change", async () => {
+    await expect(
+      findCurrencySwitchBlocker("cus_1", Currency.eur, Currency.eur),
+    ).resolves.toBeNull();
+    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
+  });
+
+  it("decides from the customer's open items", async () => {
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [],
+      invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice],
+      invoiceItems: [],
+    });
+
+    await expect(
+      findCurrencySwitchBlocker("cus_1", Currency.eur, Currency.usd),
+    ).resolves.toBe(
+      "An invoice in EUR is still open. Pay or cancel it before switching to USD.",
+    );
+    expect(mockListCurrencyLocks).toHaveBeenCalledWith("cus_1");
   });
 });

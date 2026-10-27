@@ -1,3 +1,4 @@
+import { Currency } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import {
   Breadcrumb,
@@ -14,10 +15,11 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { loadCourseContent } from "@/features/courses/content";
-import { priceInCurrency } from "@/features/courses/core";
+import { isOrderableIn, priceInCurrency } from "@/features/courses/core";
 import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
+import { CurrencySwitcher } from "@/features/orders/components/currency-switcher";
 import { OrderFormProvider } from "@/features/orders/components/order-form-provider";
 import { OrganizationDetails } from "@/features/orders/components/organization-details";
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
@@ -56,6 +58,10 @@ export default async function Page(props: Props) {
   if (!price) {
     notFound();
   }
+
+  const availableCurrencies = Object.values(Currency).filter((currency) =>
+    isOrderableIn(course, currency),
+  );
 
   const markdownDescription = await loadCourseContent(course.slug);
 
@@ -99,6 +105,12 @@ export default async function Page(props: Props) {
               durationDays={durationDays}
             />
             <CreateOrderForm />
+            {availableCurrencies.length > 1 ? (
+              <CurrencySwitcher
+                currency={price.currency}
+                available={availableCurrencies}
+              />
+            ) : null}
             <PriceBreakdown productName={course.name} />
             <div className="mt-8">
               <OrganizationDetails

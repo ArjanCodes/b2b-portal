@@ -4,6 +4,7 @@ import {
   type Organization,
   type User,
 } from "@prisma/client";
+import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getUserByEmail,
@@ -11,6 +12,7 @@ import {
   updateUserById,
 } from "@/features/auth/db";
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
+import { listCurrencyLocks } from "@/features/billing/stripe";
 import {
   adminSendPasswordResetLinkAction,
   adminUpdateOrganizationAction,
@@ -83,12 +85,14 @@ vi.mock("@/features/organizations/invitations", () => ({
   createAndSendInvitation: vi.fn(),
 }));
 
-vi.mock("@/features/organizations/core", () => ({
+vi.mock("@/features/organizations/core", async (importOriginal) => ({
+  ...(await importOriginal<typeof import("@/features/organizations/core")>()),
   provisionOrganization: vi.fn(),
   updateStripeCustomer: vi.fn(),
 }));
 vi.mock("@/lib/auth/password", () => ({ hashPassword: vi.fn() }));
-vi.mock("@/features/billing/stripe", () => ({}));
+vi.mock("@/features/billing/stripe", () => ({ listCurrencyLocks: vi.fn() }));
+vi.mock("@/lib/integrations/stripe", () => ({ default: {} }));
 vi.mock("@/features/seats/db", () => ({}));
 vi.mock("@/lib/authenticator", () => ({}));
 vi.mock("@/lib/integrations/scaleway", () => ({}));
@@ -104,6 +108,7 @@ const mockGetOrganizationById = vi.mocked(getOrganizationById);
 const mockCreateAndSendInvitation = vi.mocked(createAndSendInvitation);
 const mockProvisionOrganization = vi.mocked(provisionOrganization);
 const mockUpdateOrganizationById = vi.mocked(updateOrganizationById);
+const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
 
 const makeUser = (overrides: Partial<User> = {}) =>
   ({
@@ -350,12 +355,55 @@ describe("adminUpdateOrganizationAction currency", () => {
     },
   };
 
-  it("persists the currency", async () => {
+  beforeEach(() => {
+    mockGetOrganizationById.mockResolvedValue({
+      id: "org_1",
+      name: "Acme Corp",
+      currency: Currency.eur,
+    } as Organization);
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [],
+      invoices: [],
+      invoiceItems: [],
+    });
+  });
+
+  it("persists the currency when nothing blocks the switch", async () => {
     await adminUpdateOrganizationAction({ ...input, currency: Currency.usd });
 
+    expect(mockListCurrencyLocks).toHaveBeenCalledWith(input.stripeCustomerId);
     expect(mockUpdateOrganizationById).toHaveBeenCalledWith(
       "org_1",
       expect.objectContaining({ currency: Currency.usd }),
+    );
+  });
+
+  it("refuses the switch and names the blocker", async () => {
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [{ id: "qt_1", status: "open" } as Stripe.Quote],
+      invoices: [],
+      invoiceItems: [],
+    });
+
+    const result = await adminUpdateOrganizationAction({
+      ...input,
+      currency: Currency.usd,
+    });
+
+    expect(result).toEqual({
+      serverError:
+        "A quote in EUR is still open. Cancel it before switching to USD.",
+    });
+    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+  });
+
+  it("skips the guard when the currency is unchanged", async () => {
+    await adminUpdateOrganizationAction({ ...input, currency: Currency.eur });
+
+    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
+    expect(mockUpdateOrganizationById).toHaveBeenCalledWith(
+      "org_1",
+      expect.objectContaining({ currency: Currency.eur }),
     );
   });
 

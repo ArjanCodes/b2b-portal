@@ -71,6 +71,21 @@ export const listInvoices = async (
   );
 };
 
+export const listCurrencyLocks = async (customerId: string) => {
+  const [draftQuotes, openQuotes, invoices, invoiceItems] = await Promise.all([
+    stripe.quotes.list({ customer: customerId, status: "draft", limit: 1 }),
+    stripe.quotes.list({ customer: customerId, status: "open", limit: 1 }),
+    stripe.invoices.list({ customer: customerId, status: "open", limit: 1 }),
+    stripe.invoiceItems.list({ customer: customerId, pending: true, limit: 1 }),
+  ]);
+
+  return {
+    quotes: [...draftQuotes.data, ...openQuotes.data],
+    invoices: invoices.data,
+    invoiceItems: invoiceItems.data,
+  };
+};
+
 export const createInvoice = async (
   invoiceData: Stripe.InvoiceCreateParams,
 ) => {
