@@ -373,6 +373,230 @@ describe("stripe quotes", () => {
   });
 });
 
+describe("stripe currency", () => {
+  const MISMATCH =
+    "The currency of the prices specified on the line items must match the currency of the customer.";
+
+  async function retrieveCustomer(id: string): Promise<Stripe.Customer> {
+    return (await stripe.customers.retrieve(id)) as Stripe.Customer;
+  }
+
+  function seedPrices() {
+    const {
+      priceId: eurPriceId,
+      extraPriceIds: [usdPriceId],
+    } = fake.stripe.seedProduct({
+      currency: "eur",
+      prices: [{ currency: "usd", unitAmount: 12000 }],
+    });
+
+    return { eurPriceId, usdPriceId };
+  }
+
+  it("leaves the customer currency null until the first quote sets it", async () => {
+    const { usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+
+    expect(customer.currency).toBeNull();
+
+    await stripe.quotes.create({
+      customer: customer.id,
+      line_items: [{ price: usdPriceId, quantity: 1 }],
+    });
+
+    expect((await retrieveCustomer(customer.id)).currency).toBe("usd");
+  });
+
+  it("rejects a mismatched quote while a draft quote exists, and allows it after cancel", async () => {
+    const { eurPriceId, usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const draft = await stripe.quotes.create({
+      customer: customer.id,
+      line_items: [{ price: eurPriceId, quantity: 1 }],
+    });
+
+    await expect(
+      stripe.quotes.create({
+        customer: customer.id,
+        line_items: [{ price: usdPriceId, quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({
+      type: "StripeInvalidRequestError",
+      statusCode: 400,
+      message: MISMATCH,
+    });
+
+    await stripe.quotes.cancel(draft.id);
+
+    const usdQuote = await stripe.quotes.create({
+      customer: customer.id,
+      line_items: [{ price: usdPriceId, quantity: 1 }],
+    });
+
+    expect(usdQuote.currency).toBe("usd");
+    expect((await retrieveCustomer(customer.id)).currency).toBe("usd");
+  });
+
+  it("rejects mismatched invoice lines while a pending invoice item exists", async () => {
+    const { eurPriceId, usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    await stripe.invoiceItems.create({
+      customer: customer.id,
+      pricing: { price: eurPriceId },
+    });
+    const invoice = await stripe.invoices.create({ customer: customer.id });
+
+    await expect(
+      stripe.invoices.addLines(invoice.id, {
+        lines: [{ pricing: { price: usdPriceId }, quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: MISMATCH });
+  });
+
+  it("rejects mismatched invoice lines while an open invoice exists", async () => {
+    const { eurPriceId, usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    fake.stripe.seedInvoice(
+      customer.id,
+      [{ priceId: eurPriceId, quantity: 1 }],
+      {
+        status: "open",
+      },
+    );
+    const invoice = await stripe.invoices.create({ customer: customer.id });
+
+    await expect(
+      stripe.invoices.addLines(invoice.id, {
+        lines: [{ pricing: { price: usdPriceId }, quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: MISMATCH });
+
+    expect(
+      (await stripe.invoices.retrieve(invoice.id)).lines.data,
+    ).toHaveLength(0);
+  });
+
+  it("rejects a line that does not match the draft invoice's own currency", async () => {
+    const { usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const invoice = await stripe.invoices.create({
+      customer: customer.id,
+      currency: "eur",
+    });
+
+    await expect(
+      stripe.invoices.addLines(invoice.id, {
+        lines: [{ pricing: { price: usdPriceId }, quantity: 1 }],
+      }),
+    ).rejects.toMatchObject({ statusCode: 400, message: MISMATCH });
+  });
+
+  it("lets a paid invoice stand while a quote in another currency flips the customer", async () => {
+    const { eurPriceId, usdPriceId } = seedPrices();
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    fake.stripe.seedInvoice(
+      customer.id,
+      [{ priceId: eurPriceId, quantity: 1 }],
+      {
+        status: "paid",
+      },
+    );
+
+    expect((await retrieveCustomer(customer.id)).currency).toBe("eur");
+
+    await stripe.quotes.create({
+      customer: customer.id,
+      line_items: [{ price: usdPriceId, quantity: 1 }],
+    });
+
+    expect((await retrieveCustomer(customer.id)).currency).toBe("usd");
+  });
+
+  it("lists the prices of a product and honors the active filter", async () => {
+    const {
+      productId,
+      priceId,
+      extraPriceIds: [usdPriceId, retiredPriceId],
+    } = fake.stripe.seedProduct({
+      prices: [
+        { currency: "usd", unitAmount: 12000 },
+        { currency: "gbp", unitAmount: 9000, active: false },
+      ],
+    });
+    fake.stripe.seedProduct();
+
+    const all = await stripe.prices.list({ product: productId });
+    const active = await stripe.prices.list({
+      product: productId,
+      active: true,
+      limit: 100,
+    });
+
+    expect(all.data.map((price) => price.id)).toEqual([
+      priceId,
+      usdPriceId,
+      retiredPriceId,
+    ]);
+    expect(active.data.map((price) => price.id)).toEqual([priceId, usdPriceId]);
+    expect(active.data[1]).toMatchObject({
+      currency: "usd",
+      unit_amount: 12000,
+      active: true,
+    });
+  });
+
+  it("creates, lists pending and deletes invoice items", async () => {
+    const { eurPriceId } = seedPrices();
+    const acme = await stripe.customers.create({ name: "Acme BV" });
+    const other = await stripe.customers.create({ name: "Other BV" });
+    const item = await stripe.invoiceItems.create({
+      customer: acme.id,
+      pricing: { price: eurPriceId },
+      quantity: 2,
+    });
+    await stripe.invoiceItems.create({
+      customer: other.id,
+      pricing: { price: eurPriceId },
+    });
+
+    expect(item).toMatchObject({ currency: "eur", quantity: 2, invoice: null });
+
+    const pending = await stripe.invoiceItems.list({
+      customer: acme.id,
+      pending: true,
+    });
+    expect(pending.data.map((entry) => entry.id)).toEqual([item.id]);
+
+    const deleted = await stripe.invoiceItems.del(item.id);
+    expect(deleted.deleted).toBe(true);
+
+    const after = await stripe.invoiceItems.list({
+      customer: acme.id,
+      pending: true,
+    });
+    expect(after.data).toHaveLength(0);
+  });
+
+  it("rejects currency on customer create and update", async () => {
+    await expect(
+      stripe.customers.create({
+        name: "Acme BV",
+        currency: "usd",
+      } as Stripe.CustomerCreateParams),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      message: "Received unknown parameter: currency",
+    });
+
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+
+    await expect(
+      stripe.customers.update(customer.id, {
+        currency: "usd",
+      } as Stripe.CustomerUpdateParams),
+    ).rejects.toMatchObject({ statusCode: 400 });
+  });
+});
 describe("reset", () => {
   it("clears emulated state, faults and recorded traffic", async () => {
     const customer = await stripe.customers.create({ name: "Acme BV" });

@@ -36,6 +36,8 @@ export interface CustomerRecord {
   description: string | null;
   address: AddressRecord | null;
   metadata: Record<string, string>;
+  /** Null until the first quote, invoice line or invoice item sets it. */
+  currency: string | null;
   deleted: boolean;
 }
 
@@ -53,6 +55,7 @@ export interface StripeCustomerSeed {
   email?: string | null;
   address?: Partial<AddressRecord> | null;
   metadata?: Record<string, string>;
+  currency?: string | null;
 }
 
 type CustomerRoutes = RouteHandlers<
@@ -110,6 +113,7 @@ export function seedCustomer(
     description: null,
     address: toAddress(seed.address ?? null),
     metadata: seed.metadata ?? {},
+    currency: seed.currency ?? null,
     deleted: false,
   });
 
@@ -157,7 +161,7 @@ function serializeCustomer(
     description: customer.description,
     address: customer.address,
     metadata: customer.metadata,
-    currency: null,
+    currency: customer.currency,
     delinquent: false,
     discount: null,
     livemode: false,
@@ -215,9 +219,22 @@ export function withLiveCustomer(
   );
 }
 
+/** Stripe sets a customer's currency from what it bills, never from a write. */
+function rejectsCurrency(request: FakeRequest): FakeReply | null {
+  return request.input.currency === undefined
+    ? null
+    : invalidRequest("Received unknown parameter: currency");
+}
+
 export function customerRoutes(store: StripeStore): CustomerRoutes {
   return {
     [STRIPE_ROUTES.createCustomer]: (request) => {
+      const rejection = rejectsCurrency(request);
+
+      if (rejection) {
+        return rejection;
+      }
+
       const id = store.nextId("cus");
       const customer: CustomerRecord = {
         id,
@@ -227,6 +244,7 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
         description: asString(request.input.description) ?? null,
         address: addressFromInput(request.input.address),
         metadata: asStringRecord(request.input.metadata),
+        currency: null,
         deleted: false,
       };
       store.customers.set(id, customer);
@@ -243,6 +261,12 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
 
     [STRIPE_ROUTES.updateCustomer]: (request) =>
       withLiveCustomer(store, request.params.id, (customer) => {
+        const rejection = rejectsCurrency(request);
+
+        if (rejection) {
+          return rejection;
+        }
+
         const name = asString(request.input.name);
         const email = asString(request.input.email);
         const description = asString(request.input.description);

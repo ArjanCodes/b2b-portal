@@ -22,10 +22,12 @@ import {
   seedCoupon,
   seedPromotionCode,
 } from "./discounts";
+import { invoiceItemRoutes } from "./invoice-items";
 import {
   type InvoiceRecord,
   invoiceRoutes,
   invoicesFor,
+  type StripeInvoiceSeedOptions,
   seedInvoice,
 } from "./invoices";
 import {
@@ -54,6 +56,7 @@ import { createStore } from "./store";
 
 export type { StripeCustomerSeed } from "./customers";
 export type { StripeCouponSeed, StripePromotionCodeSeed } from "./discounts";
+export type { StripeInvoiceSeedOptions } from "./invoices";
 export type {
   SeededProduct,
   StripeProductSeed,
@@ -73,6 +76,7 @@ export class StripeFake implements FakeService {
     ...customerRoutes(this.store),
     ...productRoutes(this.store),
     ...invoiceRoutes(this.store),
+    ...invoiceItemRoutes(this.store),
     ...quoteRoutes(this.store),
     ...discountRoutes(this.store),
   } satisfies RouteHandlers<StripeRouteKey>;
@@ -122,8 +126,9 @@ export class StripeFake implements FakeService {
   seedInvoice(
     customerId: string,
     lines: { priceId: string; quantity: number }[] = [],
+    options: StripeInvoiceSeedOptions = {},
   ): string {
-    return seedInvoice(this.store, customerId, lines);
+    return seedInvoice(this.store, customerId, lines, options);
   }
 
   getCustomer(id: string): CustomerRecord | undefined {

@@ -9,8 +9,10 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, RouteHandlers } from "../service";
+import { adoptCurrency, currencyConflict, currencyMismatch } from "./currency";
 import { withLiveCustomer } from "./customers";
 import { couponDiscount } from "./discounts";
+import type { PriceRecord } from "./products";
 import {
   DEFAULT_CURRENCY,
   invalidRequest,
@@ -44,6 +46,8 @@ export interface InvoiceRecord {
   id: string;
   customer: string;
   currency: string;
+  /** The `currency` passed on create, which the first line must then match. */
+  requested_currency: string | null;
   status: "draft" | "open" | "paid" | "void";
   number: string | null;
   description: string | null;
@@ -71,11 +75,21 @@ type InvoiceRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.sendInvoice
 >;
 
-function newInvoice(store: StripeStore, customerId: string): InvoiceRecord {
+export interface StripeInvoiceSeedOptions {
+  /** Defaults to `draft`. Any other status is seeded as finalized. */
+  status?: InvoiceRecord["status"];
+}
+
+function newInvoice(
+  store: StripeStore,
+  customerId: string,
+  currency: string | null = null,
+): InvoiceRecord {
   const invoice: InvoiceRecord = {
     id: store.nextId("in"),
     customer: customerId,
-    currency: DEFAULT_CURRENCY,
+    currency: currency ?? DEFAULT_CURRENCY,
+    requested_currency: currency,
     status: "draft",
     number: null,
     description: null,
@@ -97,19 +111,12 @@ function newInvoice(store: StripeStore, customerId: string): InvoiceRecord {
   return invoice;
 }
 
-/** Adds a line, or answers with the 404 for a price that does not exist. */
 function appendLine(
   store: StripeStore,
   invoice: InvoiceRecord,
-  priceId: string,
+  price: PriceRecord,
   quantity: number,
-): FakeReply | null {
-  const price = store.prices.get(priceId);
-
-  if (!price) {
-    return resourceMissing(`No such price: '${priceId}'`);
-  }
-
+): void {
   const product = store.products.get(price.product);
 
   invoice.currency = price.currency;
@@ -122,8 +129,11 @@ function appendLine(
     amount: price.unit_amount * quantity,
     currency: price.currency,
   });
+}
 
-  return null;
+/** The currency every line on the invoice must share, once one is fixed. */
+function fixedCurrency(invoice: InvoiceRecord): string | null {
+  return invoice.lines[0]?.currency ?? invoice.requested_currency;
 }
 
 /**
@@ -235,11 +245,24 @@ export function seedInvoice(
   store: StripeStore,
   customerId: string,
   lines: { priceId: string; quantity: number }[] = [],
+  options: StripeInvoiceSeedOptions = {},
 ): string {
   const invoice = newInvoice(store, customerId);
 
   for (const line of lines) {
-    appendLine(store, invoice, line.priceId, line.quantity);
+    const price = store.prices.get(line.priceId);
+    if (price) {
+      appendLine(store, invoice, price, line.quantity);
+    }
+  }
+
+  if (invoice.lines.length > 0) {
+    adoptCurrency(store, customerId, invoice.currency);
+  }
+
+  if (options.status && options.status !== "draft") {
+    finalizeDraft(invoice);
+    invoice.status = options.status;
   }
 
   return invoice.id;
@@ -297,7 +320,11 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
       }
 
       return withLiveCustomer(store, customerId, (customer) => {
-        const invoice = newInvoice(store, customer.id);
+        const invoice = newInvoice(
+          store,
+          customer.id,
+          asString(request.input.currency) ?? null,
+        );
 
         invoice.description = asString(request.input.description) ?? null;
         invoice.due_date = asNumber(request.input.due_date) ?? null;
@@ -374,6 +401,8 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           );
         }
 
+        const lines: { price: PriceRecord; quantity: number }[] = [];
+
         for (const entry of asArray(request.input.lines)) {
           const line = asRecord(entry);
           const priceId = asString(asRecord(line.pricing).price);
@@ -384,17 +413,37 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
             );
           }
 
-          const failure = appendLine(
-            store,
-            invoice,
-            priceId,
-            asNumber(line.quantity) ?? 1,
-          );
+          const price = store.prices.get(priceId);
 
-          if (failure) {
-            return failure;
+          if (!price) {
+            return resourceMissing(`No such price: '${priceId}'`);
           }
+
+          lines.push({ price, quantity: asNumber(line.quantity) ?? 1 });
         }
+
+        if (lines.length === 0) {
+          return ok(serializeInvoice(store, invoice));
+        }
+
+        const currency = fixedCurrency(invoice) ?? lines[0].price.currency;
+
+        if (lines.some((line) => line.price.currency !== currency)) {
+          return currencyMismatch();
+        }
+
+        const customer = store.customers.get(invoice.customer);
+        const conflict =
+          customer && currencyConflict(store, customer, currency);
+
+        if (conflict) {
+          return conflict;
+        }
+
+        for (const line of lines) {
+          appendLine(store, invoice, line.price, line.quantity);
+        }
+        adoptCurrency(store, invoice.customer, currency);
 
         return ok(serializeInvoice(store, invoice));
       }),

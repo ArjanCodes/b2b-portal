@@ -1,4 +1,5 @@
 import {
+  asBoolean,
   asNumber,
   asRecord,
   asString,
@@ -13,6 +14,7 @@ import {
   list,
   nowInSeconds,
   ok,
+  paginate,
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
@@ -24,6 +26,7 @@ export interface PriceRecord {
   product: string;
   currency: string;
   unit_amount: number;
+  active: boolean;
   created: number;
 }
 
@@ -47,12 +50,16 @@ export interface StripeProductSeed {
   priceId?: string;
   currency?: string;
   unitAmount?: number;
+  /** Prices on top of the default one, for a product sold in more currencies. */
+  prices?: { currency: string; unitAmount: number; active?: boolean }[];
 }
 
 /** What `seedProduct` gives back so tests can reference the generated price. */
 export interface SeededProduct {
   productId: string;
   priceId: string;
+  /** The ids of `seed.prices`, in the same order. */
+  extraPriceIds: string[];
 }
 
 type ProductRoutes = RouteHandlers<
@@ -60,6 +67,7 @@ type ProductRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.listProducts
   | typeof STRIPE_ROUTES.createProduct
   | typeof STRIPE_ROUTES.getProduct
+  | typeof STRIPE_ROUTES.listPrices
 >;
 
 export function seedProduct(
@@ -74,7 +82,21 @@ export function seedProduct(
     product: productId,
     currency: seed.currency ?? DEFAULT_CURRENCY,
     unit_amount: seed.unitAmount ?? 10000,
+    active: true,
     created: nowInSeconds(),
+  });
+
+  const extraPriceIds = (seed.prices ?? []).map((extra) => {
+    const id = store.nextId("price");
+    store.prices.set(id, {
+      id,
+      product: productId,
+      currency: extra.currency,
+      unit_amount: extra.unitAmount,
+      active: extra.active ?? true,
+      created: nowInSeconds(),
+    });
+    return id;
   });
 
   store.products.set(productId, {
@@ -88,14 +110,14 @@ export function seedProduct(
     created: nowInSeconds(),
   });
 
-  return { productId, priceId };
+  return { productId, priceId, extraPriceIds };
 }
 
 export function serializePrice(price: PriceRecord): Record<string, unknown> {
   return {
     id: price.id,
     object: "price",
-    active: true,
+    active: price.active,
     created: price.created,
     currency: price.currency,
     product: price.product,
@@ -192,6 +214,7 @@ export function productRoutes(store: StripeStore): ProductRoutes {
           product: id,
           currency: asString(priceInput.currency) ?? DEFAULT_CURRENCY,
           unit_amount: asNumber(priceInput.unit_amount) ?? 0,
+          active: true,
           created: nowInSeconds(),
         });
         defaultPrice = priceId;
@@ -214,6 +237,24 @@ export function productRoutes(store: StripeStore): ProductRoutes {
           expandDefaultPrice: expandsTo(request, "default_price"),
         }),
       );
+    },
+
+    [STRIPE_ROUTES.listPrices]: (request) => {
+      const productId = asString(request.input.product);
+      const active = asBoolean(request.input.active);
+      const limit = asNumber(request.input.limit) ?? 10;
+
+      const { page, hasMore } = paginate(
+        [...store.prices.values()].filter(
+          (price) =>
+            (!productId || price.product === productId) &&
+            (active === undefined || price.active === active),
+        ),
+        limit,
+        asString(request.input.starting_after),
+      );
+
+      return ok(list(page.map(serializePrice), "/v1/prices", hasMore));
     },
 
     [STRIPE_ROUTES.getProduct]: (request) =>
