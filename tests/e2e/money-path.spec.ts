@@ -597,10 +597,10 @@ test("the currency switcher shows only for a course priced in both currencies", 
   await page.goto(seeded.orderUrl);
   await expect(currencySwitcher(page)).toBeVisible();
   await expect(
-    currencySwitcher(page).getByRole("radio", { name: "EUR" }),
+    currencySwitcher(page).getByRole("radio", { name: /EUR/ }),
   ).toBeChecked();
   await expect(
-    currencySwitcher(page).getByRole("radio", { name: "USD" }),
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
   ).not.toBeChecked();
 
   await page.goto(`/dashboard/courses/${eurOnly.id}/order`);
@@ -626,18 +626,18 @@ test("switching to USD reprices the preview, survives a reload, and orders in US
 
   await expect(lineItem.locator("span").last()).toHaveText("€500.00");
 
-  await currencySwitcher(page).getByRole("radio", { name: "USD" }).click();
+  await currencySwitcher(page).getByRole("radio", { name: /USD/ }).click();
 
   await expect(lineItem.locator("span").last()).toHaveText("$600.00");
   await expect(
-    currencySwitcher(page).getByRole("radio", { name: "USD" }),
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
   ).toBeChecked();
 
   await page.reload();
 
   await expect(lineItem.locator("span").last()).toHaveText("$600.00");
   await expect(
-    currencySwitcher(page).getByRole("radio", { name: "USD" }),
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
   ).toBeChecked();
 
   await page.getByRole("button", { name: "Place Order" }).click();
@@ -667,7 +667,7 @@ test("an open EUR quote refuses the switch to USD", async ({
   await context.addCookies([seeded.sessionCookie]);
   await page.goto(seeded.orderUrl);
 
-  await currencySwitcher(page).getByRole("radio", { name: "USD" }).click();
+  await currencySwitcher(page).getByRole("radio", { name: /USD/ }).click();
 
   await expect(
     page.getByText(
@@ -675,7 +675,7 @@ test("an open EUR quote refuses the switch to USD", async ({
     ),
   ).toBeVisible();
   await expect(
-    currencySwitcher(page).getByRole("radio", { name: "EUR" }),
+    currencySwitcher(page).getByRole("radio", { name: /EUR/ }),
   ).toBeChecked();
   await expect(lineItem.locator("span").last()).toHaveText("€500.00");
 

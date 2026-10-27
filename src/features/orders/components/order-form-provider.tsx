@@ -39,6 +39,7 @@ type OrderFormContextValue = {
   form: UseFormReturn<OrderFormValues>;
   pricing: OrderPricing;
   currency: Currency;
+  availableCurrencies: Currency[];
   orgDiscountPct: number;
   submitStatus: OrderFormStatus;
   submit: (values: OrderFormValues) => Promise<void>;
@@ -64,6 +65,7 @@ type Props = {
   stripeProductId: string;
   unitPriceCents: number;
   currency: Currency;
+  availableCurrencies: Currency[];
   country: string | null;
   orgDiscountPct: number;
   children: ReactNode;
@@ -82,6 +84,7 @@ export function OrderFormProvider(props: Props) {
     stripeProductId,
     unitPriceCents,
     currency,
+    availableCurrencies,
     country,
     orgDiscountPct,
     children,
@@ -172,6 +175,7 @@ export function OrderFormProvider(props: Props) {
       form,
       pricing,
       currency,
+      availableCurrencies,
       orgDiscountPct,
       submitStatus,
       submit: async (values) => {
@@ -196,6 +200,7 @@ export function OrderFormProvider(props: Props) {
       form,
       pricing,
       currency,
+      availableCurrencies,
       orgDiscountPct,
       submitStatus,
       promoState,

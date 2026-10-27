@@ -10,6 +10,10 @@ import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { setOrganizationCurrencyAction } from "@/features/organizations/actions/members";
 import { serverErrorMessage } from "@/lib/helpers/server-error";
 
+const SYMBOLS = { eur: "€", usd: "$" } satisfies Record<Currency, string>;
+
+const DISPLAY_ORDER = ["eur", "usd"] satisfies Currency[];
+
 type Props = {
   currency: Currency;
   available: Currency[];
@@ -50,31 +54,32 @@ export const CurrencySwitcher = ({ currency, available }: Props) => {
     execute({ currency: next });
   };
 
+  const options = DISPLAY_ORDER.filter((option) => available.includes(option));
+
   return (
-    <div className="mb-6 flex items-center justify-between gap-4">
-      <span className="text-sm font-semibold">Billing currency</span>
-      <ToggleGroup
-        type="single"
-        size="sm"
-        value={selected}
-        onValueChange={onValueChange}
-        disabled={isPending}
-        aria-label="Billing currency"
-        className="gap-0 rounded-md bg-muted p-0.5"
-      >
-        {available.map((option) => (
-          <ToggleGroupItem
-            key={option}
-            value={option}
-            className="h-7 min-w-14 gap-1.5 rounded-sm px-3 text-muted-foreground hover:bg-transparent hover:text-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
-          >
-            {isPending && option === selected ? (
-              <Loader2Icon className="size-3.5 animate-spin" />
-            ) : null}
-            {option.toUpperCase()}
-          </ToggleGroupItem>
-        ))}
-      </ToggleGroup>
-    </div>
+    <ToggleGroup
+      type="single"
+      size="sm"
+      value={selected}
+      onValueChange={onValueChange}
+      disabled={isPending}
+      aria-label="Billing currency"
+      className="gap-0 rounded-full bg-muted p-0.5"
+    >
+      {options.map((option) => (
+        <ToggleGroupItem
+          key={option}
+          value={option}
+          className="h-7 gap-1 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+        >
+          {isPending && option === selected ? (
+            <Loader2Icon className="size-3 animate-spin" />
+          ) : (
+            <span>{SYMBOLS[option]}</span>
+          )}
+          {option.toUpperCase()}
+        </ToggleGroupItem>
+      ))}
+    </ToggleGroup>
   );
 };

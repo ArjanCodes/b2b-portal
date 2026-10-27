@@ -19,7 +19,6 @@ import { isOrderableIn, priceInCurrency } from "@/features/courses/core";
 import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
-import { CurrencySwitcher } from "@/features/orders/components/currency-switcher";
 import { OrderFormProvider } from "@/features/orders/components/order-form-provider";
 import { OrganizationDetails } from "@/features/orders/components/organization-details";
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
@@ -91,6 +90,7 @@ export default async function Page(props: Props) {
         stripeProductId={course.stripeProductId}
         unitPriceCents={price.amount}
         currency={price.currency}
+        availableCurrencies={availableCurrencies}
         country={customer.address?.country ?? null}
         orgDiscountPct={organization.discountPercentage || 0}
       >
@@ -105,12 +105,6 @@ export default async function Page(props: Props) {
               durationDays={durationDays}
             />
             <CreateOrderForm />
-            {availableCurrencies.length > 1 ? (
-              <CurrencySwitcher
-                currency={price.currency}
-                available={availableCurrencies}
-              />
-            ) : null}
             <PriceBreakdown productName={course.name} />
             <div className="mt-8">
               <OrganizationDetails
