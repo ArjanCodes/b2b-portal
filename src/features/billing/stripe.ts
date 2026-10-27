@@ -87,9 +87,13 @@ export const addInvoiceLine = async (
   });
 };
 
+export const enableInvoiceAutoAdvance = async (invoiceId: string) => {
+  await stripe.invoices.update(invoiceId, { auto_advance: true });
+};
+
 export const finalizeAndSendInvoice = async (invoiceId: string) => {
   await stripe.invoices.finalizeInvoice(invoiceId);
-  await stripe.invoices.update(invoiceId, { auto_advance: true });
+  await enableInvoiceAutoAdvance(invoiceId);
   await stripe.invoices.sendInvoice(invoiceId);
 };
 
