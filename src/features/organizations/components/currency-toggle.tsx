@@ -3,10 +3,11 @@
 import type { Currency } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
-import { CURRENCY_LABELS } from "@/features/organizations/labels";
+import {
+  CURRENCY_LABELS,
+  CURRENCY_SYMBOLS,
+} from "@/features/organizations/labels";
 import { cn } from "@/lib/utils";
-
-const SYMBOLS = { eur: "€", usd: "$" } satisfies Record<Currency, string>;
 
 type Props = {
   value: Currency | undefined;
@@ -51,7 +52,7 @@ export const CurrencyToggle = (props: Props) => {
           {pending && option === value ? (
             <Loader2Icon className="size-3 animate-spin" />
           ) : (
-            <span>{SYMBOLS[option]}</span>
+            <span>{CURRENCY_SYMBOLS[option]}</span>
           )}
           {CURRENCY_LABELS[option]}
         </ToggleGroupItem>
