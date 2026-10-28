@@ -13,6 +13,7 @@ import {
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
+  findCurrencySwitchBlocker,
   getAndValidateAdminUser,
   provisionOrganization,
   sendActivationEmail,
@@ -128,6 +129,18 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
     if (!organization) {
       logger.error(`Organization not found for ${organizationId}`);
       throw new ActionError("Organization not found");
+    }
+
+    if (currency !== organization.currency) {
+      const blocker = await findCurrencySwitchBlocker(
+        stripeCustomerId,
+        organization.currency,
+        currency,
+      );
+
+      if (blocker) {
+        throw new ActionError(blocker);
+      }
     }
 
     // Update organization in database

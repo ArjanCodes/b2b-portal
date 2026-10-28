@@ -1,3 +1,4 @@
+import { Currency } from "@prisma/client";
 import { notFound, redirect } from "next/navigation";
 import {
   Breadcrumb,
@@ -14,7 +15,7 @@ import {
   CardHeader,
 } from "@/components/ui/card";
 import { loadCourseContent } from "@/features/courses/content";
-import { priceInCurrency } from "@/features/courses/core";
+import { isOrderableIn, priceInCurrency } from "@/features/courses/core";
 import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
@@ -57,6 +58,10 @@ export default async function Page(props: Props) {
     notFound();
   }
 
+  const availableCurrencies = Object.values(Currency).filter((currency) =>
+    isOrderableIn(course, currency),
+  );
+
   const markdownDescription = await loadCourseContent(course.slug);
 
   const durationDays = parseDurationDays(course.metadata);
@@ -85,6 +90,7 @@ export default async function Page(props: Props) {
         stripeProductId={course.stripeProductId}
         unitPriceCents={price.amount}
         currency={price.currency}
+        availableCurrencies={availableCurrencies}
         country={customer.address?.country ?? null}
         orgDiscountPct={organization.discountPercentage || 0}
       >

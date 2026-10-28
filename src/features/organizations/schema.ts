@@ -32,6 +32,10 @@ export const updateOrganizationSchema = z.object({
   }),
 });
 
+export const setOrganizationCurrencySchema = z.object({
+  currency: z.enum(Currency),
+});
+
 export const addOrganizationSchema = z.object({
   name: z.string().min(2, {
     error: "Organization name must be at least 2 characters.",

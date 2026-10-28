@@ -54,6 +54,33 @@ test("rejects a consumer email domain with the business-email message", async ({
   await expect(page.getByRole("button", { name: "Sign up" })).toBeDisabled();
 });
 
+test("a signup billed in the United States gets a USD organization", async ({
+  fake,
+  page,
+}) => {
+  const details: SignupDetails = {
+    ...uniqueSignup(),
+    taxId: undefined,
+    country: { name: "United States", alpha2: "US" },
+  };
+
+  await page.goto("/auth/signup");
+  await fillSignupForm(page, details);
+  await page.getByRole("button", { name: "Sign up" }).click();
+
+  await expect(page.getByText("Your account is under review")).toBeVisible();
+
+  const organization = await prisma.organization.findFirstOrThrow({
+    where: { name: details.organizationName },
+  });
+  expect(organization.currency).toBe("usd");
+  expect(organization.billingAddress.country).toBe("US");
+  expect(
+    fake.stripe.getCustomer(organization.stripeCustomerId ?? "")?.address
+      ?.country,
+  ).toBe("US");
+});
+
 test("signs up, waits for approval, and unlocks once a sys admin approves", async ({
   browser,
   fake,
@@ -81,6 +108,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   });
 
   expect(organization.status).toBe("PENDING");
+  expect(organization.currency).toBe("eur");
 
   const { stripeCustomerId } = organization;
 

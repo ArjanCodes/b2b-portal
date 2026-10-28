@@ -497,3 +497,190 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
   // dead end.
   await expect(page.getByRole("button", { name: "Place Order" })).toBeEnabled();
 });
+
+const USD_UNIT_PRICE_CENTS = 30_000;
+
+const DUAL_PRICES: [SeedPrice, ...SeedPrice[]] = [
+  { amount: UNIT_PRICE_CENTS, currency: "eur" },
+  { amount: USD_UNIT_PRICE_CENTS, currency: "usd" },
+];
+
+function currencySwitcher(page: Page): Locator {
+  return page.getByRole("radiogroup", { name: "Billing currency" });
+}
+
+test("a USD organization orders in dollars and gets the seats on fulfillment", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const seeded = await seedOrderableCourse(fake, {
+    country: "US",
+    currency: "usd",
+    prices: DUAL_PRICES,
+  });
+  const { course: eurOnly } = await seedStripeCourse(fake, {
+    prices: [{ amount: UNIT_PRICE_CENTS, currency: "eur" }],
+  });
+
+  await context.addCookies([seeded.sessionCookie]);
+
+  await page.goto("/dashboard/courses");
+  await expect(page.locator(`#purchase_${eurOnly.id}`)).toHaveCount(0);
+  await page.locator(`#purchase_${seeded.course.id}`).click();
+  await expect(page).toHaveURL(seeded.orderUrl);
+
+  await expect(page.getByText("$300.00", { exact: true })).toBeVisible();
+  await expectBreakdown(page, seeded.course.id, {
+    lineItemLabel: `${seeded.course.name}, 2 seats`,
+    lineItem: "$600.00",
+    discountLabel: "Discount",
+    discount: "-$0.00",
+    subtotal: "$600.00",
+    taxLabel: "Zero-rated (VAT 0%)",
+    tax: "$0.00",
+    total: "$600.00",
+  });
+
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect(page.getByText("Order created successfully")).toBeVisible();
+
+  const invoices = fake.stripe.listInvoices(seeded.stripeCustomerId);
+  expect(invoices).toHaveLength(1);
+
+  const [invoice] = invoices;
+  expect(invoice.currency).toBe("usd");
+  expect(invoice.payment_method_types).toEqual(["card", "link"]);
+  expect(invoice.lines).toHaveLength(1);
+  expect(invoice.lines[0].price).toBe(seeded.priceIdIn("usd"));
+  expect(invoice.lines[0].unit_amount).toBe(USD_UNIT_PRICE_CENTS);
+
+  const response = await deliverStripeWebhook(
+    page.request,
+    stripeInvoiceEvent({
+      type: "invoice.finalized",
+      invoiceId: invoice.id,
+      customerId: seeded.stripeCustomerId,
+      lines: [
+        {
+          priceId: seeded.priceIdIn("usd"),
+          productId: seeded.productId,
+          quantity: 2,
+        },
+      ],
+    }),
+  );
+  expect(response.status()).toBe(200);
+
+  const seats = await seatsFor(seeded.organization.id, seeded.course.id);
+  expect(seats).toHaveLength(2);
+  for (const seat of seats) {
+    expect(seat.stripeInvoiceId).toBe(invoice.id);
+  }
+});
+
+test("the currency switcher shows only for a course priced in both currencies", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const seeded = await seedOrderableCourse(fake, {
+    country: "DE",
+    prices: DUAL_PRICES,
+  });
+  const { course: eurOnly } = await seedStripeCourse(fake, {
+    prices: [{ amount: UNIT_PRICE_CENTS, currency: "eur" }],
+  });
+
+  await context.addCookies([seeded.sessionCookie]);
+
+  await page.goto(seeded.orderUrl);
+  await expect(currencySwitcher(page)).toBeVisible();
+  await expect(
+    currencySwitcher(page).getByRole("radio", { name: /EUR/ }),
+  ).toBeChecked();
+  await expect(
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
+  ).not.toBeChecked();
+
+  await page.goto(`/dashboard/courses/${eurOnly.id}/order`);
+  await expect(
+    page.getByRole("heading", { name: eurOnly.name }).first(),
+  ).toBeVisible();
+  await expect(currencySwitcher(page)).toHaveCount(0);
+});
+
+test("switching to USD reprices the preview, survives a reload, and orders in USD", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const seeded = await seedOrderableCourse(fake, {
+    country: "DE",
+    prices: DUAL_PRICES,
+  });
+  const lineItem = breakdownRow(page, seeded.course.id, BREAKDOWN_ROW.lineItem);
+
+  await context.addCookies([seeded.sessionCookie]);
+  await page.goto(seeded.orderUrl);
+
+  await expect(lineItem.locator("span").last()).toHaveText("€500.00");
+
+  await currencySwitcher(page).getByRole("radio", { name: /USD/ }).click();
+
+  await expect(lineItem.locator("span").last()).toHaveText("$600.00");
+  await expect(
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
+  ).toBeChecked();
+
+  await page.reload();
+
+  await expect(lineItem.locator("span").last()).toHaveText("$600.00");
+  await expect(
+    currencySwitcher(page).getByRole("radio", { name: /USD/ }),
+  ).toBeChecked();
+
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect(page.getByText("Order created successfully")).toBeVisible();
+
+  const [invoice] = fake.stripe.listInvoices(seeded.stripeCustomerId);
+  expect(invoice.currency).toBe("usd");
+  expect(invoice.lines[0].price).toBe(seeded.priceIdIn("usd"));
+});
+
+test("an open EUR quote refuses the switch to USD", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const seeded = await seedOrderableCourse(fake, {
+    country: "DE",
+    prices: DUAL_PRICES,
+  });
+  fake.stripe.seedQuote({
+    customerId: seeded.stripeCustomerId,
+    lines: [{ priceId: seeded.priceIdIn("eur"), quantity: 1 }],
+    status: "open",
+  });
+  const lineItem = breakdownRow(page, seeded.course.id, BREAKDOWN_ROW.lineItem);
+
+  await context.addCookies([seeded.sessionCookie]);
+  await page.goto(seeded.orderUrl);
+
+  await currencySwitcher(page).getByRole("radio", { name: /USD/ }).click();
+
+  await expect(
+    page.getByText(
+      "A quote in EUR is still open. Cancel it before switching to USD.",
+    ),
+  ).toBeVisible();
+  await expect(
+    currencySwitcher(page).getByRole("radio", { name: /EUR/ }),
+  ).toBeChecked();
+  await expect(lineItem.locator("span").last()).toHaveText("€500.00");
+
+  const stored = await prisma.organization.findUniqueOrThrow({
+    where: { id: seeded.organization.id },
+  });
+  expect(stored.currency).toBe("eur");
+});
