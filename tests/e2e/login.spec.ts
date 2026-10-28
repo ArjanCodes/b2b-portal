@@ -47,4 +47,18 @@ test.describe("login", () => {
 
     await expect(page).toHaveURL(/\/dashboard$/);
   });
+
+  test("sends a user without 2FA away from the code page", async ({ page }) => {
+    const { admin, password } = await seedOrganization();
+    await page.goto("/auth/login");
+
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Login" }).click();
+    await expect(page).toHaveURL(/\/dashboard$/);
+
+    await page.goto("/auth/login/2fa");
+
+    await expect(page).toHaveURL(/\/dashboard$/);
+  });
 });
