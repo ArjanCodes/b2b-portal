@@ -24,7 +24,6 @@ export const VerifyTotpForm = () => {
     {
       mode: "onChange",
       defaultValues: { code: "" },
-      successMessage: "Logged in successfully",
       errorMessage: "Failed to verify code",
     },
   );
