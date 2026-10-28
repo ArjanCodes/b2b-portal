@@ -46,7 +46,7 @@ export const CurrencyToggle = (props: Props) => {
         <ToggleGroupItem
           key={option}
           value={option}
-          className="h-7 gap-1 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:disabled:opacity-100"
+          className="h-7 gap-1 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:disabled:opacity-100 disabled:pointer-events-auto disabled:cursor-not-allowed"
         >
           {pending && option === value ? (
             <Loader2Icon className="size-3 animate-spin" />
