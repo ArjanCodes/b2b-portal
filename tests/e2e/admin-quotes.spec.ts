@@ -46,7 +46,7 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   // The promo code field hides behind the (off) promo flag, and archived
   // courses are not offered.
   await expect(page.getByLabel("Promo code (optional)")).toHaveCount(0);
-  await page.getByRole("combobox").click();
+  await page.getByRole("combobox", { name: "Course" }).click();
   await expect(
     page.getByRole("option", { name: archivedCourse.name }),
   ).toHaveCount(0);
@@ -75,7 +75,7 @@ test("a failed quote finalize shows Stripe's message and leaves no draft behind"
   await page.goto(`${adminPagePath}/quotes`);
 
   await page.getByRole("button", { name: "New quote" }).click();
-  await page.getByRole("combobox").click();
+  await page.getByRole("combobox", { name: "Course" }).click();
   await page.getByRole("option", { name: course.name }).click();
   await page.getByLabel("Quantity").fill("10");
   await page.getByRole("button", { name: "Create quote" }).click();
@@ -167,7 +167,7 @@ test("sysadmin creates a USD quote for a USD organization", async ({
   await page.goto(`${adminPagePath}/quotes`);
 
   await page.getByRole("button", { name: "New quote" }).click();
-  await page.getByRole("combobox").click();
+  await page.getByRole("combobox", { name: "Course" }).click();
   await page
     .getByRole("option", { name: `${course.name} · $1,499.00` })
     .click();
@@ -226,6 +226,72 @@ test("accepting a USD quote yields a USD invoice", async ({
   expect(invoice?.lines.map((line) => [line.price, line.quantity])).toEqual([
     [priceId, 3],
   ]);
+});
+
+test("sysadmin switches the quote currency from the dialog", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, organization, course, adminPagePath } =
+    await seedQuoteScenario(fake, {
+      prices: [
+        { amount: UNIT_AMOUNT, currency: "eur" },
+        { amount: USD_UNIT_AMOUNT, currency: "usd" },
+      ],
+    });
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  await page.getByRole("button", { name: "New quote" }).click();
+  const currency = page.getByRole("combobox", { name: "Currency" });
+  await expect(currency).toBeEnabled();
+  await currency.click();
+  await page.getByRole("option", { name: "USD" }).click();
+
+  await expect(page.getByText(/Unit price \$1,499\.00\s*USD/)).toBeVisible();
+  await page.getByRole("combobox", { name: "Course" }).click();
+  await expect(
+    page.getByRole("option", { name: `${course.name} · $1,499.00` }),
+  ).toBeVisible();
+
+  await expect
+    .poll(async () => {
+      const updated = await prisma.organization.findUniqueOrThrow({
+        where: { id: organization.organization.id },
+      });
+      return updated.currency;
+    })
+    .toBe("usd");
+});
+
+test("the quote dialog shows why the currency is locked", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, course, adminPagePath } = await seedQuoteScenario(fake);
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  await page.getByRole("button", { name: "New quote" }).click();
+  await page.getByRole("combobox", { name: "Course" }).click();
+  await page.getByRole("option", { name: course.name }).click();
+  await page.getByLabel("Quantity").fill("10");
+  await page.getByRole("button", { name: "Create quote" }).click();
+
+  const row = page.getByRole("listitem").filter({ hasText: "€4,250.00" });
+  await expect(row).toBeVisible();
+
+  await page.getByRole("button", { name: "New quote" }).click();
+  await expect(
+    page.getByText(
+      "A quote in EUR is still open. Cancel it before switching to USD.",
+    ),
+  ).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Currency" })).toBeDisabled();
 });
 
 test("the order page shows no request-a-quote button while the flag is off", async ({

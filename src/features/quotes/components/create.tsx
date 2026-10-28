@@ -204,9 +204,17 @@ export const CreateQuote = (props: Props) => {
   };
 
   const pricedCourses = pricedCoursesIn(courses, currency);
+  const selectedProductId = form.watch("stripeProductId");
   const selectedPrice = pricedCourses.find(
-    ({ course }) => course.stripeProductId === form.watch("stripeProductId"),
+    ({ course }) => course.stripeProductId === selectedProductId,
   )?.price;
+  const firstPricedProductId = pricedCourses[0]?.course.stripeProductId;
+
+  useEffect(() => {
+    if (firstPricedProductId && !selectedPrice) {
+      form.setValue("stripeProductId", firstPricedProductId);
+    }
+  }, [firstPricedProductId, selectedPrice, form]);
   const coursePlaceholder = !currency
     ? "Select an organization first"
     : pricedCourses.length === 0
@@ -292,7 +300,7 @@ export const CreateQuote = (props: Props) => {
               {currencyBlocker ? (
                 <p
                   id={`${currencyFieldId}-hint`}
-                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                  className="flex items-center gap-1.5 text-[0.8rem] text-muted-foreground"
                 >
                   <LockIcon className="size-3.5 shrink-0" />
                   {currencyBlocker}
