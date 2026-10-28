@@ -49,3 +49,13 @@ export function isVerifiedOrImpersonating(
 export function isActiveOrg(organization: Organization | null): boolean {
   return organization?.status === "ACTIVE";
 }
+
+/**
+ * Home route rule: sys admins land on the admin dashboard after login, every
+ * other user lands on the customer dashboard.
+ */
+export function homeRouteFor(user: {
+  isSysAdmin?: boolean | null;
+}): "/admin" | "/dashboard" {
+  return user.isSysAdmin ? "/admin" : "/dashboard";
+}

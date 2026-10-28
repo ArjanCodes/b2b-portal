@@ -14,8 +14,13 @@
  *
  * The suite runs with a single worker (`playwright.config.ts`), which is what
  * makes a fixed port and a shared fault queue safe.
+ *
+ * Every test also sends its own random `x-forwarded-for` address. The public
+ * auth actions are rate limited per client IP, and without this header the
+ * whole suite shares one IP, so tests could trip each other's limits.
  */
 
+import { randomInt } from "node:crypto";
 import { test as base } from "@playwright/test";
 import { FakeServices } from "../fakes/fake-services";
 import { FAKE_PORT } from "../setup/sandbox";
@@ -28,6 +33,10 @@ type TestFixtures = {
   /** The running fake Stripe/Kajabi server, reset before every test. */
   fake: FakeServices;
 };
+
+function uniqueClientIp() {
+  return `10.${randomInt(256)}.${randomInt(256)}.${randomInt(1, 255)}`;
+}
 
 export const test = base.extend<TestFixtures, WorkerFixtures>({
   fakeServer: [
@@ -48,6 +57,10 @@ export const test = base.extend<TestFixtures, WorkerFixtures>({
     },
     { auto: true },
   ],
+
+  extraHTTPHeaders: async ({ extraHTTPHeaders }, use) => {
+    await use({ ...extraHTTPHeaders, "x-forwarded-for": uniqueClientIp() });
+  },
 });
 
 export { expect } from "@playwright/test";

@@ -40,6 +40,7 @@ import {
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
+import { homeRouteFor } from "@/lib/auth/policy";
 import {
   clearSessionCookie,
   getCurrentSession,
@@ -86,7 +87,7 @@ export const loginAction = publicActionClient
       return redirect("/auth/login/2fa");
     }
 
-    return redirect("/dashboard");
+    return redirect(homeRouteFor(existingUser));
   });
 
 export const logoutAction = authActionClient.action(async ({ ctx }) => {
@@ -399,9 +400,7 @@ export const verifyTotpAction = publicActionClient
     await updateSessionById(session.id, { twoFactorVerified: true });
     logger.info("Two-factor code verified successfully");
 
-    return {
-      success: true,
-    };
+    return redirect(homeRouteFor(user));
   });
 
 export const impersonateUser = sysAdminActionClient
