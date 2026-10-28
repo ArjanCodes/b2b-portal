@@ -1,13 +1,8 @@
 "use client";
 
 import type { Course, Currency } from "@prisma/client";
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  Loader2Icon,
-  LockIcon,
-  PlusIcon,
-} from "lucide-react";
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import { CheckIcon, Loader2Icon, LockIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { type ComponentProps, useEffect, useState, useTransition } from "react";
@@ -53,7 +48,7 @@ import {
 } from "@/components/ui/select";
 import { config } from "@/config";
 import type { DiscountType } from "@/features/billing/discount";
-import { priceInCurrency } from "@/features/courses/core";
+import { priceInCurrency, productIdPricedIn } from "@/features/courses/core";
 import { buildOrderPricing } from "@/features/orders/pricing";
 import {
   adminCurrencySwitchBlockerAction,
@@ -146,9 +141,11 @@ export const CreateQuote = (props: Props) => {
       mode: "onChange",
       defaultValues: {
         organizationId: organizationId ?? "",
-        stripeProductId:
-          pricedCoursesIn(courses, currencyOf(organizationId))[0]?.course
-            .stripeProductId ?? "",
+        stripeProductId: productIdPricedIn(
+          courses,
+          currencyOf(organizationId),
+          "",
+        ),
         quantity: 1,
         reference: "",
         promoCode: "",
@@ -190,12 +187,7 @@ export const CreateQuote = (props: Props) => {
 
   const { execute: switchCurrency, isExecuting: isSwitchingCurrency } =
     useAction(adminSetOrganizationCurrencyAction, {
-      onSuccess: ({ data }) => {
-        form.setValue(
-          "stripeProductId",
-          pricedCoursesIn(courses, data.currency)[0]?.course.stripeProductId ??
-            "",
-        );
+      onSuccess: () => {
         startRefresh(() => {
           router.refresh();
           setRequestedCurrency(null);
@@ -241,13 +233,17 @@ export const CreateQuote = (props: Props) => {
   const selected = pricedCourses.find(
     ({ course }) => course.stripeProductId === selectedProductId,
   );
-  const firstPricedProductId = pricedCourses[0]?.course.stripeProductId;
+  const pricedProductId = productIdPricedIn(
+    courses,
+    currency,
+    selectedProductId,
+  );
 
   useEffect(() => {
-    if (firstPricedProductId && !selected) {
-      form.setValue("stripeProductId", firstPricedProductId);
+    if (pricedProductId !== selectedProductId) {
+      form.setValue("stripeProductId", pricedProductId);
     }
-  }, [firstPricedProductId, selected, form]);
+  }, [pricedProductId, selectedProductId, form]);
 
   const coursePlaceholder = !currency
     ? "Select an organization first"
@@ -276,7 +272,11 @@ export const CreateQuote = (props: Props) => {
     form.setValue("organizationId", id, { shouldValidate: true });
     form.setValue(
       "stripeProductId",
-      pricedCoursesIn(courses, currencyOf(id))[0]?.course.stripeProductId ?? "",
+      productIdPricedIn(
+        courses,
+        currencyOf(id),
+        form.getValues("stripeProductId"),
+      ),
     );
   };
 
@@ -346,7 +346,6 @@ export const CreateQuote = (props: Props) => {
                           pending={isCurrencyPending}
                           aria-label="Billing currency"
                           title="Billing currency of the organization"
-                          className={cn(currencyLock && "opacity-60")}
                         />
                       </div>
                     ) : null}
@@ -583,14 +582,14 @@ const OrganizationPicker = (props: {
             aria-expanded={open}
             disabled={disabled}
             className={cn(
-              "w-full justify-between font-normal",
+              "w-full justify-between px-3 font-normal",
               !current && "text-muted-foreground",
             )}
           >
             <span className="truncate">
               {current?.name ?? "Select an organization"}
             </span>
-            <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+            <CaretSortIcon className="size-4 shrink-0 opacity-50" />
           </Button>
         </FormControl>
       </PopoverTrigger>

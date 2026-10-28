@@ -16,11 +16,11 @@ type Props = {
   pending?: boolean;
   "aria-label": string;
   title?: string;
-  className?: string;
 };
 
 export const CurrencyToggle = (props: Props) => {
-  const { value, options, onValueChange, disabled, pending, className } = props;
+  const { value, options, onValueChange, disabled, pending } = props;
+  const isDisabled = disabled || pending;
 
   const select = (next: string) => {
     const currency = options.find((option) => option === next);
@@ -34,16 +34,19 @@ export const CurrencyToggle = (props: Props) => {
       size="sm"
       value={value ?? ""}
       onValueChange={select}
-      disabled={disabled || pending}
+      disabled={isDisabled}
       aria-label={props["aria-label"]}
       title={props.title}
-      className={cn("gap-0 rounded-full bg-muted p-0.5", className)}
+      className={cn(
+        "gap-0 rounded-full bg-muted p-0.5",
+        isDisabled && "cursor-not-allowed",
+      )}
     >
       {options.map((option) => (
         <ToggleGroupItem
           key={option}
           value={option}
-          className="h-7 gap-1 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs"
+          className="h-7 gap-1 rounded-full px-3 text-xs font-medium text-muted-foreground hover:bg-transparent hover:text-muted-foreground data-[state=on]:bg-background data-[state=on]:text-foreground data-[state=on]:shadow-xs data-[state=on]:disabled:opacity-100"
         >
           {pending && option === value ? (
             <Loader2Icon className="size-3 animate-spin" />

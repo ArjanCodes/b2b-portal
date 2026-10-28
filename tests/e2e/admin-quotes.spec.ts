@@ -243,21 +243,32 @@ test("sysadmin switches the quote currency from the dialog", async ({
         { amount: USD_UNIT_AMOUNT, currency: "usd" },
       ],
     });
+  await seedCourse({
+    name: `AAA First Course ${organization.organization.id}`,
+    prices: [
+      { amount: UNIT_AMOUNT, currency: "eur" },
+      { amount: USD_UNIT_AMOUNT, currency: "usd" },
+    ],
+  });
 
   await context.addCookies([admin.sessionCookie]);
   await page.goto(`${adminPagePath}/quotes`);
 
   await page.getByRole("button", { name: "New quote" }).click();
+  const courseSelect = page.getByRole("combobox", { name: "Course" });
+  await courseSelect.click();
+  await page.getByRole("option", { name: course.name }).click();
+  await expect(courseSelect).toContainText(course.name);
+
   const currency = page.getByRole("radiogroup", { name: "Billing currency" });
   const usd = currency.getByRole("radio", { name: /USD/ });
   await expect(usd).toBeEnabled();
   await usd.click();
   await expect(usd).toHaveAttribute("aria-checked", "true");
 
-  await expect(page.getByRole("combobox", { name: "Course" })).toContainText(
-    "$1,499.00",
-  );
-  await page.getByRole("combobox", { name: "Course" }).click();
+  await expect(courseSelect).toContainText("$1,499.00");
+  await expect(courseSelect).toContainText(course.name);
+  await courseSelect.click();
   await expect(
     page.getByRole("option", { name: `${course.name} · $1,499.00` }),
   ).toBeVisible();

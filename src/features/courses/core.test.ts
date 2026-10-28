@@ -1,6 +1,6 @@
 import { Currency, type Price } from "@prisma/client";
 import { describe, expect, test } from "vitest";
-import { isOrderableIn, priceInCurrency } from "./core";
+import { isOrderableIn, priceInCurrency, productIdPricedIn } from "./core";
 
 const eurPrice: Price = {
   stripePriceId: "price_eur",
@@ -40,5 +40,35 @@ describe("isOrderableIn", () => {
     expect(isOrderableIn(course, Currency.eur)).toBe(true);
     expect(isOrderableIn(course, Currency.usd)).toBe(false);
     expect(isOrderableIn({ prices: [] }, Currency.eur)).toBe(false);
+  });
+});
+
+describe("productIdPricedIn", () => {
+  const architecture = { stripeProductId: "prod_arch", prices: [eurPrice] };
+  const designer = {
+    stripeProductId: "prod_designer",
+    prices: [eurPrice, usdPrice],
+  };
+  const usdOnly = { stripeProductId: "prod_usd", prices: [usdPrice] };
+  const courses = [architecture, designer, usdOnly];
+
+  test("keeps the current course when it has a price in the currency", () => {
+    expect(productIdPricedIn(courses, Currency.eur, "prod_designer")).toBe(
+      "prod_designer",
+    );
+  });
+
+  test("falls back to the first priced course otherwise", () => {
+    expect(productIdPricedIn(courses, Currency.eur, "prod_usd")).toBe(
+      "prod_arch",
+    );
+    expect(productIdPricedIn(courses, Currency.usd, "")).toBe("prod_designer");
+  });
+
+  test("returns nothing without a currency or a priced course", () => {
+    expect(productIdPricedIn(courses, undefined, "prod_arch")).toBe("");
+    expect(productIdPricedIn([architecture], Currency.usd, "prod_arch")).toBe(
+      "",
+    );
   });
 });
