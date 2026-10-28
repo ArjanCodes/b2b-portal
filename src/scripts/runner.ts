@@ -1,8 +1,30 @@
-import { loadEnvConfig } from "@next/env";
+import { existsSync, readFileSync } from "node:fs";
+import { parse } from "dotenv";
+import { conflictingKeys } from "./env";
 
-// Load .env BEFORE importing modules that read env vars at import time
-// (e.g. the Kajabi client captures its credentials into module-level consts).
-loadEnvConfig(process.cwd());
+// The env file loads before the dynamic imports because some modules capture env vars at import time.
+const flagIndex = process.argv.indexOf("--env");
+const envPath = flagIndex === -1 ? undefined : process.argv[flagIndex + 1];
+
+if (!envPath || !existsSync(envPath)) {
+  console.error("Usage: pnpm dev:scripts --env <path to env file>");
+  process.exit(1);
+}
+
+const parsed = parse(readFileSync(envPath));
+const conflicts = conflictingKeys(parsed, process.env);
+
+if (conflicts.length > 0) {
+  console.error(
+    `Shell variables differ from ${envPath}: ${conflicts.join(", ")}. Unset them and run again.`,
+  );
+  process.exit(1);
+}
+
+Object.assign(process.env, parsed);
+console.log(
+  `Running scripts with ${envPath} (APP_ENV=${process.env.APP_ENV || "unset"})`,
+);
 
 (async () => {
   // Step 1 — create the archived DB courses (placeholder stripeProductId):

@@ -96,6 +96,7 @@
     "@types/react": "^19.2.17",
     "@types/react-dom": "^19.2.3",
     "@types/traverse": "^0.6.37",
+    "dotenv": "^18.0.9",
     "knip": "^6.16.1",
     "mongodb-memory-server": "^11.2.0",
     "postcss": "^8.5.15",
