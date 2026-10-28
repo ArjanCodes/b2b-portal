@@ -7,9 +7,10 @@ import {
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
 } from "@/features/billing/core";
+import { priceInCurrency } from "@/features/courses/core";
+import { getCourseByStripeId } from "@/features/courses/db";
 import { createOrderActionSchema } from "@/features/orders/schema";
 import {
-  getProductWithDefaultPrice,
   resolvePromoCode,
   resolvePromoDiscountPct,
 } from "@/features/orders/stripe";
@@ -33,11 +34,18 @@ export const createOrderAction = activeOrganizationActionClient
 
     const { stripeProductId, quantity, reference, promoCode } = parsedInput;
 
-    // Retrieve the stripe product
-    const stripeProduct = await getProductWithDefaultPrice(stripeProductId);
+    const course = await getCourseByStripeId(stripeProductId);
 
-    if (!stripeProduct) {
+    if (!course) {
       throw new ActionError("Course not found");
+    }
+
+    const price = priceInCurrency(course, organization.currency);
+
+    if (!price) {
+      throw new DomainError(
+        `This course is not available in ${organization.currency.toUpperCase()}`,
+      );
     }
 
     // Resolve the promo code server-side; the client's percentage is never
@@ -48,13 +56,14 @@ export const createOrderAction = activeOrganizationActionClient
     );
 
     logger.info(
-      `Creating order for ${quantity} x ${stripeProduct.name} for organization ${organization.id}`,
+      `Creating order for ${quantity} x ${course.name} for organization ${organization.id}`,
     );
 
     // Create the invoice with all necessary data
     const invoice = await constructInvoice({
       organization,
-      stripeProduct,
+      course,
+      price,
       quantity,
       reference,
       promoDiscountPct,
@@ -65,7 +74,7 @@ export const createOrderAction = activeOrganizationActionClient
     }
 
     logger.info(
-      `Order created for ${quantity} x ${stripeProduct.name} for organization ${organization.id}`,
+      `Order created for ${quantity} x ${course.name} for organization ${organization.id}`,
     );
 
     // Send Teams notification
@@ -74,7 +83,7 @@ export const createOrderAction = activeOrganizationActionClient
       organization.invoiceFinalizationPolicy,
       invoice.id,
       quantity,
-      stripeProduct.name,
+      course.name,
     );
 
     // Finalize and send invoice if automatic finalization is enabled

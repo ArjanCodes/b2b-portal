@@ -13,8 +13,8 @@ import {
   CardFooter,
   CardHeader,
 } from "@/components/ui/card";
-import { config } from "@/config";
 import { loadCourseContent } from "@/features/courses/content";
+import { priceInCurrency } from "@/features/courses/core";
 import { getCourseById } from "@/features/courses/db";
 import { CourseInfo } from "@/features/orders/components/course-info";
 import { CreateOrderForm } from "@/features/orders/components/create";
@@ -51,13 +51,9 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const unitPrice = course.prices.find(
-    (p) => p.currency === config.stripe.baseCurrency,
-  )?.amount;
+  const price = priceInCurrency(course, organization.currency);
 
-  // A course without a base-currency price cannot be ordered; a zero price
-  // must not silently fall through to the preview.
-  if (unitPrice === undefined) {
+  if (!price) {
     notFound();
   }
 
@@ -87,7 +83,8 @@ export default async function Page(props: Props) {
       <OrderFormProvider
         key={course.stripeProductId}
         stripeProductId={course.stripeProductId}
-        unitPriceCents={unitPrice}
+        unitPriceCents={price.amount}
+        currency={price.currency}
         country={customer.address?.country ?? null}
         orgDiscountPct={organization.discountPercentage || 0}
       >

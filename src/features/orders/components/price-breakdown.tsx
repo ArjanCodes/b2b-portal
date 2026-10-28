@@ -2,7 +2,6 @@
 
 import { useParams } from "next/navigation";
 import { Separator } from "@/components/ui/separator";
-import { config } from "@/config";
 import { getDiscountLabel } from "@/features/billing/discount";
 import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { orderStepId } from "@/features/orders/components/step-id";
@@ -35,7 +34,7 @@ function getTaxLabel(tax: OrderPricing["tax"]): string {
 export const PriceBreakdown = (props: Props) => {
   const { productName } = props;
   const params = useParams();
-  const { pricing } = useOrderForm();
+  const { pricing, currency } = useOrderForm();
 
   const { quantity, lineItem, discount, tax, subtotal, total } = pricing;
 
@@ -50,39 +49,28 @@ export const PriceBreakdown = (props: Props) => {
           {productName}, {quantity} seat{quantity === 1 ? "" : "s"}{" "}
           {tax.type === "exclusive" ? "(excl. tax)" : ""}
         </span>
-        <span>
-          {formatCurrencyFromCents(lineItem, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatCurrencyFromCents(lineItem, currency)}</span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
           {getDiscountLabel(discount.type, discount.pct)}{" "}
           {discount.pct > 0 ? `(${discount.pct}%)` : ""}
         </span>
-        <span>
-          -
-          {formatCurrencyFromCents(discount.amount, config.stripe.baseCurrency)}
-        </span>
+        <span>-{formatCurrencyFromCents(discount.amount, currency)}</span>
       </li>
       <Separator />
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>
-        <span>
-          {formatCurrencyFromCents(subtotal, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatCurrencyFromCents(subtotal, currency)}</span>
       </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">{getTaxLabel(tax)}</span>
-        <span>
-          {formatCurrencyFromCents(tax.amount, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatCurrencyFromCents(tax.amount, currency)}</span>
       </li>
       <Separator />
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
-        <span>
-          {formatCurrencyFromCents(total, config.stripe.baseCurrency)}
-        </span>
+        <span>{formatCurrencyFromCents(total, currency)}</span>
       </li>
     </ul>
   );
