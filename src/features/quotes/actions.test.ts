@@ -23,7 +23,9 @@ import {
   createQuote,
   finalizeQuote,
 } from "@/features/quotes/stripe";
+import { logger } from "@/lib/helpers/logger";
 import { notifyQuoteRequested } from "@/lib/integrations/teams";
+import { ActionError } from "@/lib/safe-action";
 
 /**
  * No existing action-test prior art; this file establishes the pattern: mock
@@ -136,6 +138,10 @@ vi.mock("@/features/billing/core", () => ({
 
 vi.mock("@/lib/integrations/teams", () => ({
   notifyQuoteRequested: vi.fn(),
+}));
+
+vi.mock("@/lib/helpers/logger", () => ({
+  logger: { error: vi.fn(), warning: vi.fn(), info: vi.fn() },
 }));
 
 vi.mock("@/features/inbox/load", () => ({
@@ -285,6 +291,29 @@ describe("createQuoteAction", () => {
 
     expect(result?.serverError).toBe("Course is not available for quotes");
     expect(mockCreateQuote).not.toHaveBeenCalled();
+  });
+
+  it("cancels the draft and reports the finalize error when finalize fails", async () => {
+    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Finalize rejected");
+    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
+
+  it("reports the finalize error and logs when cancelling the draft also fails", async () => {
+    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
+    mockCancelQuote.mockRejectedValue(new Error("Cancel rejected"));
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Finalize rejected");
+    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
+    expect(logger.error).toHaveBeenCalledWith(
+      expect.stringContaining("Cancel rejected"),
+    );
   });
 
   it("fails when no course matches the product", async () => {

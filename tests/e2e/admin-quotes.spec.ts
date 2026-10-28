@@ -8,6 +8,7 @@
  * contract.
  */
 
+import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
@@ -56,6 +57,33 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   const row = page.getByRole("listitem").filter({ hasText: "€4,250.00" });
   await expect(row).toBeVisible();
   await expect(row.getByText("Open", { exact: true })).toBeVisible();
+});
+
+test("a failed quote finalize shows Stripe's message and leaves no draft behind", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, course, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const stripeMessage =
+    "To use quotes in livemode with one-time prices, you'll need to upgrade to Invoicing Plus.";
+  fake.failNext(STRIPE_ROUTES.finalizeQuote, 1, 400, stripeMessage);
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  await page.getByRole("button", { name: "New quote" }).click();
+  await page.getByRole("combobox").click();
+  await page.getByRole("option", { name: course.name }).click();
+  await page.getByLabel("Quantity").fill("10");
+  await page.getByRole("button", { name: "Create quote" }).click();
+
+  await expect(page.getByText(stripeMessage)).toBeVisible();
+
+  const quotes = fake.stripe.listQuotes(customerId);
+  expect(quotes).toHaveLength(1);
+  expect(quotes[0]?.status).toBe("canceled");
 });
 
 test("sysadmin records acceptance and the generated invoice fulfills seats", async ({

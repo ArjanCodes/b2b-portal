@@ -89,6 +89,7 @@ export const UpdateOrganization = (props: Props) => {
     adminUpdateOrganizationSchema,
     adminUpdateOrganizationAction,
     {
+      persistErrorToast: true,
       defaultValues: {
         organizationId: organization.id,
         name: organization.name,
