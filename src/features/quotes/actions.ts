@@ -3,13 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
+import { priceInCurrency } from "@/features/courses/core";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
-import {
-  defaultPriceOf,
-  getProductWithDefaultPrice,
-  resolvePromoDiscountPct,
-} from "@/features/orders/stripe";
+import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
 import {
@@ -55,21 +52,29 @@ export const createQuoteAction = sysAdminActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    // Resolve the promo code server-side; the client's percentage is never
-    // trusted.
-    const [course, promoDiscountPct, stripeProduct] = await Promise.all([
-      getCourseByStripeId(stripeProductId),
-      promoCode ? resolvePromoDiscountPct(promoCode, stripeCustomerId) : 0,
-      getProductWithDefaultPrice(stripeProductId),
-    ]);
+    const course = await getCourseByStripeId(stripeProductId);
 
     if (!course || course.archived) {
       throw new ActionError("Course is not available for quotes");
     }
 
+    const price = priceInCurrency(course, organization.currency);
+
+    if (!price) {
+      throw new ActionError(
+        `This course has no price in ${organization.currency.toUpperCase()}`,
+      );
+    }
+
+    // Resolve the promo code server-side; the client's percentage is never
+    // trusted.
+    const promoDiscountPct = promoCode
+      ? await resolvePromoDiscountPct(promoCode, stripeCustomerId)
+      : 0;
+
     const params = await buildQuoteParams({
       organization,
-      defaultPriceId: defaultPriceOf(stripeProduct).id,
+      priceId: price.stripePriceId,
       quantity,
       reference,
       promoDiscountPct,
@@ -140,18 +145,30 @@ export const requestQuoteAction = activeOrganizationActionClient
       throw new ActionError("Stripe customer ID not found");
     }
 
-    const stripeProduct = await getProductWithDefaultPrice(stripeProductId);
+    const course = await getCourseByStripeId(stripeProductId);
+
+    if (!course || course.archived) {
+      throw new ActionError("Course is not available for quotes");
+    }
+
+    const price = priceInCurrency(course, organization.currency);
+
+    if (!price) {
+      throw new ActionError(
+        `This course has no price in ${organization.currency.toUpperCase()}`,
+      );
+    }
 
     // An unpriced draft for sysadmin review: no discounts, no expiry, and
     // deliberately left unfinalized.
     const quote = await createQuote({
       customer: stripeCustomerId,
-      line_items: [{ price: defaultPriceOf(stripeProduct).id, quantity }],
+      line_items: [{ price: price.stripePriceId, quantity }],
     });
 
     await notifyQuoteRequested({
       organizationName: organization.name,
-      courseName: stripeProduct.name,
+      courseName: course.name,
       quantity,
       quoteId: quote.id,
     });

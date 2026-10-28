@@ -1,6 +1,5 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
-import { config } from "@/config";
 import {
   findApplicableCoupon,
   paymentTermDaysFor,
@@ -20,8 +19,8 @@ const DEFAULT_EXPIRES_IN_DAYS = 30;
 
 export type BuildQuoteParamsInput = {
   organization: Organization;
-  /** The course's Stripe default price id, same pricing basis as orders. */
-  defaultPriceId: string;
+  /** The course's Stripe price in the organization's currency. */
+  priceId: string;
   quantity: number;
   /** Customer PO reference; carried on the quote PDF and its metadata. */
   reference?: string;
@@ -60,7 +59,7 @@ export async function buildQuoteParams(
 ): Promise<Stripe.QuoteCreateParams> {
   const {
     organization,
-    defaultPriceId,
+    priceId,
     quantity,
     reference,
     promoDiscountPct = 0,
@@ -75,7 +74,7 @@ export async function buildQuoteParams(
 
   const params: Stripe.QuoteCreateParams = {
     customer: organization.stripeCustomerId,
-    line_items: [{ price: defaultPriceId, quantity }],
+    line_items: [{ price: priceId, quantity }],
     collection_method: "send_invoice",
     automatic_tax: { enabled: true },
     invoice_settings: {
@@ -110,7 +109,12 @@ const STATUS_LABELS: Record<Stripe.Quote.Status, QuoteStatusLabel> = {
 };
 
 export function toQuoteView(quote: Stripe.Quote): QuoteView {
-  const { customer } = quote;
+  const { customer, currency } = quote;
+
+  if (!currency) {
+    throw new DomainError(`Quote ${quote.id} has no currency`);
+  }
+
   const isExpired =
     quote.status === "open" && quote.expires_at * 1000 < Date.now();
 
@@ -119,7 +123,7 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     number: quote.number ?? "",
     statusLabel: isExpired ? "Expired" : STATUS_LABELS[quote.status],
     amountTotal: quote.amount_total,
-    currency: quote.currency ?? config.stripe.baseCurrency,
+    currency,
     expiresAt: quote.expires_at,
     createdAt: quote.created,
     lineSummary: summarizeLines(quote.line_items?.data ?? []),

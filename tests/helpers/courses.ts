@@ -9,6 +9,7 @@
 
 import { randomUUID } from "node:crypto";
 import type { Course, Currency, Seat } from "@prisma/client";
+import type { FakeServices } from "../fakes/fake-services";
 import { mintStripeProductId } from "./billing";
 import { prisma } from "./db";
 
@@ -117,4 +118,61 @@ export async function seedCourse(
   });
 
   return { course, seats };
+}
+
+export type SeedStripeCourseOptions = Omit<
+  SeedCourseOptions,
+  "prices" | "stripeProductId"
+> & {
+  prices: [SeedPrice, ...SeedPrice[]];
+  metadata?: Record<string, string>;
+};
+
+export type SeededStripeCourse = SeededCourse & {
+  priceIdIn: (currency: Currency) => string;
+};
+
+export async function seedStripeCourse(
+  fake: FakeServices,
+  options: SeedStripeCourseOptions,
+): Promise<SeededStripeCourse> {
+  const { prices, metadata, ...courseOptions } = options;
+  const name = courseOptions.name ?? `Test Course ${randomUUID()}`;
+  const [first, ...rest] = prices;
+
+  const { productId, priceId, extraPriceIds } = fake.stripe.seedProduct({
+    name,
+    metadata,
+    currency: first.currency,
+    unitAmount: first.amount,
+    prices: rest.map((price) => ({
+      currency: price.currency,
+      unitAmount: price.amount,
+    })),
+  });
+  const priceIds = [priceId, ...extraPriceIds];
+
+  const seeded = await seedCourse({
+    ...courseOptions,
+    name,
+    stripeProductId: productId,
+    prices: prices.map((price, index) => ({
+      ...price,
+      stripePriceId: priceIds[index],
+    })),
+  });
+
+  const priceIdIn = (currency: Currency) => {
+    const price = seeded.course.prices.find(
+      (candidate) => candidate.currency === currency,
+    );
+
+    if (!price) {
+      throw new Error(`${name} has no ${currency} price`);
+    }
+
+    return price.stripePriceId;
+  };
+
+  return { ...seeded, priceIdIn };
 }

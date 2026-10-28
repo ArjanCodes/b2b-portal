@@ -40,6 +40,7 @@ export const OrganizationQuotes = async (props: Props) => {
         action={
           <CreateQuote
             organizationId={organizationId}
+            currency={organization.currency}
             courses={courses.filter((course) => !course.archived)}
           />
         }

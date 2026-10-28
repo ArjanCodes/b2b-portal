@@ -1,6 +1,6 @@
 "use client";
 
-import type { Course, OrganizationStatus } from "@prisma/client";
+import type { Course, Currency, OrganizationStatus } from "@prisma/client";
 import {
   ChevronDownIcon,
   FilePlus2,
@@ -28,6 +28,7 @@ import { ImpersonateAdmin } from "./impersonate-admin";
 type Props = {
   organizationId: string;
   organizationName: string;
+  currency: Currency;
   status: OrganizationStatus;
   adminUser: { id: string; email: string } | null;
   courses: Course[];
@@ -39,6 +40,7 @@ export const OverviewActions = (props: Props) => {
   const {
     organizationId,
     organizationName,
+    currency,
     status,
     adminUser,
     courses,
@@ -119,6 +121,7 @@ export const OverviewActions = (props: Props) => {
       ) : null}
       <CreateQuote
         organizationId={organizationId}
+        currency={currency}
         courses={courses.filter((course) => !course.archived)}
         open={quoteOpen}
         onOpenChange={setQuoteOpen}
