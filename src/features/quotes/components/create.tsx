@@ -50,6 +50,7 @@ import {
 } from "@/components/ui/select";
 import { config } from "@/config";
 import { priceInCurrency } from "@/features/courses/core";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import { createQuoteAction } from "@/features/quotes/actions";
 import { createQuoteSchema } from "@/features/quotes/schema";
 import { useActionForm } from "@/hooks/use-action-form";
@@ -213,8 +214,8 @@ export const CreateQuote = (props: Props) => {
                   {currency && selectedPrice ? (
                     <p className="text-sm text-muted-foreground">
                       Unit price{" "}
-                      {formatCurrencyFromCents(selectedPrice.amount, currency)}{" "}
-                      ({currency.toUpperCase()})
+                      {formatCurrencyFromCents(selectedPrice.amount, currency)}
+                      <CurrencyLabel currency={currency} className="ml-1" />
                     </p>
                   ) : null}
                   <FormMessage />

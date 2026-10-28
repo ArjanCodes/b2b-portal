@@ -1,8 +1,8 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
 import { SortHeader } from "@/components/admin/sort-header";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
-import { CURRENCY_LABELS } from "@/features/organizations/labels";
 import { formatDateShort } from "@/lib/helpers/date";
 import type { TableOrganization } from "./data-table";
 
@@ -46,9 +46,10 @@ export const columns: ColumnDef<TableOrganization>[] = [
     size: 90,
     header: ({ column }) => <SortHeader column={column} label="Currency" />,
     cell: ({ row }) => (
-      <span className="text-[13px] text-secondary-foreground">
-        {CURRENCY_LABELS[row.original.currency]}
-      </span>
+      <CurrencyLabel
+        currency={row.original.currency}
+        className="text-[13px] text-secondary-foreground"
+      />
     ),
   },
   {

@@ -171,7 +171,7 @@ test("sysadmin creates a USD quote for a USD organization", async ({
   await page
     .getByRole("option", { name: `${course.name} · $1,499.00` })
     .click();
-  await expect(page.getByText("Unit price $1,499.00 (USD)")).toBeVisible();
+  await expect(page.getByText(/Unit price \$1,499\.00\s*USD/)).toBeVisible();
   await page.getByLabel("Quantity").fill("10");
   await page.getByRole("button", { name: "Create quote" }).click();
 
