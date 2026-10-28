@@ -10,7 +10,10 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (authed.user.twoFactorEnabled && authed.session.twoFactorVerified) {
+  const pendingTwoFactor =
+    authed.user.twoFactorEnabled && !authed.session.twoFactorVerified;
+
+  if (!pendingTwoFactor) {
     redirect(homeRouteFor(authed.user));
   }
 
