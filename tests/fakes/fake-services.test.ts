@@ -440,6 +440,19 @@ describe("fault injection", () => {
     expect(fake.stripe.getInvoice(invoice.id)?.status).toBe("draft");
   });
 
+  it("fails with the armed message in a Stripe-shaped envelope", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    fake.failNext("POST /v1/customers/:id", 1, 400, "Upgrade required.");
+
+    await expect(
+      stripe.customers.update(customer.id, { name: "Rejected" }),
+    ).rejects.toMatchObject({
+      statusCode: 400,
+      type: "StripeInvalidRequestError",
+      message: "Upgrade required.",
+    });
+  });
+
   it("rejects an unknown route name", () => {
     expect(() => fake.failNext(UNKNOWN_ROUTE)).toThrow(/Unknown fake route/);
     expect(() => fake.failNth(UNKNOWN_ROUTE, 2)).toThrow(/Unknown fake route/);

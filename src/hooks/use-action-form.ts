@@ -37,6 +37,8 @@ type Options<S extends z.ZodType, ServerError, Data> = {
   errorMessage?: string;
   /** Set false when the form shows the error inline (e.g. via `form.setError`). */
   toastOnError?: boolean;
+  /** Keep the error toast open until dismissed, so a long message can be read. */
+  persistErrorToast?: boolean;
   /** Extra success side-effects (close a dialog, redirect, reset the form…). */
   onSuccess?: (args: ActionResultArgs<S, Data>) => void;
   onError?: (args: {
@@ -86,7 +88,12 @@ export function useActionForm<
           (typeof error.serverError === "string" && error.serverError) ||
           options.errorMessage ||
           "Something went wrong";
-        toast.error(message);
+        toast.error(
+          message,
+          options.persistErrorToast
+            ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
+            : undefined,
+        );
       }
       options.onError?.({ serverError: error.serverError, form });
     },
