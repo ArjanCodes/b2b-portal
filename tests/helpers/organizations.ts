@@ -15,6 +15,7 @@
 
 import { randomUUID } from "node:crypto";
 import type {
+  Currency,
   Organization,
   Role,
   SeatAccessPolicy,
@@ -88,6 +89,7 @@ export type SeedOrganizationOptions = {
    * organization from its customer.
    */
   stripeCustomerId?: string;
+  currency?: Currency;
 };
 
 /** A cookie in the shape `BrowserContext.addCookies` accepts. */
@@ -190,6 +192,7 @@ export async function seedOrganization(
     role = "ADMIN",
     seatAccessPolicy = "INVOICE_FINALIZED",
     stripeCustomerId = mintStripeCustomerId(),
+    currency,
   } = options;
 
   const email = adminEmail.toLowerCase();
@@ -210,6 +213,7 @@ export async function seedOrganization(
       billingEmail: email,
       stripeCustomerId,
       seatAccessPolicy,
+      currency,
       billingAddress: TEST_BILLING_ADDRESS,
     },
   });

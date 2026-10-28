@@ -29,7 +29,7 @@ export {
   TEST_STRIPE_ADDRESS,
   TEST_VAT_ID,
 } from "./billing";
-export { seedCourse } from "./courses";
+export { type SeedPrice, seedCourse, seedStripeCourse } from "./courses";
 export {
   assignSeatViaUi,
   inviteThroughModal,
