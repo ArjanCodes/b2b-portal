@@ -156,7 +156,11 @@ export const CreateQuote = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" id="create-quote">
+          <form
+            onSubmit={onSubmit}
+            className="min-w-0 space-y-4"
+            id="create-quote"
+          >
             {organizations ? (
               <FormField
                 control={form.control}
