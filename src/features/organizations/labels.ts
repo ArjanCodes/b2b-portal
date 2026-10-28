@@ -14,6 +14,11 @@ export const CURRENCY_LABELS = {
   usd: "USD",
 } as const satisfies Record<Currency, string>;
 
+export const CURRENCY_SYMBOLS = { eur: "€", usd: "$" } satisfies Record<
+  Currency,
+  string
+>;
+
 export const CURRENCY_ORDER = ["eur", "usd"] satisfies Currency[];
 
 export const INVOICE_FINALIZATION_LABELS = {
