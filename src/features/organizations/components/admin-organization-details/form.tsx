@@ -1,7 +1,6 @@
 "use client";
 
 import {
-  Currency,
   InvoiceFinalizationPolicy,
   type Organization,
   SeatAccessPolicy,
@@ -31,6 +30,7 @@ import {
 import { adminUpdateOrganizationAction } from "@/features/organizations/actions/admin";
 import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import {
+  CURRENCY_ORDER,
   INVOICE_FINALIZATION_LABELS,
   SEAT_ACCESS_LABELS,
 } from "@/features/organizations/labels";
@@ -376,7 +376,7 @@ export const UpdateOrganization = (props: Props) => {
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
-                          {Object.values(Currency).map((currency) => (
+                          {CURRENCY_ORDER.map((currency) => (
                             <SelectItem key={currency} value={currency}>
                               <CurrencyLabel currency={currency} />
                             </SelectItem>
