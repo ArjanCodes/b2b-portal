@@ -1,11 +1,13 @@
 import { headers } from "next/headers";
 import {
+  createMiddleware,
   createSafeActionClient,
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { getOrganizationById } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
+import { toDomainError } from "@/lib/integrations/stripe-errors";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 import {
   isActiveOrg,
@@ -20,16 +22,25 @@ import { getCurrentSession } from "./auth/session";
 // is surfaced to the user identically, without `core` importing this file.
 export class ActionError extends DomainError {}
 
+const userFacingMessage = (e: Error) =>
+  e instanceof DomainError ? e.message : DEFAULT_SERVER_ERROR_MESSAGE;
+
 export const actionClient = createSafeActionClient({
   handleServerError(e) {
-    if (e instanceof DomainError) {
-      logger.error(e.message);
-      return e.message;
-    }
-
     logger.error(e.message);
 
-    return DEFAULT_SERVER_ERROR_MESSAGE;
+    return userFacingMessage(e);
+  },
+});
+
+// next-safe-action turns a thrown error into `serverError` before control
+// returns to any middleware, so a middleware cannot catch it. Sysadmin actions
+// get their own base client whose handler surfaces Stripe's message instead.
+const sysAdminBaseClient = createSafeActionClient({
+  handleServerError(e) {
+    logger.error(e.message);
+
+    return userFacingMessage(toDomainError(e));
   },
 });
 
@@ -55,7 +66,7 @@ export const publicActionClient = actionClient.use(async ({ next }) => {
   return next();
 });
 
-export const authActionClient = actionClient.use(async ({ next }) => {
+const authenticate = createMiddleware().define(async ({ next }) => {
   const authed = await getCurrentSession();
 
   if (!authed) {
@@ -81,6 +92,8 @@ export const authActionClient = actionClient.use(async ({ next }) => {
 
   return next({ ctx: { user, session } });
 });
+
+export const authActionClient = actionClient.use(authenticate);
 
 // Requires the user to belong to an organization. Loads the org here (the auth
 // client no longer does — it only authenticates) and adds it to `ctx` as
@@ -117,8 +130,9 @@ export const activeOrganizationActionClient = organizationActionClient.use(
   },
 );
 
-export const sysAdminActionClient = authActionClient.use(
-  async ({ ctx, next }) => {
+export const sysAdminActionClient = sysAdminBaseClient
+  .use(authenticate)
+  .use(async ({ ctx, next }) => {
     const { user } = ctx;
 
     if (!user.isSysAdmin) {
@@ -132,5 +146,4 @@ export const sysAdminActionClient = authActionClient.use(
     return next({
       ctx,
     });
-  },
-);
+  });
