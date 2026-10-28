@@ -109,6 +109,7 @@ export const CreateQuote = (props: Props) => {
       },
       successMessage: "Quote created successfully",
       errorMessage: "An error occurred while creating the quote",
+      persistErrorToast: true,
       onSuccess: ({ form }) => {
         setIsOpen(false);
         form.reset();

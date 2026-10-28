@@ -20,6 +20,7 @@ import {
   createQuote,
   finalizeQuote,
 } from "@/features/quotes/stripe";
+import { logger } from "@/lib/helpers/logger";
 import { notifyQuoteRequested } from "@/lib/integrations/teams";
 import {
   ActionError,
@@ -81,7 +82,20 @@ export const createQuoteAction = sysAdminActionClient
     });
 
     const quote = await createQuote(params);
-    await finalizeQuote(quote.id);
+
+    try {
+      await finalizeQuote(quote.id);
+    } catch (error) {
+      // A leftover draft locks the Stripe customer's currency.
+      try {
+        await cancelQuote(quote.id);
+      } catch (cancelError) {
+        logger.error(
+          `Failed to cancel draft quote ${quote.id} after finalize failed: ${cancelError instanceof Error ? cancelError.message : String(cancelError)}`,
+        );
+      }
+      throw error;
+    }
 
     revalidatePath(`/admin/organizations/${organizationId}`);
 
