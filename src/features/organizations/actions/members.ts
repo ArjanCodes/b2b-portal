@@ -2,7 +2,6 @@
 
 import { revalidatePath } from "next/cache";
 import { deleteUserById, getUsersByOrganization } from "@/features/auth/db";
-import { findCurrencySwitchBlocker } from "@/features/organizations/core";
 import {
   deleteInvitationById,
   getInvitationByEmail,
@@ -13,16 +12,11 @@ import {
   inviteMemberSchema,
   reinviteOrganizationMemberSchema,
   removeOrganizationMemberSchema,
-  setOrganizationCurrencySchema,
   uninviteOrganizationMemberSchema,
   updateOrganizationSchema,
 } from "@/features/organizations/schema";
 import { logger } from "@/lib/helpers/logger";
-import {
-  ActionError,
-  activeOrganizationActionClient,
-  organizationActionClient,
-} from "@/lib/safe-action";
+import { ActionError, organizationActionClient } from "@/lib/safe-action";
 
 export const inviteMemberAction = organizationActionClient
   .inputSchema(inviteMemberSchema)
@@ -175,28 +169,3 @@ export const updateOrganizationAction = organizationActionClient
       };
     },
   );
-
-export const setOrganizationCurrencyAction = activeOrganizationActionClient
-  .inputSchema(setOrganizationCurrencySchema)
-  .action(async ({ parsedInput: { currency }, ctx: { organization } }) => {
-    if (organization.stripeCustomerId) {
-      const blocker = await findCurrencySwitchBlocker(
-        organization.stripeCustomerId,
-        organization.currency,
-        currency,
-      );
-
-      if (blocker) {
-        throw new ActionError(blocker);
-      }
-    }
-
-    logger.info(
-      `Switching organization ${organization.id} currency from ${organization.currency} to ${currency}`,
-    );
-    await updateOrganizationById(organization.id, { currency });
-
-    revalidatePath("/dashboard", "layout");
-
-    return { currency };
-  });

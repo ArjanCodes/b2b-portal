@@ -32,10 +32,6 @@ export const updateOrganizationSchema = z.object({
   }),
 });
 
-export const setOrganizationCurrencySchema = z.object({
-  currency: z.enum(Currency),
-});
-
 export const adminSetOrganizationCurrencySchema = z.object({
   organizationId: z.string().min(1, { error: "Organization ID is required" }),
   currency: z.enum(Currency),
