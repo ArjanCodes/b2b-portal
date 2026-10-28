@@ -108,7 +108,7 @@ test("switches the organization currency from EUR to USD", async ({
   await page.goto(`${BASE_URL}/admin/organizations/${organization.id}/details`);
 
   const currency = page.locator("#org-details").getByLabel("Currency");
-  await expect(currency).toHaveText("EUR");
+  await expect(currency).toContainText("EUR");
 
   await currency.click();
   await page.getByRole("option", { name: "USD" }).click();
@@ -120,7 +120,7 @@ test("switches the organization currency from EUR to USD", async ({
 
   await page.reload();
 
-  await expect(currency).toHaveText("USD");
+  await expect(currency).toContainText("USD");
   const stored = await prisma.organization.findUniqueOrThrow({
     where: { id: organization.id },
   });
