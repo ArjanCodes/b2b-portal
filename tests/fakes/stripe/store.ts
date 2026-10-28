@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { createCounter } from "../service";
 import type { CustomerRecord, TaxIdRecord } from "./customers";
 import type { CouponRecord, PromotionCodeRecord } from "./discounts";
+import type { InvoiceItemRecord } from "./invoice-items";
 import type { InvoiceRecord } from "./invoices";
 import type { PriceRecord, ProductRecord } from "./products";
 import type { QuoteRecord } from "./quotes";
@@ -17,6 +18,7 @@ export interface StripeStore {
   readonly products: Map<string, ProductRecord>;
   readonly prices: Map<string, PriceRecord>;
   readonly invoices: Map<string, InvoiceRecord>;
+  readonly invoiceItems: Map<string, InvoiceItemRecord>;
   readonly quotes: Map<string, QuoteRecord>;
   readonly coupons: Map<string, CouponRecord>;
   readonly promotionCodes: Map<string, PromotionCodeRecord>;
@@ -40,6 +42,7 @@ export function createStore(): StripeStore {
     products: new Map<string, ProductRecord>(),
     prices: new Map<string, PriceRecord>(),
     invoices: new Map<string, InvoiceRecord>(),
+    invoiceItems: new Map<string, InvoiceItemRecord>(),
     quotes: new Map<string, QuoteRecord>(),
     coupons: new Map<string, CouponRecord>(),
     promotionCodes: new Map<string, PromotionCodeRecord>(),

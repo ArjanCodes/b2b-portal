@@ -8,6 +8,7 @@ import {
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, FakeRequest, RouteHandlers } from "../service";
+import { adoptCurrency, currencyConflict, currencyMismatch } from "./currency";
 import { withLiveCustomer } from "./customers";
 import { couponDiscount } from "./discounts";
 import { seedInvoice, serializeInvoice } from "./invoices";
@@ -97,7 +98,7 @@ export function seedQuote(store: StripeStore, seed: StripeQuoteSeed): string {
   const quote: QuoteRecord = {
     id: store.nextId("qt"),
     customer: seed.customerId,
-    currency: "eur",
+    currency: DEFAULT_CURRENCY,
     status,
     number: null,
     description: null,
@@ -131,6 +132,10 @@ export function seedQuote(store: StripeStore, seed: StripeQuoteSeed): string {
   if (status !== "draft") {
     quote.finalized_at = quote.created;
     quote.number = `QT-FAKE-${quote.id.replace("qt_", "")}`;
+  }
+
+  if (quote.lines.length > 0) {
+    adoptCurrency(store, quote.customer, quote.currency);
   }
 
   store.quotes.set(quote.id, quote);
@@ -348,7 +353,19 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
             return resourceMissing(`No such price: '${priceId}'`);
           }
 
+          if (quote.lines.length > 0 && price.currency !== quote.currency) {
+            return currencyMismatch();
+          }
+
           appendLine(store, quote, price, asNumber(item.quantity) ?? 1);
+        }
+
+        if (quote.lines.length > 0) {
+          const conflict = currencyConflict(store, customer, quote.currency);
+
+          if (conflict) {
+            return conflict;
+          }
         }
 
         const discount = asArray(request.input.discounts)
@@ -363,6 +380,10 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
         }
 
         store.quotes.set(quote.id, quote);
+
+        if (quote.lines.length > 0) {
+          adoptCurrency(store, customer.id, quote.currency);
+        }
 
         return quoteReply(store, quote, request);
       });
