@@ -15,6 +15,7 @@ import { deleteCustomer } from "@/features/billing/stripe";
 import {
   findCurrencySwitchBlocker,
   getAndValidateAdminUser,
+  otherCurrency,
   provisionOrganization,
   sendActivationEmail,
   updateStripeCustomer,
@@ -32,8 +33,10 @@ import {
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
   addOrganizationSchema,
+  adminCurrencySwitchBlockerSchema,
   adminReinviteUserSchema,
   adminSendPasswordResetLinkSchema,
+  adminSetOrganizationCurrencySchema,
   adminUpdateOrganizationSchema,
   adminUpdateUserSchema,
   createUserSchema,
@@ -180,6 +183,65 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
     return {
       organization: updatedOrganization,
     };
+  });
+
+export const adminSetOrganizationCurrencyAction = sysAdminActionClient
+  .inputSchema(adminSetOrganizationCurrencySchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId, currency } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    if (currency !== organization.currency && organization.stripeCustomerId) {
+      const blocker = await findCurrencySwitchBlocker(
+        organization.stripeCustomerId,
+        organization.currency,
+        currency,
+      );
+
+      if (blocker) {
+        throw new ActionError(blocker);
+      }
+    }
+
+    logger.info(
+      `Setting organization ${organizationId} currency from ${organization.currency} to ${currency}`,
+    );
+    await updateOrganizationById(organizationId, { currency });
+    logger.info(`Set organization ${organizationId} currency to ${currency}`);
+
+    revalidatePath("/admin", "layout");
+
+    return { currency };
+  });
+
+export const adminCurrencySwitchBlockerAction = sysAdminActionClient
+  .inputSchema(adminCurrencySwitchBlockerSchema)
+  .action(async ({ parsedInput }) => {
+    const { organizationId } = parsedInput;
+
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      logger.error(`Organization not found for ${organizationId}`);
+      throw new ActionError("Organization not found");
+    }
+
+    const { currency, stripeCustomerId } = organization;
+    const blocker = stripeCustomerId
+      ? await findCurrencySwitchBlocker(
+          stripeCustomerId,
+          currency,
+          otherCurrency(currency),
+        )
+      : null;
+
+    return { currency, blocker };
   });
 
 export const updateOrganizationStatusAction = sysAdminActionClient

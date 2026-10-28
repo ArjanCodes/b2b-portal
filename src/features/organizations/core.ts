@@ -21,6 +21,7 @@ import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
 import { createOrganization, deleteOrganization } from "./db";
+import { CURRENCY_ORDER } from "./labels";
 
 export async function getAndValidateAdminUser(organizationId: string) {
   const users = await getUsersByOrganization(organizationId);
@@ -38,6 +39,10 @@ export function currencyForCountry(
   country: string | null | undefined,
 ): Currency {
   return country?.trim().toUpperCase() === "US" ? Currency.usd : Currency.eur;
+}
+
+export function otherCurrency(currency: Currency): Currency {
+  return CURRENCY_ORDER.find((option) => option !== currency) ?? currency;
 }
 
 export function currencySwitchBlocker(input: {
