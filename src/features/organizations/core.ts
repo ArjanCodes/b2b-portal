@@ -45,37 +45,77 @@ export function otherCurrency(currency: Currency): Currency {
   return CURRENCY_ORDER.find((option) => option !== currency) ?? currency;
 }
 
-export function currencySwitchBlocker(input: {
+export type CurrencyLock = {
+  kind: "quote" | "invoiceItem" | "invoice";
+  id: string;
+};
+
+export function currencyLock(input: {
   quotes: Stripe.Quote[];
   invoices: Stripe.Invoice[];
   invoiceItems: Stripe.InvoiceItem[];
   from: Currency;
   to: Currency;
-}): string | null {
+}): CurrencyLock | null {
   const { quotes, invoices, invoiceItems } = input;
 
   if (input.from === input.to) {
     return null;
   }
 
-  const from = input.from.toUpperCase();
-  const to = input.to.toUpperCase();
+  const quote = quotes.find(
+    ({ status }) => status === "draft" || status === "open",
+  );
 
-  if (
-    quotes.some((quote) => quote.status === "draft" || quote.status === "open")
-  ) {
-    return `A quote in ${from} is still open. Cancel it before switching to ${to}.`;
+  if (quote) {
+    return { kind: "quote", id: quote.id };
   }
 
-  if (invoiceItems.some((item) => item.invoice === null)) {
-    return `A pending invoice item in ${from} blocks the switch. Remove it before switching to ${to}.`;
+  const invoiceItem = invoiceItems.find((item) => item.invoice === null);
+
+  if (invoiceItem) {
+    return { kind: "invoiceItem", id: invoiceItem.id };
   }
 
-  if (invoices.some((invoice) => invoice.status === "open")) {
-    return `An invoice in ${from} is still open. Pay or cancel it before switching to ${to}.`;
+  const invoice = invoices.find(({ status }) => status === "open");
+
+  if (invoice?.id) {
+    return { kind: "invoice", id: invoice.id };
   }
 
   return null;
+}
+
+export function currencyLockMessage(
+  lock: CurrencyLock,
+  from: Currency,
+  to: Currency,
+): string {
+  const fromLabel = from.toUpperCase();
+  const toLabel = to.toUpperCase();
+
+  switch (lock.kind) {
+    case "quote":
+      return `A quote in ${fromLabel} is still open. Cancel it before switching to ${toLabel}.`;
+    case "invoiceItem":
+      return `A pending invoice item in ${fromLabel} blocks the switch. Remove it before switching to ${toLabel}.`;
+    case "invoice":
+      return `An invoice in ${fromLabel} is still open. Pay or cancel it before switching to ${toLabel}.`;
+  }
+}
+
+export async function findCurrencyLock(
+  stripeCustomerId: string,
+  from: Currency,
+  to: Currency,
+): Promise<CurrencyLock | null> {
+  if (from === to) {
+    return null;
+  }
+
+  const locks = await listCurrencyLocks(stripeCustomerId);
+
+  return currencyLock({ ...locks, from, to });
 }
 
 export async function findCurrencySwitchBlocker(
@@ -83,13 +123,9 @@ export async function findCurrencySwitchBlocker(
   from: Currency,
   to: Currency,
 ): Promise<string | null> {
-  if (from === to) {
-    return null;
-  }
+  const lock = await findCurrencyLock(stripeCustomerId, from, to);
 
-  const locks = await listCurrencyLocks(stripeCustomerId);
-
-  return currencySwitchBlocker({ ...locks, from, to });
+  return lock ? currencyLockMessage(lock, from, to) : null;
 }
 
 export function toOrganizationDirectoryRow(

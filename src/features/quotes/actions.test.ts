@@ -283,6 +283,34 @@ describe("createQuoteAction", () => {
     );
   });
 
+  it("passes the one-time discount on as the promo percentage", async () => {
+    await createQuoteAction({ ...input, discountPct: 15 });
+
+    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
+      expect.objectContaining({ promoDiscountPct: 15 }),
+    );
+  });
+
+  it.each([
+    [25, 15, 25],
+    [10, 30, 30],
+  ])("keeps the higher of promo %i%% and one-time %i%%", async (promo, discountPct, expected) => {
+    mockResolvePromoDiscountPct.mockResolvedValue(promo);
+
+    await createQuoteAction({ ...input, promoCode: "SAVE", discountPct });
+
+    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
+      expect.objectContaining({ promoDiscountPct: expected }),
+    );
+  });
+
+  it("rejects a one-time discount above 100%", async () => {
+    await expect(
+      createQuoteAction({ ...input, discountPct: 101 }),
+    ).rejects.toThrow();
+    expect(mockBuildQuoteParams).not.toHaveBeenCalled();
+  });
+
   it("fails when the organization does not exist", async () => {
     mockGetOrganizationById.mockResolvedValue(null);
 

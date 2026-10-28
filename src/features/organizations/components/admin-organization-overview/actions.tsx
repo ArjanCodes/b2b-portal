@@ -29,6 +29,7 @@ type Props = {
   organizationId: string;
   organizationName: string;
   currency: Currency;
+  discountPercentage: number | null;
   status: OrganizationStatus;
   adminUser: { id: string; email: string } | null;
   courses: Course[];
@@ -41,6 +42,7 @@ export const OverviewActions = (props: Props) => {
     organizationId,
     organizationName,
     currency,
+    discountPercentage,
     status,
     adminUser,
     courses,
@@ -122,6 +124,7 @@ export const OverviewActions = (props: Props) => {
       <CreateQuote
         organizationId={organizationId}
         currency={currency}
+        discountPercentage={discountPercentage}
         courses={courses.filter((course) => !course.archived)}
         open={quoteOpen}
         onOpenChange={setQuoteOpen}

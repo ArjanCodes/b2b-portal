@@ -38,6 +38,7 @@ export const createQuoteAction = sysAdminActionClient
       reference,
       promoCode,
       expiresInDays,
+      discountPct,
     } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
@@ -68,9 +69,10 @@ export const createQuoteAction = sysAdminActionClient
 
     // Resolve the promo code server-side; the client's percentage is never
     // trusted.
-    const promoDiscountPct = promoCode
+    const resolvedPromoPct = promoCode
       ? await resolvePromoDiscountPct(promoCode, stripeCustomerId)
       : 0;
+    const promoDiscountPct = Math.max(resolvedPromoPct, discountPct);
 
     const params = await buildQuoteParams({
       organization,

@@ -61,7 +61,7 @@ export const getOrganizationsByStripeCustomerIdMap = async (
 
 export const getOrganizationOptions = async () => {
   return db.organization.findMany({
-    select: { id: true, name: true, currency: true },
+    select: { id: true, name: true, currency: true, discountPercentage: true },
     orderBy: { name: "asc" },
   });
 };

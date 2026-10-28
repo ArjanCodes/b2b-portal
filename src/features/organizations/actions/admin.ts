@@ -13,6 +13,8 @@ import {
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import { deleteCustomer } from "@/features/billing/stripe";
 import {
+  type CurrencyLock,
+  findCurrencyLock,
   findCurrencySwitchBlocker,
   getAndValidateAdminUser,
   otherCurrency,
@@ -53,6 +55,7 @@ import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
 import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
+import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 
 /**
@@ -233,16 +236,35 @@ export const adminCurrencySwitchBlockerAction = sysAdminActionClient
     }
 
     const { currency, stripeCustomerId } = organization;
-    const blocker = stripeCustomerId
-      ? await findCurrencySwitchBlocker(
-          stripeCustomerId,
-          currency,
-          otherCurrency(currency),
-        )
-      : null;
 
-    return { currency, blocker };
+    if (!stripeCustomerId) {
+      return { currency, lock: null };
+    }
+
+    const lock = await findCurrencyLock(
+      stripeCustomerId,
+      currency,
+      otherCurrency(currency),
+    );
+
+    return {
+      currency,
+      lock: lock
+        ? { kind: lock.kind, url: currencyLockUrl(lock, stripeCustomerId) }
+        : null,
+    };
   });
+
+function currencyLockUrl(lock: CurrencyLock, stripeCustomerId: string) {
+  switch (lock.kind) {
+    case "quote":
+      return stripeDashboardUrl("quotes", lock.id);
+    case "invoice":
+      return stripeDashboardUrl("invoices", lock.id);
+    case "invoiceItem":
+      return stripeDashboardUrl("customers", stripeCustomerId);
+  }
+}
 
 export const updateOrganizationStatusAction = sysAdminActionClient
   .inputSchema(updateOrganizationStatusSchema)
