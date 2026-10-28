@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
+import { homeRouteFor } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
@@ -10,7 +11,7 @@ export default async function Page() {
   }
 
   if (authed.user.twoFactorEnabled && authed.session.twoFactorVerified) {
-    redirect("/dashboard");
+    redirect(homeRouteFor(authed.user));
   }
 
   return (

@@ -3,7 +3,11 @@ import { notFound, redirect } from "next/navigation";
 import { cache } from "react";
 import { getOrganizationById } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
-import { isActiveOrg, isVerifiedOrImpersonating } from "@/lib/auth/policy";
+import {
+  homeRouteFor,
+  isActiveOrg,
+  isVerifiedOrImpersonating,
+} from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 /**
@@ -104,5 +108,5 @@ export const redirectIfAuthenticated = cache(async (): Promise<void> => {
     redirect("/auth/login/2fa");
   }
 
-  redirect("/dashboard");
+  redirect(homeRouteFor(authed.user));
 });

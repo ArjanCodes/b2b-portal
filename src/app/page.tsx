@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { homeRouteFor } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
@@ -9,6 +10,6 @@ export default async function Page() {
   } else if (!authed.user.emailVerified && !authed.session.impersonatedBy) {
     return redirect("/auth/email-verification");
   } else {
-    return redirect("/dashboard");
+    return redirect(homeRouteFor(authed.user));
   }
 }

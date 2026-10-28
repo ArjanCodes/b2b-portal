@@ -1,7 +1,11 @@
 import type { Organization, OrganizationStatus } from "@prisma/client";
 import { describe, expect, it } from "vitest";
 import type { Session, User } from "@/lib/auth/core";
-import { isActiveOrg, isVerifiedOrImpersonating } from "@/lib/auth/policy";
+import {
+  homeRouteFor,
+  isActiveOrg,
+  isVerifiedOrImpersonating,
+} from "@/lib/auth/policy";
 
 // The predicates read only a couple of fields, so the fixtures fill just those
 // and cast — no cookies, Prisma, or React internals are mocked.
@@ -59,5 +63,19 @@ describe("isActiveOrg", () => {
 
   it("is false for an absent organization", () => {
     expect(isActiveOrg(null)).toBe(false);
+  });
+});
+
+describe("homeRouteFor", () => {
+  it("sends a sys admin to the admin dashboard", () => {
+    expect(homeRouteFor({ isSysAdmin: true } as unknown as User)).toBe(
+      "/admin",
+    );
+  });
+
+  it("sends any other user to the customer dashboard", () => {
+    expect(homeRouteFor({ isSysAdmin: false } as unknown as User)).toBe(
+      "/dashboard",
+    );
   });
 });

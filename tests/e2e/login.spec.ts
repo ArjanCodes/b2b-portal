@@ -1,4 +1,6 @@
 import { expect, test } from "../helpers/fixtures";
+import { seedOrganization } from "../helpers/organizations";
+import { seedSysAdmin } from "../helpers/sysadmin";
 
 test.describe("login", () => {
   test("renders the login form", async ({ page }) => {
@@ -22,5 +24,27 @@ test.describe("login", () => {
     // The action never says which half was wrong, on purpose.
     await expect(page.getByText("Incorrect email or password")).toBeVisible();
     await expect(page).toHaveURL(/\/auth\/login$/);
+  });
+
+  test("sends a sys admin to the admin dashboard", async ({ page }) => {
+    const { admin, password } = await seedSysAdmin();
+    await page.goto("/auth/login");
+
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Login" }).click();
+
+    await expect(page).toHaveURL(/\/admin$/);
+  });
+
+  test("sends an organization admin to the dashboard", async ({ page }) => {
+    const { admin, password } = await seedOrganization();
+    await page.goto("/auth/login");
+
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Login" }).click();
+
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 });

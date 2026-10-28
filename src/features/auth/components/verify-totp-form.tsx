@@ -1,6 +1,5 @@
 "use client";
 import { Loader2Icon } from "lucide-react";
-import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -19,8 +18,6 @@ import { verifyTotpSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
 export const VerifyTotpForm = () => {
-  const router = useRouter();
-
   const { form, onSubmit, isExecuting } = useActionForm(
     verifyTotpSchema,
     verifyTotpAction,
@@ -29,7 +26,6 @@ export const VerifyTotpForm = () => {
       defaultValues: { code: "" },
       successMessage: "Logged in successfully",
       errorMessage: "Failed to verify code",
-      onSuccess: () => router.push("/dashboard"),
     },
   );
 
