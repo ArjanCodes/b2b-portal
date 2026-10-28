@@ -10,6 +10,7 @@ import {
   currencyForCountry,
   currencySwitchBlocker,
   findCurrencySwitchBlocker,
+  otherCurrency,
   provisionOrganization,
   toOrganizationDirectoryRow,
   updateStripeCustomer,
@@ -207,6 +208,15 @@ describe("currencyForCountry", () => {
     [undefined, Currency.eur],
   ])("maps %j to %s", (country, currency) => {
     expect(currencyForCountry(country)).toBe(currency);
+  });
+});
+
+describe("otherCurrency", () => {
+  it.each([
+    [Currency.eur, Currency.usd],
+    [Currency.usd, Currency.eur],
+  ])("maps %s to %s", (currency, other) => {
+    expect(otherCurrency(currency)).toBe(other);
   });
 });
 

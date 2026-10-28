@@ -14,7 +14,9 @@ import {
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import { listCurrencyLocks } from "@/features/billing/stripe";
 import {
+  adminCurrencySwitchBlockerAction,
   adminSendPasswordResetLinkAction,
+  adminSetOrganizationCurrencyAction,
   adminUpdateOrganizationAction,
   adminUpdateUserAction,
   createOrganizationAction,
@@ -412,5 +414,148 @@ describe("adminUpdateOrganizationAction currency", () => {
       adminUpdateOrganizationAction({ ...input, currency: "gbp" as Currency }),
     ).rejects.toThrow();
     expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+  });
+});
+
+describe("adminSetOrganizationCurrencyAction", () => {
+  const organization = {
+    id: "org_1",
+    name: "Acme Corp",
+    currency: Currency.eur,
+    stripeCustomerId: "cus_12345678901234",
+  } as Organization;
+
+  beforeEach(() => {
+    mockGetOrganizationById.mockResolvedValue(organization);
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [],
+      invoices: [],
+      invoiceItems: [],
+    });
+  });
+
+  it("persists the currency when nothing blocks the switch", async () => {
+    const result = await adminSetOrganizationCurrencyAction({
+      organizationId: "org_1",
+      currency: Currency.usd,
+    });
+
+    expect(result).toEqual({ data: { currency: Currency.usd } });
+    expect(mockListCurrencyLocks).toHaveBeenCalledWith("cus_12345678901234");
+    expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
+      currency: Currency.usd,
+    });
+  });
+
+  it("refuses the switch and names the blocker", async () => {
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [{ id: "qt_1", status: "draft" } as Stripe.Quote],
+      invoices: [],
+      invoiceItems: [],
+    });
+
+    const result = await adminSetOrganizationCurrencyAction({
+      organizationId: "org_1",
+      currency: Currency.usd,
+    });
+
+    expect(result).toEqual({
+      serverError:
+        "A quote in EUR is still open. Cancel it before switching to USD.",
+    });
+    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+  });
+
+  it("skips the guard without a Stripe customer", async () => {
+    mockGetOrganizationById.mockResolvedValue({
+      ...organization,
+      stripeCustomerId: null,
+    });
+
+    await adminSetOrganizationCurrencyAction({
+      organizationId: "org_1",
+      currency: Currency.usd,
+    });
+
+    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
+    expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
+      currency: Currency.usd,
+    });
+  });
+
+  it("reports a missing organization", async () => {
+    mockGetOrganizationById.mockResolvedValue(null);
+
+    const result = await adminSetOrganizationCurrencyAction({
+      organizationId: "org_1",
+      currency: Currency.usd,
+    });
+
+    expect(result).toEqual({ serverError: "Organization not found" });
+    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+  });
+});
+
+describe("adminCurrencySwitchBlockerAction", () => {
+  const organization = {
+    id: "org_1",
+    name: "Acme Corp",
+    currency: Currency.usd,
+    stripeCustomerId: "cus_12345678901234",
+  } as Organization;
+
+  beforeEach(() => {
+    mockGetOrganizationById.mockResolvedValue(organization);
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [],
+      invoices: [],
+      invoiceItems: [],
+    });
+  });
+
+  it("returns no blocker when nothing is in flight", async () => {
+    const result = await adminCurrencySwitchBlockerAction({
+      organizationId: "org_1",
+    });
+
+    expect(result).toEqual({
+      data: { currency: Currency.usd, blocker: null },
+    });
+  });
+
+  it("names the blocker for the switch to the other currency", async () => {
+    mockListCurrencyLocks.mockResolvedValue({
+      quotes: [],
+      invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice],
+      invoiceItems: [],
+    });
+
+    const result = await adminCurrencySwitchBlockerAction({
+      organizationId: "org_1",
+    });
+
+    expect(result).toEqual({
+      data: {
+        currency: Currency.usd,
+        blocker:
+          "An invoice in USD is still open. Pay or cancel it before switching to EUR.",
+      },
+    });
+  });
+
+  it("returns no blocker without a Stripe customer", async () => {
+    mockGetOrganizationById.mockResolvedValue({
+      ...organization,
+      stripeCustomerId: null,
+    });
+
+    const result = await adminCurrencySwitchBlockerAction({
+      organizationId: "org_1",
+    });
+
+    expect(result).toEqual({
+      data: { currency: Currency.usd, blocker: null },
+    });
+    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
   });
 });

@@ -36,6 +36,15 @@ export const setOrganizationCurrencySchema = z.object({
   currency: z.enum(Currency),
 });
 
+export const adminSetOrganizationCurrencySchema = z.object({
+  organizationId: z.string().min(1, { error: "Organization ID is required" }),
+  currency: z.enum(Currency),
+});
+
+export const adminCurrencySwitchBlockerSchema = z.object({
+  organizationId: z.string().min(1, { error: "Organization ID is required" }),
+});
+
 export const addOrganizationSchema = z.object({
   name: z.string().min(2, {
     error: "Organization name must be at least 2 characters.",

@@ -5,10 +5,13 @@ import {
   CheckIcon,
   ChevronsUpDownIcon,
   Loader2Icon,
+  LockIcon,
   PlusIcon,
 } from "lucide-react";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useAction } from "next-safe-action/hooks";
+import { useEffect, useId, useState, useTransition } from "react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
   Command,
@@ -36,6 +39,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -50,9 +54,16 @@ import {
 } from "@/components/ui/select";
 import { config } from "@/config";
 import { priceInCurrency } from "@/features/courses/core";
+import {
+  adminCurrencySwitchBlockerAction,
+  adminSetOrganizationCurrencyAction,
+} from "@/features/organizations/actions/admin";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
+import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { createQuoteAction } from "@/features/quotes/actions";
 import { createQuoteSchema } from "@/features/quotes/schema";
 import { useActionForm } from "@/hooks/use-action-form";
+import { serverErrorMessage } from "@/lib/helpers/server-error";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
@@ -118,7 +129,80 @@ export const CreateQuote = (props: Props) => {
     },
   );
 
-  const currency = currencyOf(form.watch("organizationId"));
+  const selectedOrganizationId = form.watch("organizationId");
+  const [requestedCurrency, setRequestedCurrency] = useState<Currency | null>(
+    null,
+  );
+  const [lock, setLock] = useState<{
+    organizationId: string;
+    blocker: string | null;
+  } | null>(null);
+  const [isRefreshing, startRefresh] = useTransition();
+  const currencyFieldId = useId();
+
+  const { execute: checkLock, isExecuting: isCheckingLock } = useAction(
+    adminCurrencySwitchBlockerAction,
+    {
+      onSuccess: ({ data, input }) => {
+        setLock({
+          organizationId: input.organizationId,
+          blocker: data.blocker,
+        });
+      },
+      onError: ({ input }) => {
+        setLock({ organizationId: input.organizationId, blocker: null });
+      },
+    },
+  );
+
+  const { execute: switchCurrency, isExecuting: isSwitchingCurrency } =
+    useAction(adminSetOrganizationCurrencyAction, {
+      onSuccess: ({ data }) => {
+        form.setValue(
+          "stripeProductId",
+          pricedCoursesIn(courses, data.currency)[0]?.course.stripeProductId ??
+            "",
+        );
+        startRefresh(() => {
+          router.refresh();
+          setRequestedCurrency(null);
+        });
+      },
+      onError: ({ error, input }) => {
+        setRequestedCurrency(null);
+        toast.error(
+          serverErrorMessage(
+            error.serverError,
+            "Could not switch the currency. Please try again.",
+          ),
+        );
+        checkLock({ organizationId: input.organizationId });
+      },
+    });
+
+  useEffect(() => {
+    if (isOpen && selectedOrganizationId) {
+      checkLock({ organizationId: selectedOrganizationId });
+    }
+  }, [isOpen, selectedOrganizationId, checkLock]);
+
+  const currency = requestedCurrency ?? currencyOf(selectedOrganizationId);
+  const isCurrencyPending = isSwitchingCurrency || isRefreshing;
+  const isLockPending =
+    !!selectedOrganizationId &&
+    (isCheckingLock || lock?.organizationId !== selectedOrganizationId);
+  const currencyBlocker =
+    lock?.organizationId === selectedOrganizationId ? lock.blocker : null;
+
+  const selectCurrency = (value: string) => {
+    const next = CURRENCY_ORDER.find((option) => option === value);
+
+    if (!next || next === currency || !selectedOrganizationId) return;
+
+    setRequestedCurrency(next);
+    switchCurrency({ organizationId: selectedOrganizationId, currency: next });
+  };
+
   const pricedCourses = pricedCoursesIn(courses, currency);
   const selectedPrice = pricedCourses.find(
     ({ course }) => course.stripeProductId === form.watch("stripeProductId"),
@@ -172,12 +256,56 @@ export const CreateQuote = (props: Props) => {
                       organizations={organizations}
                       value={field.value}
                       onChange={selectOrganization}
+                      disabled={isCurrencyPending}
                     />
                     <FormMessage />
                   </FormItem>
                 )}
               />
             ) : null}
+            <div className="space-y-2">
+              <Label htmlFor={currencyFieldId}>Currency</Label>
+              <Select
+                value={currency ?? ""}
+                onValueChange={selectCurrency}
+                disabled={
+                  !selectedOrganizationId ||
+                  isCurrencyPending ||
+                  isLockPending ||
+                  !!currencyBlocker
+                }
+              >
+                <SelectTrigger
+                  id={currencyFieldId}
+                  aria-describedby={`${currencyFieldId}-hint`}
+                >
+                  <SelectValue placeholder="Select an organization first" />
+                </SelectTrigger>
+                <SelectContent>
+                  {CURRENCY_ORDER.map((option) => (
+                    <SelectItem key={option} value={option}>
+                      <CurrencyLabel currency={option} />
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              {currencyBlocker ? (
+                <p
+                  id={`${currencyFieldId}-hint`}
+                  className="flex items-center gap-1.5 text-xs text-muted-foreground"
+                >
+                  <LockIcon className="size-3.5 shrink-0" />
+                  {currencyBlocker}
+                </p>
+              ) : selectedOrganizationId && !isLockPending ? (
+                <p
+                  id={`${currencyFieldId}-hint`}
+                  className="text-[0.8rem] text-muted-foreground"
+                >
+                  Sets the organization's billing currency.
+                </p>
+              ) : null}
+            </div>
             <FormField
               control={form.control}
               name="stripeProductId"
@@ -287,7 +415,11 @@ export const CreateQuote = (props: Props) => {
           <Button variant="ghost" onClick={() => setIsOpen(false)}>
             Cancel
           </Button>
-          <Button type="submit" form="create-quote" disabled={isExecuting}>
+          <Button
+            type="submit"
+            form="create-quote"
+            disabled={isExecuting || isCurrencyPending || isLockPending}
+          >
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
@@ -303,8 +435,9 @@ const OrganizationPicker = (props: {
   organizations: { id: string; name: string }[];
   value: string;
   onChange: (value: string) => void;
+  disabled?: boolean;
 }) => {
-  const { organizations, value, onChange } = props;
+  const { organizations, value, onChange, disabled } = props;
   const [open, setOpen] = useState(false);
   const current = organizations.find(
     (organization) => organization.id === value,
@@ -318,6 +451,7 @@ const OrganizationPicker = (props: {
             variant="outline"
             role="combobox"
             aria-expanded={open}
+            disabled={disabled}
             className={cn(
               "w-full justify-between font-normal",
               !current && "text-muted-foreground",
