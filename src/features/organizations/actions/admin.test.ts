@@ -513,37 +513,52 @@ describe("adminCurrencySwitchBlockerAction", () => {
     });
   });
 
-  it("returns no blocker when nothing is in flight", async () => {
+  it("returns no lock when nothing is in flight", async () => {
     const result = await adminCurrencySwitchBlockerAction({
       organizationId: "org_1",
     });
 
     expect(result).toEqual({
-      data: { currency: Currency.usd, blocker: null },
+      data: { currency: Currency.usd, lock: null },
     });
   });
 
-  it("names the blocker for the switch to the other currency", async () => {
+  it.each([
+    [
+      "quote",
+      { quotes: [{ id: "qt_1", status: "open" } as Stripe.Quote] },
+      "/quotes/qt_1",
+    ],
+    [
+      "invoiceItem",
+      { invoiceItems: [{ id: "ii_1", invoice: null } as Stripe.InvoiceItem] },
+      "/customers/cus_12345678901234",
+    ],
+    [
+      "invoice",
+      { invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice] },
+      "/invoices/in_1",
+    ],
+  ])("links a %s lock to the Stripe dashboard", async (kind, open, path) => {
     mockListCurrencyLocks.mockResolvedValue({
       quotes: [],
-      invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice],
+      invoices: [],
       invoiceItems: [],
+      ...open,
     });
 
     const result = await adminCurrencySwitchBlockerAction({
       organizationId: "org_1",
     });
 
-    expect(result).toEqual({
-      data: {
-        currency: Currency.usd,
-        blocker:
-          "An invoice in USD is still open. Pay or cancel it before switching to EUR.",
-      },
-    });
+    expect(result.data?.currency).toBe(Currency.usd);
+    expect(result.data?.lock?.kind).toBe(kind);
+    expect(result.data?.lock?.url).toMatch(
+      new RegExp(`^https://dashboard\\.stripe\\.com/.*${path}$`),
+    );
   });
 
-  it("returns no blocker without a Stripe customer", async () => {
+  it("returns no lock without a Stripe customer", async () => {
     mockGetOrganizationById.mockResolvedValue({
       ...organization,
       stripeCustomerId: null,
@@ -554,7 +569,7 @@ describe("adminCurrencySwitchBlockerAction", () => {
     });
 
     expect(result).toEqual({
-      data: { currency: Currency.usd, blocker: null },
+      data: { currency: Currency.usd, lock: null },
     });
     expect(mockListCurrencyLocks).not.toHaveBeenCalled();
   });

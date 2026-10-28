@@ -16,6 +16,7 @@ export const createQuoteSchema = z.object({
   reference: z.string().optional(),
   promoCode: z.string().optional(),
   expiresInDays: z.coerce.number().int().min(1).max(365).default(30),
+  discountPct: z.coerce.number().int().min(0).max(100).default(0),
 });
 
 export const quoteIdSchema = z.object({

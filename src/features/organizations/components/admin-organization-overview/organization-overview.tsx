@@ -68,6 +68,7 @@ export const OrganizationOverview = async (props: Props) => {
           organizationId={organizationId}
           organizationName={organization.name}
           currency={organization.currency}
+          discountPercentage={organization.discountPercentage}
           status={status}
           adminUser={adminUser}
           courses={courses}

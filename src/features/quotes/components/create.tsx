@@ -1,16 +1,11 @@
 "use client";
 
 import type { Course, Currency } from "@prisma/client";
-import {
-  CheckIcon,
-  ChevronsUpDownIcon,
-  Loader2Icon,
-  LockIcon,
-  PlusIcon,
-} from "lucide-react";
+import { CaretSortIcon } from "@radix-ui/react-icons";
+import { CheckIcon, Loader2Icon, LockIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { useEffect, useId, useState, useTransition } from "react";
+import { type ComponentProps, useEffect, useState, useTransition } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -39,7 +34,6 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
   Popover,
   PopoverContent,
@@ -53,13 +47,18 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { config } from "@/config";
-import { priceInCurrency } from "@/features/courses/core";
+import type { DiscountType } from "@/features/billing/discount";
+import { priceInCurrency, productIdPricedIn } from "@/features/courses/core";
+import { buildOrderPricing } from "@/features/orders/pricing";
 import {
   adminCurrencySwitchBlockerAction,
   adminSetOrganizationCurrencyAction,
 } from "@/features/organizations/actions/admin";
-import { CurrencyLabel } from "@/features/organizations/components/currency-label";
-import { CURRENCY_ORDER } from "@/features/organizations/labels";
+import { CurrencyToggle } from "@/features/organizations/components/currency-toggle";
+import {
+  CURRENCY_LABELS,
+  CURRENCY_ORDER,
+} from "@/features/organizations/labels";
 import { createQuoteAction } from "@/features/quotes/actions";
 import { createQuoteSchema } from "@/features/quotes/schema";
 import { useActionForm } from "@/hooks/use-action-form";
@@ -67,20 +66,46 @@ import { serverErrorMessage } from "@/lib/helpers/server-error";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { cn } from "@/lib/utils";
 
-type OrganizationOption = { id: string; name: string; currency: Currency };
+type OrganizationOption = {
+  id: string;
+  name: string;
+  currency: Currency;
+  discountPercentage: number | null;
+};
 
 type Props = {
   courses: Course[];
   open?: boolean;
   onOpenChange?: (open: boolean) => void;
 } & (
-  | { organizationId: string; currency: Currency; organizations?: never }
+  | {
+      organizationId: string;
+      currency: Currency;
+      discountPercentage: number | null;
+      organizations?: never;
+    }
   | {
       organizationId?: string;
       currency?: never;
+      discountPercentage?: never;
       organizations: OrganizationOption[];
     }
 );
+
+type LockKind = "quote" | "invoiceItem" | "invoice";
+
+const LOCK_COPY = {
+  quote: { reason: "an open quote", link: "View quote" },
+  invoiceItem: { reason: "a pending invoice item", link: "View in Stripe" },
+  invoice: { reason: "an open invoice", link: "View invoice" },
+} as const satisfies Record<LockKind, { reason: string; link: string }>;
+
+const DISCOUNT_COPY = {
+  none: null,
+  volume: "volume tier",
+  organization: "organization discount",
+  promo: "one-time discount",
+} as const satisfies Record<DiscountType, string | null>;
 
 const pricedCoursesIn = (courses: Course[], currency: Currency | undefined) =>
   currency
@@ -89,6 +114,11 @@ const pricedCoursesIn = (courses: Course[], currency: Currency | undefined) =>
         return price ? [{ course, price }] : [];
       })
     : [];
+
+const wholeNumber = (value: unknown, min: number, max: number) => {
+  const number = Math.trunc(Number(value));
+  return Number.isFinite(number) ? Math.min(max, Math.max(min, number)) : min;
+};
 
 export const CreateQuote = (props: Props) => {
   const { organizationId, organizations, courses, open, onOpenChange } = props;
@@ -99,9 +129,10 @@ export const CreateQuote = (props: Props) => {
   const setIsOpen = onOpenChange ?? setInternalOpen;
   const router = useRouter();
 
+  const organizationOf = (id: string | undefined) =>
+    organizations?.find((organization) => organization.id === id);
   const currencyOf = (id: string | undefined) =>
-    props.currency ??
-    organizations?.find((organization) => organization.id === id)?.currency;
+    props.currency ?? organizationOf(id)?.currency;
 
   const { form, onSubmit, isExecuting } = useActionForm(
     createQuoteSchema,
@@ -110,13 +141,16 @@ export const CreateQuote = (props: Props) => {
       mode: "onChange",
       defaultValues: {
         organizationId: organizationId ?? "",
-        stripeProductId:
-          pricedCoursesIn(courses, currencyOf(organizationId))[0]?.course
-            .stripeProductId ?? "",
+        stripeProductId: productIdPricedIn(
+          courses,
+          currencyOf(organizationId),
+          "",
+        ),
         quantity: 1,
         reference: "",
         promoCode: "",
         expiresInDays: 30,
+        discountPct: 0,
       },
       successMessage: "Quote created successfully",
       errorMessage: "An error occurred while creating the quote",
@@ -133,36 +167,27 @@ export const CreateQuote = (props: Props) => {
   const [requestedCurrency, setRequestedCurrency] = useState<Currency | null>(
     null,
   );
-  const [lock, setLock] = useState<{
+  const [lockState, setLockState] = useState<{
     organizationId: string;
-    blocker: string | null;
+    lock: { kind: LockKind; url: string } | null;
   } | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
-  const currencyFieldId = useId();
 
   const { execute: checkLock, isExecuting: isCheckingLock } = useAction(
     adminCurrencySwitchBlockerAction,
     {
       onSuccess: ({ data, input }) => {
-        setLock({
-          organizationId: input.organizationId,
-          blocker: data.blocker,
-        });
+        setLockState({ organizationId: input.organizationId, lock: data.lock });
       },
       onError: ({ input }) => {
-        setLock({ organizationId: input.organizationId, blocker: null });
+        setLockState({ organizationId: input.organizationId, lock: null });
       },
     },
   );
 
   const { execute: switchCurrency, isExecuting: isSwitchingCurrency } =
     useAction(adminSetOrganizationCurrencyAction, {
-      onSuccess: ({ data }) => {
-        form.setValue(
-          "stripeProductId",
-          pricedCoursesIn(courses, data.currency)[0]?.course.stripeProductId ??
-            "",
-        );
+      onSuccess: () => {
         startRefresh(() => {
           router.refresh();
           setRequestedCurrency(null);
@@ -190,14 +215,14 @@ export const CreateQuote = (props: Props) => {
   const isCurrencyPending = isSwitchingCurrency || isRefreshing;
   const isLockPending =
     !!selectedOrganizationId &&
-    (isCheckingLock || lock?.organizationId !== selectedOrganizationId);
-  const currencyBlocker =
-    lock?.organizationId === selectedOrganizationId ? lock.blocker : null;
+    (isCheckingLock || lockState?.organizationId !== selectedOrganizationId);
+  const currencyLock =
+    lockState?.organizationId === selectedOrganizationId
+      ? lockState.lock
+      : null;
 
-  const selectCurrency = (value: string) => {
-    const next = CURRENCY_ORDER.find((option) => option === value);
-
-    if (!next || next === currency || !selectedOrganizationId) return;
+  const selectCurrency = (next: Currency) => {
+    if (!selectedOrganizationId) return;
 
     setRequestedCurrency(next);
     switchCurrency({ organizationId: selectedOrganizationId, currency: next });
@@ -205,27 +230,53 @@ export const CreateQuote = (props: Props) => {
 
   const pricedCourses = pricedCoursesIn(courses, currency);
   const selectedProductId = form.watch("stripeProductId");
-  const selectedPrice = pricedCourses.find(
+  const selected = pricedCourses.find(
     ({ course }) => course.stripeProductId === selectedProductId,
-  )?.price;
-  const firstPricedProductId = pricedCourses[0]?.course.stripeProductId;
+  );
+  const pricedProductId = productIdPricedIn(
+    courses,
+    currency,
+    selectedProductId,
+  );
 
   useEffect(() => {
-    if (firstPricedProductId && !selectedPrice) {
-      form.setValue("stripeProductId", firstPricedProductId);
+    if (pricedProductId !== selectedProductId) {
+      form.setValue("stripeProductId", pricedProductId);
     }
-  }, [firstPricedProductId, selectedPrice, form]);
+  }, [pricedProductId, selectedProductId, form]);
+
   const coursePlaceholder = !currency
     ? "Select an organization first"
     : pricedCourses.length === 0
-      ? `No courses priced in ${currency.toUpperCase()}`
+      ? `No courses priced in ${CURRENCY_LABELS[currency]}`
       : "Select a course";
+
+  const quantity = wholeNumber(form.watch("quantity"), 0, 100);
+  const discountPct = wholeNumber(form.watch("discountPct"), 0, 100);
+  const orgDiscountPct =
+    props.discountPercentage ??
+    organizationOf(selectedOrganizationId)?.discountPercentage ??
+    0;
+  const pricing = selected
+    ? buildOrderPricing({
+        unitPriceCents: selected.price.amount,
+        quantity,
+        country: null,
+        orgDiscountPct,
+        promoDiscountPct: discountPct,
+      })
+    : null;
+  const discountLabel = pricing ? DISCOUNT_COPY[pricing.discount.type] : null;
 
   const selectOrganization = (id: string) => {
     form.setValue("organizationId", id, { shouldValidate: true });
     form.setValue(
       "stripeProductId",
-      pricedCoursesIn(courses, currencyOf(id))[0]?.course.stripeProductId ?? "",
+      productIdPricedIn(
+        courses,
+        currencyOf(id),
+        form.getValues("stripeProductId"),
+      ),
     );
   };
 
@@ -239,12 +290,12 @@ export const CreateQuote = (props: Props) => {
           </Button>
         </DialogTrigger>
       )}
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[600px]">
         <DialogHeader>
           <DialogTitle>Create a quote</DialogTitle>
           <DialogDescription>
-            Select a course and the number of seats to quote. Accepting the
-            quote later generates an invoice.
+            Select a course and the number of seats. Accepting the quote
+            generates an invoice.
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
@@ -271,63 +322,55 @@ export const CreateQuote = (props: Props) => {
                 )}
               />
             ) : null}
-            <div className="space-y-2">
-              <Label htmlFor={currencyFieldId}>Currency</Label>
-              <Select
-                value={currency ?? ""}
-                onValueChange={selectCurrency}
-                disabled={
-                  !selectedOrganizationId ||
-                  isCurrencyPending ||
-                  isLockPending ||
-                  !!currencyBlocker
-                }
-              >
-                <SelectTrigger
-                  id={currencyFieldId}
-                  aria-describedby={`${currencyFieldId}-hint`}
-                >
-                  <SelectValue placeholder="Select an organization first" />
-                </SelectTrigger>
-                <SelectContent>
-                  {CURRENCY_ORDER.map((option) => (
-                    <SelectItem key={option} value={option}>
-                      <CurrencyLabel currency={option} />
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              {currencyBlocker ? (
-                <p
-                  id={`${currencyFieldId}-hint`}
-                  className="flex items-center gap-1.5 text-[0.8rem] text-muted-foreground"
-                >
-                  <LockIcon className="size-3.5 shrink-0" />
-                  {currencyBlocker}
-                </p>
-              ) : selectedOrganizationId && !isLockPending ? (
-                <p
-                  id={`${currencyFieldId}-hint`}
-                  className="text-[0.8rem] text-muted-foreground"
-                >
-                  Sets the organization's billing currency.
-                </p>
-              ) : null}
-            </div>
             <FormField
               control={form.control}
               name="stripeProductId"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Course</FormLabel>
+                  <div className="flex items-center justify-between gap-2">
+                    <FormLabel>Course</FormLabel>
+                    {currency ? (
+                      <div className="flex items-center gap-1.5">
+                        {currencyLock ? (
+                          <LockIcon className="size-3.5 text-muted-foreground" />
+                        ) : null}
+                        <CurrencyToggle
+                          value={currency}
+                          options={CURRENCY_ORDER}
+                          onValueChange={selectCurrency}
+                          disabled={
+                            !selectedOrganizationId ||
+                            isLockPending ||
+                            !!currencyLock
+                          }
+                          pending={isCurrencyPending}
+                          aria-label="Billing currency"
+                          title="Billing currency of the organization"
+                        />
+                      </div>
+                    ) : null}
+                  </div>
                   <Select
                     onValueChange={field.onChange}
                     value={field.value}
                     disabled={pricedCourses.length === 0}
                   >
                     <FormControl>
-                      <SelectTrigger>
-                        <SelectValue placeholder={coursePlaceholder} />
+                      <SelectTrigger className="gap-2">
+                        <SelectValue
+                          placeholder={coursePlaceholder}
+                          className="flex-1 text-left"
+                        >
+                          {selected?.course.name}
+                        </SelectValue>
+                        {currency && selected ? (
+                          <span className="ml-auto shrink-0 text-muted-foreground">
+                            {formatCurrencyFromCents(
+                              selected.price.amount,
+                              currency,
+                            )}
+                          </span>
+                        ) : null}
                       </SelectTrigger>
                     </FormControl>
                     <SelectContent>
@@ -350,38 +393,95 @@ export const CreateQuote = (props: Props) => {
                         : null}
                     </SelectContent>
                   </Select>
-                  {currency && selectedPrice ? (
-                    <p className="text-sm text-muted-foreground">
-                      Unit price{" "}
-                      {formatCurrencyFromCents(selectedPrice.amount, currency)}
-                      <span className="ml-1 text-xs tracking-wide">
-                        {currency.toUpperCase()}
-                      </span>
+                  {currency && currencyLock ? (
+                    <p className="text-[0.8rem] text-muted-foreground">
+                      Locked to {CURRENCY_LABELS[currency]} by{" "}
+                      {LOCK_COPY[currencyLock.kind].reason}.{" "}
+                      <a
+                        href={currencyLock.url}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="font-medium text-primary hover:underline"
+                      >
+                        {LOCK_COPY[currencyLock.kind].link}
+                      </a>
                     </p>
                   ) : null}
                   <FormMessage />
                 </FormItem>
               )}
             />
-            <FormField
-              control={form.control}
-              name="quantity"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Quantity</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={1} max={100} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <div className="grid grid-cols-3 gap-4">
+              <FormField
+                control={form.control}
+                name="quantity"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Seats</FormLabel>
+                    <FormControl>
+                      <Input type="number" min={1} max={100} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="expiresInDays"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Expires in</FormLabel>
+                    <FormControl>
+                      <SuffixedInput
+                        suffix="days"
+                        type="number"
+                        min={1}
+                        max={365}
+                        {...field}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="discountPct"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>
+                      Discount{" "}
+                      <span className="font-normal text-muted-foreground">
+                        (optional)
+                      </span>
+                    </FormLabel>
+                    <FormControl>
+                      <SuffixedInput
+                        suffix="%"
+                        type="number"
+                        min={0}
+                        max={100}
+                        placeholder="0"
+                        {...field}
+                        value={field.value || ""}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="reference"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Reference (optional)</FormLabel>
+                  <FormLabel>
+                    Reference{" "}
+                    <span className="font-normal text-muted-foreground">
+                      (optional)
+                    </span>
+                  </FormLabel>
                   <FormControl>
                     <Input placeholder="Customer PO reference" {...field} />
                   </FormControl>
@@ -404,19 +504,20 @@ export const CreateQuote = (props: Props) => {
                 )}
               />
             ) : null}
-            <FormField
-              control={form.control}
-              name="expiresInDays"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Expires in days</FormLabel>
-                  <FormControl>
-                    <Input type="number" min={1} max={365} {...field} />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            {currency && selected && pricing ? (
+              <div className="flex items-baseline justify-between gap-4 border-t pt-4 text-sm">
+                <p className="text-muted-foreground">
+                  {quantity} ×{" "}
+                  {formatCurrencyFromCents(selected.price.amount, currency)}
+                  {discountLabel
+                    ? ` · ${pricing.discount.pct}% ${discountLabel}`
+                    : null}
+                </p>
+                <p className="font-semibold">
+                  Total {formatCurrencyFromCents(pricing.subtotal, currency)}
+                </p>
+              </div>
+            ) : null}
           </form>
         </Form>
         <DialogFooter>
@@ -439,6 +540,26 @@ export const CreateQuote = (props: Props) => {
   );
 };
 
+const SuffixedInput = ({
+  suffix,
+  className,
+  ...props
+}: ComponentProps<typeof Input> & { suffix: string }) => (
+  <div
+    className={cn(
+      "flex h-9 items-center rounded-md border border-input shadow-xs transition-colors focus-within:ring-1 focus-within:ring-ring",
+      className,
+    )}
+  >
+    <Input
+      className="h-full min-w-0 border-0 shadow-none focus-visible:ring-0"
+      {...props}
+    />
+    <span className="flex h-full items-center border-l px-3 text-sm text-muted-foreground">
+      {suffix}
+    </span>
+  </div>
+);
 const OrganizationPicker = (props: {
   organizations: { id: string; name: string }[];
   value: string;
@@ -461,14 +582,14 @@ const OrganizationPicker = (props: {
             aria-expanded={open}
             disabled={disabled}
             className={cn(
-              "w-full justify-between font-normal",
+              "w-full justify-between px-3 font-normal",
               !current && "text-muted-foreground",
             )}
           >
             <span className="truncate">
               {current?.name ?? "Select an organization"}
             </span>
-            <ChevronsUpDownIcon className="ml-2 size-4 shrink-0 opacity-50" />
+            <CaretSortIcon className="size-4 shrink-0 opacity-50" />
           </Button>
         </FormControl>
       </PopoverTrigger>
