@@ -1,3 +1,4 @@
+import { Currency } from "@prisma/client";
 import { z } from "zod";
 import { organizationStatusActions } from "@/features/organizations/status";
 
@@ -57,6 +58,7 @@ export const addOrganizationSchema = z.object({
       error: "Invalid email address",
     })
     .toLowerCase(),
+  currency: z.enum(Currency).default(Currency.eur),
 });
 
 export const deleteOrganizationSchema = z.object({
@@ -86,6 +88,7 @@ export const adminUpdateOrganizationSchema = z.object({
     .enum(["INVOICE_FINALIZED", "PAYMENT_RECEIVED"])
     .default("INVOICE_FINALIZED"),
   invoiceFinalizationPolicy: z.enum(["AUTOMATIC", "MANUAL"]).default("MANUAL"),
+  currency: z.enum(Currency).default(Currency.eur),
   paymentTermDays: z.coerce
     .number()
     .int()

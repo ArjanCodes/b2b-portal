@@ -1,5 +1,6 @@
 "use client";
 
+import { Currency } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -22,8 +23,16 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { createOrganizationAction } from "@/features/organizations/actions/admin";
+import { CURRENCY_LABELS } from "@/features/organizations/labels";
 import { addOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
@@ -40,6 +49,7 @@ export const CreateOrganization = () => {
           name: "",
           email: "",
         },
+        currency: Currency.eur,
       },
       successMessage: "Organization created successfully",
       errorMessage: "An error occurred while creating the organization",
@@ -56,7 +66,7 @@ export const CreateOrganization = () => {
           Create organization
         </Button>
       </DialogTrigger>
-      <DialogContent className="sm:max-w-xl">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-xl">
         <DialogHeader>
           <DialogTitle>Add an organization</DialogTitle>
           <DialogDescription>
@@ -97,6 +107,30 @@ export const CreateOrganization = () => {
                     <FormDescription>
                       Email address for invoicing
                     </FormDescription>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="currency"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Currency</FormLabel>
+                    <Select onValueChange={field.onChange} value={field.value}>
+                      <FormControl>
+                        <SelectTrigger>
+                          <SelectValue placeholder="Select a currency" />
+                        </SelectTrigger>
+                      </FormControl>
+                      <SelectContent>
+                        {Object.values(Currency).map((currency) => (
+                          <SelectItem key={currency} value={currency}>
+                            {CURRENCY_LABELS[currency]}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
                     <FormMessage />
                   </FormItem>
                 )}

@@ -1,4 +1,9 @@
-import type { Invitation, Organization, User } from "@prisma/client";
+import {
+  Currency,
+  type Invitation,
+  type Organization,
+  type User,
+} from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   getUserByEmail,
@@ -8,13 +13,17 @@ import {
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import {
   adminSendPasswordResetLinkAction,
+  adminUpdateOrganizationAction,
   adminUpdateUserAction,
+  createOrganizationAction,
 } from "@/features/organizations/actions/admin";
+import { provisionOrganization } from "@/features/organizations/core";
 import {
   deleteInvitationById,
   getInvitationById,
   getOrganizationById,
   updateInvitationById,
+  updateOrganizationById,
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 
@@ -74,7 +83,11 @@ vi.mock("@/features/organizations/invitations", () => ({
   createAndSendInvitation: vi.fn(),
 }));
 
-vi.mock("@/features/organizations/core", () => ({}));
+vi.mock("@/features/organizations/core", () => ({
+  provisionOrganization: vi.fn(),
+  updateStripeCustomer: vi.fn(),
+}));
+vi.mock("@/lib/auth/password", () => ({ hashPassword: vi.fn() }));
 vi.mock("@/features/billing/stripe", () => ({}));
 vi.mock("@/features/seats/db", () => ({}));
 vi.mock("@/lib/authenticator", () => ({}));
@@ -89,6 +102,8 @@ const mockUpdateInvitationById = vi.mocked(updateInvitationById);
 const mockDeleteInvitationById = vi.mocked(deleteInvitationById);
 const mockGetOrganizationById = vi.mocked(getOrganizationById);
 const mockCreateAndSendInvitation = vi.mocked(createAndSendInvitation);
+const mockProvisionOrganization = vi.mocked(provisionOrganization);
+const mockUpdateOrganizationById = vi.mocked(updateOrganizationById);
 
 const makeUser = (overrides: Partial<User> = {}) =>
   ({
@@ -274,5 +289,80 @@ describe("adminUpdateUserAction for invitations", () => {
     expect(result?.serverError).toBe("Invitation not found");
     expect(mockUpdateInvitationById).not.toHaveBeenCalled();
     expect(mockCreateAndSendInvitation).not.toHaveBeenCalled();
+  });
+});
+
+describe("createOrganizationAction currency", () => {
+  const input = {
+    name: "Acme Corp",
+    contactPerson: { name: "Jane Doe", email: "jane@acme.com" },
+    billingEmail: "billing@acme.com",
+  };
+
+  beforeEach(() => {
+    mockProvisionOrganization.mockResolvedValue({
+      organization: { id: "org_1" } as Organization,
+      stripeCustomerId: "cus_1",
+      user: makeUser(),
+    });
+  });
+
+  it("passes the chosen currency to provisioning", async () => {
+    await createOrganizationAction({ ...input, currency: Currency.usd });
+
+    expect(mockProvisionOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organization: expect.objectContaining({ currency: Currency.usd }),
+      }),
+    );
+  });
+
+  it("defaults to EUR when no currency is chosen", async () => {
+    await createOrganizationAction(input);
+
+    expect(mockProvisionOrganization).toHaveBeenCalledWith(
+      expect.objectContaining({
+        organization: expect.objectContaining({ currency: Currency.eur }),
+      }),
+    );
+  });
+
+  it("rejects an unknown currency", async () => {
+    await expect(
+      createOrganizationAction({ ...input, currency: "gbp" as Currency }),
+    ).rejects.toThrow();
+    expect(mockProvisionOrganization).not.toHaveBeenCalled();
+  });
+});
+
+describe("adminUpdateOrganizationAction currency", () => {
+  const input = {
+    organizationId: "org_1",
+    name: "Acme Corp",
+    stripeCustomerId: "cus_12345678901234",
+    billingAddress: {
+      line1: "1 Main St",
+      line2: null,
+      city: "Springfield",
+      postalCode: "12345",
+      state: null,
+      country: "NL",
+    },
+  };
+
+  it("persists the currency", async () => {
+    await adminUpdateOrganizationAction({ ...input, currency: Currency.usd });
+
+    expect(mockUpdateOrganizationById).toHaveBeenCalledWith(
+      "org_1",
+      expect.objectContaining({ currency: Currency.usd }),
+    );
+  });
+
+  it("rejects an unknown currency", async () => {
+    await expect(
+      adminUpdateOrganizationAction({ ...input, currency: "gbp" as Currency }),
+    ).rejects.toThrow();
+    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
   });
 });
