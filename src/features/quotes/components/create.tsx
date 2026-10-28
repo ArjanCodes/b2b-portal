@@ -217,8 +217,10 @@ export const CreateQuote = (props: Props) => {
                   {currency && selectedPrice ? (
                     <p className="text-sm text-muted-foreground">
                       Unit price{" "}
-                      {formatCurrencyFromCents(selectedPrice.amount, currency)}{" "}
-                      ({currency.toUpperCase()})
+                      {formatCurrencyFromCents(selectedPrice.amount, currency)}
+                      <span className="ml-1 text-xs tracking-wide">
+                        {currency.toUpperCase()}
+                      </span>
                     </p>
                   ) : null}
                   <FormMessage />

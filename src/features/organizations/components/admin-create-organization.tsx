@@ -32,7 +32,8 @@ import {
 } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { createOrganizationAction } from "@/features/organizations/actions/admin";
-import { CURRENCY_LABELS } from "@/features/organizations/labels";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
+import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { addOrganizationSchema } from "@/features/organizations/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
@@ -124,9 +125,9 @@ export const CreateOrganization = () => {
                         </SelectTrigger>
                       </FormControl>
                       <SelectContent>
-                        {Object.values(Currency).map((currency) => (
+                        {CURRENCY_ORDER.map((currency) => (
                           <SelectItem key={currency} value={currency}>
-                            {CURRENCY_LABELS[currency]}
+                            <CurrencyLabel currency={currency} />
                           </SelectItem>
                         ))}
                       </SelectContent>
