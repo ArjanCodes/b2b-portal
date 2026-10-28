@@ -220,7 +220,6 @@ Database (Prisma + MongoDB):
 
 Tooling:
 
-- `pnpm dev:scripts`: Run a maintenance script via `src/scripts/runner.ts`.
+- `pnpm dev:scripts --env .env`: Run a maintenance script via `src/scripts/runner.ts`. The env file is required. Exported shell variables that differ from the file stop the run.
 - `pnpm dev:email`: Run the React Email preview server on port 3001.
 - `pnpm dev:knip`: Run Knip to find unused files, dependencies, and exports.
-- `unset DATABASE_URL`: Clear the `DATABASE_URL` environment variable from the current shell. Useful for resetting Prisma to use the `.env` file.
