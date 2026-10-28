@@ -78,7 +78,7 @@ export interface FakeServicesOptions {
 
 /**
  * A queued failure: `skip` matching requests are let through first, then the
- * next one fails with `status`.
+ * next one fails with `status` and `message`.
  *
  * `failNext` and `failNth` push onto the same per-route queue and only ever
  * differ in the `skip` they arm, which is what makes them compose: entries fire
@@ -90,7 +90,10 @@ export interface FakeServicesOptions {
 interface ArmedFault {
   skip: number;
   status: number;
+  message: string;
 }
+
+const INJECTED_FAILURE_MESSAGE = "Injected failure";
 
 /** What `execute` decided, with the injected-failure flag in band. */
 interface Outcome {
@@ -217,19 +220,25 @@ export class FakeServices {
   }
 
   /**
-   * Arms the next `times` requests to `route` to fail with `status`, after
-   * which normal behavior resumes automatically. Repeated calls queue up, so
+   * Arms the next `times` requests to `route` to fail with `status` and
+   * `message`, in the owning service's error envelope, after which normal
+   * behavior resumes automatically. Repeated calls queue up, so
    * arming a 500 then a 429 fails the next two requests in that order.
    *
    * `route` is one of the names in `routes.ts`, for example
    * `STRIPE_ROUTES.finalizeInvoice`. Unknown names throw immediately so a typo
    * cannot quietly turn into a test that never injects anything.
    */
-  failNext(route: RouteKey, times = 1, status = 500): void {
+  failNext(
+    route: RouteKey,
+    times = 1,
+    status = 500,
+    message = INJECTED_FAILURE_MESSAGE,
+  ): void {
     this.assertKnownRoute(route);
 
     for (let index = 0; index < times; index++) {
-      this.arm(route, { skip: 0, status });
+      this.arm(route, { skip: 0, status, message });
     }
   }
 
@@ -247,7 +256,11 @@ export class FakeServices {
       return;
     }
 
-    this.arm(route, { skip: nth - 1, status });
+    this.arm(route, {
+      skip: nth - 1,
+      status,
+      message: INJECTED_FAILURE_MESSAGE,
+    });
   }
 
   /** Recorded traffic, oldest first, optionally narrowed to one route name. */
@@ -382,7 +395,7 @@ export class FakeServices {
 
     if (fault !== undefined) {
       return {
-        reply: service.errorEnvelope(fault, "Injected failure"),
+        reply: service.errorEnvelope(fault.status, fault.message),
         injectedFailure: true,
       };
     }
@@ -418,7 +431,7 @@ export class FakeServices {
     this.faults.set(route, queue);
   }
 
-  private takeFault(route: RouteKey): number | undefined {
+  private takeFault(route: RouteKey): ArmedFault | undefined {
     const queue = this.faults.get(route);
 
     if (!queue || queue.length === 0) {
@@ -440,7 +453,7 @@ export class FakeServices {
       this.faults.delete(route);
     }
 
-    return head.status;
+    return head;
   }
 }
 
