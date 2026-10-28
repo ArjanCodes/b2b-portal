@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
-import type { SeatAccessPolicy } from "@prisma/client";
+import type { Currency, SeatAccessPolicy } from "@prisma/client";
 import type { FakeServices } from "../fakes/fake-services";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {
@@ -8,9 +8,10 @@ import {
   disconnectTestDb,
   mintStripeCustomerId,
   prisma,
+  type SeedPrice,
   seatsFor,
-  seedCourse,
   seedOrganization,
+  seedStripeCourse,
   stripeInvoiceEvent,
   TEST_STRIPE_ADDRESS,
 } from "../helpers";
@@ -31,10 +32,9 @@ import { expect, test } from "../helpers/fixtures";
  * - the order page reads the billing country from the *Stripe customer*
  *   (`customer.address.country`), not from `Organization.billingAddress`, so
  *   the tax regime is seeded on the fake customer;
- * - the invoice line price comes from the fake product's default price while
- *   the preview uses the course's base-currency price row, so both are seeded
- *   with the same unit amount and currency; a mismatch would show up as a
- *   confirmation total that disagrees with the preview.
+ * - the invoice line and the preview both use the course's price row in the
+ *   organization currency, and the fake product carries the same price ids
+ *   (`seedStripeCourse`), so the invoice line resolves to the previewed amount.
  */
 
 test.afterAll(disconnectTestDb);
@@ -55,13 +55,20 @@ async function seedOrderableCourse(
     /** Billing country on the Stripe customer; drives the tax regime. */
     country: string;
     seatAccessPolicy?: SeatAccessPolicy;
+    currency?: Currency;
+    prices?: [SeedPrice, ...SeedPrice[]];
   },
 ) {
+  const {
+    currency = "eur",
+    prices = [{ amount: UNIT_PRICE_CENTS, currency: "eur" }],
+  } = options;
   const stripeCustomerId = mintStripeCustomerId();
 
   const seeded = await seedOrganization({
     stripeCustomerId,
     seatAccessPolicy: options.seatAccessPolicy ?? "INVOICE_FINALIZED",
+    currency,
   });
 
   // The catalog and seats pages open the onboarding tour for an admin who has
@@ -73,9 +80,7 @@ async function seedOrderableCourse(
     data: { completedOnboardingTours: ["ORDER", "SEAT"] },
   });
 
-  const { course } = await seedCourse({
-    prices: [{ amount: UNIT_PRICE_CENTS, currency: "eur" }],
-  });
+  const { course, priceIdIn } = await seedStripeCourse(fake, { prices });
 
   fake.stripe.seedCustomer({
     id: stripeCustomerId,
@@ -84,17 +89,11 @@ async function seedOrderableCourse(
     address: { ...TEST_STRIPE_ADDRESS, country: options.country },
   });
 
-  const { priceId } = fake.stripe.seedProduct({
-    id: course.stripeProductId,
-    name: course.name,
-    currency: "eur",
-    unitAmount: UNIT_PRICE_CENTS,
-  });
-
   return {
     ...seeded,
     course,
-    priceId,
+    priceId: priceIdIn(currency),
+    priceIdIn,
     productId: course.stripeProductId,
     orderUrl: `/dashboard/courses/${course.id}/order`,
     seatsUrl: `/dashboard/courses/${course.id}/seats`,
