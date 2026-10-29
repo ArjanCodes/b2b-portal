@@ -62,16 +62,51 @@ const SignupForm = () => {
   return (
     <Form {...form}>
       <form onSubmit={onSubmit} className="space-y-8">
-        <div className="grid gap-2 lg:grid-cols-2">
-          <div className="lg:col-span-2">
+        <div className="space-y-6">
+          <div className="grid gap-3 lg:grid-cols-2">
+            <div className="lg:col-span-2">
+              <FormField
+                control={form.control}
+                name="name"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Full name</FormLabel>
+                    <FormControl>
+                      <Input placeholder="John Doe" required {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
+
             <FormField
               control={form.control}
-              name="name"
+              name="email"
               render={({ field }) => (
                 <FormItem>
-                  <FormLabel>Full name</FormLabel>
+                  <FormLabel>Email</FormLabel>
                   <FormControl>
-                    <Input placeholder="John Doe" required {...field} />
+                    <Input
+                      type="email"
+                      placeholder="info@example.com"
+                      required
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+
+            <FormField
+              control={form.control}
+              name="password"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>Password</FormLabel>
+                  <FormControl>
+                    <Input type="password" required {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -79,43 +114,10 @@ const SignupForm = () => {
             />
           </div>
 
-          <FormField
-            control={form.control}
-            name="email"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Email</FormLabel>
-                <FormControl>
-                  <Input
-                    type="email"
-                    placeholder="info@example.com"
-                    required
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <FormField
-            control={form.control}
-            name="password"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Password</FormLabel>
-                <FormControl>
-                  <Input type="password" required {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-
-          <div className="mt-4 grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             <div className="lg:col-span-2">
               <h3 className="text-sm font-medium leading-none">
-                Billing Address
+                Billing address
               </h3>
             </div>
             <FormField
@@ -199,12 +201,12 @@ const SignupForm = () => {
               )}
             />
           </div>
-          <div className="mt-4 grid grid-cols-1 gap-3 lg:col-span-2 lg:grid-cols-2">
+          <div className="grid gap-3 lg:grid-cols-2">
             <FormField
               control={form.control}
               name="organizationName"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="lg:col-span-2">
                   <FormLabel>Business name</FormLabel>
                   <FormControl>
                     <Input placeholder="Acme Inc" required {...field} />
@@ -237,7 +239,7 @@ const SignupForm = () => {
               control={form.control}
               name="currency"
               render={({ field }) => (
-                <FormItem className="lg:col-span-2">
+                <FormItem>
                   <FormLabel>Billing currency</FormLabel>
                   <Select
                     value={field.value}
