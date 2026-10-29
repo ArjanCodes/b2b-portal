@@ -202,16 +202,11 @@ const SignupForm = () => {
             />
           </div>
           <div className="grid gap-3 lg:grid-cols-2">
-            <div className="lg:col-span-2">
-              <h3 className="text-sm font-medium leading-none">
-                Business details
-              </h3>
-            </div>
             <FormField
               control={form.control}
               name="organizationName"
               render={({ field }) => (
-                <FormItem>
+                <FormItem className="lg:col-span-2">
                   <FormLabel>Business name</FormLabel>
                   <FormControl>
                     <Input placeholder="Acme Inc" required {...field} />
