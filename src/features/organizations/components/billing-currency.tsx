@@ -6,8 +6,16 @@ import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { setOrganizationCurrencyAction } from "@/features/organizations/actions/members";
-import { CurrencyToggle } from "@/features/organizations/components/currency-toggle";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import type { CurrencyLock } from "@/features/organizations/core";
 import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { serverErrorMessage } from "@/lib/helpers/server-error";
@@ -54,35 +62,34 @@ export const BillingCurrency = ({ currency, lockKind }: Props) => {
   };
 
   return (
-    <div className="grid gap-2">
-      <div className="flex items-center justify-between gap-4">
-        <div className="grid gap-1">
-          <span className="text-sm font-medium leading-none">
-            Billing currency
-          </span>
-          <span className="text-[0.8rem] text-muted-foreground">
-            Used for prices, quotes, and invoices.
-          </span>
-        </div>
-        <div className="flex items-center gap-1.5">
-          {lockKind ? (
-            <LockIcon className="size-3.5 text-muted-foreground" />
-          ) : null}
-          <CurrencyToggle
-            value={requested ?? currency}
-            options={CURRENCY_ORDER}
-            onValueChange={select}
-            disabled={!!lockKind}
-            pending={isExecuting || isRefreshing}
-            aria-label="Billing currency"
-          />
-        </div>
+    <div className="space-y-2">
+      <div className="flex items-center gap-1.5">
+        <Label htmlFor="billing-currency">Billing currency</Label>
+        {lockKind ? (
+          <LockIcon className="size-3.5 text-muted-foreground" />
+        ) : null}
       </div>
-      {lockKind ? (
-        <p className="text-[0.8rem] text-muted-foreground">
-          {LOCK_NOTES[lockKind]}
-        </p>
-      ) : null}
+      <Select
+        value={requested ?? currency}
+        onValueChange={(next: Currency) => select(next)}
+        disabled={!!lockKind || isExecuting || isRefreshing}
+      >
+        <SelectTrigger id="billing-currency" className="rounded-lg">
+          <SelectValue />
+        </SelectTrigger>
+        <SelectContent>
+          {CURRENCY_ORDER.map((option) => (
+            <SelectItem key={option} value={option}>
+              <CurrencyLabel currency={option} />
+            </SelectItem>
+          ))}
+        </SelectContent>
+      </Select>
+      <p className="text-[0.8rem] text-muted-foreground">
+        {lockKind
+          ? LOCK_NOTES[lockKind]
+          : "Used for prices, quotes, and invoices."}
+      </p>
     </div>
   );
 };

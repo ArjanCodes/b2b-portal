@@ -14,9 +14,16 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { signupAction } from "@/features/auth/actions";
 import { signupSchema } from "@/features/auth/schema";
-import { CurrencyToggle } from "@/features/organizations/components/currency-toggle";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import { currencyForCountry } from "@/features/organizations/currency";
 import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { useActionForm } from "@/hooks/use-action-form";
@@ -111,48 +118,25 @@ const SignupForm = () => {
                 Billing Address
               </h3>
             </div>
-            <div className="flex items-start gap-2">
-              <FormField
-                control={form.control}
-                name="billingAddress.country"
-                render={({ field }) => (
-                  <FormItem className="min-w-0 flex-1">
-                    <CountryDropdown
-                      value={field.value}
-                      onChange={(country) => {
-                        field.onChange(country);
-                        if (!currencyTouched) {
-                          form.setValue(
-                            "currency",
-                            currencyForCountry(country),
-                          );
-                        }
-                      }}
-                      placeholder="Country"
-                    />
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name="currency"
-                render={({ field }) => (
-                  <FormItem className="flex h-9 items-center">
-                    <CurrencyToggle
-                      value={field.value}
-                      options={CURRENCY_ORDER}
-                      onValueChange={(currency) => {
-                        setCurrencyTouched(true);
-                        field.onChange(currency);
-                      }}
-                      aria-label="Billing currency"
-                      title="Billing currency"
-                    />
-                  </FormItem>
-                )}
-              />
-            </div>
+            <FormField
+              control={form.control}
+              name="billingAddress.country"
+              render={({ field }) => (
+                <FormItem>
+                  <CountryDropdown
+                    value={field.value}
+                    onChange={(country) => {
+                      field.onChange(country);
+                      if (!currencyTouched) {
+                        form.setValue("currency", currencyForCountry(country));
+                      }
+                    }}
+                    placeholder="Country"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
             <FormField
               control={form.control}
               name="billingAddress.state"
@@ -244,6 +228,39 @@ const SignupForm = () => {
                   </FormControl>
                   <FormDescription>
                     EU businesses only, leave empty otherwise
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem className="lg:col-span-2">
+                  <FormLabel>Billing currency</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={(currency: Currency) => {
+                      setCurrencyTouched(true);
+                      field.onChange(currency);
+                    }}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="rounded-lg">
+                        <SelectValue placeholder="Select a currency" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CURRENCY_ORDER.map((currency) => (
+                        <SelectItem key={currency} value={currency}>
+                          <CurrencyLabel currency={currency} />
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Used for prices, quotes, and invoices.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>

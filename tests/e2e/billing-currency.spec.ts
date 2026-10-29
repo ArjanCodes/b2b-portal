@@ -44,8 +44,13 @@ async function seedDualPricedOrganization(fake: FakeServices) {
   };
 }
 
-function currencyPill(page: Page): Locator {
-  return page.getByRole("radiogroup", { name: "Billing currency" });
+function currencySelect(page: Page): Locator {
+  return page.getByRole("combobox", { name: "Billing currency" });
+}
+
+async function chooseCurrency(page: Page, name: RegExp): Promise<void> {
+  await currencySelect(page).click();
+  await page.getByRole("option", { name }).click();
 }
 
 test("switching the billing currency reprices the order page", async ({
@@ -60,15 +65,11 @@ test("switching the billing currency reprices the order page", async ({
   await expect(page.getByText("€250.00", { exact: true })).toBeVisible();
 
   await page.goto(BILLING_URL);
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /EUR/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/EUR/);
 
-  await currencyPill(page).getByRole("radio", { name: /USD/ }).click();
+  await chooseCurrency(page, /USD/);
 
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/USD/);
   await expect
     .poll(async () => {
       const row = await prisma.organization.findUniqueOrThrow({
@@ -79,9 +80,7 @@ test("switching the billing currency reprices the order page", async ({
     .toBe("usd");
 
   await page.reload();
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/USD/);
 
   await page.goto(seeded.orderUrl);
   await expect(page.getByText("$300.00", { exact: true })).toBeVisible();
@@ -102,12 +101,8 @@ test("an open quote locks the billing currency with a note", async ({
 
   await page.goto(BILLING_URL);
 
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /EUR/ }),
-  ).toBeChecked();
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeDisabled();
+  await expect(currencySelect(page)).toHaveText(/EUR/);
+  await expect(currencySelect(page)).toBeDisabled();
   await expect(
     page.getByText(
       "Locked while a quote is open. You can switch after it is accepted or canceled.",

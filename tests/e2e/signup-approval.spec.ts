@@ -31,8 +31,13 @@ import { BASE_URL } from "../setup/sandbox";
 const UNITED_STATES = { name: "United States", alpha2: "US" };
 const GERMANY = { name: "Germany", alpha2: "DE" };
 
-function currencyPill(page: Page): Locator {
-  return page.getByRole("radiogroup", { name: "Billing currency" });
+function currencySelect(page: Page): Locator {
+  return page.getByRole("combobox", { name: "Billing currency" });
+}
+
+async function chooseCurrency(page: Page, name: RegExp): Promise<void> {
+  await currencySelect(page).click();
+  await page.getByRole("option", { name }).click();
 }
 
 function uniqueSignup(): SignupDetails {
@@ -75,9 +80,7 @@ test("a signup billed in the United States gets a USD organization", async ({
 
   await page.goto("/auth/signup");
   await fillSignupForm(page, details);
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/USD/);
   await page.getByRole("button", { name: "Sign up" }).click();
 
   await expect(page.getByText("Your account is under review")).toBeVisible();
@@ -100,14 +103,10 @@ test("a Dutch signup defaults to EUR, even after the country changes from the Un
 
   await page.goto("/auth/signup");
   await fillSignupForm(page, { ...details, taxId: undefined });
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/USD/);
 
   await selectCountry(page, SIGNUP_COUNTRY, UNITED_STATES.name);
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /EUR/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/EUR/);
 
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText("Your account is under review")).toBeVisible();
@@ -126,15 +125,11 @@ test("a currency the customer picks survives a later country change", async ({
 
   await page.goto("/auth/signup");
   await fillSignupForm(page, details);
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /EUR/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/EUR/);
 
-  await currencyPill(page).getByRole("radio", { name: /USD/ }).click();
+  await chooseCurrency(page, /USD/);
   await selectCountry(page, GERMANY, SIGNUP_COUNTRY.name);
-  await expect(
-    currencyPill(page).getByRole("radio", { name: /USD/ }),
-  ).toBeChecked();
+  await expect(currencySelect(page)).toHaveText(/USD/);
 
   await page.getByRole("button", { name: "Sign up" }).click();
   await expect(page.getByText("Your account is under review")).toBeVisible();
