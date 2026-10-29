@@ -1,9 +1,4 @@
-import {
-  Currency,
-  type Organization,
-  type Prisma,
-  type User,
-} from "@prisma/client";
+import type { Currency, Organization, Prisma, User } from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
@@ -20,6 +15,7 @@ import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
+import { currencyForCountry } from "./currency";
 import { createOrganization, deleteOrganization } from "./db";
 import { CURRENCY_ORDER } from "./labels";
 
@@ -33,12 +29,6 @@ export async function getAndValidateAdminUser(organizationId: string) {
   }
 
   return adminUser;
-}
-
-export function currencyForCountry(
-  country: string | null | undefined,
-): Currency {
-  return country?.trim().toUpperCase() === "US" ? Currency.usd : Currency.eur;
 }
 
 export function otherCurrency(currency: Currency): Currency {

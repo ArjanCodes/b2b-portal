@@ -32,8 +32,9 @@ export type SignupDetails = {
 export async function selectCountry(
   page: Page,
   { name, alpha2 }: SignupCountry,
+  trigger = "Country",
 ): Promise<void> {
-  await page.getByRole("button", { name: "Country" }).click();
+  await page.getByRole("button", { name: trigger }).click();
   await page.getByPlaceholder("Search country...").fill(name);
   await page
     .getByRole("option", { name: new RegExp(`^${name}\\s*${alpha2}$`) })

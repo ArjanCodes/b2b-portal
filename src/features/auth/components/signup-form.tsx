@@ -1,5 +1,7 @@
 "use client";
+import { Currency } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -14,10 +16,14 @@ import {
 import { Input } from "@/components/ui/input";
 import { signupAction } from "@/features/auth/actions";
 import { signupSchema } from "@/features/auth/schema";
+import { CurrencyToggle } from "@/features/organizations/components/currency-toggle";
+import { currencyForCountry } from "@/features/organizations/currency";
+import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { useActionForm } from "@/hooks/use-action-form";
 import { euCountries } from "@/lib/helpers/country";
 
 const SignupForm = () => {
+  const [currencyTouched, setCurrencyTouched] = useState(false);
   const { form, onSubmit, isExecuting } = useActionForm(
     signupSchema,
     signupAction,
@@ -29,6 +35,7 @@ const SignupForm = () => {
         organizationName: "",
         password: "",
         taxId: "",
+        currency: Currency.eur,
         billingAddress: {
           line1: "",
           line2: "",
@@ -104,22 +111,48 @@ const SignupForm = () => {
                 Billing Address
               </h3>
             </div>
-            <FormField
-              control={form.control}
-              name="billingAddress.country"
-              render={({ field }) => {
-                return (
-                  <FormItem>
+            <div className="flex items-start gap-2">
+              <FormField
+                control={form.control}
+                name="billingAddress.country"
+                render={({ field }) => (
+                  <FormItem className="min-w-0 flex-1">
                     <CountryDropdown
                       value={field.value}
-                      onChange={field.onChange}
+                      onChange={(country) => {
+                        field.onChange(country);
+                        if (!currencyTouched) {
+                          form.setValue(
+                            "currency",
+                            currencyForCountry(country),
+                          );
+                        }
+                      }}
                       placeholder="Country"
                     />
                     <FormMessage />
                   </FormItem>
-                );
-              }}
-            />
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="currency"
+                render={({ field }) => (
+                  <FormItem className="flex h-9 items-center">
+                    <CurrencyToggle
+                      value={field.value}
+                      options={CURRENCY_ORDER}
+                      onValueChange={(currency) => {
+                        setCurrencyTouched(true);
+                        field.onChange(currency);
+                      }}
+                      aria-label="Billing currency"
+                      title="Billing currency"
+                    />
+                  </FormItem>
+                )}
+              />
+            </div>
             <FormField
               control={form.control}
               name="billingAddress.state"

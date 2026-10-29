@@ -10,6 +10,7 @@
  */
 
 import { randomUUID } from "node:crypto";
+import type { Locator, Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   DEFAULT_ADMIN_PASSWORD,
@@ -21,10 +22,18 @@ import {
   type SignupDetails,
   seedCourse,
   seedSysAdmin,
+  selectCountry,
   TEST_VAT_ID,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 import { BASE_URL } from "../setup/sandbox";
+
+const UNITED_STATES = { name: "United States", alpha2: "US" };
+const GERMANY = { name: "Germany", alpha2: "DE" };
+
+function currencyPill(page: Page): Locator {
+  return page.getByRole("radiogroup", { name: "Billing currency" });
+}
 
 function uniqueSignup(): SignupDetails {
   const id = randomUUID();
@@ -61,11 +70,14 @@ test("a signup billed in the United States gets a USD organization", async ({
   const details: SignupDetails = {
     ...uniqueSignup(),
     taxId: undefined,
-    country: { name: "United States", alpha2: "US" },
+    country: UNITED_STATES,
   };
 
   await page.goto("/auth/signup");
   await fillSignupForm(page, details);
+  await expect(
+    currencyPill(page).getByRole("radio", { name: /USD/ }),
+  ).toBeChecked();
   await page.getByRole("button", { name: "Sign up" }).click();
 
   await expect(page.getByText("Your account is under review")).toBeVisible();
@@ -79,6 +91,59 @@ test("a signup billed in the United States gets a USD organization", async ({
     fake.stripe.getCustomer(organization.stripeCustomerId ?? "")?.address
       ?.country,
   ).toBe("US");
+});
+
+test("a Dutch signup defaults to EUR, even after the country changes from the United States", async ({
+  page,
+}) => {
+  const details: SignupDetails = { ...uniqueSignup(), country: UNITED_STATES };
+
+  await page.goto("/auth/signup");
+  await fillSignupForm(page, { ...details, taxId: undefined });
+  await expect(
+    currencyPill(page).getByRole("radio", { name: /USD/ }),
+  ).toBeChecked();
+
+  await selectCountry(page, SIGNUP_COUNTRY, UNITED_STATES.name);
+  await expect(
+    currencyPill(page).getByRole("radio", { name: /EUR/ }),
+  ).toBeChecked();
+
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByText("Your account is under review")).toBeVisible();
+
+  const organization = await prisma.organization.findFirstOrThrow({
+    where: { name: details.organizationName },
+  });
+  expect(organization.currency).toBe("eur");
+  expect(organization.billingAddress.country).toBe("NL");
+});
+
+test("a currency the customer picks survives a later country change", async ({
+  page,
+}) => {
+  const details: SignupDetails = { ...uniqueSignup(), taxId: undefined };
+
+  await page.goto("/auth/signup");
+  await fillSignupForm(page, details);
+  await expect(
+    currencyPill(page).getByRole("radio", { name: /EUR/ }),
+  ).toBeChecked();
+
+  await currencyPill(page).getByRole("radio", { name: /USD/ }).click();
+  await selectCountry(page, GERMANY, SIGNUP_COUNTRY.name);
+  await expect(
+    currencyPill(page).getByRole("radio", { name: /USD/ }),
+  ).toBeChecked();
+
+  await page.getByRole("button", { name: "Sign up" }).click();
+  await expect(page.getByText("Your account is under review")).toBeVisible();
+
+  const organization = await prisma.organization.findFirstOrThrow({
+    where: { name: details.organizationName },
+  });
+  expect(organization.currency).toBe("usd");
+  expect(organization.billingAddress.country).toBe("DE");
 });
 
 test("signs up, waits for approval, and unlocks once a sys admin approves", async ({

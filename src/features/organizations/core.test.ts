@@ -7,7 +7,6 @@ import {
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
 import {
-  currencyForCountry,
   currencyLock,
   currencyLockMessage,
   findCurrencyLock,
@@ -17,6 +16,7 @@ import {
   toOrganizationDirectoryRow,
   updateStripeCustomer,
 } from "@/features/organizations/core";
+import { currencyForCountry } from "@/features/organizations/currency";
 import { createOrganization } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
