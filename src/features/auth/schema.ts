@@ -1,3 +1,4 @@
+import { Currency } from "@prisma/client";
 import { z } from "zod";
 
 export const acceptInvitationSchema = z
@@ -110,6 +111,7 @@ export const signupSchema = z.object({
       error: "Password must be less than 255 characters",
     }),
   taxId: z.string().optional(),
+  currency: z.enum(Currency).optional(),
   billingAddress: z.object({
     line1: z
       .string()

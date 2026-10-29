@@ -18,6 +18,8 @@ import {
 import { UpdateBillingForm } from "@/features/billing/components/update";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
+import { BillingCurrency } from "@/features/organizations/components/billing-currency";
+import { findCurrencyLock, otherCurrency } from "@/features/organizations/core";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
@@ -27,7 +29,14 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  const customer = await getCustomerWithTaxIds(organization.stripeCustomerId);
+  const [customer, currencyLock] = await Promise.all([
+    getCustomerWithTaxIds(organization.stripeCustomerId),
+    findCurrencyLock(
+      organization.stripeCustomerId,
+      organization.currency,
+      otherCurrency(organization.currency),
+    ),
+  ]);
 
   const showOnboarding = shouldShowTour(user, session, "BILLING");
 
@@ -57,7 +66,11 @@ export default async function Page() {
               used when generating invoices.
             </CardDescription>
           </CardHeader>
-          <CardContent className="grid gap-4">
+          <CardContent className="grid gap-8">
+            <BillingCurrency
+              currency={organization.currency}
+              lockKind={currencyLock?.kind ?? null}
+            />
             <UpdateBillingForm
               organization={organization}
               taxIdVerificationStatus={

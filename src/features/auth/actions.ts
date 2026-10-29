@@ -115,6 +115,7 @@ export const signupAction = publicActionClient
         name,
         billingAddress,
         taxId,
+        currency,
       },
     }) => {
       const existingSession = await getCurrentSession();
@@ -151,6 +152,7 @@ export const signupAction = publicActionClient
           name: organizationName,
           billingEmail: email.toLowerCase(),
           taxId: taxId,
+          currency,
           billingAddress: billingAddress,
           status: config.featureFlags.automaticAccountApproval
             ? "ACTIVE"

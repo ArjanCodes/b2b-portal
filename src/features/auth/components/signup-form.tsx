@@ -1,5 +1,7 @@
 "use client";
+import { Currency } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -12,12 +14,23 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { signupAction } from "@/features/auth/actions";
 import { signupSchema } from "@/features/auth/schema";
+import { CurrencyLabel } from "@/features/organizations/components/currency-label";
+import { currencyForCountry } from "@/features/organizations/currency";
+import { CURRENCY_ORDER } from "@/features/organizations/labels";
 import { useActionForm } from "@/hooks/use-action-form";
 import { euCountries } from "@/lib/helpers/country";
 
 const SignupForm = () => {
+  const [currencyTouched, setCurrencyTouched] = useState(false);
   const { form, onSubmit, isExecuting } = useActionForm(
     signupSchema,
     signupAction,
@@ -29,6 +42,7 @@ const SignupForm = () => {
         organizationName: "",
         password: "",
         taxId: "",
+        currency: Currency.eur,
         billingAddress: {
           line1: "",
           line2: "",
@@ -107,18 +121,21 @@ const SignupForm = () => {
             <FormField
               control={form.control}
               name="billingAddress.country"
-              render={({ field }) => {
-                return (
-                  <FormItem>
-                    <CountryDropdown
-                      value={field.value}
-                      onChange={field.onChange}
-                      placeholder="Country"
-                    />
-                    <FormMessage />
-                  </FormItem>
-                );
-              }}
+              render={({ field }) => (
+                <FormItem>
+                  <CountryDropdown
+                    value={field.value}
+                    onChange={(country) => {
+                      field.onChange(country);
+                      if (!currencyTouched) {
+                        form.setValue("currency", currencyForCountry(country));
+                      }
+                    }}
+                    placeholder="Country"
+                  />
+                  <FormMessage />
+                </FormItem>
+              )}
             />
             <FormField
               control={form.control}
@@ -211,6 +228,39 @@ const SignupForm = () => {
                   </FormControl>
                   <FormDescription>
                     EU businesses only, leave empty otherwise
+                  </FormDescription>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="currency"
+              render={({ field }) => (
+                <FormItem className="lg:col-span-2">
+                  <FormLabel>Billing currency</FormLabel>
+                  <Select
+                    value={field.value}
+                    onValueChange={(currency: Currency) => {
+                      setCurrencyTouched(true);
+                      field.onChange(currency);
+                    }}
+                  >
+                    <FormControl>
+                      <SelectTrigger className="rounded-lg">
+                        <SelectValue placeholder="Select a currency" />
+                      </SelectTrigger>
+                    </FormControl>
+                    <SelectContent>
+                      {CURRENCY_ORDER.map((currency) => (
+                        <SelectItem key={currency} value={currency}>
+                          <CurrencyLabel currency={currency} />
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <FormDescription>
+                    Used for prices, quotes, and invoices.
                   </FormDescription>
                   <FormMessage />
                 </FormItem>
