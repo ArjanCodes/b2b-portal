@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/badge";
 import { isSeatExpired } from "@/features/seats/term";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
+import { DeleteSeat } from "./delete";
 import { RevokeSeat } from "./revoke";
 import {
   canSelect,
@@ -151,7 +152,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "actions",
-    size: 116,
+    size: 200,
     enableSorting: false,
     enableGlobalFilter: false,
     header: () => null,
@@ -161,9 +162,12 @@ export const columns: ColumnDef<SeatRow>[] = [
       }
 
       return (
-        <div className="flex justify-end">
+        <div className="flex justify-end gap-1">
           {seatKind(row.original) === "unassigned" ? (
-            <AssignSeat seat={row.original} />
+            <>
+              <AssignSeat seat={row.original} />
+              <DeleteSeat seat={row.original} />
+            </>
           ) : (
             <RevokeSeat seat={row.original} />
           )}
