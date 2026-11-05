@@ -10,6 +10,7 @@ import { DataTableFacetedFilter } from "@/features/organizations/components/admi
 import { cn } from "@/lib/utils";
 import { AssignSeatDialog } from "./assign";
 import { columns, currentSelectionKind } from "./columns";
+import { DeleteSeats } from "./delete";
 import { RevokeSeats } from "./revoke";
 import {
   canSelect,
@@ -128,6 +129,13 @@ const BulkBar = (props: { table: Table<SeatRow>; organizationId: string }) => {
               >
                 Assign {pluralizeSeats(seats.length)}
               </Button>
+            ) : null}
+            {kind === "unassigned" ? (
+              <DeleteSeats
+                organizationId={organizationId}
+                seats={seats}
+                onDeleted={clear}
+              />
             ) : (
               <RevokeSeats
                 organizationId={organizationId}

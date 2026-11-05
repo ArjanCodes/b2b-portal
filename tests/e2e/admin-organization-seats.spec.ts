@@ -103,3 +103,62 @@ test("assigns, bulk selects, and revokes seats of an organization", async ({
 
   await context.close();
 });
+
+test("deletes empty seats one by one and in bulk", async ({
+  browser,
+  fake,
+}) => {
+  const sysAdmin = await seedSysAdmin();
+  const organization = await seedOrganization({ approved: true });
+  const { course } = await seedGrantableCourse(fake, {
+    organizationId: organization.organization.id,
+    seats: 4,
+  });
+
+  const context = await browser.newContext({ baseURL: BASE_URL });
+  await context.addCookies([sysAdmin.sessionCookie]);
+  const page = await context.newPage();
+
+  await page.goto(`/admin/organizations/${organization.organization.id}/seats`);
+
+  await expect(
+    page.getByRole("button", { name: "Unassigned 4" }),
+  ).toBeVisible();
+
+  await page
+    .getByRole("button", { name: `Delete seat for ${course.name}` })
+    .first()
+    .click();
+
+  const deleteDialog = page.getByRole("alertdialog");
+  await expect(deleteDialog.getByText("Delete seat")).toBeVisible();
+  await deleteDialog.getByRole("button", { name: "Delete" }).click();
+
+  await expect(page.getByText("Seat deleted")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Unassigned 3" }),
+  ).toBeVisible();
+
+  const checkboxes = page.getByRole("checkbox", {
+    name: `Select seat for ${course.name}`,
+    exact: true,
+  });
+  await checkboxes.nth(0).check();
+  await checkboxes.nth(1).check();
+
+  await expect(page.getByText("2 selected")).toBeVisible();
+  await page.getByRole("button", { name: "Delete 2 seats" }).click();
+
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Delete" })
+    .click();
+
+  await expect(page.getByText("2 seats deleted")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Unassigned 1" }),
+  ).toBeVisible();
+  await expect(page.getByText("2 selected")).toBeHidden();
+
+  await context.close();
+});

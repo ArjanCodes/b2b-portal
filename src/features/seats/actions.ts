@@ -191,41 +191,8 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Seats not found");
     }
 
-    const assignedSeats = dbSeats.filter((seat) => seat.assignedAt);
-
-    // If there are assigned seats, revoke the product in Kajabi
-    if (assignedSeats.length > 0) {
-      logger.info(`Revoking seats for ${assignedSeats.map((seat) => seat.id)}`);
-
-      await Promise.all(
-        assignedSeats.map(async (seat) => {
-          const course = await getCourseById(seat.courseId);
-
-          if (!course) {
-            logger.error(`Course not found for ${seat.courseId}`);
-            throw new ActionError("Course not found");
-          }
-
-          if (!seat.learnerId) {
-            logger.error(`Seat not assigned for ${seat.id}`);
-            throw new ActionError("Seat not assigned");
-          }
-
-          const learner = await getLearnerById(seat.learnerId);
-
-          if (!learner) {
-            logger.error(`Learner not found for ${seat.learnerId}`);
-            throw new ActionError(`Learner not found for ${seat.learnerId}`);
-          }
-
-          await revokeStripeOffer({
-            stripeProductId: course.stripeProductId,
-            email: learner.email,
-          });
-
-          logger.info(`Seat for ${learner.id} revoked in Kajabi`);
-        }),
-      );
+    if (dbSeats.some((seat) => seat.assignedAt || seat.learnerId)) {
+      throw new ActionError("Only unassigned seats can be deleted");
     }
 
     const deletedSeats = await deleteSeatsByIds(seats.map((seat) => seat.id));
@@ -237,7 +204,7 @@ export const deleteSeatsAction = sysAdminActionClient
 
     logger.info(`Seats deleted: ${dbSeats.map((seat) => seat.id).join(", ")}`);
 
-    revalidatePath(`/admin/organizations/${organizationId}`);
+    revalidateOrganizationSeats(organizationId);
 
     return { seats: deletedSeats };
   });
