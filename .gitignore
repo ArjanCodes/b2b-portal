@@ -46,5 +46,7 @@ next-env.d.ts
 
 # Code review and analysis files
 CODE_REVIEW.md
-/.claude
-CLAUDE.md
+
+# agent local files
+.claude/settings.local.json
+.claude/worktrees/
