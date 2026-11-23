@@ -378,17 +378,54 @@ test("finalized quotes offer a PDF download and drafts do not", async ({
   await page.goto(`${adminPagePath}/quotes?status=all`);
 
   const openRow = page.getByRole("listitem").filter({ hasText: openNumber });
-  const link = openRow.getByRole("link", { name: "Download PDF" });
-  await expect(link).toHaveAttribute("href", `/admin/quotes/${openId}/pdf`);
+  const button = openRow.getByRole("button", { name: "Download PDF" });
 
   const draftRow = page.getByRole("listitem").filter({ hasText: "Draft" });
   await expect(draftRow).toHaveCount(1);
   await expect(
-    draftRow.getByRole("link", { name: "Download PDF" }),
+    draftRow.getByRole("button", { name: "Download PDF" }),
   ).toHaveCount(0);
 
   const downloadPromise = page.waitForEvent("download");
-  await link.click();
+  await button.click();
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe(`${openNumber}.pdf`);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(1);
+});
+
+test("a failed PDF download shows the Stripe error and stays on the list", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const lines = [{ priceId, quantity: 3 }];
+  const openId = fake.stripe.seedQuote({ customerId, lines, status: "open" });
+  const openNumber = fake.stripe.getQuote(openId)?.number;
+  if (!openNumber) {
+    throw new Error(`Seeded quote ${openId} has no number`);
+  }
+  fake.failNext(STRIPE_ROUTES.getQuotePdf, 1, 400, "Stripe is unavailable.");
+
+  await context.addCookies([admin.sessionCookie]);
+  const listPath = `${adminPagePath}/quotes`;
+  await page.goto(listPath);
+
+  let downloaded = false;
+  page.on("download", () => {
+    downloaded = true;
+  });
+  await page
+    .getByRole("listitem")
+    .filter({ hasText: openNumber })
+    .getByRole("button", { name: "Download PDF" })
+    .click();
+
+  await expect(
+    page.getByText("Could not download the quote PDF: Stripe is unavailable."),
+  ).toBeVisible();
+  expect(downloaded).toBe(false);
+  expect(new URL(page.url()).pathname).toBe(listPath);
+  expect(context.pages()).toHaveLength(1);
 });

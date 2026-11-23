@@ -1,4 +1,4 @@
-import { Download, ExternalLink } from "lucide-react";
+import { ExternalLink } from "lucide-react";
 import Link from "next/link";
 import { RowActionLink } from "@/components/admin/row-action";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
@@ -12,10 +12,6 @@ export const ADMIN_TABLE =
 
 export const OpenInStripe = (props: { href: string }) => (
   <RowActionLink icon={ExternalLink} label="Open in Stripe" href={props.href} />
-);
-
-export const DownloadPdf = (props: { href: string }) => (
-  <RowActionLink icon={Download} label="Download PDF" href={props.href} />
 );
 
 export const RowNumber = (props: { children: string; caption?: string }) => (

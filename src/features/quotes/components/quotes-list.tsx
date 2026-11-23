@@ -9,7 +9,6 @@ import {
 } from "@/components/admin/list";
 import { ListPager } from "@/components/admin/list-pager";
 import {
-  DownloadPdf,
   EmptyRow,
   ListCard,
   ListToolbar,
@@ -28,6 +27,7 @@ import { getOrganizationOptions } from "@/features/organizations/db";
 import { customerFilterFor } from "@/features/organizations/list-rows";
 import { AcceptQuote } from "@/features/quotes/components/accept-quote";
 import { CancelQuote } from "@/features/quotes/components/cancel-quote";
+import { DownloadQuotePdf } from "@/features/quotes/components/download-quote-pdf";
 import {
   QUOTE_STATUS_OPTIONS,
   type QuoteStatusFilter,
@@ -88,7 +88,7 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
           </>
         ) : null}
         {row.hasPdf ? (
-          <DownloadPdf href={`/admin/quotes/${row.id}/pdf`} />
+          <DownloadQuotePdf quoteId={row.id} number={row.number} />
         ) : null}
         <OpenInStripe href={row.dashboardUrl} />
       </div>
