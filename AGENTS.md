@@ -34,6 +34,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - `STRIPE_API_BASE_URL`, `KAJABI_API_BASE_URL` and `SCALEWAY_API_BASE_URL` exist only for the fakes. Keep them unset in real envs. An empty value counts as set.
 - Fakes must match the real Stripe, Kajabi and Scaleway APIs at the SDK versions in `package.json`. When behavior in a fake changes, change it to match the real API, not the app.
 - Money is per organization currency. Prices, quotes, orders and invoices use the organization's currency; Stripe locks a customer to one currency.
+- Quotes for one-time invoices need Stripe's Invoicing Plus plan in live mode to finalize and accept. The live account has it. Test mode works without it.
 - E2E specs run serially against one shared app and fake server. Do not make them parallel.
 
 ## Shipping
