@@ -305,6 +305,7 @@ test("a quote PDF downloads as an attachment named after the quote number", asyn
   expect(response.headers()["content-disposition"]).toBe(
     `attachment; filename="${number}.pdf"`,
   );
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
   expect((await response.body()).toString().startsWith("%PDF-")).toBe(true);
 });
 
@@ -320,6 +321,7 @@ test("a quote PDF is not served to anyone but a sysadmin", async ({
   });
 
   expect(response.status()).toBe(404);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuote)).toBe(0);
   expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
 });
 

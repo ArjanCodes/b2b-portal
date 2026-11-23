@@ -18,11 +18,12 @@ export const GET = async (_request: Request, context: Context) => {
     }
 
     const pdf = await downloadQuotePdf(quoteId);
-    const filename = (quote.number ?? quote.id).replace(/[^\w.-]/g, "_");
+    const filename = (quote.number || quote.id).replace(/[^\w.-]/g, "_");
 
     return new Response(Readable.toWeb(Readable.from(pdf)) as ReadableStream, {
       headers: {
         "Content-Type": "application/pdf",
+        "Cache-Control": "private, no-store",
         "Content-Disposition": `attachment; filename="${filename}.pdf"`,
       },
     });
