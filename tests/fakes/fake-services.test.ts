@@ -290,6 +290,26 @@ describe("stripe quotes", () => {
     expect(fake.stripe.getQuote(quote.id)?.invoice).toBe(invoice.id);
   });
 
+  it("serves the PDF of a finalized quote and refuses a draft", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const quote = await stripe.quotes.create({ customer: customer.id });
+
+    await expect(stripe.quotes.pdf(quote.id)).rejects.toMatchObject({
+      type: "StripeInvalidRequestError",
+      statusCode: 400,
+    });
+
+    const finalized = await stripe.quotes.finalizeQuote(quote.id);
+    const chunks: Buffer[] = [];
+    for await (const chunk of await stripe.quotes.pdf(quote.id)) {
+      chunks.push(Buffer.from(chunk));
+    }
+    const text = Buffer.concat(chunks).toString("utf8");
+
+    expect(text.startsWith("%PDF-")).toBe(true);
+    expect(text).toContain(finalized.number ?? "");
+  });
+
   it("lists quotes for a customer only", async () => {
     const acme = await stripe.customers.create({ name: "Acme BV" });
     const other = await stripe.customers.create({ name: "Other BV" });

@@ -43,6 +43,7 @@ const quote = (overrides: Partial<Stripe.Quote>) =>
     created: nowInSeconds(),
     line_items: { data: [{ quantity: 2, description: "Pro Course" }] },
     customer: "cus_acme",
+    status_transitions: { finalized_at: nowInSeconds() },
     ...overrides,
   }) as unknown as Stripe.Quote;
 

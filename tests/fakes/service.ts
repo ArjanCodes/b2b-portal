@@ -32,6 +32,8 @@ export interface FakeRequest {
 export interface FakeReply {
   status: number;
   body?: unknown;
+  /** Raw bytes, sent as-is instead of the JSON `body` (file downloads). */
+  bytes?: Uint8Array<ArrayBuffer>;
   headers?: Record<string, string>;
 }
 

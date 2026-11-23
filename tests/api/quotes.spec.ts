@@ -283,3 +283,71 @@ test("quote requests are rejected while the feature flag is off", async ({
   expect(fake.stripe.listQuotes(customerId)).toEqual([]);
   expect(fake.requestCount(STRIPE_ROUTES.createQuote)).toBe(0);
 });
+
+test("a quote PDF downloads as an attachment named after the quote number", async ({
+  fake,
+  request,
+}) => {
+  const { admin, customerId, priceId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number;
+
+  const response = await request.get(`/admin/quotes/${quoteId}/pdf`, {
+    headers: { cookie: admin.cookieHeader },
+  });
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("application/pdf");
+  expect(response.headers()["content-disposition"]).toBe(
+    `attachment; filename="${number}.pdf"`,
+  );
+  expect((await response.body()).toString().startsWith("%PDF-")).toBe(true);
+});
+
+test("a quote PDF is not served to anyone but a sysadmin", async ({
+  fake,
+  request,
+}) => {
+  const { customerId, organization } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "open" });
+
+  const response = await request.get(`/admin/quotes/${quoteId}/pdf`, {
+    headers: { cookie: organization.cookieHeader },
+  });
+
+  expect(response.status()).toBe(404);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
+});
+
+test("a draft quote has no PDF to download", async ({ fake, request }) => {
+  const { admin, customerId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "draft" });
+
+  const response = await request.get(`/admin/quotes/${quoteId}/pdf`, {
+    headers: { cookie: admin.cookieHeader },
+  });
+
+  expect(response.status()).toBe(409);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
+});
+
+test("a Stripe failure returns a readable error, not a PDF", async ({
+  fake,
+  request,
+}) => {
+  const { admin, customerId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "open" });
+  fake.failNext(STRIPE_ROUTES.getQuotePdf, 1, 400, "Stripe is unavailable.");
+
+  const response = await request.get(`/admin/quotes/${quoteId}/pdf`, {
+    headers: { cookie: admin.cookieHeader },
+  });
+
+  expect(response.status()).toBe(502);
+  expect(response.headers()["content-type"]).not.toContain("application/pdf");
+  expect(await response.text()).toContain("Stripe is unavailable.");
+});

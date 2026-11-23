@@ -358,3 +358,37 @@ test("the order page shows no request-a-quote button while the flag is off", asy
   ).toHaveCount(0);
   await expect(page.getByText("Request a quote")).toHaveCount(0);
 });
+
+test("finalized quotes offer a PDF download and drafts do not", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const lines = [{ priceId, quantity: 3 }];
+  const openId = fake.stripe.seedQuote({ customerId, lines, status: "open" });
+  fake.stripe.seedQuote({ customerId, lines, status: "draft" });
+  const openNumber = fake.stripe.getQuote(openId)?.number;
+  if (!openNumber) {
+    throw new Error(`Seeded quote ${openId} has no number`);
+  }
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes?status=all`);
+
+  const openRow = page.getByRole("listitem").filter({ hasText: openNumber });
+  const link = openRow.getByRole("link", { name: "Download PDF" });
+  await expect(link).toHaveAttribute("href", `/admin/quotes/${openId}/pdf`);
+
+  const draftRow = page.getByRole("listitem").filter({ hasText: "Draft" });
+  await expect(draftRow).toHaveCount(1);
+  await expect(
+    draftRow.getByRole("link", { name: "Download PDF" }),
+  ).toHaveCount(0);
+
+  const downloadPromise = page.waitForEvent("download");
+  await link.click();
+  const download = await downloadPromise;
+  expect(download.suggestedFilename()).toBe(`${openNumber}.pdf`);
+});

@@ -43,6 +43,10 @@ export const listQuotes = async (
   );
 };
 
+export const downloadQuotePdf = async (quoteId: string) => {
+  return await stripe.quotes.pdf(quoteId);
+};
+
 export const retrieveQuote = async (quoteId: string) => {
   return await stripe.quotes.retrieve(quoteId);
 };

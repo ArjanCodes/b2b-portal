@@ -136,6 +136,13 @@ async function readRequest(
 }
 
 function send(reply: FakeReply): Response {
+  if (reply.bytes) {
+    return new Response(reply.bytes, {
+      status: reply.status,
+      headers: reply.headers,
+    });
+  }
+
   return Response.json(reply.body ?? {}, {
     status: reply.status,
     headers: reply.headers,

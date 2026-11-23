@@ -9,6 +9,7 @@ import {
 } from "@/components/admin/list";
 import { ListPager } from "@/components/admin/list-pager";
 import {
+  DownloadPdf,
   EmptyRow,
   ListCard,
   ListToolbar,
@@ -85,6 +86,9 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
               number={row.number}
             />
           </>
+        ) : null}
+        {row.hasPdf ? (
+          <DownloadPdf href={`/admin/quotes/${row.id}/pdf`} />
         ) : null}
         <OpenInStripe href={row.dashboardUrl} />
       </div>
