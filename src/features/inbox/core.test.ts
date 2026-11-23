@@ -51,6 +51,7 @@ const quote = (overrides: Partial<QuoteView> & { id: string }): QuoteView => ({
   createdAt: secondsAgo(0),
   lineSummary: "3 × Pro Course",
   customerId: "cus_acme",
+  hasPdf: true,
   ...overrides,
 });
 

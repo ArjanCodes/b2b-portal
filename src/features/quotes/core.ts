@@ -52,6 +52,8 @@ export type QuoteView = {
   createdAt: number;
   lineSummary: string;
   customerId: string | null;
+  /** True once the quote left draft; only then does Stripe have a PDF. */
+  hasPdf: boolean;
 };
 
 export async function buildQuoteParams(
@@ -129,6 +131,7 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     lineSummary: summarizeLines(quote.line_items?.data ?? []),
     customerId:
       typeof customer === "string" ? customer : (customer?.id ?? null),
+    hasPdf: quote.status_transitions.finalized_at !== null,
   };
 }
 

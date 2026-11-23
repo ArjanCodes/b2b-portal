@@ -33,7 +33,8 @@ import type { StripeStore } from "./store";
  * `accepted` + creates a draft invoice in the store (carrying the quote's
  * lines, coupon and metadata) and sets `quote.invoice`, honoring
  * `expand[]=invoice`; cancel -> `canceled`; list filters by `customer` and
- * `status`; `line_items` are served when expanded.
+ * `status`; `line_items` are served when expanded; the PDF is served for any
+ * quote that was ever finalized.
  *
  * The expanded invoice is serialized by the invoices module, so the invoice
  * embedded in an accepted quote is shape-identical to the same invoice fetched
@@ -79,6 +80,7 @@ type QuoteRoutes = RouteHandlers<
   | typeof STRIPE_ROUTES.finalizeQuote
   | typeof STRIPE_ROUTES.acceptQuote
   | typeof STRIPE_ROUTES.cancelQuote
+  | typeof STRIPE_ROUTES.getQuotePdf
 >;
 
 export interface StripeQuoteSeed {
@@ -272,6 +274,11 @@ function withQuote(
   return withRecord(store.quotes, id, "quote", handle);
 }
 
+const quotePdfBytes = (quote: QuoteRecord) =>
+  new TextEncoder().encode(
+    `%PDF-1.4\n% fake quote ${quote.number ?? quote.id}\n%%EOF\n`,
+  );
+
 export function quoteRoutes(store: StripeStore): QuoteRoutes {
   return {
     [STRIPE_ROUTES.listQuotes]: (request) => {
@@ -445,6 +452,19 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
 
         return quoteReply(store, quote, request);
       }),
+
+    [STRIPE_ROUTES.getQuotePdf]: (request) =>
+      withQuote(store, request.params.id, (quote) =>
+        quote.finalized_at === null
+          ? invalidRequest(
+              `Quote ${quote.id} is a draft and has no PDF until it is finalized.`,
+            )
+          : {
+              status: 200,
+              bytes: quotePdfBytes(quote),
+              headers: { "content-type": "application/pdf" },
+            },
+      ),
 
     [STRIPE_ROUTES.cancelQuote]: (request) =>
       withQuote(store, request.params.id, (quote) => {

@@ -46,6 +46,11 @@ function makeQuote(overrides: Partial<Stripe.Quote> = {}): Stripe.Quote {
     expires_at: NOW_SECONDS + 30 * DAY_SECONDS,
     invoice: null,
     metadata: {},
+    status_transitions: {
+      finalized_at: NOW_SECONDS - DAY_SECONDS,
+      accepted_at: null,
+      canceled_at: null,
+    },
     ...overrides,
   } as Stripe.Quote;
 }
@@ -191,7 +196,31 @@ describe("toQuoteView", () => {
       createdAt: NOW_SECONDS - DAY_SECONDS,
       lineSummary: "No lines",
       customerId: "cus_123",
+      hasPdf: true,
     });
+  });
+
+  it.each([
+    ["a draft", { finalized_at: null, canceled_at: null }, false],
+    [
+      "a draft canceled before finalization",
+      { finalized_at: null, canceled_at: NOW_SECONDS },
+      false,
+    ],
+    [
+      "a quote canceled after finalization",
+      { finalized_at: NOW_SECONDS - DAY_SECONDS, canceled_at: NOW_SECONDS },
+      true,
+    ],
+  ])("sets hasPdf from finalization for %s", (_, transitions, hasPdf) => {
+    const view = toQuoteView(
+      makeQuote({
+        status: transitions.canceled_at ? "canceled" : "draft",
+        status_transitions: { accepted_at: null, ...transitions },
+      }),
+    );
+
+    expect(view.hasPdf).toBe(hasPdf);
   });
 
   const lineItem = (quantity: number | null, description: string) =>

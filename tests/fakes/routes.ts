@@ -38,6 +38,7 @@ export const STRIPE_ROUTES = {
   finalizeQuote: "POST /v1/quotes/:id/finalize",
   acceptQuote: "POST /v1/quotes/:id/accept",
   cancelQuote: "POST /v1/quotes/:id/cancel",
+  getQuotePdf: "GET /v1/quotes/:id/pdf",
   createCoupon: "POST /v1/coupons",
   getCoupon: "GET /v1/coupons/:id",
   listPromotionCodes: "GET /v1/promotion_codes",

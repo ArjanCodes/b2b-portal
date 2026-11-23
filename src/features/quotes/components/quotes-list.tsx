@@ -27,6 +27,7 @@ import { getOrganizationOptions } from "@/features/organizations/db";
 import { customerFilterFor } from "@/features/organizations/list-rows";
 import { AcceptQuote } from "@/features/quotes/components/accept-quote";
 import { CancelQuote } from "@/features/quotes/components/cancel-quote";
+import { DownloadQuotePdf } from "@/features/quotes/components/download-quote-pdf";
 import {
   QUOTE_STATUS_OPTIONS,
   type QuoteStatusFilter,
@@ -34,7 +35,7 @@ import {
 import { loadQuotesList, type QuoteListRow } from "@/features/quotes/load";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_12.75rem]";
+const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_15rem]";
 
 const QUOTE_ROW = `${ROW} ${QUOTE_GRID}`;
 
@@ -85,6 +86,9 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
               number={row.number}
             />
           </>
+        ) : null}
+        {row.hasPdf ? (
+          <DownloadQuotePdf quoteId={row.id} number={row.number} />
         ) : null}
         <OpenInStripe href={row.dashboardUrl} />
       </div>
