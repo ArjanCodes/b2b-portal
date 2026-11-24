@@ -1,5 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/no-raw-db-import.grit",
+    "./lint/no-raw-stripe-import.grit",
+    "./lint/no-surface-imports-in-core.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
