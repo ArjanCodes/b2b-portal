@@ -106,27 +106,22 @@ export function classifySeat<T extends SeatStateFields>(
   seat: T,
   now = new Date(),
 ): ClassifiedSeat<T> {
-  if (seat.expiresAt !== null && seat.expiresAt <= now) {
-    return {
-      ...seat,
-      state: "expired",
-      expiresAt: seat.expiresAt,
-    };
+  const state = seatState(seat, now);
+
+  if (state === "expired" && seat.expiresAt !== null) {
+    return { ...seat, state, expiresAt: seat.expiresAt };
   }
 
-  if (seat.learnerId && seat.assignedAt) {
+  if (state === "assigned" && seat.learnerId && seat.assignedAt) {
     return {
       ...seat,
-      state: "assigned",
+      state,
       learnerId: seat.learnerId,
       assignedAt: seat.assignedAt,
     };
   }
 
-  return {
-    ...seat,
-    state: "available",
-  };
+  return { ...seat, state: "available" };
 }
 
 export function classifySeats<T extends SeatStateFields>(
