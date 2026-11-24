@@ -65,6 +65,24 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/app/dashboard/**", "src/app/admin/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/lib/auth/session": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc.",
+                  "@/lib/auth/core": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "css": {
