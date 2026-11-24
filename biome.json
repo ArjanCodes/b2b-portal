@@ -74,5 +74,6 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "plugins": ["./lint/no-swallowed-errors.grit"]
 }
