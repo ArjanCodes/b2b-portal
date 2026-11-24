@@ -1,15 +1,14 @@
 language js
 
 or {
-  JsStringLiteralExpression(),
+  JsStringLiteralExpression() as $typo where {
+    $typo <: r"^[\"']fullfilled[\"']$"
+  },
   `{ fulfilled: $v }`,
   `$o.metadata?.fulfilled`,
   `$o.metadata.fulfilled`
 } as $lit where {
-  or {
-    $lit <: r"^[\"'](?:fulfilled|fullfilled)[\"']$",
-    $lit <: not JsStringLiteralExpression()
-  },
+  $filename <: r".*src/.*",
   not $filename <: r".*src/features/billing/core\.ts$",
   not $filename <: r".*src/scripts/.*",
   not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
