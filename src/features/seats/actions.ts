@@ -90,11 +90,10 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
     }
 
     // Project to the exact shape `assignSeatsToCourse` expects (mirrors the
-    // learner bulk-create flow) so no cast is needed. CSV emails bypass the
-    // Zod schemas, so normalize them here.
+    // learner bulk-create flow) so no cast is needed.
     const learners = rows.map((row) => ({
       name: row.name,
-      email: row.email.trim().toLowerCase(),
+      email: row.email,
     }));
 
     const { outcomes } = await assignSeatsToCourse({

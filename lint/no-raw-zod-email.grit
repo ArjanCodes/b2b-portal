@@ -1,0 +1,9 @@
+language js
+
+or {
+  `z.email($args)`,
+  `$obj.email($args)`
+} as $call where {
+  $filename <: not r".*src/lib/schema\.ts$",
+  register_diagnostic(span=$call, message="Use emailSchema from '@/lib/schema' instead of raw z.email() or .email() so all emails are trimmed and lowercased.", severity="error")
+}
