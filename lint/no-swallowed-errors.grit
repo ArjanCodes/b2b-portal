@@ -1,18 +1,24 @@
 language js
 
-`try { $body } catch ($err) { $handler }` as $try where {
+or {
+  `try { $body } catch ($err) { $handler }`,
+  `try { $body } catch { $handler }`,
+  `try { $body } catch ($err) { $handler } finally { $cleanup }`,
+  `try { $body } catch { $handler } finally { $cleanup }`
+} as $try where {
   or {
     $filename <: r".*src/features/.+/core\.ts",
     $filename <: r".*src/features/.+/actions\.ts",
     $filename <: r".*src/features/.+/actions/[^/]+\.ts",
     $filename <: r".*src/features/.+/stripe\.ts",
-    $filename <: r".*src/features/.+/kajabi\.ts"
+    $filename <: r".*src/features/.+/kajabi\.ts",
+    $filename <: r".*src/features/seats/offer-fulfillment\.ts",
+    $filename <: r".*src/lib/integrations/kajabi\.ts"
   },
   not $filename <: r".*\.test\.ts",
   $handler <: not contains or {
     `throw $_`,
-    `return $_`,
-    `return`
+    `return $value` where { not $value <: . }
   },
   register_diagnostic(span=$try, message="Do not swallow errors in feature core, actions, stripe or kajabi modules. Rethrow, map to DomainError (src/lib/errors.ts), or return a value the caller must handle. For cleanup that may fail, use bestEffort() from src/lib/helpers/best-effort.ts.", severity="error")
 }
