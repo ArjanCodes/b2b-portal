@@ -191,9 +191,32 @@ export const claimSeatById = async (seatId: string, learnerId: string) => {
   return result.count === 1;
 };
 
-export const createSeats = async (data: Prisma.SeatCreateManyInput[]) => {
+/**
+ * The only way to create seats. Every nullable claim field is written as an
+ * explicit `null`: on MongoDB a `null` filter does not match an absent field,
+ * so a seat created without them could never be claimed by `claimSeatById`.
+ */
+export const createEmptySeats = async ({
+  organizationId,
+  courseId,
+  count,
+  durationDays,
+  stripeInvoiceId = null,
+}: {
+  organizationId: string;
+  courseId: string;
+  count: number;
+  durationDays: number | null;
+  stripeInvoiceId?: string | null;
+}) => {
   return db.seat.createMany({
-    data,
+    data: Array.from({ length: count }, () => ({
+      organizationId,
+      courseId,
+      durationDays,
+      stripeInvoiceId,
+      ...releasedSeatData,
+    })),
   });
 };
 
@@ -220,15 +243,12 @@ export const createMissingSeatsForCourse = async (
     return 0;
   }
 
-  await db.seat.createMany({
-    data: Array.from({ length: missing }, () => ({
-      courseId,
-      organizationId,
-      assignedAt: null,
-      learnerId: null,
-      durationDays,
-      stripeInvoiceId,
-    })),
+  await createEmptySeats({
+    organizationId,
+    courseId,
+    count: missing,
+    durationDays,
+    stripeInvoiceId,
   });
 
   return missing;
