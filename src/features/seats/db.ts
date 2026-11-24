@@ -191,11 +191,6 @@ export const claimSeatById = async (seatId: string, learnerId: string) => {
   return result.count === 1;
 };
 
-/**
- * The only way to create seats. Every nullable claim field is written as an
- * explicit `null`: on MongoDB a `null` filter does not match an absent field,
- * so a seat created without them could never be claimed by `claimSeatById`.
- */
 export const createEmptySeats = async ({
   organizationId,
   courseId,
