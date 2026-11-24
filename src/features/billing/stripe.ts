@@ -113,6 +113,10 @@ export const enableInvoiceAutoAdvance = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, { auto_advance: true });
 };
 
+export const retrieveInvoice = async (invoiceId: string) => {
+  return await stripe.invoices.retrieve(invoiceId);
+};
+
 export const markInvoiceFulfilled = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, {
     metadata: {

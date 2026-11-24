@@ -293,13 +293,64 @@ describe("repository architecture boundaries", () => {
       const sourceFile = PARSED_FILES.get(filePath);
       if (!sourceFile) continue;
 
-      const visit = (node: ts.Node) => {
+      const collectTransactionClients = (node: ts.Node) => {
+        if (
+          ts.isCallExpression(node) &&
+          ts.isPropertyAccessExpression(node.expression) &&
+          ts.isIdentifier(node.expression.expression) &&
+          dbIdentifiers.has(node.expression.expression.text) &&
+          node.expression.name.text === "$transaction"
+        ) {
+          const [callback] = node.arguments;
+          if (
+            callback &&
+            (ts.isArrowFunction(callback) ||
+              ts.isFunctionExpression(callback)) &&
+            callback.parameters[0] &&
+            ts.isIdentifier(callback.parameters[0].name)
+          ) {
+            dbIdentifiers.add(callback.parameters[0].name.text);
+          }
+        }
+        ts.forEachChild(node, collectTransactionClients);
+      };
+      collectTransactionClients(sourceFile);
+
+      const isDbClient = (node: ts.Node) =>
+        ts.isIdentifier(node) && dbIdentifiers.has(node.text);
+
+      const modelsAccessed = (node: ts.Node): string[] => {
         if (
           ts.isPropertyAccessExpression(node) &&
-          ts.isIdentifier(node.expression) &&
-          dbIdentifiers.has(node.expression.text)
+          isDbClient(node.expression)
         ) {
-          const model = node.name.text;
+          return [node.name.text];
+        }
+        if (
+          ts.isElementAccessExpression(node) &&
+          isDbClient(node.expression) &&
+          ts.isStringLiteralLike(node.argumentExpression)
+        ) {
+          return [node.argumentExpression.text];
+        }
+        if (
+          ts.isVariableDeclaration(node) &&
+          node.initializer &&
+          isDbClient(node.initializer) &&
+          ts.isObjectBindingPattern(node.name)
+        ) {
+          return node.name.elements.flatMap((element) => {
+            const key = element.propertyName ?? element.name;
+            return ts.isIdentifier(key) || ts.isStringLiteralLike(key)
+              ? [key.text]
+              : [];
+          });
+        }
+        return [];
+      };
+
+      const visit = (node: ts.Node) => {
+        for (const model of modelsAccessed(node)) {
           const owner = MODEL_OWNERS[model];
           if (owner) {
             const expectedPath = `src/features/${owner}/db.ts`;
@@ -345,7 +396,7 @@ describe("repository architecture boundaries", () => {
     expect(violations).toEqual([]);
   });
 
-  it("imports @/lib/integrations/stripe only in feature stripe.ts files, webhook route, lib/integrations, and scripts", () => {
+  it("imports @/lib/integrations/stripe only in feature stripe.ts files, the webhook route, and scripts", () => {
     const violations: string[] = [];
 
     for (const filePath of SOURCE_FILES) {
@@ -353,7 +404,6 @@ describe("repository architecture boundaries", () => {
       const allowed =
         /^src\/features\/[^/]+\/stripe\.ts$/.test(rel) ||
         rel === "src/app/api/stripe/route.ts" ||
-        rel.startsWith("src/lib/integrations/") ||
         rel.startsWith("src/scripts/");
 
       if (allowed) continue;
