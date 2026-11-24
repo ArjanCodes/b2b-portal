@@ -6,6 +6,6 @@ or {
   `Response.json($args)`,
   `NextResponse.json($args)`
 } as $call where {
-  $filename <: r".*src/app/(?:admin|dashboard)/.*route\.ts$",
+  $filename <: r".*src/app/(?:admin|dashboard)/(?:.*/)?route\.ts$",
   register_diagnostic(span=$call, message="Admin and dashboard route handlers return user data and must not be cached. Use privateDownloadResponse from '@/lib/helpers/private-download-response', which sets Cache-Control: private, no-store.", severity="error")
 }
