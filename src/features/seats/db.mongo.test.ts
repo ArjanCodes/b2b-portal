@@ -17,8 +17,11 @@ beforeAll(async () => {
 }, 120_000);
 
 afterAll(async () => {
-  await db?.$disconnect();
-  await replSet?.stop();
+  try {
+    await db?.$disconnect();
+  } finally {
+    await replSet?.stop();
+  }
 });
 
 const objectId = () => randomBytes(12).toString("hex");
