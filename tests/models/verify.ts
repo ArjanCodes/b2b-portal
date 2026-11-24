@@ -161,10 +161,33 @@ const { values } = parseArgs({
   },
 });
 
-const variants: Variant[] =
-  values.variant === "current" || values.variant === "pre-8742afc"
-    ? [values.variant]
-    : ["current", "pre-8742afc"];
+const allVariants: Variant[] = ["current", "pre-8742afc"];
+const variants = allVariants.filter(
+  (variant) => values.variant === undefined || values.variant === variant,
+);
+const scenarioNames = new Set(cases.map((testCase) => testCase.scenario.name));
+const unwired = [...seatScenarios, ...fulfillmentScenarios]
+  .map((scenario) => scenario.name)
+  .filter((name) => !scenarioNames.has(name));
+
+if (variants.length === 0) {
+  console.error(
+    `Unknown --variant ${values.variant}. Use ${allVariants.join(" or ")}.`,
+  );
+  process.exit(1);
+}
+if (values.scenario !== undefined && !scenarioNames.has(values.scenario)) {
+  console.error(
+    `Unknown --scenario ${values.scenario}. Use one of: ${[...scenarioNames].join(", ")}.`,
+  );
+  process.exit(1);
+}
+if (unwired.length > 0) {
+  console.error(
+    `Scenarios missing from cases in tests/models/verify.ts: ${unwired.join(", ")}.`,
+  );
+  process.exit(1);
+}
 
 const printTrace = (violation: Violation) => {
   console.log(`      ${violation.meaning}`);

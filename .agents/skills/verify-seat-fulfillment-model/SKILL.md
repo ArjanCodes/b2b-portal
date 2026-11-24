@@ -32,7 +32,7 @@ Sync commit: `078ca78`. The model was last confirmed to describe these files at 
 | Model step | Code |
 |---|---|
 | `getSeatById`, `claimSeatById`, `grantStripeOffer`, `updateSeatById(release)` | `adminAssignSeatAction` in `src/features/seats/actions.ts`, `claimAndGrantSeat` in `src/features/seats/core.ts`, `claimSeatById` in `src/features/seats/db.ts` |
-| `getSeatsForCourse`, per-learner claim loop | `assignSeatsToCourse`, `assignSeats`, `assignSeatFromCandidates` in `src/features/seats/core.ts` |
+| `getSeatsForCourse`, per-learner claim loop | `assignSeatsToCourse`, `assignSeats`, `assignSeatFromCandidates` in `src/features/seats/core.ts`, `assignSeatToLearnerAction` and `unassignSeatFromLearnerAction` in `src/features/learners/actions.ts` |
 | `revokeSeat` steps | `revokeSeat` in `src/features/seats/actions.ts`, `unassignSeat` in `src/features/seats/core.ts` |
 | `deleteSeatsAction` steps | `deleteSeatsAction` in `src/features/seats/actions.ts`, `deleteSeatsByIds` in `src/features/seats/db.ts` |
 | grant and revoke outcomes | `grantStripeOffer`, `revokeStripeOffer` in `src/features/seats/offer-fulfillment.ts`, `grantOffer`, `revokeOffer` in `src/lib/integrations/kajabi.ts` |
@@ -42,7 +42,7 @@ Sync commit: `078ca78`. The model was last confirmed to describe these files at 
 To see whether a change needs this skill:
 
 ```sh
-git diff --name-only 078ca78 -- src/features/seats/actions.ts src/features/seats/core.ts src/features/seats/db.ts src/features/seats/offer-fulfillment.ts src/lib/integrations/kajabi.ts src/features/billing/core.ts src/features/billing/db.ts src/features/billing/api.ts src/app/api/stripe/route.ts
+git diff --name-only 078ca78 -- src/features/learners/actions.ts src/features/seats/actions.ts src/features/seats/core.ts src/features/seats/db.ts src/features/seats/offer-fulfillment.ts src/lib/integrations/kajabi.ts src/features/billing/core.ts src/features/billing/db.ts src/features/billing/api.ts src/app/api/stripe/route.ts
 ```
 
 If it lists a file and the diff touches a function in the table, recheck the model.
