@@ -30,7 +30,7 @@ import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
 import { SeatsTable } from "@/features/seats/components/seats-table";
 import { getSeatsForCourse } from "@/features/seats/db";
-import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
+import { parseDurationDays, partitionSeats } from "@/features/seats/term";
 import { termLabel } from "@/features/seats/term-label";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
@@ -52,22 +52,26 @@ export default async function Page(props: Props) {
   }
 
   const seats = await getSeatsForCourse(user.organizationId, course.id);
+  const { assigned: activeSeats, expired: expiredSeats } =
+    partitionSeats(seats);
 
-  const assignedSeats = seats.filter(
-    (seat): seat is typeof seat & { learnerId: string; assignedAt: Date } =>
-      Boolean(seat.learnerId && seat.assignedAt),
-  );
+  const assignedSeats = [...activeSeats, ...expiredSeats];
 
   const durationDays = parseDurationDays(course.metadata);
 
   const tableData = await Promise.all(
     assignedSeats.map(async (seat) => {
-      const learner = await getLearnerById(seat.learnerId);
+      const learner = seat.learnerId
+        ? await getLearnerById(seat.learnerId)
+        : null;
       return {
         id: seat.id,
         name: learner?.name || "Unknown",
         email: learner?.email || "Unknown",
-        assignedAt: seat.assignedAt,
+        assignedAt:
+          seat.state === "assigned"
+            ? seat.assignedAt
+            : (seat.assignedAt ?? seat.expiresAt),
         expiresAt: seat.expiresAt,
         durationDays: seat.durationDays,
       };
@@ -157,10 +161,7 @@ export default async function Page(props: Props) {
               courseId={course.id}
               learners={learners.filter(
                 (learner) =>
-                  !assignedSeats.some(
-                    (seat) =>
-                      seat.learnerId === learner.id && !isSeatExpired(seat),
-                  ),
+                  !activeSeats.some((seat) => seat.learnerId === learner.id),
               )}
             />
             <Separator className="my-2" />

@@ -2,11 +2,17 @@ import type { Course, Seat } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getCourses } from "@/features/courses/db";
 import {
+  getAvailableCoursesForLearner,
   releaseSeatsForLearnerDeletion,
+  toLearnerSeatSummary,
   toLearnerTableRows,
 } from "@/features/learners/core";
 import { unassignSeat } from "@/features/seats/core";
-import { getSeatsForLearner } from "@/features/seats/db";
+import {
+  getSeatsByOrganization,
+  getSeatsForLearner,
+} from "@/features/seats/db";
+import { classifySeat } from "@/features/seats/term";
 
 vi.mock("@/features/courses/db", () => ({ getCourses: vi.fn() }));
 vi.mock("@/features/learners/db", () => ({ createLearner: vi.fn() }));
@@ -21,10 +27,11 @@ vi.mock("@/features/seats/db", () => ({
 
 const mockGetCourses = vi.mocked(getCourses);
 const mockUnassignSeat = vi.mocked(unassignSeat);
+const mockGetSeatsByOrganization = vi.mocked(getSeatsByOrganization);
 const mockGetSeatsForLearner = vi.mocked(getSeatsForLearner);
 
-function makeSeat(overrides: Partial<Seat> = {}): Seat {
-  return {
+function makeSeat(overrides: Partial<Seat> = {}) {
+  return classifySeat({
     id: "seat_1",
     organizationId: "org_1",
     courseId: "course_1",
@@ -35,7 +42,7 @@ function makeSeat(overrides: Partial<Seat> = {}): Seat {
     stripeInvoiceId: null,
     metadata: null,
     ...overrides,
-  };
+  });
 }
 
 function makeCourse(overrides: Partial<Course> = {}): Course {
@@ -130,5 +137,98 @@ describe("releaseSeatsForLearnerDeletion", () => {
       courseId: "course_1",
       seatId: "active",
     });
+  });
+});
+
+describe("toLearnerSeatSummary", () => {
+  it("reports no active assigned seats when every seat has expired while keeping expired seats visible", () => {
+    const expiredAt = new Date(Date.now() - 1000);
+    const assignedAt = new Date(Date.now() - 400 * 24 * 60 * 60 * 1000);
+    const summary = toLearnerSeatSummary([
+      classifySeat({
+        ...makeSeat({
+          id: "expired_1",
+          assignedAt,
+          durationDays: 365,
+          expiresAt: expiredAt,
+        }),
+        course: makeCourse({ id: "course_1", name: "Expired Course" }),
+      }),
+    ]);
+
+    expect(summary.hasAssignedSeats).toBe(false);
+    expect(summary.activeCourseIds).toEqual([]);
+    expect(summary.currentSeats).toEqual([
+      {
+        id: "expired_1",
+        course: { id: "course_1", name: "Expired Course" },
+        assignedAt,
+        durationDays: 365,
+        expiresAt: expiredAt,
+      },
+    ]);
+  });
+
+  it("reports active assigned seats when at least one seat has not expired", () => {
+    const summary = toLearnerSeatSummary([
+      classifySeat({
+        ...makeSeat({
+          id: "active_1",
+          courseId: "course_1",
+        }),
+        course: makeCourse({ id: "course_1", name: "Active Course" }),
+      }),
+      classifySeat({
+        ...makeSeat({
+          id: "expired_1",
+          courseId: "course_2",
+          expiresAt: new Date(Date.now() - 1000),
+        }),
+        course: makeCourse({ id: "course_2", name: "Expired Course" }),
+      }),
+    ]);
+
+    expect(summary.hasAssignedSeats).toBe(true);
+    expect(summary.activeCourseIds).toEqual(["course_1"]);
+    expect(summary.currentSeats).toHaveLength(2);
+  });
+});
+
+describe("getAvailableCoursesForLearner", () => {
+  it("counts only available seats and excludes assigned and expired seats", async () => {
+    mockGetCourses.mockResolvedValue([
+      makeCourse({ id: "course_1", name: "Course 1" }),
+      makeCourse({ id: "course_2", name: "Course 2" }),
+    ]);
+    mockGetSeatsByOrganization.mockResolvedValue([
+      makeSeat({
+        id: "free_1",
+        courseId: "course_1",
+        learnerId: null,
+        assignedAt: null,
+      }),
+      makeSeat({
+        id: "active_1",
+        courseId: "course_1",
+        learnerId: "learner_1",
+      }),
+      makeSeat({
+        id: "expired_1",
+        courseId: "course_2",
+        learnerId: "learner_1",
+        expiresAt: new Date(Date.now() - 1000),
+      }),
+    ]);
+
+    const available = await getAvailableCoursesForLearner("org_1", []);
+
+    expect(available).toEqual([
+      {
+        id: "course_1",
+        name: "Course 1",
+        availableSeats: 1,
+        learnerAlreadyHasSeat: false,
+      },
+    ]);
   });
 });

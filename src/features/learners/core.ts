@@ -5,6 +5,7 @@ import { getCourses } from "@/features/courses/db";
 import {
   createLearner,
   type getLearnersWithSeats,
+  type getLearnerWithAssignedSeats,
 } from "@/features/learners/db";
 import type { createLearnerActionSchema } from "@/features/learners/schema";
 import {
@@ -16,7 +17,7 @@ import {
   getSeatsByOrganization,
   getSeatsForLearner,
 } from "@/features/seats/db";
-import { isSeatExpired } from "@/features/seats/term";
+import { partitionSeats } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 
 /**
@@ -83,12 +84,12 @@ export async function getAvailableCoursesForLearner(
     getCourses(),
     getSeatsByOrganization(organizationId),
   ]);
+  const { available } = partitionSeats(organizationSeats);
 
   return allCourses
     .map((course) => {
-      const availableSeats = organizationSeats.filter(
-        (seat) =>
-          seat.courseId === course.id && !seat.learnerId && !seat.assignedAt,
+      const availableSeats = available.filter(
+        (seat) => seat.courseId === course.id,
       ).length;
 
       return {
@@ -105,6 +106,10 @@ type LearnerWithSeats = Awaited<
   ReturnType<typeof getLearnersWithSeats>
 >[number];
 
+type LearnerDetailSeats = NonNullable<
+  Awaited<ReturnType<typeof getLearnerWithAssignedSeats>>
+>["seats"];
+
 /**
  * Shapes learners (with their seats) into the rows consumed by the learners
  * table: a flat record per learner with the names of their assigned courses.
@@ -115,10 +120,36 @@ export function toLearnerTableRows(learners: LearnerWithSeats[]) {
     name: learner.name,
     email: learner.email,
     createdAt: learner.createdAt,
-    courses: learner.seats
-      .filter((seat) => !isSeatExpired(seat))
-      .map((seat) => seat.course.name),
+    courses: partitionSeats(learner.seats).assigned.map(
+      (seat) => seat.course.name,
+    ),
   }));
+}
+
+export function toLearnerSeatSummary(seats: LearnerDetailSeats) {
+  const { assigned } = partitionSeats(seats);
+
+  const currentSeats = seats
+    .filter((seat) => seat.state !== "available")
+    .map((seat) => ({
+      id: seat.id,
+      course: {
+        id: seat.course.id,
+        name: seat.course.name,
+      },
+      assignedAt:
+        seat.state === "assigned"
+          ? seat.assignedAt
+          : (seat.assignedAt ?? seat.expiresAt),
+      durationDays: seat.durationDays,
+      expiresAt: seat.expiresAt,
+    }));
+
+  return {
+    activeCourseIds: assigned.map((seat) => seat.course.id),
+    currentSeats,
+    hasAssignedSeats: assigned.length > 0,
+  };
 }
 
 type LearnerInput = {
@@ -191,14 +222,13 @@ export async function releaseSeatsForLearnerDeletion(
   learnerId: string,
   organizationId: string,
 ) {
-  const seats = (await getSeatsForLearner(organizationId, learnerId)).filter(
-    (seat) => !isSeatExpired(seat),
+  const { assigned: seats } = partitionSeats(
+    await getSeatsForLearner(organizationId, learnerId),
   );
 
   const graceMs = config.seats.gracePeriodHours * 60 * 60 * 1000;
   const hasSeatPastGrace = seats.some(
-    (seat) =>
-      seat.assignedAt && seat.assignedAt.getTime() + graceMs < Date.now(),
+    (seat) => seat.assignedAt.getTime() + graceMs < Date.now(),
   );
 
   if (hasSeatPastGrace) {

@@ -2,7 +2,7 @@ import type { Currency } from "@prisma/client";
 import { isOrderableIn } from "@/features/courses/core";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { getSeatsByOrganization } from "@/features/seats/db";
-import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
+import { parseDurationDays } from "@/features/seats/term";
 import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
@@ -21,7 +21,9 @@ export const CoursesList = async (props: Props) => {
   const seats = await getSeatsByOrganization(user.organizationId);
 
   const ownedCourseIds = new Set(
-    seats.filter((seat) => !isSeatExpired(seat)).map((seat) => seat.courseId),
+    seats
+      .filter((seat) => seat.state !== "expired")
+      .map((seat) => seat.courseId),
   );
 
   const allCourses = await getCoursesWithAvailableSeats(user.organizationId);

@@ -32,7 +32,7 @@ import {
   revokeSeatsSchema,
   unassignSeatActionSchema,
 } from "@/features/seats/schema";
-import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
+import { parseDurationDays } from "@/features/seats/term";
 import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
@@ -191,7 +191,7 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Seats not found");
     }
 
-    if (dbSeats.some((seat) => seat.assignedAt || seat.learnerId)) {
+    if (dbSeats.some((seat) => seat.state !== "available")) {
       throw new ActionError("Only unassigned seats can be deleted");
     }
 
@@ -217,12 +217,13 @@ async function revokeSeat(seatId: string) {
     throw new ActionError("Seat not found");
   }
 
-  if (!seat.learnerId) {
-    throw new ActionError("Seat is not assigned to any learner");
-  }
-
-  if (isSeatExpired(seat)) {
-    throw new ActionError("Cannot revoke an expired seat");
+  switch (seat.state) {
+    case "available":
+      throw new ActionError("Seat is not assigned to any learner");
+    case "expired":
+      throw new ActionError("Cannot revoke an expired seat");
+    case "assigned":
+      break;
   }
 
   const learner = await getLearnerById(seat.learnerId);
@@ -305,7 +306,7 @@ export const adminAssignSeatAction = sysAdminActionClient
       throw new ActionError("Seat not found");
     }
 
-    if (seat.assignedAt && seat.learnerId) {
+    if (seat.state !== "available") {
       logger.error(`Seat already assigned for ${seatId}`);
       throw new ActionError("Seat already assigned");
     }

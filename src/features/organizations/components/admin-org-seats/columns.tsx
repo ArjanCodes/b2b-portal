@@ -1,7 +1,6 @@
 import type { ColumnDef, Table } from "@tanstack/react-table";
 import { SortHeader } from "@/components/admin/sort-header";
 import { Badge } from "@/components/ui/badge";
-import { isSeatExpired } from "@/features/seats/term";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
 import { DeleteSeat } from "./delete";
@@ -143,7 +142,7 @@ export const columns: ColumnDef<SeatRow>[] = [
           <span className="text-[13px] whitespace-nowrap text-muted-foreground">
             {formatDateShort(expiresAt)}
           </span>
-          {isSeatExpired(row.original) ? (
+          {row.original.state === "expired" ? (
             <Badge variant="secondary">Expired</Badge>
           ) : null}
         </div>
@@ -157,22 +156,23 @@ export const columns: ColumnDef<SeatRow>[] = [
     enableGlobalFilter: false,
     header: () => null,
     cell: ({ row }) => {
-      if (isSeatExpired(row.original)) {
-        return null;
-      }
-
-      return (
-        <div className="flex justify-end gap-1">
-          {seatKind(row.original) === "unassigned" ? (
-            <>
+      switch (row.original.state) {
+        case "expired":
+          return null;
+        case "available":
+          return (
+            <div className="flex justify-end gap-1">
               <AssignSeat seat={row.original} />
               <DeleteSeat seat={row.original} />
-            </>
-          ) : (
-            <RevokeSeat seat={row.original} />
-          )}
-        </div>
-      );
+            </div>
+          );
+        case "assigned":
+          return (
+            <div className="flex justify-end gap-1">
+              <RevokeSeat seat={row.original} />
+            </div>
+          );
+      }
     },
   },
 ];

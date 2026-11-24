@@ -7,6 +7,7 @@ import { ADMIN_TABLE, ListToolbar } from "@/components/admin/list-rows";
 import { Button } from "@/components/ui/button";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { DataTableFacetedFilter } from "@/features/organizations/components/admin-organizations-table/filter";
+import type { SeatState } from "@/features/seats/term";
 import { cn } from "@/lib/utils";
 import { AssignSeatDialog } from "./assign";
 import { columns, currentSelectionKind } from "./columns";
@@ -26,6 +27,7 @@ export type SeatRow = {
   learner: { name: string; email: string } | null;
   assignedAt: Date | null;
   expiresAt: Date | null;
+  state: SeatState;
 };
 
 const chips: { label: string; kind: SeatKind | null }[] = [

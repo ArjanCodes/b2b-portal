@@ -27,7 +27,7 @@ import {
 import { getOrganizationById } from "@/features/organizations/db";
 import { claimAndGrantSeat } from "@/features/seats/core";
 import { getSeatById, getSeatsForCourse } from "@/features/seats/db";
-import { isSeatExpired } from "@/features/seats/term";
+import { partitionSeats } from "@/features/seats/term";
 import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { auth } from "@/lib/authenticator";
@@ -240,22 +240,15 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("Course not found");
     }
 
-    const courseSeats = await getSeatsForCourse(
-      ctx.user.organizationId,
-      courseId,
+    const { available, assigned } = partitionSeats(
+      await getSeatsForCourse(ctx.user.organizationId, courseId),
     );
 
-    if (
-      courseSeats.some(
-        (seat) => seat.learnerId === learnerId && !isSeatExpired(seat),
-      )
-    ) {
+    if (assigned.some((seat) => seat.learnerId === learnerId)) {
       throw new ActionError("Learner already has a seat for this course");
     }
 
-    const unassignedSeat = courseSeats.find(
-      (seat) => !seat.learnerId && !seat.assignedAt,
-    );
+    const unassignedSeat = available[0];
 
     if (!unassignedSeat) {
       throw new ActionError("No available seats for this course");

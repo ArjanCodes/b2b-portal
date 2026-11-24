@@ -1,20 +1,18 @@
-import { isSeatExpired } from "@/features/seats/term";
+import type { SeatState } from "@/features/seats/term";
 
 export type SeatKind = "assigned" | "unassigned";
 
 export type AssignOutcome = "assigned" | "skipped" | "failed";
 
-type SeatState = {
-  assignedAt: Date | null;
-  learner: unknown;
-  expiresAt: Date | null;
+type SelectableSeat = {
+  state: SeatState;
 };
 
-export const seatKind = (seat: SeatState): SeatKind =>
-  seat.assignedAt || seat.learner ? "assigned" : "unassigned";
+export const seatKind = (seat: SelectableSeat): SeatKind =>
+  seat.state === "available" ? "unassigned" : "assigned";
 
 export const selectionKind = (
-  seats: (SeatState & { id: string })[],
+  seats: (SelectableSeat & { id: string })[],
   selectedIds: string[],
 ): SeatKind | null => {
   const selected = new Set(selectedIds);
@@ -23,11 +21,14 @@ export const selectionKind = (
   return first ? seatKind(first) : null;
 };
 
-export const canSelect = (seat: SeatState, kind: SeatKind | null) =>
-  !isSeatExpired(seat) && (kind === null || seatKind(seat) === kind);
+export const canSelect = (seat: SelectableSeat, kind: SeatKind | null) =>
+  seat.state !== "expired" && (kind === null || seatKind(seat) === kind);
 
-export const canSelectAll = (pageSeats: SeatState[], kind: SeatKind | null) => {
-  const selectable = pageSeats.filter((seat) => !isSeatExpired(seat));
+export const canSelectAll = (
+  pageSeats: SelectableSeat[],
+  kind: SeatKind | null,
+) => {
+  const selectable = pageSeats.filter((seat) => seat.state !== "expired");
   const [first] = selectable;
 
   if (!first) return false;

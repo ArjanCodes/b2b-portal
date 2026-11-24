@@ -1,5 +1,10 @@
 import { Prisma } from "@prisma/client";
-import { expiresAtFor } from "@/features/seats/term";
+import {
+  classifySeat,
+  classifySeats,
+  countSeatStates,
+  expiresAtFor,
+} from "@/features/seats/term";
 import db from "@/lib/db";
 
 /**
@@ -62,60 +67,62 @@ export type SeatDetail = Prisma.SeatGetPayload<{
 }>;
 
 export const getSeatsByOrganization = async (organizationId: string) => {
-  return db.seat.findMany({
+  const seats = await db.seat.findMany({
     where: { organizationId },
   });
+
+  return classifySeats(seats);
 };
 
 export const countSeatsByOrganization = async (organizationId: string) => {
-  const [total, taken, expired] = await Promise.all([
-    db.seat.count({ where: { organizationId } }),
-    db.seat.count({ where: { organizationId, learnerId: { not: null } } }),
-    db.seat.count({
-      where: {
-        organizationId,
-        learnerId: { not: null },
-        expiresAt: { not: null, lte: new Date() },
-      },
-    }),
-  ]);
+  const seats = await db.seat.findMany({
+    where: { organizationId },
+    select: {
+      learnerId: true,
+      assignedAt: true,
+      expiresAt: true,
+    },
+  });
 
-  return {
-    total,
-    assigned: taken - expired,
-    expired,
-    unassigned: total - taken,
-  };
+  return countSeatStates(seats);
 };
 
 export const getSeatsForCourse = async (
   organizationId: string,
   courseId: string,
 ) => {
-  return db.seat.findMany({
+  const seats = await db.seat.findMany({
     where: { organizationId, courseId },
   });
+
+  return classifySeats(seats);
 };
 
 export const getSeatsForLearner = async (
   organizationId: string,
   learnerId: string,
 ) => {
-  return db.seat.findMany({
+  const seats = await db.seat.findMany({
     where: { organizationId, learnerId },
   });
+
+  return classifySeats(seats);
 };
 
 export const getSeatsByIds = async (ids: string[]) => {
-  return db.seat.findMany({
+  const seats = await db.seat.findMany({
     where: { id: { in: ids } },
   });
+
+  return classifySeats(seats);
 };
 
 export const getSeatById = async (id: string) => {
-  return db.seat.findUnique({
+  const seat = await db.seat.findUnique({
     where: { id },
   });
+
+  return seat ? classifySeat(seat) : null;
 };
 
 export const getSeatWithLearnerById = async (id: string) => {
@@ -134,9 +141,11 @@ export const getSeat = async ({
   courseId: string;
   organizationId: string;
 }) => {
-  return db.seat.findFirst({
+  const seat = await db.seat.findFirst({
     where: { id, courseId, organizationId },
   });
+
+  return seat ? classifySeat(seat) : null;
 };
 
 export const updateSeatById = async (

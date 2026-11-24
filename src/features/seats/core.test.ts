@@ -23,6 +23,7 @@ import {
   grantStripeOffer,
   revokeStripeOffer,
 } from "@/features/seats/offer-fulfillment";
+import { classifySeat } from "@/features/seats/term";
 
 vi.mock("@/features/courses/db", () => ({ getCourseById: vi.fn() }));
 vi.mock("@/features/learners/db", () => ({
@@ -60,8 +61,8 @@ const course = {
   stripeProductId: "prod_1",
 } as Course;
 
-function makeSeat(overrides: Partial<Seat> = {}): Seat {
-  return {
+function makeSeat(overrides: Partial<Seat> = {}) {
+  return classifySeat({
     id: "seat_1",
     organizationId: "org_1",
     courseId: "course_1",
@@ -70,7 +71,7 @@ function makeSeat(overrides: Partial<Seat> = {}): Seat {
     durationDays: null,
     expiresAt: null,
     ...overrides,
-  } as Seat;
+  } as Seat);
 }
 
 function makeLearner(overrides: Partial<Learner> = {}): Learner {

@@ -1,4 +1,5 @@
 import { Prisma } from "@prisma/client";
+import { classifySeats } from "@/features/seats/term";
 import db from "@/lib/db";
 
 /**
@@ -95,7 +96,12 @@ export const getLearnersWithSeats = async (organizationId: string) => {
     },
   });
 
-  return learners;
+  const now = new Date();
+
+  return learners.map((learner) => ({
+    ...learner,
+    seats: classifySeats(learner.seats, now),
+  }));
 };
 
 export const getLearnerWithAssignedSeats = async (
@@ -124,7 +130,14 @@ export const getLearnerWithAssignedSeats = async (
     },
   });
 
-  return learner;
+  if (!learner) {
+    return null;
+  }
+
+  return {
+    ...learner,
+    seats: classifySeats(learner.seats),
+  };
 };
 
 export const createLearner = async (data: {
