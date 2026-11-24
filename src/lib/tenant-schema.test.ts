@@ -29,8 +29,8 @@ const singleFieldUniques = (model: (typeof models)[number]) => [
     .filter((field) => field.isUnique && !field.isId)
     .map((field) => field.name),
   ...model.uniqueFields
-    .filter((fields) => fields.length === 1)
-    .map((fields) => fields[0] as string),
+    .filter((fields) => !fields.includes("organizationId"))
+    .map((fields) => fields.join("+")),
 ];
 
 describe("tenant schema invariants", () => {
@@ -40,7 +40,7 @@ describe("tenant schema invariants", () => {
 
   it.each(
     tenantModels.map((model) => model.name),
-  )("%s has no single-field unique outside the allowlist", (name) => {
+  )("%s has no unique without organizationId outside the allowlist", (name) => {
     const model = models.find((candidate) => candidate.name === name);
     expect(model).toBeDefined();
     if (!model) return;

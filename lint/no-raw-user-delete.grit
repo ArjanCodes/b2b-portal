@@ -4,6 +4,6 @@ or {
   `$db.user.delete($args)`,
   `$db.user.deleteMany($args)`
 } as $call where {
-  $filename <: not r".*src/features/auth/db\.ts",
+  $filename <: not r".*src/features/auth/db\.ts$",
   register_diagnostic(span=$call, message="Do not delete users directly. Call deleteUserWithSessions from src/features/auth/db.ts, which also deletes the user's sessions.", severity="error")
 }
