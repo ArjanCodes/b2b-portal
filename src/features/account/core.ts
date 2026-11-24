@@ -14,14 +14,6 @@ import { verifyPassword } from "@/lib/auth/password";
 import { DomainError } from "@/lib/errors";
 import { sendMail } from "@/lib/integrations/scaleway";
 
-/**
- * Change a user's email address.
- *
- * Re-verifies the user's credential against their current auth method (a TOTP
- * code when 2FA is on, otherwise the account password), marks the new address
- * unverified, and dispatches two notifications: a heads-up to the old address
- * and a verification link to the new one. The caller revalidates the UI.
- */
 export async function changeEmail(
   user: User,
   input: z.infer<typeof changeEmailSchema>,
@@ -38,9 +30,6 @@ export async function changeEmail(
     throw new DomainError("Email already in use");
   }
 
-  // Verify the credential matching the user's auth method. The schema is a union
-  // of `{ email, code }` (2FA) and `{ email, password }`; narrow on the
-  // discriminating key rather than casting away the union.
   if (user.twoFactorEnabled) {
     if (!("code" in input)) {
       throw new DomainError("Invalid code");
