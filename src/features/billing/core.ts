@@ -18,6 +18,7 @@ import {
   addInvoiceLine,
   createCoupon,
   createInvoice,
+  type DraftInvoiceParams,
   finalizeAndSendInvoice,
   retrieveCoupon,
 } from "@/features/billing/stripe";
@@ -204,20 +205,19 @@ export function prepareInvoiceData(
   productName: string,
   quantity: number,
   reference?: string,
-): Stripe.InvoiceCreateParams {
+): DraftInvoiceParams {
   if (!organization.stripeCustomerId) {
     throw new Error(
       `Organization ${organization.id} has no Stripe customer ID`,
     );
   }
 
-  const invoiceData: Stripe.InvoiceCreateParams = {
+  const invoiceData: DraftInvoiceParams = {
     customer: organization.stripeCustomerId,
     currency: organization.currency,
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
     description: `${quantity} x ${productName}`,
-    auto_advance: false,
     automatic_tax: {
       enabled: true,
     },
@@ -244,7 +244,7 @@ export function prepareInvoiceData(
  * Applies the applicable coupon discount to the invoice data.
  */
 export async function applyCouponToInvoice(
-  invoiceData: Stripe.InvoiceCreateParams,
+  invoiceData: DraftInvoiceParams,
   organization: Organization,
   quantity: number,
   promoDiscountPct: number,
@@ -269,7 +269,7 @@ export async function applyCouponToInvoice(
  * Creates an invoice in Stripe with the specified line items.
  */
 export async function createInvoiceWithLineItems(
-  invoiceData: Stripe.InvoiceCreateParams,
+  invoiceData: DraftInvoiceParams,
   price: Price,
   quantity: number,
 ): Promise<Stripe.Invoice> {

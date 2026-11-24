@@ -86,10 +86,13 @@ export const listCurrencyLocks = async (customerId: string) => {
   };
 };
 
-export const createInvoice = async (
-  invoiceData: Stripe.InvoiceCreateParams,
-) => {
-  return await stripe.invoices.create(invoiceData);
+export type DraftInvoiceParams = Omit<
+  Stripe.InvoiceCreateParams,
+  "auto_advance"
+> & { auto_advance?: never };
+
+export const createInvoice = async (invoiceData: DraftInvoiceParams) => {
+  return await stripe.invoices.create({ ...invoiceData, auto_advance: false });
 };
 
 export const addInvoiceLine = async (

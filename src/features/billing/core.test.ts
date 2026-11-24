@@ -311,11 +311,10 @@ describe("calculateDueDate", () => {
 });
 
 describe("prepareInvoiceData", () => {
-  it("sets send_invoice collection and disables auto_advance", () => {
+  it("sets send_invoice collection", () => {
     const data = prepareInvoiceData(makeOrganization(), "Pro Course", 3);
 
     expect(data.collection_method).toBe("send_invoice");
-    expect(data.auto_advance).toBe(false);
     expect(data.customer).toBe("cus_123");
     expect(data.description).toBe("3 x Pro Course");
   });

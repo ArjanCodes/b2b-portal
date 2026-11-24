@@ -195,6 +195,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
 
   const invoice = invoices[0];
   expect(invoice.status).toBe("draft");
+  expect(invoice.auto_advance).toBe(false);
   expect(invoice.description).toBe(`5 x ${seeded.course.name}`);
   expect(invoice.custom_fields).toEqual([
     { name: "Reference", value: reference },

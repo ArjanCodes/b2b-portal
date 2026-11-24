@@ -1,5 +1,8 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/stripe-invoice-wrapper.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
