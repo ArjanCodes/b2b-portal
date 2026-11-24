@@ -15,3 +15,13 @@ test.each(
 )("%s has no NEXT_PUBLIC_ variables, because Docker images build without runtime secrets", (file) => {
   expect(readFileSync(join(root, file), "utf8")).not.toContain("NEXT_PUBLIC_");
 });
+
+const workflows = readdirSync(workflowsDir).map((name) =>
+  join(".github/workflows", name),
+);
+
+test.each(
+  workflows,
+)("%s does not set PORT, which Cloud Run reserves and rejects on deploy", (file) => {
+  expect(readFileSync(join(root, file), "utf8")).not.toMatch(/^\s*PORT=/m);
+});
