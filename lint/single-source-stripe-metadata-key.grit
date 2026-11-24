@@ -1,12 +1,23 @@
 language js
 
 or {
+  JsStaticMemberExpression(object=$obj, member=$key) where {
+    $obj <: r"^(?:.*\.)?metadata\??$",
+    $key <: r"^(?:fulfilled|fullfilled)$"
+  },
+  JsComputedMemberExpression(object=$obj, member=$key) where {
+    $obj <: r"^(?:.*\.)?metadata\??$",
+    $key <: r"^[\"'](?:fulfilled|fullfilled)[\"']$"
+  },
+  JsPropertyObjectMember(name=$key) where {
+    $key <: r"^[\"']?(?:fulfilled|fullfilled)[\"']?$",
+    $key <: within JsPropertyObjectMember(name=$parent) where {
+      $parent <: r"^[\"']?metadata[\"']?$"
+    }
+  },
   JsStringLiteralExpression() as $typo where {
     $typo <: r"^[\"']fullfilled[\"']$"
-  },
-  `{ fulfilled: $v }`,
-  `$o.metadata?.fulfilled`,
-  `$o.metadata.fulfilled`
+  }
 } as $lit where {
   $filename <: r".*src/.*",
   not $filename <: r".*src/features/billing/core\.ts$",

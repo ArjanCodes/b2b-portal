@@ -1,7 +1,7 @@
 language js
 
 JsTemplateExpression() as $lit where {
-  $lit <: r".*/email-verification.*",
+  $lit <: r".*/email-verification\?code=.*",
   not $filename <: r".*src/lib/auth/email-verification\.ts$",
   not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
   register_diagnostic(span=$lit, message="Do not build email verification links inline. Use emailVerificationUrl() from '@/lib/auth/email-verification'.", severity="error")
