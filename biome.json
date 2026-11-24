@@ -33,10 +33,7 @@
       "react": "recommended"
     }
   },
-  "plugins": [
-    "./lint/no-next-public-env.grit",
-    "./lint/no-next-env-in-scripts.grit"
-  ],
+  "plugins": ["./lint/no-next-public-env.grit"],
   "overrides": [
     {
       "includes": ["src/lib/auth/core.ts", "src/lib/auth/index.ts"],
@@ -61,6 +58,23 @@
           "suspicious": {
             "noArrayIndexKey": "off",
             "noDocumentCookie": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/scripts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/env": "Do not load env with @next/env in scripts. It never overrides exported shell variables, so a script can hit production. Use src/scripts/runner.ts with --env <file>."
+                }
+              }
+            }
           }
         }
       }
