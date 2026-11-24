@@ -1,0 +1,8 @@
+language js
+
+`new Intl.NumberFormat($args)` as $call where {
+  $call <: r".*currency.*",
+  not $filename <: r".*src/lib/helpers/string\.ts$",
+  not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
+  register_diagnostic(span=$call, message="Do not format currency inline. Use formatCurrencyFromCents() from '@/lib/helpers/string'.", severity="error")
+}

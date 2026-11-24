@@ -1,0 +1,17 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  `{ fulfilled: $v }`,
+  `$o.metadata?.fulfilled`,
+  `$o.metadata.fulfilled`
+} as $lit where {
+  or {
+    $lit <: r"^[\"'](?:fulfilled|fullfilled)[\"']$",
+    $lit <: not JsStringLiteralExpression()
+  },
+  not $filename <: r".*src/features/billing/core\.ts$",
+  not $filename <: r".*src/scripts/.*",
+  not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
+  register_diagnostic(span=$lit, message="Do not use the raw Stripe metadata key. Use INVOICE_FULFILLED_METADATA_KEY from '@/features/billing/core'.", severity="error")
+}

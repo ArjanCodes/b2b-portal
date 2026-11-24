@@ -30,6 +30,8 @@ import { sendMail } from "@/lib/integrations/scaleway";
 import stripe from "@/lib/integrations/stripe";
 import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
 
+export const INVOICE_FULFILLED_METADATA_KEY = "fulfilled";
+
 /** The address shape Stripe uses, both in its API objects and in form input. */
 type StripeAddressInput = {
   line1?: string | null;
@@ -514,7 +516,7 @@ export async function fulfillInvoiceSeats(
   try {
     await stripe.invoices.update(invoice.id, {
       metadata: {
-        fulfilled: "true",
+        [INVOICE_FULFILLED_METADATA_KEY]: "true",
       },
     });
   } catch (error) {
