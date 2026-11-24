@@ -1,0 +1,7 @@
+language js
+
+`$client.action($body)` as $call where {
+  $client <: contains `authActionClient`,
+  $body <: contains `getOrganizationById($_)`,
+  register_diagnostic(span=$call, message="Do not look up the organization inside an authActionClient action. Use activeOrganizationActionClient (for approved organizations) or organizationActionClient (for pre-approval flows) from '@/lib/safe-action'.", severity="error")
+}

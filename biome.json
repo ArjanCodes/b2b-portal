@@ -1,5 +1,10 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/no-raw-session-in-app-routes.grit",
+    "./lint/no-bare-action-client.grit",
+    "./lint/no-auth-action-org-lookup.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
