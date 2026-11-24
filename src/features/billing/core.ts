@@ -356,10 +356,11 @@ export async function notifyOrderPlaced(
 }
 
 /**
- * Notifies the organization's admin that a course has seats to assign. A
- * missing admin is a domain error, not a silent skip: the delivery must fail
- * so Stripe redelivers once the organization has one. `sendMail` itself
- * swallows transport failures by design, so those never fail the fulfillment.
+ * Notifies the organization's admin that a course has seats to assign. It runs
+ * after the line's seats and fulfilled mark commit, so a throw here (such as a
+ * missing admin) fails the delivery without duplicating seats, and a retry
+ * skips the fulfilled line without resending this email. `sendMail` itself
+ * swallows transport failures by design.
  */
 async function sendSeatsAvailableEmail(
   organization: Organization,
