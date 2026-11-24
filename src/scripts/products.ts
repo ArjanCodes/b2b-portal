@@ -3,16 +3,24 @@ import type Stripe from "stripe";
 import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
+import {
+  collectPages,
+  STRIPE_PAGE_SIZE,
+} from "@/lib/integrations/stripe-pagination";
 
 export async function syncProducts() {
   logger.info("Syncing courses...");
 
-  const stripeProducts = await stripe.products.list({
-    expand: ["data.default_price.currency_options"],
-  });
+  const stripeProducts = await collectPages((startingAfter) =>
+    stripe.products.list({
+      expand: ["data.default_price.currency_options"],
+      limit: STRIPE_PAGE_SIZE,
+      starting_after: startingAfter,
+    }),
+  );
 
   await Promise.all(
-    stripeProducts.data.map(async (course) => {
+    stripeProducts.map(async (course) => {
       logger.info(`Syncing course: ${course.name}`);
 
       const currencyOptions = (course.default_price as Stripe.Price)

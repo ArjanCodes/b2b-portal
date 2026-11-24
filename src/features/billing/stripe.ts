@@ -43,18 +43,6 @@ export const getCustomerWithTaxIds = async (customerId: string) => {
   return customer;
 };
 
-export const getInvoicesByCustomerId = async (
-  customerId: string,
-  params: Omit<Stripe.InvoiceListParams, "customer"> = {},
-) => {
-  const invoices = await stripe.invoices.list({
-    ...params,
-    customer: customerId,
-  });
-
-  return invoices;
-};
-
 export const listInvoices = async (
   filter: {
     status?: Stripe.InvoiceListParams.Status;
