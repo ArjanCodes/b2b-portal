@@ -1,5 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
+import { DomainError } from "@/lib/errors";
 
 /**
  * The exactly-once ledger behind Stripe invoice fulfillment.
@@ -7,8 +8,8 @@ import db from "@/lib/db";
  * Every claim here is a single atomic statement (an insert against a unique
  * index, a conditional update, or a delete), which MongoDB applies atomically
  * to one document: the caller learns whether *it* won the claim from that one
- * statement's outcome, so a redelivered webhook that loses the race does
- * nothing instead of repeating the work.
+ * statement's outcome. A line's seats are written in one transaction with the
+ * line's fulfilled mark, fenced on the claim.
  */
 
 type InvoiceKey = {
@@ -51,60 +52,113 @@ export const ensureInvoiceFulfillment = async (key: InvoiceKey) => {
 };
 
 /**
- * Atomically claims one invoice line. The claim is the row itself, created
- * against the unique index, so of two concurrent deliveries exactly one gets
- * `true` and creates that line's seats; the loser's unique constraint
- * violation means another delivery holds the line, or already fulfilled it.
+ * How long a line claim stays exclusive. A delivery finishes a line in
+ * seconds, and Cloud Run ends a request after its default 5-minute timeout, so
+ * a claim older than this belongs to a delivery that crashed or hung. Stripe
+ * retries a failed event with exponential backoff for up to 3 days, so a retry
+ * that comes inside the lease answers 400 and a later one takes the line over. The lease only decides when a takeover may happen;
+ * `fulfillClaimedInvoiceLine` keeps a takeover safe even when the original
+ * delivery is still alive.
  */
-export const claimInvoiceLine = async (key: InvoiceKey, lineKey: string) => {
+export const INVOICE_LINE_LEASE_MS = 10 * 60 * 1000;
+
+export type InvoiceLineClaim =
+  | { status: "claimed"; claimedAt: Date }
+  | { status: "fulfilled" }
+  | { status: "held" };
+
+/**
+ * Claims one invoice line for this delivery. A new line is claimed by inserting
+ * its row against the unique index. A line whose claim has outlived the lease
+ * is taken over by one conditional update, so of two deliveries racing for an
+ * expired claim exactly one wins. The returned `claimedAt` is the claim's
+ * fencing token.
+ *
+ * A row without `claimedAt` predates the lease and leases from `createdAt`. The
+ * branches use `isSet`, never a `null` filter: in MongoDB a missing field does
+ * not match `null`.
+ */
+export const claimInvoiceLine = async (
+  key: InvoiceKey,
+  lineKey: string,
+): Promise<InvoiceLineClaim> => {
+  const claimedAt = new Date();
   try {
     await db.invoiceLineFulfillment.create({
-      data: { ...key, lineKey, fulfilledAt: null },
+      data: { ...key, lineKey, claimedAt, fulfilledAt: null },
     });
-    return true;
+    return { status: "claimed", claimedAt };
   } catch (error) {
-    if (isUniqueConstraintError(error)) {
-      return false;
+    if (!isUniqueConstraintError(error)) {
+      throw error;
     }
-    throw error;
   }
-};
 
-/**
- * Records that a claimed line's work is done. Only the delivery holding the
- * claim calls this, so it is an unconditional update of that one row; the
- * timestamp is what lets a later delivery tell a fulfilled line from one whose
- * claim is merely held.
- */
-export const markInvoiceLineFulfilled = async (
-  key: InvoiceKey,
-  lineKey: string,
-) => {
-  await db.invoiceLineFulfillment.update({
-    where: lineUniqueKey(key, lineKey),
-    data: { fulfilledAt: new Date() },
+  const expired = new Date(claimedAt.getTime() - INVOICE_LINE_LEASE_MS);
+  const { count } = await db.invoiceLineFulfillment.updateMany({
+    where: {
+      ...key,
+      lineKey,
+      fulfilledAt: null,
+      OR: [
+        { claimedAt: { isSet: true, lt: expired } },
+        { claimedAt: { isSet: false }, createdAt: { lt: expired } },
+      ],
+    },
+    data: { claimedAt },
   });
-};
+  if (count === 1) {
+    return { status: "claimed", claimedAt };
+  }
 
-/**
- * Gives a claimed line back, so a delivery that failed after claiming it does
- * not leave the line permanently unfulfillable. The row is the claim, so a
- * single delete releases it without touching any other line's claim.
- */
-export const releaseInvoiceLine = async (key: InvoiceKey, lineKey: string) => {
-  await db.invoiceLineFulfillment.deleteMany({ where: { ...key, lineKey } });
-};
-
-/** Whether a line's work is known to be complete, not merely claimed. */
-export const isInvoiceLineFulfilled = async (
-  key: InvoiceKey,
-  lineKey: string,
-) => {
   const line = await db.invoiceLineFulfillment.findUnique({
     where: lineUniqueKey(key, lineKey),
   });
+  return line?.fulfilledAt != null
+    ? { status: "fulfilled" }
+    : { status: "held" };
+};
 
-  return line?.fulfilledAt != null;
+/**
+ * Marks a claimed line fulfilled and runs `createSeats` in one transaction,
+ * fenced on the caller's claim token. If another delivery took the claim over,
+ * the fence matches nothing and the seats are never written. If the takeover
+ * happens while this transaction runs, MongoDB aborts one of the two writes to
+ * the line row, which rolls back that side's seats. So a line's seats commit
+ * at most once, however slow the delivery that claimed it.
+ */
+export const fulfillClaimedInvoiceLine = (
+  key: InvoiceKey,
+  lineKey: string,
+  claimedAt: Date,
+  createSeats: (tx: Prisma.TransactionClient) => Promise<number>,
+) =>
+  db.$transaction(async (tx) => {
+    const { count } = await tx.invoiceLineFulfillment.updateMany({
+      where: { ...key, lineKey, claimedAt, fulfilledAt: null },
+      data: { fulfilledAt: new Date() },
+    });
+    if (count === 0) {
+      throw new DomainError(
+        `Invoice ${key.stripeInvoiceId} line ${lineKey} was claimed by another delivery`,
+      );
+    }
+    return createSeats(tx);
+  });
+
+/**
+ * Gives a claim back after a failed attempt, so the retry does not wait for
+ * the lease. Fenced on the caller's token, so a late release never drops a
+ * claim another delivery has since taken over.
+ */
+export const releaseInvoiceLine = async (
+  key: InvoiceKey,
+  lineKey: string,
+  claimedAt: Date,
+) => {
+  await db.invoiceLineFulfillment.deleteMany({
+    where: { ...key, lineKey, claimedAt, fulfilledAt: null },
+  });
 };
 
 /**
