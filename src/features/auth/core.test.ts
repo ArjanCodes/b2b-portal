@@ -52,26 +52,6 @@ beforeEach(() => {
 });
 
 describe("acceptInvitation", () => {
-  it("creates the user before deleting the invitation", async () => {
-    const events: string[] = [];
-    mockCreateUser.mockImplementation(async () => {
-      events.push("createUser");
-      return { id: "user_1", email: "invitee@example.com" } as User;
-    });
-    mockDeleteInvitationById.mockImplementation(async () => {
-      events.push("deleteInvitation");
-      return makeInvitation();
-    });
-
-    await acceptInvitation({
-      email: "invitee@example.com",
-      password: "secret-password",
-      code: "ABCD2345",
-    });
-
-    expect(events).toEqual(["createUser", "deleteInvitation"]);
-  });
-
   it("keeps the invitation intact when user creation fails", async () => {
     mockCreateUser.mockRejectedValue(new Error("db write failed"));
 

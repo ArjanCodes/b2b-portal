@@ -11,6 +11,7 @@ import {
   validateApiCredentialsSession,
 } from "@/lib/auth/session";
 
+// Unlike safe-action and the RSC gates, the API does not require a verified email; it does require an active organization.
 export const authMiddleware = createMiddleware<Env>(async (c, next) => {
   const authed = await getCurrentSession();
   if (authed) {

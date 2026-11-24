@@ -5,13 +5,18 @@ import {
   requestQuoteSchema,
 } from "@/features/quotes/schema";
 
-describe("quote quantity bounds", () => {
-  it("shares the exact quantity schema with direct orders", () => {
-    expect(createQuoteSchema.shape.quantity).toBe(
-      createOrderActionSchema.shape.quantity,
-    );
-    expect(requestQuoteSchema.shape.quantity).toBe(
-      createOrderActionSchema.shape.quantity,
-    );
+const quantitySchemas = {
+  "direct orders": createOrderActionSchema.shape.quantity,
+  "quote creation": createQuoteSchema.shape.quantity,
+  "quote requests": requestQuoteSchema.shape.quantity,
+};
+
+describe.each(Object.entries(quantitySchemas))("%s quantity", (_, schema) => {
+  it.each([1, 50, 100])("accepts %i seats", (quantity) => {
+    expect(schema.safeParse(quantity).success).toBe(true);
+  });
+
+  it.each([0, 101, 1.5])("rejects %s seats", (quantity) => {
+    expect(schema.safeParse(quantity).success).toBe(false);
   });
 });

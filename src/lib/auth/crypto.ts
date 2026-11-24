@@ -15,6 +15,7 @@ export function randomToken(length = 32): string {
   return generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), length);
 }
 
+// 8 characters from this alphabet span about 10^12 codes, which resists brute force where a 6-digit code (10^6) does not.
 export function readableCode(length = 8): string {
   return generateRandomString(random, UNAMBIGUOUS_ALPHABET, length);
 }

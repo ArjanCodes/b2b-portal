@@ -18,6 +18,7 @@ const v0 = new OpenAPIHono<Env>({
   },
 });
 
+// Before any auth, so credential-guessing floods are braked too.
 v0.use(rateLimitMiddleware);
 
 v0.route("/courses", courseRouter);

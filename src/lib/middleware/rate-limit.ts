@@ -3,6 +3,7 @@ import { LRUCache } from "lru-cache";
 const WINDOW_MS = 1000 * 60;
 
 // Per-instance in-memory store: deliberate best-effort brake on Cloud Run, not a shared quota.
+// `max` is large on purpose so a flood of new keys cannot evict a real client's counter and reset its limit.
 const store = new LRUCache<string, number[]>({
   max: 10_000,
   ttl: WINDOW_MS,
