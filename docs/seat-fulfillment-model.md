@@ -8,27 +8,29 @@ TLC needs a Java runtime on every developer machine and in CI. The state spaces 
 
 ## Abstractions
 
-- One MongoDB statement is one atomic step. MongoDB applies a single-document write atomically, and every seat and ledger claim is one such write. `createMany` is the exception: it can insert part of its batch and then throw, and the model includes that.
+- One MongoDB statement is one atomic step. MongoDB applies a single-document write atomically, and every seat and ledger claim is one such write. `createMany` outside a transaction is the exception: it can insert part of its batch and then throw, and the model includes that.
+- `fulfillClaimedInvoiceLine` is one transaction, modeled as two steps: the fence write, which locks the line row, and the commit. A takeover waits while the lock is held. A throw or crash before the commit writes nothing.
+- Time is a step. In the takeover scenarios a lease can expire at any moment, even while its delivery still runs. Stripe's last attempt comes only after every delivery has ended and every lease has expired: Stripe retries for 3 days and the lease is 10 minutes.
 - One course and one organization. Tenant scoping is a filter on every query, so a second tenant adds states but no new orders of steps.
 - Seat expiry, the undo grace period and `durationDays` are left out. They decide whether a step is allowed, not when it runs against another request.
 - The Stripe event snapshot always says `metadata.fulfilled` is unset. Stripe builds the event payload once and resends the same payload, so the short-circuit in `handleInvoiceFulfillment` never fires on a redelivery.
 - `ensureInvoiceFulfillment` and the organization and policy lookups are left out. They write nothing a later step reads, except the ledger row, which always exists before a marker claim.
 - A Kajabi grant is modeled as `ok`, `rejected`, `thrown`, or `appliedButLost` (Kajabi applied it, the response was lost). `grantOffer` turns a thrown fetch into `{ success: false }`, so `rejected` and `thrown` differ only where the code treats them differently.
-- Stripe retries are bounded to two attempts and one fault per run. "Stripe stops redelivering" means it got a 2xx or ran out of attempts.
+- Stripe retries are bounded to two or three attempts and one fault per run. "Stripe stops redelivering" means it got a 2xx or ran out of attempts.
 
 ## Invoice line claim lifecycle
 
 ```mermaid
 stateDiagram-v2
   [*] --> absent
-  absent --> claimed: claimInvoiceLine wins
-  claimed --> fulfilled: markInvoiceLineFulfilled
-  claimed --> absent: releaseInvoiceLine after a throw
-  claimed --> claimed: process crash, no release
+  absent --> claimed: claimInvoiceLine inserts the row
+  claimed --> claimed: lease expired, a later delivery takes it over
+  claimed --> fulfilled: fulfillClaimedInvoiceLine commits, fenced on the claim
+  claimed --> absent: releaseInvoiceLine after a throw, fenced on the claim
   note right of claimed
-    A redelivery that finds the line claimed
-    skips it and answers 200
+    A delivery that finds the line claimed
+    and the lease live answers 400
   end note
 ```
 
-The self-loop on `claimed` is the open finding: a crash leaves the claim held forever, and every later delivery skips the line and acknowledges the event.
+Only the current owner of a claim can commit the line's seats, so a delivery that was slow, not dead, cannot add seats after a takeover. Rows from before the lease have no `claimedAt` and lease from `createdAt`.
