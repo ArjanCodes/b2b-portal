@@ -25,7 +25,7 @@ export class ActionError extends DomainError {}
 const userFacingMessage = (e: Error) =>
   e instanceof DomainError ? e.message : DEFAULT_SERVER_ERROR_MESSAGE;
 
-export const actionClient = createSafeActionClient({
+const actionClient = createSafeActionClient({
   handleServerError(e) {
     logger.error(e.message);
 
