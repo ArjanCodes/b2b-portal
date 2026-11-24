@@ -1,5 +1,6 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": ["./lint/no-raw-seat-state-checks.grit"],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
