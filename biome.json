@@ -1,7 +1,8 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
   "plugins": [
-    "./lint/stripe-invoice-wrapper.grit"
+    "./lint/stripe-invoice-wrapper.grit",
+    "./lint/no-stripe-in-client.grit"
   ],
   "vcs": {
     "enabled": true,

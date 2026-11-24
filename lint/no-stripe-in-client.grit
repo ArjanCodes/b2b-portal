@@ -1,0 +1,13 @@
+language js
+
+or {
+  `import $clause from "stripe"`,
+  `import type $clause from "stripe"`
+} as $import where {
+  $import <: within $module where {
+    $module <: contains JsDirective() as $directive where {
+      $directive <: `"use client"`
+    }
+  } ,
+  register_diagnostic(span=$import, message="Do not import Stripe SDK types in \"use client\" files. Map Stripe objects to a plain view type on the server (like InvoiceView or TaxIdVerificationStatus in src/features/billing/core.ts) and import that instead.", severity="error")
+}

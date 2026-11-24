@@ -63,6 +63,12 @@ export function stripeAddressToBillingAddress(
   };
 }
 
+export type TaxIdVerificationStatus =
+  | "pending"
+  | "unavailable"
+  | "unverified"
+  | "verified";
+
 export type InvoiceView = {
   id: string;
   number: string;
