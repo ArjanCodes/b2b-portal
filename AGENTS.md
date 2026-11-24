@@ -9,7 +9,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - Dev: `pnpm dev` (port 3000). Needs a filled `.env` from `.env.example`; `validateEnv()` throws on startup if a value is missing.
 - Typecheck: `pnpm typecheck`
 - Lint: `pnpm lint` (Biome). Format: `pnpm format`.
-- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env or database needed.
+- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env needed. `*.mongo.test.ts` files start their own in-memory MongoDB; use one to prove a query against real MongoDB semantics.
 - E2E: `pnpm test:e2e` (Playwright). Self-contained, but slow. CI runs the full suite.
 - Build: `pnpm build`. CI sets `DATABASE_URL=test` because the build reads env.
 - Maintenance scripts: `pnpm dev:scripts --env <file>`. The env file is required. They hit a real database, so ask first.
