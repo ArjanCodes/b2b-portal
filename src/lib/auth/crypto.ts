@@ -9,26 +9,14 @@ export const random: RandomReader = {
   },
 };
 
-/**
- * A random mixed-case alphanumeric (a-z, A-Z, 0-9) token of `length` characters.
- * Used for app ids and throwaway passwords.
- */
+const UNAMBIGUOUS_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+
 export function randomToken(length = 32): string {
   return generateRandomString(random, alphabet("a-z", "A-Z", "0-9"), length);
 }
 
-/**
- * A short code drawn from an unambiguous uppercase alphabet (Crockford-style:
- * no 0/O, 1/I/L). Easy to read off an email and type by hand, while an 8-char
- * default spans ~10^12 values — brute-force resistant where a 6-digit numeric
- * code (10^6) is not. Used for invitation codes that recipients enter manually.
- */
 export function readableCode(length = 8): string {
-  return generateRandomString(
-    random,
-    "23456789ABCDEFGHJKMNPQRSTUVWXYZ",
-    length,
-  );
+  return generateRandomString(random, UNAMBIGUOUS_ALPHABET, length);
 }
 
 export function generateId(length: number): string {
