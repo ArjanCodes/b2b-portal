@@ -55,6 +55,7 @@ describe("loadOrganizationOpenItems", () => {
     });
 
     expect(items).toEqual({ draftInvoices: [], openQuotes: [] });
+    expect(fake.requests()).toEqual([]);
   });
 
   test("shows the customer's draft invoices and open quotes as inbox rows", async () => {

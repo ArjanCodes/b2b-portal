@@ -13,12 +13,6 @@ import {
 import { FakeServices } from "../../tests/fakes/fake-services";
 import { pricesFromStripe } from "./sync-prices-from-stripe";
 
-const MONGO_PORT = vi.hoisted(() => {
-  const port = 27031;
-  process.env.DATABASE_URL = `mongodb://127.0.0.1:${port}/sync_prices?replicaSet=rs0`;
-  return port;
-});
-
 vi.mock("@/lib/helpers/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn() },
 }));
@@ -88,22 +82,24 @@ describe("syncPricesFromStripe", () => {
 
   beforeAll(async () => {
     [mongo, fake] = await Promise.all([
-      MongoMemoryReplSet.create({
-        replSet: { name: "rs0", count: 1 },
-        instanceOpts: [{ port: MONGO_PORT }],
-      }),
+      MongoMemoryReplSet.create({ replSet: { count: 1 } }),
       new FakeServices().start(),
     ]);
     process.env.STRIPE_SECRET_KEY = "sk_test_fake";
     process.env.STRIPE_API_BASE_URL = fake.stripeUrl;
+    process.env.DATABASE_URL = mongo.getUri("sync_prices");
+    delete (globalThis as { prisma?: unknown }).prisma;
     vi.resetModules();
     db = (await import("@/lib/db")).default;
     ({ syncPricesFromStripe } = await import("./sync-prices-from-stripe"));
   }, 60_000);
 
   afterAll(async () => {
-    await db.$disconnect();
-    await Promise.all([mongo.stop(), fake.stop()]);
+    try {
+      await db?.$disconnect();
+    } finally {
+      await Promise.allSettled([mongo?.stop(), fake?.stop()]);
+    }
   });
 
   beforeEach(async () => {
