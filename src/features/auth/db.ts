@@ -141,6 +141,14 @@ export const countUsersByOrganization = async (organizationId: string) => {
   });
 };
 
+export const hasSysAdminUsers = async (organizationId: string) => {
+  const count = await db.user.count({
+    where: { organizationId, isSysAdmin: true },
+  });
+
+  return count > 0;
+};
+
 export const deleteUserById = async (id: string) => {
   const user = await db.user.delete({
     where: {
