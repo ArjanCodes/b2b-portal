@@ -74,5 +74,9 @@
         "organizeImports": "on"
       }
     }
-  }
+  },
+  "plugins": [
+    "./lint/prisma-nullable-date-range.grit",
+    "./lint/prisma-claim-row-creation.grit"
+  ]
 }

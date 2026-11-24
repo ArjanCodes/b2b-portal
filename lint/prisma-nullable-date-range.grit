@@ -1,0 +1,20 @@
+language js
+
+`$key: { $props }` as $pair where {
+  $key <: or {
+    `lastActive`,
+    `createdAt`,
+    `assignedAt`,
+    `expiresAt`,
+    `markedAt`,
+    `fulfilledAt`
+  },
+  $props <: some or {
+    `lt: $_`,
+    `lte: $_`
+  },
+  not $props <: some `not: null`,
+  not $filename <: r".*src/lib/auth/adapter\.ts",
+  not $filename <: r".*\.test\.ts",
+  register_diagnostic(span=$pair, message="Prisma on MongoDB matches null for lt/lte on a nullable DateTime field. Add not: null to the same filter, for example expiresAt: { not: null, lte: now }.", severity="error")
+}
