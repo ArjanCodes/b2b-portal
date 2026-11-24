@@ -314,33 +314,23 @@ export async function grantOffer(
 export async function revokeOffer(
   contactId: string,
   offerId: string,
-): Promise<{ success: boolean }> {
+): Promise<void> {
   logger.info(`Revoking offer ${offerId} from contact ${contactId}`);
 
-  try {
-    const response = await kajabiRequest(
-      `/contacts/${contactId}/relationships/offers`,
-      {
-        method: "DELETE",
-        body: JSON.stringify({
-          data: [{ type: "offers", id: offerId }],
-        }),
-      },
-    );
+  const response = await kajabiRequest(
+    `/contacts/${contactId}/relationships/offers`,
+    {
+      method: "DELETE",
+      body: JSON.stringify({
+        data: [{ type: "offers", id: offerId }],
+      }),
+    },
+  );
 
-    if (!response.ok) {
-      const text = await response.text();
-      logger.error(
-        `Failed to revoke offer ${offerId} from contact ${contactId}: ${response.status} ${text}`,
-      );
-      return { success: false };
-    }
-
-    return { success: true };
-  } catch (error) {
-    logger.error(
-      `Error revoking offer ${offerId} from contact ${contactId}: ${error}`,
+  if (!response.ok) {
+    const text = await response.text();
+    throw new Error(
+      `Failed to revoke offer ${offerId} from contact ${contactId}: ${response.status} ${text}`,
     );
-    return { success: false };
   }
 }

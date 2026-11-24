@@ -1,3 +1,4 @@
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import {
   findContactByEmail,
@@ -46,14 +47,16 @@ export async function revokeStripeOffer({
 }: {
   stripeProductId: string;
   email: string;
-}): Promise<{ success: boolean }> {
+}): Promise<void> {
   const offerId = await resolveOfferId(stripeProductId);
 
   const contactId = await findContactByEmail(email);
   if (!contactId) {
-    logger.error(`Kajabi contact not found for ${email}, cannot revoke offer`);
-    return { success: false };
+    logger.info(`Kajabi contact not found for ${email}, nothing to revoke`);
+    return;
   }
 
-  return revokeOffer(contactId, offerId);
+  await bestEffort(`revoke Kajabi offer ${offerId}`, () =>
+    revokeOffer(contactId, offerId),
+  );
 }
