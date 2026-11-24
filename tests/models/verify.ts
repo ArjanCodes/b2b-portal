@@ -15,8 +15,6 @@ import {
 type Expected = Partial<Record<string, string>>;
 
 const findings = {
-  heldClaimAcked:
-    "open (high): a held line claim makes a redelivery answer 200, so seats are never created",
   deleteRace:
     "open (medium): deleteSeatsAction deletes by id after a stale read",
   revokeIgnored:
@@ -29,8 +27,6 @@ const findings = {
     "open (low): revokeSeat between claim and grant frees a seat whose grant then lands",
   lostGrantResponse:
     "open (low): a grant Kajabi applied but whose response was lost releases the seat",
-  duplicateEmail:
-    "open (low): a throw after sendSeatsAvailableEmail resends it on retry",
 };
 
 const replays = {
@@ -118,7 +114,7 @@ const cases: Case[] = [
     "pre-8742afc": {},
   }),
   fulfillmentCase("retry-after-error", {
-    current: { OneEmailPerLine: findings.duplicateEmail },
+    current: {},
     "pre-8742afc": {
       NoExtraSeats: replays.i109,
       MarkerMeansMinted: replays.i76,
@@ -126,7 +122,7 @@ const cases: Case[] = [
     },
   }),
   fulfillmentCase("crash-mid-delivery", {
-    current: { PaidSeatsMinted: findings.heldClaimAcked },
+    current: {},
     "pre-8742afc": {
       NoExtraSeats: replays.i109,
       MarkerMeansMinted: replays.i76,
@@ -134,10 +130,23 @@ const cases: Case[] = [
     },
   }),
   fulfillmentCase("overlapping-redelivery", {
-    current: {
-      PaidSeatsMinted: findings.heldClaimAcked,
-      OneEmailPerLine: findings.duplicateEmail,
+    current: {},
+    "pre-8742afc": {
+      NoExtraSeats: replays.i109,
+      MarkerMeansMinted: replays.i76,
+      OneEmailPerLine: replays.i109email,
     },
+  }),
+  fulfillmentCase("lease-takeover", {
+    current: {},
+    "pre-8742afc": {
+      NoExtraSeats: replays.i109,
+      MarkerMeansMinted: replays.i76,
+      OneEmailPerLine: replays.i109email,
+    },
+  }),
+  fulfillmentCase("slow-delivery-takeover", {
+    current: {},
     "pre-8742afc": {
       NoExtraSeats: replays.i109,
       MarkerMeansMinted: replays.i76,
