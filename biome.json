@@ -33,6 +33,10 @@
       "react": "recommended"
     }
   },
+  "plugins": [
+    "./lint/no-next-public-env.grit",
+    "./lint/no-next-env-in-scripts.grit"
+  ],
   "overrides": [
     {
       "includes": ["src/lib/auth/core.ts", "src/lib/auth/index.ts"],
