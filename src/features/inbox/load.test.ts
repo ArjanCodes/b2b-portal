@@ -1,118 +1,120 @@
-import type Stripe from "stripe";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { listInvoices } from "@/features/billing/stripe";
-import { loadOrganizationOpenItems } from "@/features/inbox/load";
-import { listQuotes } from "@/features/quotes/stripe";
+import {
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+} from "vitest";
+import { FakeServices } from "../../../tests/fakes/fake-services";
 
-vi.mock("@/features/billing/stripe", () => ({
-  listInvoices: vi.fn(),
-}));
+let fake: FakeServices;
+let loadOrganizationOpenItems: typeof import("@/features/inbox/load").loadOrganizationOpenItems;
 
-vi.mock("@/features/quotes/stripe", () => ({
-  listQuotes: vi.fn(),
-}));
-
-vi.mock("@/features/organizations/db", () => ({
-  getOrganizationsByStatus: vi.fn(),
-  getOrganizationsByStripeCustomerIdMap: vi.fn(),
-}));
-
-const ACME = { id: "org_acme", name: "Acme", stripeCustomerId: "cus_acme" };
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
 
-const invoice = {
-  id: "in_1",
-  number: null,
-  status: "draft",
-  total: 125_000,
-  currency: "eur",
-  due_date: null,
-  created: nowInSeconds(),
-  lines: { data: [{ quantity: 3, description: "Pro Course" }] },
-  customer: "cus_acme",
-} as unknown as Stripe.Invoice;
+beforeAll(async () => {
+  fake = await new FakeServices().start();
+  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+  process.env.STRIPE_API_BASE_URL = fake.stripeUrl;
+  process.env.STRIPE_ACCOUNT_ID = "acct_test";
+  ({ loadOrganizationOpenItems } = await import("@/features/inbox/load"));
+});
 
-const quote = (overrides: Partial<Stripe.Quote>) =>
-  ({
-    id: "qt_1",
-    number: "QT-1",
+afterAll(async () => {
+  await fake.stop();
+});
+
+beforeEach(() => {
+  fake.reset();
+});
+
+const seedCustomerWithOpenItems = (name: string) => {
+  const customerId = fake.stripe.seedCustomer({ name });
+  const { priceId } = fake.stripe.seedProduct({ name: "Pro Course" });
+  const invoiceId = fake.stripe.seedInvoice(customerId, [
+    { priceId, quantity: 3 },
+  ]);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
     status: "open",
-    amount_total: 150_000,
-    currency: "eur",
-    expires_at: nowInSeconds() + 30 * 24 * 60 * 60,
-    created: nowInSeconds(),
-    line_items: { data: [{ quantity: 2, description: "Pro Course" }] },
-    customer: "cus_acme",
-    status_transitions: { finalized_at: nowInSeconds() },
-    ...overrides,
-  }) as unknown as Stripe.Quote;
-
-describe("loadOrganizationOpenItems", () => {
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.stubEnv("STRIPE_ACCOUNT_ID", "acct_test");
+    lines: [{ priceId, quantity: 2 }],
   });
 
-  test("returns nothing without calling Stripe when the organization has no customer", async () => {
+  return { customerId, priceId, invoiceId, quoteId };
+};
+
+describe("loadOrganizationOpenItems", () => {
+  test("returns nothing when the organization has no Stripe customer", async () => {
+    seedCustomerWithOpenItems("Acme");
+
     const items = await loadOrganizationOpenItems({
-      ...ACME,
+      id: "org_acme",
+      name: "Acme",
       stripeCustomerId: null,
     });
 
     expect(items).toEqual({ draftInvoices: [], openQuotes: [] });
-    expect(listInvoices).not.toHaveBeenCalled();
-    expect(listQuotes).not.toHaveBeenCalled();
   });
 
-  test("reads the customer's drafts and open quotes", async () => {
-    vi.mocked(listInvoices).mockResolvedValue([]);
-    vi.mocked(listQuotes).mockResolvedValue([]);
+  test("shows the customer's draft invoices and open quotes as inbox rows", async () => {
+    const acme = seedCustomerWithOpenItems("Acme");
 
-    await loadOrganizationOpenItems(ACME);
-
-    expect(listInvoices).toHaveBeenCalledWith({
-      status: "draft",
-      customerId: "cus_acme",
+    const items = await loadOrganizationOpenItems({
+      id: "org_acme",
+      name: "Acme",
+      stripeCustomerId: acme.customerId,
     });
-    expect(listQuotes).toHaveBeenCalledWith({
-      status: "open",
-      customerId: "cus_acme",
-    });
-  });
-
-  test("maps Stripe items into inbox rows with dashboard links", async () => {
-    vi.mocked(listInvoices).mockResolvedValue([invoice]);
-    vi.mocked(listQuotes).mockResolvedValue([quote({})]);
-
-    const items = await loadOrganizationOpenItems(ACME);
 
     expect(items.draftInvoices).toEqual([
       expect.objectContaining({
-        id: "in_1",
+        id: acme.invoiceId,
         organizationId: "org_acme",
         organizationName: "Acme",
         lineSummary: "3 × Pro Course",
         href: "/admin/organizations/org_acme",
-        dashboardUrl: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+        dashboardUrl: `https://dashboard.stripe.com/acct_test/invoices/${acme.invoiceId}`,
       }),
     ]);
     expect(items.openQuotes).toEqual([
       expect.objectContaining({
-        id: "qt_1",
-        number: "QT-1",
+        id: acme.quoteId,
         organizationId: "org_acme",
-        dashboardUrl: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
+        lineSummary: "2 × Pro Course",
+        dashboardUrl: `https://dashboard.stripe.com/acct_test/quotes/${acme.quoteId}`,
       }),
     ]);
   });
 
-  test("leaves out quotes that have expired", async () => {
-    vi.mocked(listInvoices).mockResolvedValue([]);
-    vi.mocked(listQuotes).mockResolvedValue([
-      quote({ expires_at: nowInSeconds() - 60 }),
-    ]);
+  test("leaves out other customers' items, finalized invoices and non-open quotes", async () => {
+    const acme = seedCustomerWithOpenItems("Acme");
+    seedCustomerWithOpenItems("Globex");
+    fake.stripe.seedInvoice(acme.customerId, [], { status: "open" });
+    fake.stripe.seedQuote({ customerId: acme.customerId, status: "draft" });
 
-    const items = await loadOrganizationOpenItems(ACME);
+    const items = await loadOrganizationOpenItems({
+      id: "org_acme",
+      name: "Acme",
+      stripeCustomerId: acme.customerId,
+    });
+
+    expect(items.draftInvoices.map((row) => row.id)).toEqual([acme.invoiceId]);
+    expect(items.openQuotes.map((row) => row.id)).toEqual([acme.quoteId]);
+  });
+
+  test("leaves out open quotes that have expired", async () => {
+    const customerId = fake.stripe.seedCustomer({ name: "Acme" });
+    fake.stripe.seedQuote({
+      customerId,
+      status: "open",
+      expiresAt: nowInSeconds() - 60,
+    });
+
+    const items = await loadOrganizationOpenItems({
+      id: "org_acme",
+      name: "Acme",
+      stripeCustomerId: customerId,
+    });
 
     expect(items.openQuotes).toEqual([]);
   });
