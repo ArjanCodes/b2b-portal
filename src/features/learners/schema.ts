@@ -1,14 +1,13 @@
 import { z } from "@hono/zod-openapi";
 import { formData } from "@/lib/helpers/form-data";
+import { emailSchema } from "@/lib/schema";
 
 export const createLearnerActionSchema = z
   .object({
     learners: z.array(
       z.object({
         name: z.string(),
-        email: z
-          .email({ error: "Please provide a valid email address" })
-          .toLowerCase(),
+        email: emailSchema,
         courseIds: z.array(z.string()),
       }),
     ),
@@ -54,7 +53,7 @@ export const bulkDeleteLearnersActionSchema = z.object({
 export const updateLearnerDetailsSchema = z.object({
   learnerId: z.string().min(1, "Learner ID is required"),
   name: z.string().min(1, "Name is required"),
-  email: z.email("Please provide a valid email address").toLowerCase(),
+  email: emailSchema,
 });
 
 export const assignSeatToLearnerSchema = z.object({
@@ -72,9 +71,7 @@ export const createLearnerSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",
   }),
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  email: emailSchema,
   name: z.string().min(2, {
     error: "Name is required and must be at least 2 characters",
   }),
@@ -84,9 +81,7 @@ export const deleteLearnersSchema = z.object({
   organizationId: z.string().min(1, {
     error: "Organization ID is required",
   }),
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  email: emailSchema,
 });
 
 // --- public v0 API (drives both request validation and the OpenAPI doc) ---
@@ -145,10 +140,9 @@ export const LearnerSchema = z
 export const LearnerCreateSchema = z
   .object({
     name: z.string().openapi({ description: "The name of the learner." }),
-    email: z
-      .email({ error: "Please provide a valid email address" })
-      .toLowerCase()
-      .openapi({ description: "The email address of the learner." }),
+    email: emailSchema.openapi({
+      description: "The email address of the learner.",
+    }),
   })
   .openapi("Learner Create");
 
@@ -159,14 +153,10 @@ export const LearnerUpdateSchema = z
       .string()
       .optional()
       .openapi({ description: "The name of the learner." }),
-    email: z
-      .email({ error: "Please provide a valid email address" })
-      .toLowerCase()
-      .optional()
-      .openapi({
-        description:
-          "The email address of the learner. Updating this email does not affect existing seat assignments.",
-      }),
+    email: emailSchema.optional().openapi({
+      description:
+        "The email address of the learner. Updating this email does not affect existing seat assignments.",
+    }),
     metadata: MetadataSchema.optional().openapi({
       description:
         "Additional metadata associated with the learner, such as custom fields. Set a field to null to remove it.",

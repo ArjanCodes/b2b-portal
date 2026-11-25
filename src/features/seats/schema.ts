@@ -1,5 +1,6 @@
 import { z } from "@hono/zod-openapi";
 import { formData } from "@/lib/helpers/form-data";
+import { emailSchema } from "@/lib/schema";
 
 // --- dashboard (was validations/seat/index.ts) ---
 
@@ -8,9 +9,7 @@ export const assignSeatActionSchema = z
     seats: z.array(
       z.object({
         name: z.string(),
-        email: z
-          .email({ error: "Please provide a valid email address" })
-          .toLowerCase(),
+        email: emailSchema,
       }),
     ),
     courseId: z.string(),
@@ -81,9 +80,7 @@ export const assignSeatSchema = z.object({
   name: z.string().min(2, {
     error: "Name is required and must be at least 2 characters",
   }),
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  email: emailSchema,
 });
 
 export const revokeSeatSchema = z.object({
@@ -160,12 +157,9 @@ const SeatCreateInputSchema = z
     name: z
       .string()
       .openapi({ description: "The name of the user to assign the seat to." }),
-    email: z
-      .email({ error: "Please provide a valid email address" })
-      .toLowerCase()
-      .openapi({
-        description: "The email address of the user to assign the seat to.",
-      }),
+    email: emailSchema.openapi({
+      description: "The email address of the user to assign the seat to.",
+    }),
   })
   .openapi("Seat Create");
 

@@ -1,11 +1,10 @@
 import { z } from "zod";
+import { emailSchema } from "@/lib/schema";
 
 export const updateBillingInformationSchema = z.object({
   stripeCustomerId: z.string(),
   name: z.string().min(2),
-  billingEmail: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  billingEmail: emailSchema,
   taxId: z.string({ error: "Tax ID is required" }),
   address: z.object({
     line1: z.string().min(1, {

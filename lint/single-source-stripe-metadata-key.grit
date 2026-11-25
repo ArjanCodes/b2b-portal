@@ -1,0 +1,27 @@
+language js
+
+or {
+  JsStaticMemberExpression(object=$obj, member=$key) where {
+    $obj <: r"^(?:.*\.)?metadata\??$",
+    $key <: r"^(?:fulfilled|fullfilled)$"
+  },
+  JsComputedMemberExpression(object=$obj, member=$key) where {
+    $obj <: r"^(?:.*\.)?metadata\??$",
+    $key <: r"^[\"'](?:fulfilled|fullfilled)[\"']$"
+  },
+  JsPropertyObjectMember(name=$key) where {
+    $key <: r"^[\"']?(?:fulfilled|fullfilled)[\"']?$",
+    $key <: within JsPropertyObjectMember(name=$parent) where {
+      $parent <: r"^[\"']?metadata[\"']?$"
+    }
+  },
+  JsStringLiteralExpression() as $typo where {
+    $typo <: r"^[\"']fullfilled[\"']$"
+  }
+} as $lit where {
+  $filename <: r".*src/.*",
+  not $filename <: r".*src/features/billing/core\.ts$",
+  not $filename <: r".*src/scripts/.*",
+  not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
+  register_diagnostic(span=$lit, message="Do not use the raw Stripe metadata key. Use INVOICE_FULFILLED_METADATA_KEY from '@/features/billing/core'.", severity="error")
+}
