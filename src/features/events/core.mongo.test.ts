@@ -159,7 +159,7 @@ describe("recordEvent against MongoDB", () => {
     });
   });
 
-  it("posts a quote_requested Adaptive Card with Review draft quote button", async () => {
+  it("posts a quote_requested Adaptive Card with View quote button", async () => {
     const organizationId = objectId();
 
     const result = await eventsCore.recordEvent({
@@ -185,7 +185,7 @@ describe("recordEvent against MongoDB", () => {
         { title: "Seats", value: "10" },
       ],
       action: {
-        title: "Review draft quote",
+        title: "View quote",
         url: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
       },
       actionUrl: "https://dashboard.stripe.com/acct_test/quotes/qt_456",

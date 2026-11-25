@@ -142,7 +142,7 @@ describe("buildTeamsCard", () => {
     ]);
   });
 
-  it("renders View invoice action for automatic order_placed and Review draft quote for quote_requested", () => {
+  it("renders View invoice action for automatic order_placed and View quote for quote_requested", () => {
     const autoOrder = describeEvent({
       organizationId: "org_1",
       payload: {
@@ -203,7 +203,7 @@ describe("buildTeamsCard", () => {
     expect(quoteCard.actions).toEqual([
       {
         type: "Action.OpenUrl",
-        title: "Review draft quote",
+        title: "View quote",
         url: "https://dashboard.stripe.com/acct_test/quotes/qt_789",
       },
     ]);

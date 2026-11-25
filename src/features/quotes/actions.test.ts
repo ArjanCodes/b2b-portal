@@ -1,6 +1,6 @@
 import type { Organization } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadInboxCount, resetInboxCountMemo } from "@/features/inbox/load";
 import {
   acceptCustomerQuoteAction,
@@ -22,16 +22,12 @@ import {
   signInAsSysAdmin,
 } from "../../../tests/helpers/unit";
 
-vi.mock("@/config", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/config")>();
-
-  return { ...actual, environment: "production" };
-});
-
 vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-const TEAMS_CHANNEL = "46c99415.arjancodes.com@emea.teams.ms";
+afterEach(() => {
+  vi.unstubAllEnvs();
+});
 
 let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
 let productId: string;
@@ -48,6 +44,7 @@ const quotesOf = (organization: Organization) =>
   fake.stripe.listQuotes(organization.stripeCustomerId ?? undefined);
 
 beforeEach(async () => {
+  vi.stubEnv("TEAMS_WEBHOOK_URL", fake.teamsUrl);
   resetInboxCountMemo();
   ({ prices, productId } = await seedPricedCourse());
 });
@@ -438,10 +435,11 @@ describe("createCustomerQuoteAction", () => {
     ).toBe(25);
   });
 
-  it("records a quote_requested event and notifies sysadmins in Teams", async () => {
+  it("records a quote_requested event and posts one Teams card", async () => {
     const { organization } = await signInAsMember();
 
     const result = await createCustomerQuoteAction(input());
+    const quoteId = result?.data?.quoteId;
 
     expect(
       await db.event.findMany({ where: { organizationId: organization.id } }),
@@ -453,16 +451,19 @@ describe("createCustomerQuoteAction", () => {
           organizationName: "Acme Corp",
           courseName: "Test Course",
           quantity: 10,
-          quoteId: result?.data?.quoteId,
+          quoteId,
         },
       },
     ]);
-    expect(fake.scaleway.emailsTo(TEAMS_CHANNEL)).toMatchObject([
-      { subject: "Quote requested by Acme Corp" },
+    expect(fake.teams.cards()).toMatchObject([
+      {
+        title: "Quote requested by Acme Corp",
+        action: {
+          title: "View quote",
+          url: expect.stringContaining(`/quotes/${quoteId}`),
+        },
+      },
     ]);
-    const [teams] = fake.scaleway.emailsTo(TEAMS_CHANNEL);
-    expect(JSON.stringify(teams)).toContain("10 seats of Test Course");
-    expect(JSON.stringify(teams)).toContain("View quote");
   });
 
   it("refreshes the admin Inbox count so the new open quote shows up", async () => {
@@ -493,6 +494,7 @@ describe("createCustomerQuoteAction", () => {
     expect(result?.serverError).toBe(DEFAULT_SERVER_ERROR_MESSAGE);
     expect(quotesOf(organization)).toMatchObject([{ status: "canceled" }]);
     expect(fake.scaleway.emails()).toEqual([]);
+    expect(fake.teams.cards()).toEqual([]);
   });
 
   it("fails when the organization has no Stripe customer", async () => {
@@ -503,6 +505,7 @@ describe("createCustomerQuoteAction", () => {
     expect(result?.serverError).toBe("Stripe customer ID not found");
     expect(fake.stripe.listQuotes()).toEqual([]);
     expect(fake.scaleway.emails()).toEqual([]);
+    expect(fake.teams.cards()).toEqual([]);
   });
 
   it("quotes the USD price for a USD organization", async () => {
@@ -531,6 +534,7 @@ describe("createCustomerQuoteAction", () => {
     expect(result?.serverError).toBe("This course is not available in USD");
     expect(fake.stripe.listQuotes()).toEqual([]);
     expect(fake.scaleway.emails()).toEqual([]);
+    expect(fake.teams.cards()).toEqual([]);
   });
 
   it("refuses a pending organization and creates no quote", async () => {
@@ -540,6 +544,7 @@ describe("createCustomerQuoteAction", () => {
 
     expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
     expect(fake.stripe.listQuotes()).toEqual([]);
+    expect(fake.teams.cards()).toEqual([]);
   });
 });
 
