@@ -20,6 +20,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "test:e2e": "playwright test",
+    "test:models": "tsx tests/models/verify.ts",
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
     "audit": "pnpm audit --prod --audit-level=high",
