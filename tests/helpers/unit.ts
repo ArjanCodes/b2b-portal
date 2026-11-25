@@ -1,6 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { type Currency, Prisma } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach } from "vitest";
+import { createEmptySeats } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import db from "@/lib/db";
 import { cookieJar } from "./next-headers";
@@ -175,4 +176,40 @@ export async function signInAsSysAdmin() {
   await signInAs(user);
 
   return user;
+}
+
+export async function seedGrantableCourse(
+  metadata: Record<string, string> = {},
+) {
+  const offerId = fake.kajabi.seedOffer({ title: "Test Course" });
+  const seeded = await seedPricedCourse(
+    ["eur", "usd"],
+    {},
+    {
+      offer_id: offerId,
+      ...metadata,
+    },
+  );
+
+  return { ...seeded, offerId };
+}
+
+export async function seedEmptySeats(
+  organizationId: string,
+  courseId: string,
+  count: number,
+  durationDays: number | null = null,
+) {
+  await createEmptySeats({ organizationId, courseId, count, durationDays });
+
+  return db.seat.findMany({
+    where: { organizationId, courseId },
+    orderBy: { id: "asc" },
+  });
+}
+
+export function kajabiOffersOf(email: string) {
+  const contact = fake.kajabi.findContactByEmail(email);
+
+  return contact ? fake.kajabi.offersForContact(contact.id) : [];
 }
