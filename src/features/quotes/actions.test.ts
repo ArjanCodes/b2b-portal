@@ -227,6 +227,7 @@ describe("createQuoteAction", () => {
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("Cancel rejected"),
     );
+    error.mockRestore();
   });
 
   it("refuses a customer admin and creates no quote", async () => {
