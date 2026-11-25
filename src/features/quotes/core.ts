@@ -169,7 +169,13 @@ export async function acceptQuoteIntoInvoice(
   quoteId: string,
   organization: Organization,
 ): Promise<Stripe.Invoice> {
-  const quote = await acceptQuote(quoteId);
+  return invoiceAcceptedQuote(await acceptQuote(quoteId), organization);
+}
+
+export async function invoiceAcceptedQuote(
+  quote: Stripe.Quote,
+  organization: Organization,
+): Promise<Stripe.Invoice> {
   const lines = (quote.line_items?.data ?? []).map((line) => ({
     quantity: line.quantity ?? 1,
     productName: line.description ?? "",
@@ -200,4 +206,19 @@ export async function retrieveOpenQuoteOf(
   }
 
   return quote;
+}
+
+export async function decideOpenQuoteOf(
+  organization: Organization,
+  quoteId: string,
+  decide: (quoteId: string) => Promise<Stripe.Quote>,
+): Promise<Stripe.Quote> {
+  await retrieveOpenQuoteOf(organization, quoteId);
+
+  try {
+    return await decide(quoteId);
+  } catch (error) {
+    await retrieveOpenQuoteOf(organization, quoteId);
+    throw error;
+  }
 }
