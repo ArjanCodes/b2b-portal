@@ -777,6 +777,12 @@ describe("unmatched paths", () => {
     );
     expect(scalewayMiss.status).toBe(404);
     expect(await scalewayMiss.json()).toMatchObject({ status_code: 404 });
+
+    const teamsMiss = await fetch(`${fake.url}/teams/unknown`);
+    expect(teamsMiss.status).toBe(404);
+    expect(await teamsMiss.json()).toMatchObject({
+      error: { code: "WorkflowNotFound" },
+    });
   });
 
   it("answers neutrally when no service owns the prefix", async () => {
@@ -897,5 +903,119 @@ describe("kajabi", () => {
     );
 
     expect(failed.status).toBe(502);
+  });
+});
+
+describe("teams", () => {
+  const validCardEnvelope = {
+    type: "message",
+    attachments: [
+      {
+        contentType: "application/vnd.microsoft.card.adaptive",
+        contentUrl: null,
+        content: {
+          $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+          type: "AdaptiveCard",
+          version: "1.4",
+          body: [
+            {
+              type: "TextBlock",
+              text: "New order placed for Acme BV",
+              weight: "Bolder",
+              size: "Medium",
+              wrap: true,
+            },
+            {
+              type: "TextBlock",
+              text: "Organization Acme BV has placed an order for 5 seats of Pro Course.",
+              wrap: true,
+            },
+            {
+              type: "FactSet",
+              facts: [
+                { title: "Organization", value: "Acme BV" },
+                { title: "Seats", value: "5" },
+              ],
+            },
+          ],
+          actions: [
+            {
+              type: "Action.OpenUrl",
+              title: "Finalize invoice",
+              url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  it("accepts a valid Adaptive Card 1.4 envelope with 202 and records the card", async () => {
+    const response = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("x-ms-workflow-run-id")).toBeTruthy();
+
+    expect(fake.teams.cardCount).toBe(1);
+    expect(fake.teams.lastCard()).toMatchObject({
+      version: "1.4",
+      title: "New order placed for Acme BV",
+      text: "Organization Acme BV has placed an order for 5 seats of Pro Course.",
+      facts: [
+        { title: "Organization", value: "Acme BV" },
+        { title: "Seats", value: "5" },
+      ],
+      action: {
+        title: "Finalize invoice",
+        url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+      },
+      actionUrl: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+    });
+    expect(fake.requestCount("POST /teams/webhook")).toBe(1);
+  });
+
+  it("rejects malformed envelopes with 400 and does not record them", async () => {
+    const response = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "message", attachments: [] }),
+    });
+
+    expect(response.status).toBe(400);
+    expect(await response.json()).toMatchObject({
+      error: { code: "InvalidRequestContent" },
+    });
+    expect(fake.teams.cards()).toEqual([]);
+  });
+
+  it("injects faults on the Teams webhook route and clears cards on reset", async () => {
+    fake.failNext("POST /teams/webhook", 1, 503);
+
+    const failed = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+    expect(failed.status).toBe(503);
+    expect(await failed.json()).toMatchObject({
+      error: { code: "InternalServerError" },
+    });
+    expect(fake.teams.cardCount).toBe(0);
+
+    const ok = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+    expect(ok.status).toBe(202);
+    expect(fake.teams.cardCount).toBe(1);
+
+    fake.reset();
+    expect(fake.teams.cardCount).toBe(0);
   });
 });

@@ -71,4 +71,5 @@ export const sandboxEnv: Record<string, string> = {
   KAJABI_CLIENT_ID: "kajabi-sandbox-client-id",
   KAJABI_CLIENT_SECRET: "kajabi-sandbox-client-secret",
   KAJABI_SITE_ID: "kajabi-sandbox-site-id",
+  TEAMS_WEBHOOK_URL: `${FAKE_SERVICES_URL}/teams/webhook`,
 };
