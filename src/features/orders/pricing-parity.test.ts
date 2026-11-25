@@ -1,6 +1,7 @@
 import type { Currency, Organization, Price } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PromoCodeStatus } from "@/features/orders/pricing";
+import { euCountries } from "@/lib/helpers/country";
 import { FakeServices } from "../../../tests/fakes/fake-services";
 
 vi.mock("@/emails/seats-available", () => ({ default: vi.fn() }));
@@ -24,6 +25,7 @@ const UNIT_PRICE: Record<Currency, number> = { eur: 49999, usd: 54999 };
 const COUNTRIES = [
   { country: "NL", taxId: null },
   { country: "DE", taxId: "DE123456789" },
+  { country: "DE", taxId: null },
   { country: "US", taxId: null },
 ];
 const QUANTITIES = [1, 5, 10, 25];
@@ -61,7 +63,8 @@ function describeCase(c: Case): string {
       : c.promo.kind === "percent"
         ? `${c.promo.percentOff}% promo${c.promo.validated ? "" : " (unvalidated)"}`
         : `${c.promo.amountOff} off promo`;
-  return `${c.currency} ${c.country} qty ${c.quantity} org ${c.orgDiscountPct}% ${promo}`;
+  const taxId = c.taxId ? " with VAT id" : "";
+  return `${c.currency} ${c.country}${taxId} qty ${c.quantity} org ${c.orgDiscountPct}% ${promo}`;
 }
 
 let fake: FakeServices;
@@ -267,8 +270,43 @@ describe("order preview matches the Stripe invoice", () => {
       });
     }
   });
+});
 
-  it.todo(
-    "tax and total match the invoice per regime (NL exclusive VAT, EU reverse charge, non-EU zero-rated): the Stripe fake does not compute automatic tax",
-  );
+function invoiceTax(
+  invoice: Awaited<ReturnType<typeof placeOrder>>["invoice"],
+) {
+  return {
+    tax: (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0),
+    total: invoice.total,
+  };
+}
+
+const isEuConsumer = (c: Case) =>
+  euCountries.includes(c.country) && c.country !== "NL" && !c.taxId;
+
+describe("order preview tax matches Stripe Tax on the invoice", () => {
+  it.each(
+    CASES.filter((c) => !isEuConsumer(c)).map(
+      (c) => [describeCase(c), c] as const,
+    ),
+  )("%s", async (_name, c) => {
+    const { preview, invoice } = await placeOrder(c);
+
+    expect(invoice.automatic_tax.status).toBe("complete");
+    expect(invoiceTax(invoice)).toEqual({
+      tax: preview.tax.amount,
+      total: preview.total,
+    });
+  });
+
+  it.fails.each(
+    CASES.filter(isEuConsumer).map((c) => [describeCase(c), c] as const),
+  )("known difference, EU customer without a VAT id: %s", async (_name, c) => {
+    const { preview, invoice } = await placeOrder(c);
+
+    expect(invoiceTax(invoice)).toEqual({
+      tax: preview.tax.amount,
+      total: preview.total,
+    });
+  });
 });
