@@ -31,6 +31,40 @@ vi.mock("@/config", async (importOriginal) => {
 vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+const retrieveGate = vi.hoisted(() => {
+  let parties = 0;
+  let waiting: (() => void)[] = [];
+
+  return {
+    holdUntil(count: number) {
+      parties = count;
+      waiting = [];
+    },
+    pass: () =>
+      new Promise<void>((resolve) => {
+        if (parties === 0) return resolve();
+        waiting.push(resolve);
+        if (waiting.length < parties) return;
+        parties = 0;
+        for (const release of waiting) release();
+      }),
+  };
+});
+
+vi.mock("@/features/quotes/stripe", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/quotes/stripe")>();
+
+  return {
+    ...actual,
+    retrieveQuote: async (quoteId: string) => {
+      const quote = await actual.retrieveQuote(quoteId);
+      await retrieveGate.pass();
+      return quote;
+    },
+  };
+});
+
 const TEAMS_CHANNEL = "46c99415.arjancodes.com@emea.teams.ms";
 
 let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
@@ -610,5 +644,31 @@ describe("customer quote decisions", () => {
     await action({ quoteId });
 
     expect(await loadInboxCount()).toBe(before - 1);
+  });
+
+  it.each([
+    [
+      "accept and decline",
+      acceptCustomerQuoteAction,
+      declineCustomerQuoteAction,
+    ],
+    ["two accepts", acceptCustomerQuoteAction, acceptCustomerQuoteAction],
+    ["two declines", declineCustomerQuoteAction, declineCustomerQuoteAction],
+  ] as const)("%s at once: one wins and the other is told the quote is no longer open", async (_name, first, second) => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedQuoteFor(organization);
+    retrieveGate.holdUntil(2);
+
+    const results = await Promise.all([
+      first({ quoteId }),
+      second({ quoteId }),
+    ]);
+
+    expect(results.map((result) => result?.serverError ?? "ok").sort()).toEqual(
+      ["This quote is no longer open", "ok"],
+    );
+    expect(fake.stripe.listInvoices().length).toBeLessThanOrEqual(1);
   });
 });
