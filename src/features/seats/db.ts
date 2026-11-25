@@ -7,22 +7,12 @@ import {
 } from "@/features/seats/term";
 import db from "@/lib/db";
 
-/**
- * The fields every seat release site writes to hand a seat back to
- * unassigned: clearing `expiresAt` alongside the learner and assignment
- * fields keeps a released seat from carrying a stale expiry into its next
- * assignment.
- */
 export const releasedSeatData = {
   learnerId: null,
   assignedAt: null,
   expiresAt: null,
 } as const satisfies Prisma.SeatUncheckedUpdateInput;
 
-/**
- * The seat + learner shape the public API's `SeatSchema` documents. Defined
- * once so the query shape and its payload type stay in a single place.
- */
 export const seatWithLearnerSelect = Prisma.validator<Prisma.SeatSelect>()({
   id: true,
   learner: {
@@ -39,10 +29,6 @@ export type SeatWithLearner = Prisma.SeatGetPayload<{
   select: typeof seatWithLearnerSelect;
 }>;
 
-/**
- * The seat detail shape the public API's `SeatDetailSchema` documents:
- * seat + learner + course + metadata.
- */
 export const seatDetailSelect = Prisma.validator<Prisma.SeatSelect>()({
   id: true,
   metadata: true,
@@ -158,7 +144,6 @@ export const updateSeatById = async (
   });
 };
 
-/** Updates a seat and returns it in the `seatDetailSelect` shape. */
 export const updateSeatDetailById = async (
   id: string,
   data: Prisma.XOR<Prisma.SeatUpdateInput, Prisma.SeatUncheckedUpdateInput>,
@@ -170,16 +155,8 @@ export const updateSeatDetailById = async (
   });
 };
 
-/**
- * Atomically claims a free seat for a learner. Returns true only if THIS call
- * flipped the seat from unassigned to assigned. The `learnerId: null` /
- * `assignedAt: null` guard in the `where` lets the database arbitrate
- * availability, so two concurrent requests can never take the same seat.
- *
- * `durationDays` is immutable after seat creation, so reading it before the
- * conditional update below is race-free: whichever request wins the claim
- * stamps the expiry that duration implies.
- */
+// `durationDays` never changes after seat creation, so reading it before the
+// claim is race-free.
 export const claimSeatById = async (seatId: string, learnerId: string) => {
   const seat = await db.seat.findUnique({
     where: { id: seatId },
@@ -227,13 +204,6 @@ export const createEmptySeats = async (
   });
 };
 
-/**
- * Creates the empty seats an invoice still owes an organization for a course,
- * and only those. Counting what that invoice already produced makes the call
- * idempotent: a redelivered webhook, or a retry after a create that only got
- * half way, tops the course up to the invoiced quantity instead of doubling it.
- * Returns how many seats this call created.
- */
 export const createMissingSeatsForCourse = async (
   courseId: string,
   organizationId: string,

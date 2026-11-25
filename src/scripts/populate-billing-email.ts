@@ -5,7 +5,6 @@ export const populateBillingEmails = async (dryRun: boolean = true) => {
   logger.info("Starting to populate billing emails for existing organizations");
 
   try {
-    // Get all organizations that don't have a billingEmail (empty)
     const organizationsWithoutBillingEmail = await db.organization.findMany({
       where: {
         billingEmail: undefined,
@@ -30,13 +29,11 @@ export const populateBillingEmails = async (dryRun: boolean = true) => {
 
     for (const organization of organizationsWithoutBillingEmail) {
       try {
-        // Find the first admin user for this organization
         const adminUser = await db.user.findFirst({
           where: {
             organizationId: organization.id,
             role: "ADMIN",
           },
-          // Order by creation date to get the earliest admin
           orderBy: {
             createdAt: "asc",
           },
@@ -50,7 +47,6 @@ export const populateBillingEmails = async (dryRun: boolean = true) => {
           continue;
         }
 
-        // Update the organization with the admin's email as billing email
         await db.organization.update({
           where: {
             id: organization.id,

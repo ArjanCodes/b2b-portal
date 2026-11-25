@@ -23,9 +23,6 @@ import {
 } from "./auth/policy";
 import { getCurrentSession } from "./auth/session";
 
-// `ActionError` stays as the action-layer's user-facing error, but it is just a
-// `DomainError` — so a domain error raised by a surface-agnostic `core` module
-// is surfaced to the user identically, without `core` importing this file.
 export class ActionError extends DomainError {}
 
 const userFacingMessage = (e: Error) =>
@@ -50,18 +47,10 @@ const sysAdminBaseClient = createSafeActionClient({
   },
 });
 
-// Per-IP limit (per trailing minute) for the unauthenticated auth-flow actions
-// — login, signup, password reset, email/TOTP verification — which are the
-// brute-force-sensitive surface. Authenticated dashboard actions are not limited
-// here, so normal logged-in usage is never throttled.
+// Only the unauthenticated auth flows are limited, so signed-in use is never
+// throttled.
 const AUTH_ACTION_LIMIT = 10;
 
-/**
- * Action client for unauthenticated, brute-force-sensitive flows. Rate-limits by
- * client IP and surfaces a 429-equivalent as a normal `serverError` (so the
- * existing form toasts show a clear message). With no trustworthy IP (e.g. local
- * dev without a proxy) it does not limit.
- */
 export const publicActionClient = actionClient.use(async ({ next }) => {
   const ip = getClientIp((await headers()).get("x-forwarded-for"));
 
@@ -98,7 +87,6 @@ const authenticate = createMiddleware().define(async ({ next }) => {
     throw new ActionError("Email not verified");
   }
 
-  // We want to add to log the actions that the impersonating user is doing
   if (session.impersonatedBy && session.impersonatedBy !== user.id) {
     logger.warning(
       `This action was done by ${session.impersonatedBy} impersonating ${user.id}`,
@@ -110,11 +98,6 @@ const authenticate = createMiddleware().define(async ({ next }) => {
 
 export const authActionClient = actionClient.use(authenticate);
 
-// Requires the user to belong to an organization. Loads the org here (the auth
-// client no longer does — it only authenticates) and adds it to `ctx` as
-// non-null, so handlers can drop the repetitive `if (!organization)` guard. Does
-// *not* require the organization to be active — use this for flows an org needs
-// before approval (e.g. inviting members, renaming the org).
 export const organizationActionClient = authActionClient.use(
   async ({ ctx, next }) => {
     const organization = await getOrganizationById(ctx.user.organizationId);
@@ -162,8 +145,6 @@ const requireOrganizationAdmin = createMiddleware<{
   return next({ ctx });
 });
 
-// Additionally requires the organization to be active (approved). For actions
-// that should be blocked until an account is approved.
 export const activeOrganizationActionClient =
   organizationActionClient.use(requireActiveOrg);
 

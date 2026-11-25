@@ -171,10 +171,6 @@ export async function sendActivationEmail(adminUser: {
   });
 }
 
-/**
- * Extra Stripe update params a caller may thread through, such as immediate
- * tax-location validation or expanding tax ids on the returned customer.
- */
 type StripeCustomerUpdateExtras = Pick<
   Stripe.CustomerUpdateParams,
   "tax" | "expand"
@@ -205,9 +201,6 @@ export async function updateStripeCustomerInfo(
     email: billingEmail || undefined,
     address: {
       line1: billingAddress.line1,
-      // `??`, not `||`: an empty string is a value the caller chose and must
-      // reach Stripe (it clears the field there); only null/undefined means
-      // "nothing to send".
       line2: billingAddress.line2 ?? undefined,
       city: billingAddress.city,
       state: billingAddress.state ?? undefined,
@@ -250,7 +243,6 @@ export async function updateStripeCustomer(
     extras,
   );
 
-  // Only touch the tax id when it actually changed.
   if (newTaxId && newTaxId !== taxId) {
     const country = stripeCustomer.address?.country;
 
@@ -266,33 +258,14 @@ export async function updateStripeCustomer(
   return stripeCustomer;
 }
 
-/**
- * Either reuse an existing Stripe customer, or create a new one. Only a customer
- * this call creates is eligible for rollback — an existing one is never deleted.
- */
 type StripeCustomerInput =
   | { create: Stripe.CustomerCreateParams }
   | { existingId: string };
 
-/**
- * Provision a new organization together with its first admin user.
- *
- * This is the single home for the Stripe-customer → organization → admin-user
- * saga that both signup (self-serve) and the sys-admin "create organization"
- * flow perform. Because the steps span Stripe and the database — which cannot
- * share a transaction — failures are unwound with compensating cleanup, run in
- * reverse order of the work done so far:
- *
- *   - a Stripe customer is rolled back only when *this* call created it (an
- *     existing, caller-supplied customer is left alone);
- *   - the organization row is dropped if the admin user cannot be created, so we
- *     never strand an org with no admin.
- *
- * The caller owns everything *after* provisioning (emails, sessions, events).
- */
+// Stripe and the database cannot share a transaction, so a failure is unwound
+// by compensating rollbacks, run in reverse.
 export async function provisionOrganization(input: {
   stripeCustomer: StripeCustomerInput;
-  /** When set, the customer's tax id is registered after creation. */
   taxId?: { value: string; country: string } | null;
   organization: Omit<
     Prisma.OrganizationCreateInput,
@@ -300,8 +273,6 @@ export async function provisionOrganization(input: {
   > & { billingAddress: Prisma.BillingAddressCreateInput };
   adminUser: Omit<Prisma.UserUncheckedCreateInput, "organizationId">;
 }) {
-  // Compensating cleanups, applied in reverse on any failure. Each step pushes
-  // its undo only after it succeeds, so we never roll back work we didn't do.
   const rollbacks: Array<() => Promise<unknown>> = [];
   const unwind = async () => {
     for (const rollback of rollbacks.reverse()) {

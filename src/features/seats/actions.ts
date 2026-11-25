@@ -43,13 +43,6 @@ import {
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
-// --- dashboard (was actions/seat/index.ts) ---
-
-/**
- * The dashboard shows one verdict per submission, so a batch in which nothing
- * could be assigned has to read as a failure even though the assignment itself
- * reports its result per learner.
- */
 function assertAnyAssigned(outcomes: SeatAssignmentOutcome[]) {
   if (outcomes.some((outcome) => outcome.status === "assigned")) {
     return;
@@ -89,8 +82,6 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
       throw new ActionError("No seats found in file");
     }
 
-    // Project to the exact shape `assignSeatsToCourse` expects (mirrors the
-    // learner bulk-create flow) so no cast is needed.
     const learners = rows.map((row) => ({
       name: row.name,
       email: row.email,
@@ -126,8 +117,6 @@ export const unassignSeatAction = activeOrganizationActionClient
       data: seatId,
     };
   });
-
-// --- admin (was actions/admin/seats.ts) ---
 
 export const createEmptySeatsAction = sysAdminActionClient
   .inputSchema(createEmptySeatsSchema)
@@ -317,10 +306,6 @@ export const adminAssignSeatAction = sysAdminActionClient
       logger.info(`Created learner ${learner.id} for ${email}`);
     }
 
-    // Claim, grant, and release-on-failure live in core; the check above only
-    // sees the seat as it was read, so the atomic claim inside is what keeps
-    // two concurrent assignments from both granting the offer and both writing
-    // the same seat. This surface only translates the result into its errors.
     const result = await claimAndGrantSeat({ seatId, learner, course });
 
     if (result === "seat_taken") {

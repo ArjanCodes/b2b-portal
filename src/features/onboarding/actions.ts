@@ -19,7 +19,6 @@ export const restartOnboardingAction = authActionClient
     if (!user.isOnboardingEnabled) {
       return { success: false };
     }
-    // Remove completed onboarding tour from input
     const { tourName } = parsedInput;
 
     if (!user.completedOnboardingTours.includes(tourName)) {
@@ -62,8 +61,6 @@ export const completeOnboardingAction = authActionClient
 
     return { success: true };
   });
-
-// --- settings (was actions/onboarding/update-settings.ts) ---
 
 export const updateOnboardingSettingsAction = authActionClient
   .inputSchema(onboardingSettingsSchema)

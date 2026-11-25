@@ -47,13 +47,11 @@ export const removeOrganizationMemberAction = organizationAdminActionClient
     async ({ parsedInput: { memberUserId }, ctx: { user, organization } }) => {
       const members = await getUsersByOrganization(organization.id);
 
-      // If member is not in the organization, don't remove
       if (!members.find((member) => member.id === memberUserId)) {
         logger.error(`Member ${memberUserId} not found in organization`);
         throw new ActionError("Member not found in organization");
       }
 
-      // If member is the last member, don't remove
       if (members.length === 1) {
         logger.error(
           `Cannot remove the last member in organization ${organization.id}`,
@@ -61,13 +59,12 @@ export const removeOrganizationMemberAction = organizationAdminActionClient
         throw new ActionError("Cannot remove the last member");
       }
 
-      // If member is equal to the user, don't remove
       if (memberUserId === user.id) {
         logger.error("Cannot remove yourself");
         throw new ActionError("Cannot remove yourself");
       }
 
-      // Remove member since we only support one organization per user
+      // A user belongs to one organization, so removing a member deletes them.
       const deletedUser = await deleteUserWithSessions(memberUserId);
 
       logger.info(
@@ -83,7 +80,6 @@ export const removeOrganizationMemberAction = organizationAdminActionClient
 export const uninviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(uninviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    // If member is not in the organization, don't uninvite
     const invitation = await getInvitationByEmail({
       organizationId: organization.id,
       email,
@@ -106,7 +102,6 @@ export const uninviteOrganizationMemberAction = organizationAdminActionClient
       throw new ActionError("This invitation has expired");
     }
 
-    // Remove invitation
     const deletedInvitation = await deleteInvitationById(invitation.id);
 
     logger.info(
@@ -121,7 +116,6 @@ export const uninviteOrganizationMemberAction = organizationAdminActionClient
 export const reinviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(reinviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    // If member is not in the organization, don't reinvite
     const invitation = await getInvitationByEmail({
       organizationId: organization.id,
       email,
@@ -137,7 +131,6 @@ export const reinviteOrganizationMemberAction = organizationAdminActionClient
       throw new ActionError("This email has already accepted the invitation");
     }
 
-    // Drop the stale invitation and re-issue it through the shared helper
     await deleteInvitationById(invitation.id);
 
     const newInvitation = await createAndSendInvitation({

@@ -76,12 +76,6 @@ type Props = {
 
 const DEFAULT_QUANTITY = 2;
 
-/**
- * Owns everything the order page's client side needs: the form, the submit
- * action, the promo-code state, and the derived price preview. The preview is
- * a pure function of the form quantity plus server-provided constants, so
- * there is no client state to keep in sync.
- */
 export function OrderFormProvider(props: Props) {
   const {
     stripeProductId,

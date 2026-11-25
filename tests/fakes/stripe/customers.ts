@@ -17,8 +17,6 @@ import {
 } from "./shared";
 import type { StripeStore } from "./store";
 
-/** Customers and the tax ids that hang off them. */
-
 export interface AddressRecord {
   line1: string | null;
   line2: string | null;
@@ -36,7 +34,6 @@ export interface CustomerRecord {
   description: string | null;
   address: AddressRecord | null;
   metadata: Record<string, string>;
-  /** Null until the first quote, invoice line or invoice item sets it. */
   currency: string | null;
   deleted: boolean;
 }
@@ -197,7 +194,6 @@ function customerReply(
   );
 }
 
-/** Runs `handle` against the customer, or answers with Stripe's 404. */
 export function withCustomer(
   store: StripeStore,
   id: string,

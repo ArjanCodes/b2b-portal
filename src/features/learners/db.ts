@@ -2,11 +2,6 @@ import { Prisma } from "@prisma/client";
 import { classifySeats } from "@/features/seats/term";
 import db from "@/lib/db";
 
-/**
- * The canonical learner shape returned by every public API handler. Defined
- * once so a field change happens in a single place; the validator keeps the
- * literal type so payload inference (e.g. `learner.seats`) still works.
- */
 export const learnerApiSelect = Prisma.validator<Prisma.LearnerSelect>()({
   id: true,
   name: true,
@@ -174,7 +169,6 @@ export const updateLearnerById = async (
   });
 };
 
-/** Updates a learner and returns it in the `learnerApiSelect` shape. */
 export const updateLearnerForApi = async (
   id: string,
   data: Prisma.XOR<
@@ -189,7 +183,6 @@ export const updateLearnerForApi = async (
   });
 };
 
-/** Creates the learner, or refreshes the name if the email already exists. */
 export const upsertLearner = async ({
   name,
   email,

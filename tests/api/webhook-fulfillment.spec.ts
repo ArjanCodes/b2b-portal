@@ -1,26 +1,6 @@
-/**
- * Seat fulfillment, the asynchronous half of the money path.
- *
- * Stripe tells the app that an invoice was finalized or paid; the app turns
- * that into empty seats for the invoiced course. Which of the two events counts
- * is the organization's `seatAccessPolicy`, and that difference is contractual:
- * an organization that gates on payment must not get seats when the invoice is
- * merely finalized.
- *
- * Stripe also guarantees at-least-once delivery, not exactly-once: the same
- * event can arrive twice, the finalized and paid events for one invoice arrive
- * in whatever order the network allows, and any delivery the app answers with a
- * `4xx` comes back again later. None of that may buy an organization a second
- * set of seats, and a delivery that fails half way through a multi-line invoice
- * must leave the invoice unfinished so the retry can complete it.
- *
- * Every assertion here is on observable behavior: the webhook response, the
- * `Seat` rows, and the traffic the fake Stripe server recorded. The
- * seats-available notification is an email sent through Scaleway, which the app
- * deliberately swallows errors from, so the observable once-per-fulfillment
- * marker is the `fulfilled: "true"` write back onto the invoice that accompanies
- * it, and counting those writes counts notification cycles too.
- */
+// The app swallows Scaleway errors, so the observable once-per-fulfillment
+// marker is the `fulfilled: "true"` write onto the invoice: counting those
+// writes counts notification cycles.
 
 import { randomUUID } from "node:crypto";
 import { STRIPE_ROUTES } from "../fakes/routes";
@@ -71,7 +51,6 @@ test("finalized invoice fulfills seats for an invoice-finalized organization", a
     expect(seat.assignedAt).toBeNull();
   }
 
-  // Exactly one fulfillment, so exactly one seats-available notification.
   expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(1);
   expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({
     fulfilled: "true",
@@ -214,7 +193,6 @@ test("the same event delivered twice fulfills the invoice once", async ({
   });
   const courseId = courseIdOf(seeded.lines[0]);
 
-  // Byte-for-byte the same delivery: same event id, same body, same signature.
   const event = stripeInvoiceEvent({
     type: "invoice.finalized",
     invoiceId: seeded.invoiceId,
@@ -230,13 +208,10 @@ test("the same event delivered twice fulfills the invoice once", async ({
   const trafficAfterFirst = fake.requests().length;
 
   const second = await deliverStripeWebhook(request, event, { timestamp });
-  // Acknowledged, because the event was handled: there is nothing to retry.
   expect(second.status()).toBe(200);
 
   expect(await seatsFor(seeded.organization.id, courseId)).toHaveLength(3);
 
-  // The redelivery did no work at all: no second marker write, so no second
-  // notification cycle, and no traffic to Stripe of any kind.
   expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(1);
   expect(fake.requests().length).toBe(trafficAfterFirst);
   expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({
@@ -305,7 +280,6 @@ test("a line that fails leaves the invoice unfulfilled and resumes on retry", as
 }) => {
   const seeded = await seedFulfillableInvoice(fake, {
     seatAccessPolicy: "INVOICE_FINALIZED",
-    // The second line sells a product no course maps to yet.
     lines: [{ quantity: 2 }, { quantity: 1, course: false }],
   });
   const firstCourseId = courseIdOf(seeded.lines[0]);
@@ -323,12 +297,9 @@ test("a line that fails leaves the invoice unfulfilled and resumes on retry", as
   expect(await failed.text()).toContain("Course not found");
 
   expect(await seatsFor(seeded.organization.id, firstCourseId)).toHaveLength(2);
-  // Nothing is fulfilled until every line is, so the invoice stays unmarked and
-  // no notification cycle has run.
   expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({});
   expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(0);
 
-  // The missing course appears, and Stripe redelivers the same event.
   const { course: secondCourse } = await seedCourse({
     stripeProductId: seeded.lines[1].productId,
   });
@@ -336,7 +307,6 @@ test("a line that fails leaves the invoice unfulfilled and resumes on retry", as
   const retried = await deliverStripeWebhook(request, event);
   expect(retried.status()).toBe(200);
 
-  // The retry completed the second line without repeating the first.
   expect(await seatsFor(seeded.organization.id, firstCourseId)).toHaveLength(2);
   expect(await seatsFor(seeded.organization.id, secondCourse.id)).toHaveLength(
     1,

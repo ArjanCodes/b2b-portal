@@ -5,14 +5,14 @@ import {
 import { calculateTax, type TaxCalculation } from "@/features/orders/core";
 
 export type OrderPricing = {
-  quantity: number; // the quantity the math below was computed with
-  unitPrice: number; // cents
-  discountedUnitPrice: number; // cents
-  lineItem: number; // cents, unitPrice * quantity
+  quantity: number;
+  unitPrice: number;
+  discountedUnitPrice: number;
+  lineItem: number;
   discount: { type: DiscountType; pct: number; amount: number };
   tax: { type: TaxCalculation["tax"]["type"]; pct: number; amount: number };
-  subtotal: number; // cents, after discount, before tax
-  total: number; // cents
+  subtotal: number;
+  total: number;
 };
 
 export type OrderPricingInput = {
@@ -23,13 +23,7 @@ export type OrderPricingInput = {
   promoDiscountPct: number;
 };
 
-/**
- * Single source of truth for the order-page price preview, shared by the
- * server page and the client. All amounts are integer cents. Stripe's invoice
- * (automatic tax + coupon) stays the final authority; this mirrors the same
- * rules (winning discount, then VAT on the discounted subtotal) so the preview
- * cannot diverge from what gets billed.
- */
+/** All amounts are integer cents. */
 export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
   const {
     unitPriceCents,
@@ -81,7 +75,6 @@ export function submittablePromoCode(
   return status === "valid" ? code : undefined;
 }
 
-/** Clamps a raw quantity input to the orderable range of 1-100 whole seats. */
 export function clampQuantity(value: number): number {
   if (!Number.isFinite(value)) {
     return 1;

@@ -50,7 +50,6 @@ export const addOrganizationSchema = z.object({
       error: "Contact person name must be at least 2 characters.",
     }),
   }),
-  // Stripe customer id always starts with cus_
   stripeCustomerId: z
     .string()
     .regex(/^cus_[a-zA-Z0-9]{14,}$/, {
@@ -75,7 +74,6 @@ export const adminUpdateOrganizationSchema = z.object({
     error: "Organization name must be at least 2 characters.",
   }),
   billingEmail: emailSchema.optional(),
-  // Stripe customer id always starts with cus_
   stripeCustomerId: z.string().regex(/^cus_[a-zA-Z0-9]{14,}$/, {
     error: "Invalid Stripe customer ID",
   }),

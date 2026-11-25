@@ -26,20 +26,12 @@ export type SeatAssignmentInput = {
   email: string;
 };
 
-/** The learner an outcome is about, as much of it as a caller needs to report. */
 export type SeatAssignmentLearner = {
   id: string;
   name: string;
   email: string;
 };
 
-/**
- * What became of one learner in a batch. A batch fans out into one external
- * grant per learner, and a third party failing for one of them says nothing
- * about the others, so the result is reported per learner instead of collapsing
- * into a single verdict: an `assigned` outcome always corresponds to a claimed
- * seat and a granted offer, a `failed` one to a learner left without either.
- */
 export type SeatAssignmentOutcome =
   | { status: "assigned"; seat: SeatWithLearner }
   | {
@@ -49,13 +41,6 @@ export type SeatAssignmentOutcome =
       message: string;
     };
 
-/**
- * Raised when seat assignment fails for an expected business reason. Extends
- * `DomainError` so server actions surface the message to the user automatically.
- * It also exposes the HTTP `status` its `reason` maps to, so the public API's
- * central `onError` can render it without a per-handler try/catch — the
- * reason→status decision lives here next to the reasons it describes.
- */
 export class SeatAssignmentError extends DomainError {
   constructor(
     message: string,
@@ -73,10 +58,6 @@ export class SeatAssignmentError extends DomainError {
   }
 }
 
-/**
- * Raised when seat unassignment fails for an expected business reason. See
- * `SeatAssignmentError` for the dual-surface rationale.
- */
 export class SeatUnassignmentError extends DomainError {
   constructor(
     message: string,
@@ -108,11 +89,6 @@ export class SeatUnassignmentError extends DomainError {
   }
 }
 
-/**
- * The single "there was nothing to hand out" failure: raised when the up-front
- * read finds no free seat, and again when every claim in a batch is lost to a
- * concurrent request (the availability check catching up with reality).
- */
 function noAvailableSeatsError(courseId: string, organizationId: string) {
   logger.error(
     `No available seats for ${courseId} for organization id ${organizationId}`,
@@ -123,12 +99,6 @@ function noAvailableSeatsError(courseId: string, organizationId: string) {
   );
 }
 
-/**
- * Orchestrates assigning seats in a course to a batch of learners:
- * get-or-create the learners, validate availability, then claim and grant each
- * seat. Shared by the public API handler and the dashboard server actions so the
- * logic lives in exactly one place.
- */
 export async function assignSeatsToCourse({
   organizationId,
   courseId,
@@ -155,7 +125,6 @@ export async function assignSeatsToCourse({
     throw noAvailableSeatsError(courseId, organizationId);
   }
 
-  // Get or create learners using upsert for better performance
   const learners = await Promise.all(
     input.map((learner) =>
       upsertLearner({
@@ -194,10 +163,7 @@ export async function assignSeatsToCourse({
     course,
   });
 
-  // The seats were free when they were read and taken by the time they were
-  // claimed. `outcomes` is never empty here (one per learner in
-  // `learnersToAssign`, which was checked above), so an empty batch cannot
-  // satisfy this `every`.
+  // `outcomes` is never empty here, so `every` cannot pass on an empty batch.
   if (
     outcomes.every(
       (outcome) =>
@@ -207,13 +173,9 @@ export async function assignSeatsToCourse({
     throw noAvailableSeatsError(courseId, organizationId);
   }
 
-  // Return the upserted learner rows alongside the outcomes so callers that
-  // need the created learners (the dashboard learner-create flows) can consume
-  // them directly instead of re-querying by email after the fact.
   return { outcomes, learners };
 }
 
-/** Projects a learner row down to the slice of it an outcome reports. */
 function toAssignmentLearner(learner: Learner): SeatAssignmentLearner {
   return { id: learner.id, name: learner.name, email: learner.email };
 }
@@ -231,18 +193,8 @@ function failedOutcome(
   };
 }
 
-/** What became of one claim-then-grant attempt on a specific seat. */
 export type ClaimAndGrantResult = "granted" | "seat_taken" | "grant_failed";
 
-/**
- * The claim-then-grant step every assignment surface goes through: claim the
- * seat atomically in the DB *before* any external (Kajabi) call, so two
- * concurrent requests can never take the same seat, then grant the offer. A
- * grant can fail by returning `success: false` *or* by throwing (an unreachable
- * Kajabi, a rejected token request, a missing Stripe product); both release the
- * seat claimed here, or a transient outage would strand a paid seat on a
- * learner who never got access.
- */
 export async function claimAndGrantSeat({
   seatId,
   learner,
@@ -272,7 +224,6 @@ export async function claimAndGrantSeat({
   });
 
   if (!result.success) {
-    // Release the seat we claimed so a failed grant doesn't strand it.
     await updateSeatById(seatId, releasedSeatData);
     logger.error(
       `Failed to grant Stripe offer for course ${course.id} to learner ${learner.id}; released seat ${seatId}`,
@@ -287,13 +238,6 @@ export async function claimAndGrantSeat({
   return "granted";
 }
 
-/**
- * Takes candidate seats until one is claimed and granted for the learner, so a
- * seat lost to a concurrent request costs this learner another candidate rather
- * than their assignment. Consumed candidates are removed, even when the grant
- * on a claimed seat fails, so no two learners in a batch ever go for the same
- * seat. Always reports an outcome.
- */
 async function assignSeatFromCandidates(
   candidates: string[],
   learner: Learner,
@@ -350,15 +294,8 @@ async function assignSeatFromCandidates(
   );
 }
 
-/**
- * Claims and grants seats one learner at a time via `claimAndGrantSeat`,
- * reporting what became of each one: exactly one outcome per learner, in input
- * order.
- *
- * Deliberately sequential and per-learner: the learners are independent, so one
- * failing grant must not abort the batch and leave the ones that already
- * succeeded contradicting the reported result.
- */
+// Sequential and per learner: one failing grant must not abort a batch whose
+// earlier grants already succeeded.
 export async function assignSeats({
   learners,
   availableSeats,
@@ -378,11 +315,6 @@ export async function assignSeats({
   return outcomes;
 }
 
-/**
- * Unassigns a learner's seat within its grace period: validates the seat, revokes
- * the Kajabi grant, then frees the seat. Shared by the public API handler and the
- * dashboard server action so the grace-period and revoke logic lives once.
- */
 export async function unassignSeat({
   organizationId,
   courseId,
