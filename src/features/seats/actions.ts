@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
+import { retrieveProduct } from "@/features/courses/stripe";
 import {
   createLearner,
   getLearnerByEmail,
@@ -14,7 +15,7 @@ import {
   type SeatAssignmentOutcome,
 } from "@/features/seats/core";
 import {
-  createSeats,
+  createEmptySeats,
   deleteSeatsByIds,
   getSeatById,
   getSeatsByIds,
@@ -36,7 +37,6 @@ import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
 import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
-import stripe from "@/lib/integrations/stripe";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -90,11 +90,10 @@ export const bulkSeatAssignmentAction = activeOrganizationActionClient
     }
 
     // Project to the exact shape `assignSeatsToCourse` expects (mirrors the
-    // learner bulk-create flow) so no cast is needed. CSV emails bypass the
-    // Zod schemas, so normalize them here.
+    // learner bulk-create flow) so no cast is needed.
     const learners = rows.map((row) => ({
       name: row.name,
-      email: row.email.trim().toLowerCase(),
+      email: row.email,
     }));
 
     const { outcomes } = await assignSeatsToCourse({
@@ -149,19 +148,15 @@ export const createEmptySeatsAction = sysAdminActionClient
       throw new ActionError("Course not found");
     }
 
-    const product = await stripe.products.retrieve(course.stripeProductId);
+    const product = await retrieveProduct(course.stripeProductId);
     const durationDays = parseDurationDays(product.metadata);
 
-    // Create empty seats
-    const emptySeats = await createSeats(
-      Array.from({ length: seats }).map(() => ({
-        organizationId,
-        courseId,
-        learnerId: null,
-        assignedAt: null,
-        durationDays,
-      })),
-    );
+    const emptySeats = await createEmptySeats({
+      organizationId,
+      courseId,
+      count: seats,
+      durationDays,
+    });
 
     logger.info(
       `Created ${emptySeats.count} empty seats for ${organizationId}`,

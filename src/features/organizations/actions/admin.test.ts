@@ -62,7 +62,7 @@ vi.mock("@/lib/safe-action", async () => {
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 vi.mock("@/features/auth/db", () => ({
-  deleteUserById: vi.fn(),
+  deleteUserWithSessions: vi.fn(),
   getUserByEmail: vi.fn(),
   getUserById: vi.fn(),
   updateUserById: vi.fn(),
@@ -94,9 +94,7 @@ vi.mock("@/features/organizations/core", async (importOriginal) => ({
 }));
 vi.mock("@/lib/auth/password", () => ({ hashPassword: vi.fn() }));
 vi.mock("@/features/billing/stripe", () => ({ listCurrencyLocks: vi.fn() }));
-vi.mock("@/lib/integrations/stripe", () => ({ default: {} }));
 vi.mock("@/features/seats/db", () => ({}));
-vi.mock("@/lib/authenticator", () => ({}));
 vi.mock("@/lib/integrations/scaleway", () => ({}));
 
 const mockGetUserById = vi.mocked(getUserById);

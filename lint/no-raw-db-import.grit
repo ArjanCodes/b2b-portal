@@ -1,0 +1,9 @@
+language js
+
+JsModuleSource() as $source where {
+  $source <: `"@/lib/db"`,
+  not $filename <: r".*src/features/[^/]+/db\.ts$",
+  not $filename <: r".*src/scripts/.*",
+  not $filename <: r".*src/lib/authenticator\.ts$",
+  register_diagnostic(span=$source, message="Do not import '@/lib/db' outside a feature db.ts file. Add a query helper in src/features/<domain>/db.ts and import it from '@/features/<domain>/db'.", severity="error")
+}

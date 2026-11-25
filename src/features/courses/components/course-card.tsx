@@ -6,7 +6,6 @@ import {
   UserRoundPlusIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type Stripe from "stripe";
 import { Button, buttonVariants } from "@/components/ui/button";
 import {
   Card,
@@ -17,13 +16,13 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { config } from "@/config";
+import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import { getSeatsForCourse } from "@/features/seats/db";
 import { isSeatExpired } from "@/features/seats/term";
 import { termLabel } from "@/features/seats/term-label";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
-import stripe from "@/lib/integrations/stripe";
 import { cn } from "@/lib/utils";
 
 type Props = {
@@ -52,12 +51,7 @@ export const CourseCard = async (props: Props) => {
     return null;
   }
 
-  const customer = (await stripe.customers.retrieve(
-    organization.stripeCustomerId,
-    {
-      expand: ["tax_ids"],
-    },
-  )) as Stripe.Customer;
+  const customer = await getCustomerWithTaxIds(organization.stripeCustomerId);
 
   if (!customer) {
     return null;

@@ -1,0 +1,13 @@
+language js
+
+JsModuleSource() as $source where {
+  $filename <: r".*src/features/[^/]+/core(?:\.ts|/.*\.ts)$",
+  $source <: or {
+    `"next/cache"`,
+    `"next/headers"`,
+    `"hono"`,
+    r"^.hono/.+.$",
+    r"^.@hono/.+.$"
+  },
+  register_diagnostic(span=$source, message="Feature core.ts must stay surface-agnostic and cannot import 'next/cache', 'next/headers', or 'hono'. Move surface-specific code to actions.ts or api.ts.", severity="error")
+}

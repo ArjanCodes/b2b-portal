@@ -1,0 +1,12 @@
+language js
+
+or {
+  `$d.toLocaleDateString($args)`,
+  `$d.toLocaleTimeString($args)`,
+  `$d.toLocaleString($args)`,
+  `new Intl.DateTimeFormat($args)`
+} as $call where {
+  not $filename <: r".*src/lib/helpers/date\.ts$",
+  not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
+  register_diagnostic(span=$call, message="Do not format dates or numbers with toLocale* or Intl.DateTimeFormat inline. For dates use formatDateShort(), formatDateTimeShort() or formatUnixDate() from '@/lib/helpers/date'; for anything else, add a formatter to src/lib/helpers.", severity="error")
+}

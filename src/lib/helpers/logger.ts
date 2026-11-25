@@ -56,7 +56,19 @@ const redactSensitiveInfo = winston.format((info) => {
 const loggerFormat =
   environment === "development" ? combine(colorize(), simple()) : json();
 
-const logger = winston.createLogger({
+type SyslogLevel =
+  | "emerg"
+  | "alert"
+  | "crit"
+  | "error"
+  | "warning"
+  | "notice"
+  | "info"
+  | "debug";
+
+type Logger = Record<SyslogLevel, winston.LeveledLogMethod>;
+
+const logger: Logger = winston.createLogger({
   levels: winston.config.syslog.levels,
   format: combine(timestamp(), redactSensitiveInfo(), loggerFormat),
   transports: [new winston.transports.Console()],
