@@ -261,3 +261,13 @@ describe("stripe tax on quotes", () => {
     expect(invoice.total).toBe(24200);
   });
 });
+
+describe("stripe tax with the default behavior inferred by currency", () => {
+  it("is inclusive for EUR", async () => {
+    fake.stripe.configureTax({ defaultTaxBehavior: "inferred_by_currency" });
+
+    const invoice = await draftInvoice({ country: "NL" });
+    expect(invoice.total_taxes?.[0]?.tax_behavior).toBe("inclusive");
+    expect(invoice.total).toBe(10000);
+  });
+});

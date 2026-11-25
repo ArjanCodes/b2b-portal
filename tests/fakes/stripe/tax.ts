@@ -42,7 +42,7 @@ const EU_STANDARD_VAT_PCT = {
 
 export type EuCountry = keyof typeof EU_STANDARD_VAT_PCT;
 
-function isEuCountry(country: string): country is EuCountry {
+export function isEuCountry(country: string): country is EuCountry {
   return country in EU_STANDARD_VAT_PCT;
 }
 
@@ -57,7 +57,7 @@ export interface TaxSettings {
   headOffice: EuCountry;
   registrations: TaxRegistration[];
   /** The account default, which applies because the portal's prices leave `tax_behavior` unspecified. */
-  defaultTaxBehavior: TaxBehavior;
+  defaultTaxBehavior: TaxBehavior | "inferred_by_currency";
 }
 
 export const DEFAULT_TAX_SETTINGS: TaxSettings = {
@@ -149,6 +149,16 @@ function ruleFor(
   return smallSeller ? standardRated(settings.headOffice) : notCollecting;
 }
 
+function behaviorFor(
+  setting: TaxSettings["defaultTaxBehavior"],
+  currency: string,
+): TaxBehavior {
+  if (setting !== "inferred_by_currency") {
+    return setting;
+  }
+  return currency === "usd" || currency === "cad" ? "exclusive" : "inclusive";
+}
+
 function taxFor(
   amount: number,
   pct: number,
@@ -210,6 +220,7 @@ function sumTaxes(lineTaxes: TaxLine[][]): TaxLine[] {
 export function computeTax(
   store: StripeStore,
   customer: CustomerRecord | undefined,
+  currency: string,
   amounts: number[],
   enabled: boolean,
 ): TaxResult {
@@ -235,7 +246,7 @@ export function computeTax(
     (taxId) => taxId.type === "eu_vat",
   );
   const rule = ruleFor(settings, country, hasEuVatId);
-  const behavior = settings.defaultTaxBehavior;
+  const behavior = behaviorFor(settings.defaultTaxBehavior, currency);
   const taxRate = `txr_fake${rule.jurisdiction}${String(rule.pct).replace(".", "")}`;
 
   const lineTaxes = amounts.map((amount): TaxLine[] => {

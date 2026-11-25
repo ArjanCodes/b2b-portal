@@ -196,6 +196,7 @@ export function serializeInvoice(
   const tax = computeTax(
     store,
     store.customers.get(invoice.customer),
+    invoice.currency,
     allocateDiscount(
       invoice.lines.map((line) => line.amount),
       discount,

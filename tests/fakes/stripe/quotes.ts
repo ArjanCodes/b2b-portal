@@ -213,6 +213,7 @@ function serializeQuote(
   const tax = computeTax(
     store,
     store.customers.get(quote.customer),
+    quote.currency,
     allocateDiscount(
       quote.lines.map((line) => line.amount),
       discount,
