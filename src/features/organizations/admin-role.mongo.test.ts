@@ -210,6 +210,30 @@ describe("organization admin role enforcement", () => {
     ).toBe(Currency.usd);
   });
 
+  it("refuses an admin demoted to user on the next action with the same session", async () => {
+    const { organization, admin } = await seedOrgWithRoles();
+
+    await sessionLib.startSession(admin.id);
+    const allowed = await memberActions.setOrganizationCurrencyAction({
+      currency: Currency.usd,
+    });
+    expect(allowed?.serverError).toBeUndefined();
+
+    await db.user.update({ where: { id: admin.id }, data: { role: "USER" } });
+
+    const blocked = await memberActions.setOrganizationCurrencyAction({
+      currency: Currency.eur,
+    });
+    expect(blocked?.serverError).toBe(ORGANIZATION_ADMIN_REQUIRED_MESSAGE);
+    expect(
+      (
+        await db.organization.findUniqueOrThrow({
+          where: { id: organization.id },
+        })
+      ).currency,
+    ).toBe(Currency.usd);
+  });
+
   it("refuses updateBillingInformationAction for a user-role member and allows an admin", async () => {
     const { organization, admin, member, stripeCustomerId } =
       await seedOrgWithRoles();

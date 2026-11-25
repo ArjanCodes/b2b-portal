@@ -26,6 +26,7 @@ const useDecision = (kind: QuoteDecisionKind, initialOpen: boolean) => {
       successMessage: kind === "accept" ? "Quote accepted" : "Quote declined",
       closeOn: "settled",
       initialOpen,
+      onError: () => router.refresh(),
       onSettled: clearLink,
     },
   );

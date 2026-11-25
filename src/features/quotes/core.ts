@@ -183,11 +183,22 @@ export async function acceptQuoteIntoInvoice(
   organization: Organization,
   actorUserId?: string,
 ): Promise<Stripe.Invoice> {
-  const quote = await acceptQuote(quoteId);
+  return invoiceAcceptedQuote(
+    await acceptQuote(quoteId),
+    organization,
+    actorUserId,
+  );
+}
 
+export async function invoiceAcceptedQuote(
+  quote: Stripe.Quote,
+  organization: Organization,
+  actorUserId?: string,
+): Promise<Stripe.Invoice> {
   await recordEvent({
     organizationId: organization.id,
     actorUserId,
+    dedupeKey: `quote_accepted:${quote.id}`,
     payload: {
       type: "quote_accepted",
       organizationName: organization.name,
@@ -253,6 +264,14 @@ export async function emailQuoteToAdmins(
     throw new DomainError(`Quote ${quote.id} has no currency or number`);
   }
 
+  const admins = (await getUsersByOrganization(organization.id)).filter(
+    (user) => user.role === "ADMIN",
+  );
+
+  if (admins.length === 0) {
+    return;
+  }
+
   const html = await render(
     QuoteCreatedMail({
       organizationName: organization.name,
@@ -271,10 +290,6 @@ export async function emailQuoteToAdmins(
     }),
   );
 
-  const admins = (await getUsersByOrganization(organization.id)).filter(
-    (user) => user.role === "ADMIN",
-  );
-
   for (const admin of admins) {
     await sendMail({
       to: admin.email,
@@ -282,5 +297,20 @@ export async function emailQuoteToAdmins(
       html,
       cc: [config.email.main],
     });
+  }
+}
+
+export async function decideOpenQuoteOf(
+  organization: Organization,
+  quoteId: string,
+  decide: (quoteId: string) => Promise<Stripe.Quote>,
+): Promise<Stripe.Quote> {
+  await retrieveOpenQuoteOf(organization, quoteId);
+
+  try {
+    return await decide(quoteId);
+  } catch (error) {
+    await retrieveOpenQuoteOf(organization, quoteId);
+    throw error;
   }
 }

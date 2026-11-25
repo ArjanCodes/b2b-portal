@@ -7,11 +7,13 @@ import { Hono } from "hono";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
   afterAll,
+  afterEach,
   beforeAll,
   beforeEach,
   describe,
   expect,
   it,
+  type MockInstance,
   vi,
 } from "vitest";
 import type { Env } from "@/api/types";
@@ -57,10 +59,6 @@ vi.mock("next/cache", () => ({
   revalidatePath: vi.fn(),
 }));
 
-vi.mock("@/lib/integrations/teams", () => ({
-  sendTeamsMessage: vi.fn(),
-}));
-
 vi.mock("@/lib/integrations/scaleway", () => ({
   sendMail: vi.fn(),
 }));
@@ -76,6 +74,9 @@ let rsc: typeof import("@/lib/auth/rsc");
 let safeAction: typeof import("@/lib/safe-action");
 let sessionLib: typeof import("@/lib/auth/session");
 let apiAuth: typeof import("@/api/middleware/v0/auth");
+let loggerError: MockInstance<
+  typeof import("@/lib/helpers/logger").logger.error
+>;
 
 beforeAll(async () => {
   replSet = await MongoMemoryReplSet.create({
@@ -93,6 +94,12 @@ beforeAll(async () => {
   safeAction = await import("@/lib/safe-action");
   sessionLib = await import("@/lib/auth/session");
   apiAuth = await import("@/api/middleware/v0/auth");
+  const { logger } = await import("@/lib/helpers/logger");
+  loggerError = vi
+    .spyOn(logger, "error")
+    .mockImplementation(
+      () => undefined as unknown as ReturnType<typeof logger.error>,
+    );
 }, 120_000);
 
 afterAll(async () => {
@@ -106,6 +113,15 @@ afterAll(async () => {
 beforeEach(() => {
   cookieJar.clear();
   vi.clearAllMocks();
+});
+
+afterEach(() => {
+  const swallowed = loggerError.mock.calls
+    .map(([message]) => String(message))
+    .filter((message) =>
+      /^(Best-effort step failed|Failed to record event)/.test(message),
+    );
+  expect(swallowed).toEqual([]);
 });
 
 const TEST_PASSWORD = "Strong-Password-123!";

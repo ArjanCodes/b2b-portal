@@ -209,7 +209,6 @@ export async function recordEvent(
     return { status: "duplicate" };
   }
 
-  const described = describe({ organizationId, payload });
   const sinks = options?.sinks
     ? { ...defaultSinks, ...options.sinks }
     : defaultSinks;
@@ -217,8 +216,8 @@ export async function recordEvent(
   for (const sinkName of EVENT_ROUTES[payload.type]) {
     const handler = sinks[sinkName];
     if (!handler) continue;
-    await bestEffort(`event sink ${sinkName} for ${payload.type}`, () =>
-      handler(described),
+    await bestEffort(`event sink ${sinkName} for ${payload.type}`, async () =>
+      handler(describe({ organizationId, payload })),
     );
   }
 

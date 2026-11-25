@@ -57,6 +57,94 @@ beforeEach(async () => {
   organization = await seedOrganization({ stripeCustomerId: customerId });
 });
 
+describe("updateOrganizationStatusAction events", () => {
+  const seedPendingOrganization = async () => {
+    const pending = await seedOrganization({
+      status: "PENDING",
+      stripeCustomerId: customerId,
+    });
+    await seedUser({ organizationId: pending.id, role: "ADMIN" });
+    return pending;
+  };
+
+  it("records one organization_approved with the sysadmin as actor on activate", async () => {
+    const sysAdmin = await signInAsSysAdmin();
+    const pending = await seedPendingOrganization();
+
+    await updateOrganizationStatusAction({
+      organizationId: pending.id,
+      action: "activate",
+    });
+
+    expect(await db.event.findMany()).toMatchObject([
+      {
+        type: "organization_approved",
+        organizationId: pending.id,
+        actorUserId: sysAdmin.id,
+        payload: { organizationName: pending.name },
+      },
+    ]);
+  });
+
+  it("records one organization_approved when two activations run at once", async () => {
+    await signInAsSysAdmin();
+    const pending = await seedPendingOrganization();
+    const read = db.organization.findUnique.bind(db.organization);
+    let readers = 0;
+    let release: () => void = () => undefined;
+    const bothHaveRead = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    vi.spyOn(db.organization, "findUnique").mockImplementation(((
+      args: Parameters<typeof read>[0],
+    ) => {
+      const result = read(args);
+      readers += 1;
+      if (readers === 2) release();
+      return result.then(async (found) => {
+        await bothHaveRead;
+        return found;
+      });
+    }) as unknown as typeof read);
+
+    await Promise.allSettled([
+      updateOrganizationStatusAction({
+        organizationId: pending.id,
+        action: "activate",
+      }),
+      updateOrganizationStatusAction({
+        organizationId: pending.id,
+        action: "activate",
+      }),
+    ]);
+
+    expect(
+      await db.event.count({ where: { type: "organization_approved" } }),
+    ).toBe(1);
+  });
+
+  it("records no event on disable and enable", async () => {
+    await signInAsSysAdmin();
+    const active = await seedOrganization({ stripeCustomerId: customerId });
+    await seedUser({ organizationId: active.id, role: "ADMIN" });
+
+    await updateOrganizationStatusAction({
+      organizationId: active.id,
+      action: "disable",
+    });
+    await updateOrganizationStatusAction({
+      organizationId: active.id,
+      action: "enable",
+    });
+
+    expect(
+      (await db.organization.findUniqueOrThrow({ where: { id: active.id } }))
+        .status,
+    ).toBe("ACTIVE");
+    expect(await db.event.count()).toBe(0);
+  });
+});
+
 describe("adminSendPasswordResetLinkAction", () => {
   it("sends the reset link to a user of the organization", async () => {
     const user = await seedUser({ organizationId: organization.id });
