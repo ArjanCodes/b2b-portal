@@ -1,5 +1,6 @@
 import type { InvoiceView } from "@/features/billing/core";
 import type { QuoteView } from "@/features/quotes/core";
+import { formatAge } from "@/lib/helpers/date";
 
 export const STALE_AFTER_DAYS = {
   organization: 3,
@@ -68,28 +69,8 @@ export type Inbox = {
 const MINUTE = 60 * 1000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
-const WEEK = 7 * DAY;
 
-const AGE_UNITS = [
-  { unit: "week", milliseconds: WEEK },
-  { unit: "day", milliseconds: DAY },
-  { unit: "hour", milliseconds: HOUR },
-  { unit: "minute", milliseconds: MINUTE },
-] as const satisfies {
-  unit: Intl.RelativeTimeFormatUnit;
-  milliseconds: number;
-}[];
-
-const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
 const regionNames = new Intl.DisplayNames(["en"], { type: "region" });
-
-const formatAge = (elapsed: number) => {
-  const { unit, milliseconds } =
-    AGE_UNITS.find((candidate) => elapsed >= candidate.milliseconds) ??
-    AGE_UNITS[AGE_UNITS.length - 1];
-
-  return relativeTime.format(-Math.floor(elapsed / milliseconds), unit);
-};
 
 export const formatCountry = (country: string) => {
   if (!/^[A-Za-z]{2}$/.test(country)) {

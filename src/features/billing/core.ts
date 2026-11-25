@@ -1,4 +1,10 @@
-import type { Course, Organization, Price, Prisma } from "@prisma/client";
+import type {
+  Course,
+  InvoiceFinalizationPolicy,
+  Organization,
+  Price,
+  Prisma,
+} from "@prisma/client";
 import { render } from "react-email";
 import type Stripe from "stripe";
 import { config } from "@/config";
@@ -21,15 +27,17 @@ import {
   finalizeAndSendInvoice,
   markInvoiceFulfilled,
   retrieveCoupon,
+  retrieveInvoice,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { retrieveProduct } from "@/features/courses/stripe";
+import { recordEvent } from "@/features/events/core";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { parseDurationDays } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
-import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
 
 /** The address shape Stripe uses, both in its API objects and in form input. */
 type StripeAddressInput = {
@@ -218,32 +226,44 @@ export function prepareInvoiceData(
     );
   }
 
-  const invoiceData: DraftInvoiceParams = {
+  return {
     customer: organization.stripeCustomerId,
     currency: organization.currency,
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
-    description: `${quantity} x ${productName}`,
     automatic_tax: {
       enabled: true,
     },
+    ...orderInvoiceSettings(
+      organization,
+      [{ quantity, productName }],
+      reference,
+    ),
+  };
+}
+
+/**
+ * The invoice settings a direct order sets, which a quote cannot carry. An
+ * accepted quote's generated draft gets them too, so both invoices match.
+ */
+export function orderInvoiceSettings(
+  organization: Pick<Organization, "currency">,
+  lines: { quantity: number; productName: string }[],
+  reference?: string,
+) {
+  return {
+    description: lines
+      .map((line) => `${line.quantity} x ${line.productName}`)
+      .join(", "),
     payment_settings: {
       payment_method_types: [
         ...config.stripe.paymentMethodsByCurrency[organization.currency],
       ],
     },
-  };
-
-  if (reference) {
-    invoiceData.custom_fields = [
-      {
-        name: "Reference",
-        value: reference,
-      },
-    ];
-  }
-
-  return invoiceData;
+    ...(reference && {
+      custom_fields: [{ name: "Reference", value: reference }],
+    }),
+  } satisfies Stripe.InvoiceUpdateParams & DraftInvoiceParams;
 }
 
 /**
@@ -343,23 +363,40 @@ export async function finalizeAndSendInvoiceIfNeeded(
   logger.info(`Invoice ${invoice.id} sent`);
 }
 
-/**
- * Sends a notification to MS Teams about the order placement.
- */
-export async function notifyOrderPlaced(
-  organizationName: string,
-  invoiceFinalizationPolicy: string,
-  invoiceId: string,
-  quantity: number,
-  productName: string,
-) {
-  await handleOrderPlacedEvent(
+export async function notifyOrderPlaced(params: {
+  organizationId: string;
+  organizationName: string;
+  invoiceFinalizationPolicy: InvoiceFinalizationPolicy;
+  invoiceId: string;
+  quantity: number;
+  productName: string;
+}) {
+  const {
+    organizationId,
     organizationName,
     invoiceFinalizationPolicy,
     invoiceId,
     quantity,
     productName,
-  );
+  } = params;
+
+  await bestEffort("record order_placed event", async () => {
+    const invoice = await retrieveInvoice(invoiceId);
+
+    await recordEvent({
+      organizationId,
+      payload: {
+        type: "order_placed",
+        organizationName,
+        invoiceId: invoice.id,
+        productName,
+        quantity,
+        invoiceTotal: invoice.total,
+        currency: invoice.currency,
+        invoiceFinalizationPolicy,
+      },
+    });
+  });
 }
 
 /**

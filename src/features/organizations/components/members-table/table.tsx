@@ -1,19 +1,27 @@
 "use client";
 
+import type { Role } from "@prisma/client";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
-import { columns } from "./columns";
+import { adminColumns, memberColumns } from "./columns";
 
 export type TableMember = {
   id: string;
   name: string;
   email: string;
+  role: Role;
   status: "active" | "invited" | "expired";
 };
 
-export function MemberTable({ data }: { data: TableMember[] }) {
+export function MemberTable({
+  data,
+  canManage = false,
+}: {
+  data: TableMember[];
+  canManage?: boolean;
+}) {
   return (
     <DataTable
-      columns={columns}
+      columns={canManage ? adminColumns : memberColumns}
       data={data}
       rowClassName="h-12"
       emptyState="You haven't assigned any seats yet."

@@ -9,7 +9,10 @@ import { render } from "react-email";
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import VerifyMail from "@/emails/verify-email";
-import { acceptInvitation } from "@/features/auth/core";
+import {
+  acceptInvitation,
+  verifyTwoFactorCodeWithinLimit,
+} from "@/features/auth/core";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
@@ -31,16 +34,21 @@ import {
   verifyEmailSchema,
   verifyTotpSchema,
 } from "@/features/auth/schema";
+import { recordEvent } from "@/features/events/core";
 import { provisionOrganization } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
-import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { homeRouteFor } from "@/lib/auth/policy";
+import {
+  afterLoginRoute,
+  isTwoFactorPending,
+  TWO_FACTOR_REQUIRED_MESSAGE,
+  withReturnPath,
+} from "@/lib/auth/policy";
 import {
   clearSessionCookie,
   getCurrentSession,
@@ -48,23 +56,21 @@ import {
   startSession,
 } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import {
-  handleAccountCreatedEvent,
-  handleActivateAccountEvent,
-} from "@/lib/integrations/teams";
-import {
   ActionError,
   authActionClient,
   publicActionClient,
+  sessionActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
 export const loginAction = publicActionClient
   .inputSchema(loginSchema)
-  .action(async ({ parsedInput: { email, password } }) => {
+  .action(async ({ parsedInput: { email, password, next } }) => {
     const existingUser = await getUserByEmail(email);
     if (!existingUser) {
       throw new ActionError("Incorrect email or password");
@@ -83,22 +89,22 @@ export const loginAction = publicActionClient
       twoFactorVerified: existingUser.twoFactorEnabled ? false : undefined,
     });
 
-    if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
-      return redirect("/auth/login/2fa");
+    if (isTwoFactorPending(existingUser, session)) {
+      return redirect(withReturnPath("/auth/login/2fa", next));
     }
 
-    return redirect(homeRouteFor(existingUser));
+    return redirect(afterLoginRoute(existingUser, next));
   });
 
-export const logoutAction = authActionClient.action(async ({ ctx }) => {
-  const session = ctx.session;
-  if (!session) {
+export const logoutAction = sessionActionClient.action(async () => {
+  const authed = await getCurrentSession();
+  if (!authed) {
     return {
       error: "Unauthorized",
     };
   }
 
-  await auth.invalidateSession(session.id);
+  await auth.invalidateSession(authed.session.id);
 
   await clearSessionCookie();
   return redirect("/auth/login");
@@ -197,7 +203,13 @@ export const signupAction = publicActionClient
         html: verifyEmailHtml,
       });
 
-      await handleAccountCreatedEvent(organization);
+      await recordEvent({
+        organizationId: organization.id,
+        payload: {
+          type: "account_created",
+          organizationName: organization.name,
+        },
+      });
 
       await startSession(user.id);
 
@@ -271,7 +283,23 @@ export const changePasswordAction = publicActionClient
     logger.info(`Password changed for user: ${verificationToken.userId}`);
 
     if (!user.lastActive) {
-      await handleActivateAccountEvent(user);
+      await bestEffort("record account_activated event", async () => {
+        const organization = await getOrganizationById(user.organizationId);
+        if (!organization) {
+          logger.error(
+            `Organization ${user.organizationId} not found when recording account_activated for user ${user.id}`,
+          );
+          return;
+        }
+        await recordEvent({
+          organizationId: organization.id,
+          payload: {
+            type: "account_activated",
+            organizationName: organization.name,
+            userEmail: user.email,
+          },
+        });
+      });
     }
 
     await startSession(verificationToken.userId);
@@ -309,7 +337,11 @@ export const verifyEmailAction = publicActionClient
       );
     }
 
-    const { user } = authed;
+    const { user, session } = authed;
+
+    if (isTwoFactorPending(user, session)) {
+      throw new ActionError(TWO_FACTOR_REQUIRED_MESSAGE);
+    }
 
     const validCode = await verifyEmailVerificationCode(user, code);
     if (!validCode) {
@@ -322,7 +354,9 @@ export const verifyEmailAction = publicActionClient
       emailVerified: true,
     });
 
-    await startSession(user.id);
+    await startSession(user.id, {
+      twoFactorVerified: true,
+    });
 
     return {
       emailVerified: true,
@@ -339,7 +373,11 @@ export const resendEmailVerificationAction = publicActionClient.action(
       );
     }
 
-    const { user } = authed;
+    const { user, session } = authed;
+
+    if (isTwoFactorPending(user, session)) {
+      throw new ActionError(TWO_FACTOR_REQUIRED_MESSAGE);
+    }
 
     if (user.emailVerified) {
       throw new ActionError("Your email is already verified");
@@ -378,7 +416,7 @@ export const resendEmailVerificationAction = publicActionClient.action(
 
 export const verifyTotpAction = publicActionClient
   .inputSchema(verifyTotpSchema)
-  .action(async ({ parsedInput: { code } }) => {
+  .action(async ({ parsedInput: { code, next } }) => {
     const authed = await getCurrentSession();
 
     if (!authed) {
@@ -388,21 +426,17 @@ export const verifyTotpAction = publicActionClient
 
     const { user, session } = authed;
 
-    if (!user.twoFactorEnabled || session.twoFactorVerified) {
+    if (!isTwoFactorPending(user, session)) {
       logger.error(`User ${user.id} does not have two-factor enabled`);
       throw new ActionError("Unauthorized");
     }
 
-    const verified = await verifyTwoFactorCode(user, code);
-
-    if (!verified) {
-      throw new ActionError("Invalid or expired code. Please try again.");
-    }
+    await verifyTwoFactorCodeWithinLimit(user, code);
 
     await updateSessionById(session.id, { twoFactorVerified: true });
     logger.info("Two-factor code verified successfully");
 
-    return redirect(homeRouteFor(user));
+    return redirect(afterLoginRoute(user, next));
   });
 
 export const impersonateUser = sysAdminActionClient
@@ -430,7 +464,7 @@ export const impersonateUser = sysAdminActionClient
     // Skip startSession so impersonation does not update the user's lastActive.
     const session = await auth.createSession(
       userId,
-      { impersonatedBy: ctx.user.id },
+      { impersonatedBy: ctx.user.id, twoFactorVerified: true },
       {
         sessionId: new ObjectId().toString(),
       },

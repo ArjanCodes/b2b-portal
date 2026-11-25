@@ -14,11 +14,12 @@ import {
 } from "@/components/ui/card";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
-import { isActiveOrg } from "@/lib/auth/policy";
+import { isActiveOrg, isOrganizationAdmin } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { organization } = await requireOrganization();
+  const { user, organization } = await requireOrganization();
+  const isAdmin = isOrganizationAdmin(user);
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -38,14 +39,21 @@ export default async function Page() {
         <Card>
           <CardHeader>
             <CardTitle>Organization Details</CardTitle>
-            <CardDescription>Update your organization details.</CardDescription>
+            <CardDescription>
+              {isAdmin
+                ? "Update your organization details."
+                : "View your organization details. Only organization admins can edit these settings."}
+            </CardDescription>
           </CardHeader>
           <CardContent>
-            <UpdateOrganizationForm name={organization.name} />
+            <UpdateOrganizationForm
+              name={organization.name}
+              readOnly={!isAdmin}
+            />
           </CardContent>
         </Card>
       </div>
-      {isActiveOrg(organization) ? (
+      {isActiveOrg(organization) && isAdmin ? (
         <div>
           <ApiKeySettings />
         </div>

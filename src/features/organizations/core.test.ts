@@ -1,12 +1,6 @@
-import { Currency, type Organization, type User } from "@prisma/client";
+import { Currency } from "@prisma/client";
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { createUser } from "@/features/auth/db";
-import {
-  listCurrencyLocks,
-  updateCustomer,
-  updateTaxIdForCustomer,
-} from "@/features/billing/stripe";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   currencyLock,
   currencyLockMessage,
@@ -18,127 +12,128 @@ import {
   updateStripeCustomer,
 } from "@/features/organizations/core";
 import { currencyForCountry } from "@/features/organizations/currency";
-import { createOrganization } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
-
-vi.mock("@/features/billing/stripe", () => ({
-  createCustomer: vi.fn(),
-  deleteCustomer: vi.fn(),
-  listCurrencyLocks: vi.fn(),
-  updateCustomer: vi.fn(),
-  updateTaxIdForCustomer: vi.fn(),
-}));
-vi.mock("@/lib/integrations/scaleway", () => ({ sendMail: vi.fn() }));
-vi.mock("@/features/auth/db", () => ({
-  createUser: vi.fn(),
-  getUsersByOrganization: vi.fn(),
-}));
-vi.mock("./db", () => ({
-  createOrganization: vi.fn(),
-  deleteOrganization: vi.fn(),
-}));
-
-const mockCustomerUpdate = vi.mocked(updateCustomer);
-const mockUpdateTaxIdForCustomer = vi.mocked(updateTaxIdForCustomer);
+import { STRIPE_ROUTES } from "../../../tests/fakes/routes";
+import { db, fake, seedPricedCourse } from "../../../tests/helpers/unit";
 
 const baseInput = {
   name: "Acme Inc",
   billingAddress: {
     line1: "1 Main St",
-    city: "Springfield",
-    postalCode: "12345",
-    country: "US",
+    city: "Amsterdam",
+    postalCode: "1000 AA",
+    country: "NL",
   },
-  taxId: "DE123456789",
+  taxId: "NL123456789B01",
   billingEmail: "billing@acme.test",
 };
 
-function makeStripeCustomer(country: string | null): Stripe.Customer {
-  return {
-    id: "cus_1",
-    address: country ? { country } : null,
-  } as Stripe.Customer;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-});
-
 describe("updateStripeCustomer", () => {
-  it("throws DomainError when the updated customer has no country and a new tax id was provided", async () => {
-    mockCustomerUpdate.mockResolvedValue(makeStripeCustomer(null) as never);
+  let customerId: string;
 
+  beforeEach(() => {
+    customerId = fake.stripe.seedCustomer({ name: "Old name" });
+  });
+
+  const taxIds = () =>
+    fake.stripe.listTaxIds(customerId).map(({ type, value }) => ({
+      type,
+      value,
+    }));
+
+  const registerTaxId = (value: string) =>
+    updateStripeCustomer(
+      { stripeCustomerId: customerId, taxId: null },
+      { ...baseInput, taxId: value },
+    );
+
+  const taxIdWrites = () => [
+    ...fake.requests(STRIPE_ROUTES.createTaxId),
+    ...fake.requests(STRIPE_ROUTES.deleteTaxId),
+  ];
+
+  it("replaces the old tax id with the new one", async () => {
+    await registerTaxId("NL000000000B01");
+
+    await updateStripeCustomer(
+      { stripeCustomerId: customerId, taxId: "NL000000000B01" },
+      baseInput,
+    );
+
+    expect(taxIds()).toEqual([{ type: "eu_vat", value: "NL123456789B01" }]);
+    expect(fake.stripe.getCustomer(customerId)).toMatchObject({
+      name: "Acme Inc",
+      email: "billing@acme.test",
+    });
+  });
+
+  it("throws DomainError when the updated customer has no country and a new tax id was provided", async () => {
     await expect(
       updateStripeCustomer(
-        { stripeCustomerId: "cus_1", taxId: null },
-        baseInput,
+        { stripeCustomerId: customerId, taxId: null },
+        {
+          ...baseInput,
+          billingAddress: { ...baseInput.billingAddress, country: "" },
+        },
       ),
     ).rejects.toThrow(DomainError);
 
-    expect(mockUpdateTaxIdForCustomer).not.toHaveBeenCalled();
+    expect(taxIds()).toEqual([]);
   });
 
-  it("propagates the DomainError when updateTaxIdForCustomer fails", async () => {
-    mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockRejectedValue(
-      new DomainError("Invalid tax ID for country US"),
-    );
+  it("refuses a tax id for a country Stripe has no tax id type for, and keeps the old one", async () => {
+    await registerTaxId("NL000000000B01");
 
     await expect(
       updateStripeCustomer(
-        { stripeCustomerId: "cus_1", taxId: null },
-        baseInput,
+        { stripeCustomerId: customerId, taxId: "NL000000000B01" },
+        {
+          ...baseInput,
+          billingAddress: { ...baseInput.billingAddress, country: "XX" },
+        },
       ),
-    ).rejects.toThrow("Invalid tax ID for country US");
+    ).rejects.toThrow("not supported for tax ids");
+
+    expect(taxIds()).toEqual([{ type: "eu_vat", value: "NL000000000B01" }]);
   });
 
   it("does not touch the tax id when it is unchanged", async () => {
-    mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
+    await registerTaxId("NL123456789B01");
+    const before = taxIdWrites().length;
 
     await updateStripeCustomer(
-      { stripeCustomerId: "cus_1", taxId: "DE123456789" },
+      { stripeCustomerId: customerId, taxId: "NL123456789B01" },
       baseInput,
     );
 
-    expect(mockUpdateTaxIdForCustomer).not.toHaveBeenCalled();
+    expect(taxIdWrites()).toHaveLength(before);
+    expect(taxIds()).toEqual([{ type: "eu_vat", value: "NL123456789B01" }]);
   });
 
   it("does not touch the tax id when no new tax id is provided", async () => {
-    mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
+    await registerTaxId("NL000000000B01");
+    const before = taxIdWrites().length;
 
     await updateStripeCustomer(
-      { stripeCustomerId: "cus_1", taxId: null },
+      { stripeCustomerId: customerId, taxId: "NL000000000B01" },
       { ...baseInput, taxId: "" },
     );
 
-    expect(mockUpdateTaxIdForCustomer).not.toHaveBeenCalled();
+    expect(taxIdWrites()).toHaveLength(before);
+    expect(taxIds()).toEqual([{ type: "eu_vat", value: "NL000000000B01" }]);
   });
 
-  it("propagates a rejection from stripe.customers.update", async () => {
-    mockCustomerUpdate.mockRejectedValue(new Error("stripe is down") as never);
+  it("propagates a rejection from the customer update and leaves the tax ids alone", async () => {
+    fake.failNext(STRIPE_ROUTES.updateCustomer, 1, 500, "stripe is down");
 
     await expect(
       updateStripeCustomer(
-        { stripeCustomerId: "cus_1", taxId: null },
+        { stripeCustomerId: customerId, taxId: null },
         baseInput,
       ),
     ).rejects.toThrow("stripe is down");
-  });
 
-  it("updates the tax id when a changed tax id and a country are present", async () => {
-    mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockResolvedValue();
-
-    await updateStripeCustomer(
-      { stripeCustomerId: "cus_1", taxId: "OLD123" },
-      baseInput,
-    );
-
-    expect(mockUpdateTaxIdForCustomer).toHaveBeenCalledWith(
-      "cus_1",
-      "DE123456789",
-      "US",
-    );
+    expect(taxIds()).toEqual([]);
   });
 });
 
@@ -217,15 +212,9 @@ describe("otherCurrency", () => {
 });
 
 describe("provisionOrganization currency", () => {
-  const mockCreateOrganization = vi.mocked(createOrganization);
-  const mockCreateUser = vi.mocked(createUser);
-
-  const provision = (
-    country: string,
-    currency?: Currency,
-  ): ReturnType<typeof provisionOrganization> =>
+  const provision = (country: string, currency?: Currency) =>
     provisionOrganization({
-      stripeCustomer: { existingId: "cus_1" },
+      stripeCustomer: { existingId: fake.stripe.seedCustomer() },
       organization: {
         name: "Acme Inc",
         billingAddress: { ...baseInput.billingAddress, country },
@@ -238,28 +227,22 @@ describe("provisionOrganization currency", () => {
       },
     });
 
-  beforeEach(() => {
-    mockCreateOrganization.mockResolvedValue({ id: "org-1" } as Organization);
-    mockCreateUser.mockResolvedValue({ id: "user-1" } as User);
-  });
+  const storedCurrency = async (id: string) =>
+    (await db.organization.findUniqueOrThrow({ where: { id } })).currency;
 
   it.each([
     ["US", Currency.usd],
     ["NL", Currency.eur],
   ])("derives the currency from billing country %s", async (country, currency) => {
-    await provision(country);
+    const { organization } = await provision(country);
 
-    expect(mockCreateOrganization).toHaveBeenCalledWith(
-      expect.objectContaining({ currency }),
-    );
+    expect(await storedCurrency(organization.id)).toBe(currency);
   });
 
   it("keeps an explicit currency over the country default", async () => {
-    await provision("NL", Currency.usd);
+    const { organization } = await provision("NL", Currency.usd);
 
-    expect(mockCreateOrganization).toHaveBeenCalledWith(
-      expect.objectContaining({ currency: Currency.usd }),
-    );
+    expect(await storedCurrency(organization.id)).toBe(Currency.usd);
   });
 });
 
@@ -378,51 +361,85 @@ describe("currencyLockMessage", () => {
   });
 });
 
-describe("findCurrencyLock", () => {
-  const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
+describe("currency locks in Stripe", () => {
+  let customerId: string;
+  let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
 
-  it("skips Stripe when the currency does not change", async () => {
+  beforeEach(async () => {
+    customerId = fake.stripe.seedCustomer();
+    ({ prices } = await seedPricedCourse());
+  });
+
+  const line = () => [{ priceId: prices.eur, quantity: 1 }];
+
+  it.each([
+    ["findCurrencyLock", findCurrencyLock],
+    ["findCurrencySwitchBlocker", findCurrencySwitchBlocker],
+  ] as const)("%s skips Stripe when the currency does not change", async (_name, find) => {
+    fake.stripe.seedInvoiceItem(customerId, prices.eur);
+
     await expect(
-      findCurrencyLock("cus_1", Currency.eur, Currency.eur),
+      find(customerId, Currency.eur, Currency.eur),
     ).resolves.toBeNull();
-    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
+    expect(fake.requests()).toEqual([]);
   });
 
-  it("returns the first open item", async () => {
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [{ id: "qt_1", status: "open" } as Stripe.Quote],
-      invoices: [],
-      invoiceItems: [],
-    });
+  it("finds no lock when nothing is in flight", async () => {
+    fake.stripe.seedInvoice(customerId, line(), { status: "paid" });
+    fake.stripe.seedQuote({ customerId, status: "canceled", lines: line() });
 
     await expect(
-      findCurrencyLock("cus_1", Currency.eur, Currency.usd),
-    ).resolves.toEqual({ kind: "quote", id: "qt_1" });
-  });
-});
-
-describe("findCurrencySwitchBlocker", () => {
-  const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
-
-  it("skips Stripe when the currency does not change", async () => {
-    await expect(
-      findCurrencySwitchBlocker("cus_1", Currency.eur, Currency.eur),
+      findCurrencyLock(customerId, Currency.eur, Currency.usd),
     ).resolves.toBeNull();
-    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
   });
 
-  it("decides from the customer's open items", async () => {
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [],
-      invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice],
-      invoiceItems: [],
-    });
+  it.each([
+    [
+      "an open quote",
+      () =>
+        fake.stripe.seedQuote({ customerId, status: "open", lines: line() }),
+      "quote",
+    ],
+    [
+      "a draft quote",
+      () =>
+        fake.stripe.seedQuote({ customerId, status: "draft", lines: line() }),
+      "quote",
+    ],
+    [
+      "a pending invoice item",
+      () => fake.stripe.seedInvoiceItem(customerId, prices.eur),
+      "invoiceItem",
+    ],
+    [
+      "an open invoice",
+      () => fake.stripe.seedInvoice(customerId, line(), { status: "open" }),
+      "invoice",
+    ],
+  ] as const)("finds %s", async (_name, seed, kind) => {
+    const id = seed();
 
     await expect(
-      findCurrencySwitchBlocker("cus_1", Currency.eur, Currency.usd),
-    ).resolves.toBe(
+      findCurrencyLock(customerId, Currency.eur, Currency.usd),
+    ).resolves.toEqual({ kind, id });
+  });
+
+  it.each([
+    [
+      "an open invoice",
+      () => fake.stripe.seedInvoice(customerId, line(), { status: "open" }),
       "An invoice in EUR is still open. Pay or cancel it before switching to USD.",
-    );
-    expect(mockListCurrencyLocks).toHaveBeenCalledWith("cus_1");
+    ],
+    [
+      "a pending invoice item",
+      () => fake.stripe.seedInvoiceItem(customerId, prices.eur),
+      "A pending invoice item in EUR blocks the switch. Remove it before switching to USD.",
+    ],
+  ] as const)("blocks the switch with %s", async (_name, seed, message) => {
+    seed();
+
+    await expect(
+      findCurrencySwitchBlocker(customerId, Currency.eur, Currency.usd),
+    ).resolves.toBe(message);
   });
 });

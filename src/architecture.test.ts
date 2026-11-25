@@ -8,12 +8,14 @@ const SRC_ROOT = path.join(REPO_ROOT, "src");
 const FEATURES_ROOT = path.join(SRC_ROOT, "features");
 const LIB_DB_PATH = path.join(SRC_ROOT, "lib", "db.ts");
 const LIB_STRIPE_PATH = path.join(SRC_ROOT, "lib", "integrations", "stripe.ts");
+const LIB_TEAMS_PATH = path.join(SRC_ROOT, "lib", "integrations", "teams.ts");
 
 const MODEL_OWNERS: Record<string, string> = {
   user: "auth",
   session: "auth",
   emailVerificationCode: "auth",
   passwordResetToken: "auth",
+  twoFactorAttempt: "auth",
   invitation: "organizations",
   organization: "organizations",
   course: "courses",
@@ -21,7 +23,55 @@ const MODEL_OWNERS: Record<string, string> = {
   seat: "seats",
   invoiceFulfillment: "billing",
   invoiceLineFulfillment: "billing",
+  event: "events",
 };
+
+const MEMBER_ORGANIZATION_ACTIONS: Record<string, string> = {
+  "src/features/learners/actions.ts#createLearnerAction":
+    "Any organization member can create learners",
+  "src/features/learners/actions.ts#bulkCreateLearnersAction":
+    "Any organization member can bulk-create learners",
+  "src/features/learners/actions.ts#deleteLearnerAction":
+    "Any organization member can delete learners",
+  "src/features/learners/actions.ts#updateLearnerDetailsAction":
+    "Any organization member can edit learner details",
+  "src/features/learners/actions.ts#assignSeatToLearnerAction":
+    "Any organization member can assign seats to learners",
+  "src/features/learners/actions.ts#unassignSeatFromLearnerAction":
+    "Any organization member can unassign seats from learners",
+  "src/features/seats/actions.ts#assignSeatAction":
+    "Any organization member can assign course seats",
+  "src/features/seats/actions.ts#bulkSeatAssignmentAction":
+    "Any organization member can bulk-assign course seats",
+  "src/features/seats/actions.ts#unassignSeatAction":
+    "Any organization member can unassign course seats",
+  "src/features/orders/actions.ts#createOrderAction":
+    "Ordering is open to active organization members until gated separately",
+  "src/features/orders/actions.ts#validatePromoCodeAction":
+    "Read-only promo code lookup during order entry",
+  "src/features/quotes/actions.ts#createCustomerQuoteAction":
+    "Quoting is open to active organization members until gated separately, like ordering",
+  "src/features/quotes/actions.ts#acceptCustomerQuoteAction":
+    "Accepting a quote is open to active organization members until gated separately, like ordering",
+  "src/features/quotes/actions.ts#declineCustomerQuoteAction":
+    "Declining a quote is open to active organization members until gated separately, like ordering",
+};
+
+const NON_ADMIN_ORG_CLIENTS = new Set([
+  "organizationActionClient",
+  "activeOrganizationActionClient",
+]);
+
+function rootOfChain(expr: ts.Expression): ts.Expression {
+  let current: ts.Expression = expr;
+  while (
+    ts.isCallExpression(current) ||
+    ts.isPropertyAccessExpression(current)
+  ) {
+    current = current.expression;
+  }
+  return current;
+}
 
 const toPosix = (filePath: string) => filePath.split(path.sep).join("/");
 
@@ -419,6 +469,24 @@ describe("repository architecture boundaries", () => {
     expect(violations).toEqual([]);
   });
 
+  it("imports @/lib/integrations/teams only in src/features/events/core.ts", () => {
+    const violations: string[] = [];
+
+    for (const filePath of SOURCE_FILES) {
+      const rel = toRelative(filePath);
+      if (rel === "src/features/events/core.ts") continue;
+
+      const imports = FILE_IMPORTS.get(filePath) ?? [];
+      if (imports.some((imp) => imp.resolved === LIB_TEAMS_PATH)) {
+        violations.push(
+          `${rel}: Do not import @/lib/integrations/teams directly. Record an event with recordEvent() from @/features/events/core.`,
+        );
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
   it("forbids feature-root index.ts and index.tsx barrels", () => {
     const violations: string[] = [];
 
@@ -550,5 +618,95 @@ describe("repository architecture boundaries", () => {
         workers.text === "1",
       "playwright.config.ts must set `workers: 1` because all E2E specs share one app, database, and fake server.",
     ).toBe(true);
+  });
+
+  it("requires every organization action to use an admin gate or opt out explicitly", () => {
+    const foundMemberActions = new Map<
+      string,
+      { rel: string; line: number; name: string; client: string }
+    >();
+    const errors: string[] = [];
+    const ADMIN_FIX =
+      "If it changes money or access, switch to `organizationAdminActionClient` or `activeOrganizationAdminActionClient` from '@/lib/safe-action'. Otherwise, opt out explicitly in MEMBER_ORGANIZATION_ACTIONS in src/architecture.test.ts.";
+
+    for (const filePath of SOURCE_FILES) {
+      const rel = toRelative(filePath);
+      if (rel === "src/lib/safe-action.ts") continue;
+
+      const sourceFile = PARSED_FILES.get(filePath);
+      if (!sourceFile) continue;
+
+      const declaredRoots = new Set<ts.Node>();
+
+      for (const stmt of sourceFile.statements) {
+        if (!ts.isVariableStatement(stmt)) continue;
+
+        for (const decl of stmt.declarationList.declarations) {
+          if (
+            !ts.isIdentifier(decl.name) ||
+            !decl.initializer ||
+            !ts.isCallExpression(decl.initializer) ||
+            !ts.isPropertyAccessExpression(decl.initializer.expression)
+          ) {
+            continue;
+          }
+
+          const method = decl.initializer.expression.name.text;
+          if (method !== "action" && method !== "stateAction") continue;
+
+          const root = rootOfChain(decl.initializer);
+          if (!ts.isIdentifier(root) || !NON_ADMIN_ORG_CLIENTS.has(root.text)) {
+            continue;
+          }
+
+          declaredRoots.add(root);
+          const { line } = sourceFile.getLineAndCharacterOfPosition(
+            decl.getStart(sourceFile),
+          );
+          foundMemberActions.set(`${rel}#${decl.name.text}`, {
+            rel,
+            line: line + 1,
+            name: decl.name.text,
+            client: root.text,
+          });
+        }
+      }
+
+      const visit = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node)) return;
+        if (
+          ts.isIdentifier(node) &&
+          NON_ADMIN_ORG_CLIENTS.has(node.text) &&
+          !declaredRoots.has(node)
+        ) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          );
+          errors.push(
+            `${rel}:${line + 1}: \`${node.text}\` allows non-admin members, so build each action from it directly in a top-level \`export const <name> = ${node.text}...action(...)\`. ${ADMIN_FIX}`,
+          );
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sourceFile);
+    }
+
+    for (const [key, info] of foundMemberActions) {
+      if (!(key in MEMBER_ORGANIZATION_ACTIONS)) {
+        errors.push(
+          `${info.rel}:${info.line}: Action \`${info.name}\` uses \`${info.client}\`, which allows non-admin members. ${ADMIN_FIX}`,
+        );
+      }
+    }
+
+    for (const key of Object.keys(MEMBER_ORGANIZATION_ACTIONS)) {
+      if (!foundMemberActions.has(key)) {
+        errors.push(
+          `MEMBER_ORGANIZATION_ACTIONS entry \`${key}\` in src/architecture.test.ts no longer matches a non-admin organization action. Remove it.`,
+        );
+      }
+    }
+
+    expect(errors).toEqual([]);
   });
 });

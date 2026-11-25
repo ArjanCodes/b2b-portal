@@ -123,6 +123,17 @@ export const updateUserById = async (
   return user;
 };
 
+export const getUserNamesByIds = async (ids: string[]) => {
+  if (ids.length === 0) return new Map<string, string>();
+
+  const users = await db.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+
+  return new Map(users.map((user) => [user.id, user.name]));
+};
+
 export const getUsers = async () => {
   return db.user.findMany();
 };
@@ -168,4 +179,30 @@ export const updateSessionById = async (
   });
 
   return session;
+};
+
+export const createTwoFactorAttempt = async (userId: string) =>
+  db.twoFactorAttempt.create({ data: { userId } });
+
+export const countTwoFactorAttemptsSince = async (
+  userId: string,
+  since: Date,
+) =>
+  db.twoFactorAttempt.count({ where: { userId, attemptedAt: { gte: since } } });
+
+export const deleteTwoFactorAttempt = async (id: string) => {
+  await db.twoFactorAttempt.delete({ where: { id } });
+};
+
+export const deleteTwoFactorAttemptsBefore = async (
+  userId: string,
+  before: Date,
+) => {
+  await db.twoFactorAttempt.deleteMany({
+    where: { userId, attemptedAt: { lt: before } },
+  });
+};
+
+export const deleteTwoFactorAttemptsByUserId = async (userId: string) => {
+  await db.twoFactorAttempt.deleteMany({ where: { userId } });
 };

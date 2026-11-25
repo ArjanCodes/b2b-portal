@@ -40,8 +40,9 @@ model User {
   completedOnboardingTours OnboardingTour[] @default([])
   isOnboardingEnabled      Boolean          @default(true)
 
-  session      Session[]
-  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  session           Session[]
+  twoFactorAttempts TwoFactorAttempt[]
+  organization      Organization       @relation(fields: [organizationId], references: [id], onDelete: Cascade)
 
   @@index([organizationId])
   @@map("users")
@@ -58,6 +59,17 @@ model Session {
 
   @@index([userId])
   @@map("sessions")
+}
+
+model TwoFactorAttempt {
+  id          String   @id @default(auto()) @map("_id") @db.ObjectId
+  userId      String   @db.ObjectId
+  attemptedAt DateTime @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, attemptedAt])
+  @@map("two_factor_attempts")
 }
 
 model EmailVerificationCode {
@@ -263,4 +275,30 @@ model InvoiceLineFulfillment {
 
   @@unique([organizationId, stripeInvoiceId, lineKey])
   @@map("invoice_line_fulfillments")
+}
+
+enum EventType {
+  account_created
+  account_activated
+  order_placed
+  quote_requested
+  organization_approved
+  quote_accepted
+  invoice_finalized
+}
+
+/// Business events recorded once and fanned out to sinks.
+///
+model Event {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  type           EventType
+  organizationId String    @db.ObjectId
+  actorUserId    String?   @db.ObjectId
+  dedupeKey      String    @default(uuid())
+  payload        Json
+  createdAt      DateTime  @default(now())
+
+  @@unique([organizationId, dedupeKey])
+  @@index([createdAt(sort: Desc)])
+  @@map("events")
 }

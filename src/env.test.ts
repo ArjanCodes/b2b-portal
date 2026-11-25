@@ -56,4 +56,29 @@ describe("validateEnv", () => {
       expect(result.success).toBe(true);
     });
   });
+
+  describe("TEAMS_WEBHOOK_URL", () => {
+    test("is allowed when set to a valid URL in production", () => {
+      const result = validate({
+        TEAMS_WEBHOOK_URL: "https://example.logic.azure.com/workflows/abc",
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("is allowed when set to a valid URL in development", () => {
+      const result = validate({
+        APP_ENV: "development",
+        TEAMS_WEBHOOK_URL: "http://127.0.0.1:3102/teams/webhook",
+      });
+      expect(result.success).toBe(true);
+    });
+
+    test("is rejected when not a valid URL", () => {
+      const result = validate({ TEAMS_WEBHOOK_URL: "not-a-url" });
+      expect(result.success).toBe(false);
+      expect(result.error?.issues.map((issue) => issue.path[0])).toContain(
+        "TEAMS_WEBHOOK_URL",
+      );
+    });
+  });
 });

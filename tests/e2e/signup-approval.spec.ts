@@ -247,9 +247,14 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
     adminPage.getByRole("heading", { name: /^Awaiting review \(\d+\)$/ }),
   ).toBeVisible();
 
-  const inboxRow = adminPage.getByRole("link", {
-    name: new RegExp(details.organizationName),
-  });
+  const inboxRow = adminPage
+    .locator("section")
+    .filter({
+      has: adminPage.getByRole("heading", {
+        name: /^Awaiting review \(\d+\)$/,
+      }),
+    })
+    .getByRole("link", { name: new RegExp(details.organizationName) });
   await expect(inboxRow).toContainText(details.email);
   await inboxRow.click();
 
@@ -275,11 +280,7 @@ test("signs up, waits for approval, and unlocks once a sys admin approves", asyn
   // Once activated, the organization leaves the Inbox.
   await adminPage.goto("/admin");
   await expect(adminPage.getByRole("heading", { name: "Inbox" })).toBeVisible();
-  await expect(
-    adminPage.getByRole("link", {
-      name: new RegExp(details.organizationName),
-    }),
-  ).toBeHidden();
+  await expect(inboxRow).toBeHidden();
 
   await expect
     .poll(async () => {

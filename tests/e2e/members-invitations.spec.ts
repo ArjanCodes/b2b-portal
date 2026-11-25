@@ -111,7 +111,7 @@ test("an invited colleague accepts and joins the organization", async ({
   await page.goto("/dashboard/organization/members");
   const row = page.getByRole("row").filter({ hasText: inviteeEmail });
   await expect(row).toBeVisible();
-  await expect(row.getByText("active")).toBeVisible();
+  await expect(row.getByText("active", { exact: true })).toBeVisible();
 });
 
 test("a second invitation for a pending invitee is rejected", async ({

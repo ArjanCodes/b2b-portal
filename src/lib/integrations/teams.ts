@@ -1,91 +1,174 @@
-import type { Organization, User } from "@prisma/client";
-import { config, environment } from "@/config";
-import { retrieveInvoice } from "@/features/billing/stripe";
-import { formatCurrencyFromCents } from "@/lib/helpers/string";
-import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
-import { sendMail } from "./scaleway";
-
-const channels = {
-  b2b: "46c99415.arjancodes.com@emea.teams.ms",
+export type TeamsCardFact = {
+  label: string;
+  value: string;
 };
 
-export async function sendTeamsMessage(
-  subject: string,
-  content: string,
-  channel: string = channels.b2b,
-) {
-  if (environment !== "production") {
+export type TeamsCardAction = {
+  label: string;
+  url: string;
+};
+
+export type TeamsCardInput = {
+  title: string;
+  text: string;
+  facts?: readonly TeamsCardFact[];
+  action?: TeamsCardAction;
+};
+
+export type AdaptiveCardTextBlock = {
+  type: "TextBlock";
+  text: string;
+  weight?: "Bolder";
+  size?: "Medium";
+  wrap: true;
+};
+
+export type AdaptiveCardFactSet = {
+  type: "FactSet";
+  facts: { title: string; value: string }[];
+};
+
+export type AdaptiveCardBodyElement =
+  | AdaptiveCardTextBlock
+  | AdaptiveCardFactSet;
+
+export type AdaptiveCardOpenUrlAction = {
+  type: "Action.OpenUrl";
+  title: string;
+  url: string;
+};
+
+export type AdaptiveCard = {
+  $schema: "http://adaptivecards.io/schemas/adaptive-card.json";
+  type: "AdaptiveCard";
+  version: "1.4";
+  body: AdaptiveCardBodyElement[];
+  actions?: AdaptiveCardOpenUrlAction[];
+};
+
+export type TeamsWebhookPayload = {
+  type: "message";
+  attachments: [
+    {
+      contentType: "application/vnd.microsoft.card.adaptive";
+      contentUrl: null;
+      content: AdaptiveCard;
+    },
+  ];
+};
+
+const WEBHOOK_TIMEOUT_MS = 5_000;
+
+export function escapeMarkdown(text: string): string {
+  return text.replace(/[\\`*_~[\]()#>!|<-]/g, "\\$&");
+}
+
+export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
+  const body: AdaptiveCardBodyElement[] = [
+    {
+      type: "TextBlock",
+      text: escapeMarkdown(input.title),
+      weight: "Bolder",
+      size: "Medium",
+      wrap: true,
+    },
+    {
+      type: "TextBlock",
+      text: escapeMarkdown(input.text),
+      wrap: true,
+    },
+  ];
+
+  if (input.facts && input.facts.length > 0) {
+    body.push({
+      type: "FactSet",
+      facts: input.facts.map((fact) => ({
+        title: escapeMarkdown(fact.label),
+        value: escapeMarkdown(fact.value),
+      })),
+    });
+  }
+
+  const content: AdaptiveCard = {
+    $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+    type: "AdaptiveCard",
+    version: "1.4",
+    body,
+    ...(input.action
+      ? {
+          actions: [
+            {
+              type: "Action.OpenUrl",
+              title: input.action.label,
+              url: input.action.url,
+            },
+          ],
+        }
+      : {}),
+  };
+
+  return {
+    type: "message",
+    attachments: [
+      {
+        contentType: "application/vnd.microsoft.card.adaptive",
+        contentUrl: null,
+        content,
+      },
+    ],
+  };
+}
+
+async function logTeamsError(message: string): Promise<void> {
+  // Lazy-load logger so boot-time alerts still work when APP_ENV itself is invalid.
+  try {
+    const { logger } = await import("@/lib/helpers/logger");
+    logger.error(message);
+  } catch {
+    console.error(message);
+  }
+}
+
+function describeFetchError(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return "unknown error";
+  }
+  const code =
+    error.cause instanceof Error && "code" in error.cause
+      ? String(error.cause.code)
+      : undefined;
+  return code ? `${error.message} (${code})` : error.message;
+}
+
+export async function sendTeamsCard(input: TeamsCardInput): Promise<void> {
+  const webhookUrl = process.env.TEAMS_WEBHOOK_URL?.trim();
+  if (!webhookUrl) {
     return;
   }
 
-  await sendMail({
-    to: channel,
-    subject,
-    html: content,
-  });
-}
-
-export async function handleAccountCreatedEvent(organization: Organization) {
-  const subject = "New account created";
-  const content = `Organization ${organization.name} has created an account and is pending approval.`;
-
-  await sendTeamsMessage(subject, content);
-}
-
-export async function handleOrderPlacedEvent(
-  organizationName: string,
-  invoiceFinalizationPolicy: string,
-  invoiceId: string,
-  quantity: number,
-  productName: string,
-) {
-  const invoice = await retrieveInvoice(invoiceId);
-
-  const shouldAutoFinalize =
-    config.featureFlags.automaticallyFinalizeInvoice &&
-    invoiceFinalizationPolicy === "AUTOMATIC";
-
-  const isManual = !shouldAutoFinalize;
-
-  const totalAmount = formatCurrencyFromCents(
-    invoice.total,
-    invoice.currency,
-    "nl-NL",
-  );
-
-  const invoiceLink = stripeDashboardUrl("invoices", invoice.id);
-
-  const subject = `New order placed for ${organizationName} ${invoiceFinalizationPolicy === "MANUAL" ? "(Approval Needed)" : ""}`;
-  let content = `Organization ${organizationName} has placed an order for ${quantity} seats of ${productName} (total: ${totalAmount}).`;
-
-  if (isManual) {
-    content += ` <a href="${invoiceLink}">Finalize the invoice here</a>`;
-  } else {
-    content += ` <a href="${invoiceLink}">View invoice</a>`;
+  if (!URL.canParse(webhookUrl)) {
+    await logTeamsError("Teams webhook request skipped: invalid webhook URL");
+    return;
   }
 
-  await sendTeamsMessage(subject, content);
-}
+  const payload = buildTeamsCard(input);
 
-export async function notifyQuoteRequested(params: {
-  organizationName: string;
-  courseName: string;
-  quantity: number;
-  quoteId: string;
-}) {
-  const { organizationName, courseName, quantity, quoteId } = params;
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
+    });
 
-  const quoteLink = stripeDashboardUrl("quotes", quoteId);
-
-  const subject = `Quote requested by ${organizationName}`;
-  const content = `Organization ${organizationName} has requested a quote for ${quantity} seats of ${courseName}. <a href="${quoteLink}">Review the draft quote here</a>`;
-
-  await sendTeamsMessage(subject, content);
-}
-
-export async function handleActivateAccountEvent(user: User) {
-  const subject = "Account activated";
-  const content = `User ${user.email} has activated their account.`;
-
-  await sendTeamsMessage(subject, content);
+    if (!response.ok) {
+      await logTeamsError(
+        `Teams webhook request failed with status ${response.status}`,
+      );
+    }
+  } catch (error) {
+    await logTeamsError(
+      `Teams webhook request failed: ${describeFetchError(error)}`,
+    );
+  }
 }
