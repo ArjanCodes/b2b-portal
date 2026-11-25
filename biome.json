@@ -19,7 +19,9 @@
     "./lint/single-source-stripe-metadata-key.grit",
     "./lint/no-raw-zod-email.grit",
     "./lint/prisma-nullable-date-range.grit",
-    "./lint/prisma-claim-row-creation.grit"
+    "./lint/prisma-claim-row-creation.grit",
+    "./lint/no-prefetched-api-link.grit",
+    "./lint/no-raw-response-in-private-routes.grit"
   ],
   "vcs": {
     "enabled": true,

@@ -81,8 +81,6 @@ export default async function Page() {
               .map((course) => ({
                 name: course.name,
                 id: course.id,
-                // `seats` from getCoursesWithAvailableSeats is already filtered
-                // to unassigned seats, so its length is the available count.
                 availableSeats: course.seats.length,
               }))}
             disabled={!isActiveOrg(organization)}

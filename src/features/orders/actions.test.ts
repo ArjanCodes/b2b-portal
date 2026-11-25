@@ -158,4 +158,26 @@ describe("createOrderAction", () => {
     expect(result.serverError).toBe("Course not found");
     expect(mockConstructInvoice).not.toHaveBeenCalled();
   });
+
+  it("resolves promoDiscountPct server-side and ignores any client-supplied discount percentage", async () => {
+    mockGetCourseByStripeId.mockResolvedValue(makeCourse());
+    mockResolvePromoDiscountPct.mockResolvedValue(15);
+
+    await createOrderAction({
+      ...input,
+      promoCode: "SAVE15",
+      ...({ promoDiscountPct: 99, discountPercentage: 99 } as Record<
+        string,
+        unknown
+      >),
+    });
+
+    expect(mockResolvePromoDiscountPct).toHaveBeenCalledWith(
+      "SAVE15",
+      "cus_123",
+    );
+    expect(mockConstructInvoice).toHaveBeenCalledWith(
+      expect.objectContaining({ promoDiscountPct: 15 }),
+    );
+  });
 });
