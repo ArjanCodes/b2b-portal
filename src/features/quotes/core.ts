@@ -1,14 +1,19 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import {
+  finalizeAndSendInvoiceIfNeeded,
   findApplicableCoupon,
+  orderInvoiceSettings,
   paymentTermDaysFor,
   summarizeLines,
 } from "@/features/billing/core";
+import { updateDraftInvoice } from "@/features/billing/stripe";
 import {
+  acceptQuote,
   cancelQuote,
   createQuote,
   finalizeQuote,
+  retrieveQuote,
 } from "@/features/quotes/stripe";
 import { DomainError } from "@/lib/errors";
 import { bestEffort } from "@/lib/helpers/best-effort";
@@ -126,8 +131,7 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     throw new DomainError(`Quote ${quote.id} has no currency`);
   }
 
-  const isExpired =
-    quote.status === "open" && quote.expires_at * 1000 < Date.now();
+  const isExpired = quote.status === "open" && !isOpenQuote(quote);
 
   return {
     id: quote.id,
@@ -159,4 +163,45 @@ export function generatedInvoiceOf(quote: Stripe.Quote): Stripe.Invoice {
   }
 
   return invoice;
+}
+
+export function isOpenQuote(quote: Stripe.Quote): boolean {
+  return quote.status === "open" && quote.expires_at * 1000 >= Date.now();
+}
+
+export async function acceptQuoteIntoInvoice(
+  quoteId: string,
+  organization: Organization,
+): Promise<Stripe.Invoice> {
+  const quote = await acceptQuote(quoteId);
+  const lines = (quote.line_items?.data ?? []).map((line) => ({
+    quantity: line.quantity ?? 1,
+    productName: line.description ?? "",
+  }));
+  const invoice = await updateDraftInvoice(
+    generatedInvoiceOf(quote).id,
+    orderInvoiceSettings(organization, lines, quote.metadata?.reference),
+  );
+
+  await finalizeAndSendInvoiceIfNeeded(invoice, organization);
+
+  return invoice;
+}
+
+export async function retrieveOpenQuoteOf(
+  organization: Organization,
+  quoteId: string,
+): Promise<Stripe.Quote> {
+  const { stripeCustomerId } = organization;
+  const quote = stripeCustomerId ? await retrieveQuote(quoteId) : null;
+
+  if (!quote || customerIdOf(quote) !== stripeCustomerId) {
+    throw new DomainError("Quote not found");
+  }
+
+  if (!isOpenQuote(quote)) {
+    throw new DomainError("This quote is no longer open");
+  }
+
+  return quote;
 }

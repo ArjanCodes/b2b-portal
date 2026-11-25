@@ -14,7 +14,9 @@ export const finalizeQuote = async (quoteId: string) => {
 };
 
 export const acceptQuote = async (quoteId: string) => {
-  return await stripe.quotes.accept(quoteId, { expand: ["invoice"] });
+  return await stripe.quotes.accept(quoteId, {
+    expand: ["invoice", "line_items"],
+  });
 };
 
 export const cancelQuote = async (quoteId: string) => {

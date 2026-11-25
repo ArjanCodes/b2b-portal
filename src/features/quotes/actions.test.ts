@@ -3,22 +3,26 @@ import { revalidatePath } from "next/cache";
 import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
+import { updateDraftInvoice } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
+  acceptCustomerQuoteAction,
   acceptQuoteAction,
   cancelQuoteAction,
   createCustomerQuoteAction,
   createQuoteAction,
+  declineCustomerQuoteAction,
 } from "@/features/quotes/actions";
-import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
+import { buildQuoteParams } from "@/features/quotes/core";
 import {
   acceptQuote,
   cancelQuote,
   createQuote,
   finalizeQuote,
+  retrieveQuote,
 } from "@/features/quotes/stripe";
 import { logger } from "@/lib/helpers/logger";
 import { notifyQuoteCreated } from "@/lib/integrations/teams";
@@ -87,12 +91,9 @@ vi.mock("@/lib/safe-action", async () => {
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 vi.mock("@/features/quotes/core", async (importOriginal) => ({
-  createFinalizedQuote: (
-    await importOriginal<typeof import("@/features/quotes/core")>()
-  ).createFinalizedQuote,
+  ...(await importOriginal<typeof import("@/features/quotes/core")>()),
   buildQuoteParams: vi.fn(),
   toQuoteView: vi.fn(),
-  generatedInvoiceOf: vi.fn(),
 }));
 
 vi.mock("@/features/quotes/stripe", () => ({
@@ -116,8 +117,15 @@ vi.mock("@/features/courses/db", () => ({
   getCourseByStripeId: vi.fn(),
 }));
 
-vi.mock("@/features/billing/core", () => ({
+vi.mock("@/features/billing/core", async (importOriginal) => ({
+  orderInvoiceSettings: (
+    await importOriginal<typeof import("@/features/billing/core")>()
+  ).orderInvoiceSettings,
   finalizeAndSendInvoiceIfNeeded: vi.fn(),
+}));
+
+vi.mock("@/features/billing/stripe", () => ({
+  updateDraftInvoice: vi.fn(),
 }));
 
 vi.mock("@/lib/integrations/teams", () => ({
@@ -133,7 +141,6 @@ vi.mock("@/features/inbox/load", () => ({
 }));
 
 const mockBuildQuoteParams = vi.mocked(buildQuoteParams);
-const mockGeneratedInvoiceOf = vi.mocked(generatedInvoiceOf);
 const mockCreateQuote = vi.mocked(createQuote);
 const mockFinalizeQuote = vi.mocked(finalizeQuote);
 const mockAcceptQuote = vi.mocked(acceptQuote);
@@ -372,17 +379,33 @@ describe("acceptQuoteAction", () => {
     const organization = makeOrganization();
     mockGetOrganizationById.mockResolvedValue(organization);
     const invoice = { id: "in_9", object: "invoice" } as Stripe.Invoice;
-    const accepted = makeQuote({ status: "accepted", invoice });
+    const completed = { ...invoice, description: "3 x Course" };
+    const accepted = makeQuote({
+      status: "accepted",
+      invoice,
+      metadata: { reference: "PO-1" },
+      line_items: {
+        data: [{ quantity: 3, description: "Course" }],
+      } as Stripe.ApiList<Stripe.LineItem>,
+    });
     mockAcceptQuote.mockResolvedValue(accepted);
-    mockGeneratedInvoiceOf.mockReturnValue(invoice);
+    vi.mocked(updateDraftInvoice).mockResolvedValue(
+      completed as Stripe.Response<Stripe.Invoice>,
+    );
 
     const result = await acceptQuoteAction(input);
 
     expect(result?.serverError).toBeUndefined();
     expect(mockAcceptQuote).toHaveBeenCalledWith("qt_1");
-    expect(mockGeneratedInvoiceOf).toHaveBeenCalledWith(accepted);
+    expect(updateDraftInvoice).toHaveBeenCalledWith(
+      "in_9",
+      expect.objectContaining({
+        description: "3 x Course",
+        custom_fields: [{ name: "Reference", value: "PO-1" }],
+      }),
+    );
     expect(mockFinalizeAndSendInvoiceIfNeeded).toHaveBeenCalledWith(
-      invoice,
+      completed,
       organization,
     );
   });
@@ -497,5 +520,104 @@ describe("createCustomerQuoteAction", () => {
     expect(result?.serverError).toBe("This course is not available in USD");
     expect(mockCreateQuote).not.toHaveBeenCalled();
     expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
+  });
+});
+
+describe.each([
+  ["acceptCustomerQuoteAction", acceptCustomerQuoteAction],
+  ["declineCustomerQuoteAction", declineCustomerQuoteAction],
+] as const)("%s refuses", (_name, action) => {
+  const futureExpiry = Math.floor(Date.now() / 1000) + 86_400;
+
+  it.each<{ name: string; quote: Stripe.Quote | null; message: string }>([
+    {
+      name: "another organization's quote",
+      quote: makeQuote({
+        status: "open",
+        customer: "cus_other",
+        expires_at: futureExpiry,
+      }),
+      message: "Quote not found",
+    },
+    {
+      name: "a quote that does not exist",
+      quote: null,
+      message: "Quote not found",
+    },
+    ...(["draft", "accepted", "canceled"] as const).map((status) => ({
+      name: `a ${status} quote`,
+      quote: makeQuote({ status, expires_at: futureExpiry }),
+      message: "This quote is no longer open",
+    })),
+    {
+      name: "an expired quote",
+      quote: makeQuote({
+        status: "open",
+        expires_at: futureExpiry - 2 * 86_400,
+      }),
+      message: "This quote is no longer open",
+    },
+  ])("$name", async ({ quote, message }) => {
+    vi.mocked(retrieveQuote).mockResolvedValue(quote);
+
+    const result = await action({ quoteId: "qt_1" });
+
+    expect(result?.serverError).toBe(message);
+    expect(mockAcceptQuote).not.toHaveBeenCalled();
+    expect(mockCancelQuote).not.toHaveBeenCalled();
+  });
+
+  it("an organization without a Stripe customer", async () => {
+    requestingOrganization.current = makeOrganization({
+      stripeCustomerId: null,
+    });
+
+    const result = await action({ quoteId: "qt_1" });
+
+    expect(result?.serverError).toBe("Quote not found");
+    expect(retrieveQuote).not.toHaveBeenCalled();
+  });
+});
+
+describe("customer decisions on an open quote of their own organization", () => {
+  beforeEach(() => {
+    vi.mocked(retrieveQuote).mockResolvedValue(
+      makeQuote({
+        status: "open",
+        expires_at: Math.floor(Date.now() / 1000) + 86_400,
+      }),
+    );
+  });
+
+  it("accept goes through the sysadmin accept path", async () => {
+    const invoice = { id: "in_9", object: "invoice" } as Stripe.Invoice;
+    mockAcceptQuote.mockResolvedValue(
+      makeQuote({ status: "accepted", invoice }),
+    );
+    vi.mocked(updateDraftInvoice).mockResolvedValue(
+      invoice as Stripe.Response<Stripe.Invoice>,
+    );
+
+    const result = await acceptCustomerQuoteAction({ quoteId: "qt_1" });
+
+    expect(result?.serverError).toBeUndefined();
+    expect(mockAcceptQuote).toHaveBeenCalledWith("qt_1");
+    expect(mockFinalizeAndSendInvoiceIfNeeded).toHaveBeenCalledWith(
+      invoice,
+      requestingOrganization.current,
+    );
+    expect(resetInboxCountMemo).toHaveBeenCalled();
+    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
+  });
+
+  it("decline cancels the quote", async () => {
+    mockCancelQuote.mockResolvedValue(makeQuote({ status: "canceled" }));
+
+    const result = await declineCustomerQuoteAction({ quoteId: "qt_1" });
+
+    expect(result?.serverError).toBeUndefined();
+    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
+    expect(mockAcceptQuote).not.toHaveBeenCalled();
+    expect(resetInboxCountMemo).toHaveBeenCalled();
   });
 });
