@@ -12,6 +12,7 @@ import {
   acceptQuoteIntoInvoice,
   buildQuoteParams,
   createFinalizedQuote,
+  emailQuoteToAdmins,
   retrieveOpenQuoteOf,
 } from "@/features/quotes/core";
 import {
@@ -20,6 +21,7 @@ import {
   quoteIdSchema,
 } from "@/features/quotes/schema";
 import { cancelQuote } from "@/features/quotes/stripe";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import {
   ActionError,
@@ -83,6 +85,13 @@ export const createQuoteAction = sysAdminActionClient
     });
 
     const quote = await createFinalizedQuote(params);
+
+    await bestEffort(`email quote ${quote.id} to the organization admins`, () =>
+      emailQuoteToAdmins(organization, quote, {
+        courseName: course.name,
+        seats: quantity,
+      }),
+    );
 
     revalidatePath(`/admin/organizations/${organizationId}`);
 
