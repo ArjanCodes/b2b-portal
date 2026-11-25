@@ -244,17 +244,20 @@ model InvoiceFulfillment {
 /// One claimed line of a Stripe invoice, in the same ledger.
 ///
 /// The row itself is the claim: creating it is a single insert against the
-/// unique index, so of two concurrent deliveries exactly one creates the row
-/// and does the line's work, and giving a failed claim back is a single
-/// delete. `fulfilledAt` is set once the work behind the claim is done, which
-/// is what lets a later delivery tell a finished line from one still in
-/// flight. Same tenant scoping, and the same deliberate lack of a relation
-/// field, as `InvoiceFulfillment` above.
+/// unique index, so of two concurrent deliveries exactly one creates the row.
+/// `claimedAt` is the claim's lease and its owner's fencing token: a claim
+/// older than the lease can be taken over by a later delivery, and only the
+/// delivery whose token still matches can mark the line fulfilled. Rows from
+/// before the lease existed have no `claimedAt` and lease from `createdAt`.
+/// `fulfilledAt` is set once the work behind the claim is done. Same tenant
+/// scoping, and the same deliberate lack of a relation field, as
+/// `InvoiceFulfillment` above.
 model InvoiceLineFulfillment {
   id              String    @id @default(auto()) @map("_id") @db.ObjectId
   organizationId  String    @db.ObjectId
   stripeInvoiceId String
   lineKey         String
+  claimedAt       DateTime?
   fulfilledAt     DateTime?
   createdAt       DateTime  @default(now())
 

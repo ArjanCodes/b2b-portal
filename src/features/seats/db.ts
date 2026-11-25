@@ -210,8 +210,9 @@ export const createMissingSeatsForCourse = async (
   quantity: number,
   stripeInvoiceId: string,
   durationDays: number | null,
+  client: Prisma.TransactionClient = db,
 ) => {
-  const existing = await db.seat.count({
+  const existing = await client.seat.count({
     where: { courseId, organizationId, stripeInvoiceId },
   });
 
@@ -220,7 +221,7 @@ export const createMissingSeatsForCourse = async (
     return 0;
   }
 
-  await db.seat.createMany({
+  await client.seat.createMany({
     data: Array.from({ length: missing }, () => ({
       courseId,
       organizationId,
