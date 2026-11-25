@@ -102,7 +102,9 @@ test("a link opens the Accept confirmation, and only confirming accepts the quot
   await expect(page.getByText("Quote accepted")).toBeVisible();
   await expect(page).toHaveURL("/dashboard/organization/quotes");
   const row = page.getByRole("row").filter({ hasText: number });
-  await expect(row.getByText("Accepted").filter({ visible: true })).toBeVisible();
+  await expect(
+    row.getByText("Accepted").filter({ visible: true }),
+  ).toBeVisible();
   await expect(row.getByRole("button", { name: "Accept" })).toHaveCount(0);
   expect(fake.stripe.getQuote(quoteId)?.status).toBe("accepted");
 
@@ -150,7 +152,9 @@ test("a link opens the Decline confirmation, cancel keeps the quote, and Decline
     .click();
 
   await expect(page.getByText("Quote declined")).toBeVisible();
-  await expect(row.getByText("Canceled").filter({ visible: true })).toBeVisible();
+  await expect(
+    row.getByText("Canceled").filter({ visible: true }),
+  ).toBeVisible();
   expect(fake.stripe.getQuote(quoteId)?.status).toBe("canceled");
 
   await context.clearCookies();
