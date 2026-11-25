@@ -7,19 +7,11 @@ export type TaxCalculation = {
   amountTotal: number;
   tax: {
     amount: number;
-    /** The applied rate as a display percentage, e.g. 21 for NL VAT. */
     pct: number;
     type: "exclusive" | "reverse-charge" | "zero-rated";
   };
 };
 
-/**
- * Computes VAT for an order from the customer's billing country:
- * - NL: 21% exclusive VAT.
- * - Other EU: reverse-charge (0).
- * - Outside EU: zero-rated (0).
- * Amounts are in minor units (cents).
- */
 export function calculateTax(country: string, amount: number): TaxCalculation {
   if (country === "NL") {
     const taxAmount = Math.round(amount * NL_VAT_RATE);
@@ -42,12 +34,6 @@ export function calculateTax(country: string, amount: number): TaxCalculation {
   };
 }
 
-/**
- * Maps a Stripe invoice into a render-ready order confirmation view model.
- * Amounts are left in minor units (cents) so the view can format them with the
- * shared currency helpers; only the line-item math and status label are
- * computed here.
- */
 export function toOrderConfirmation(invoice: Stripe.Invoice) {
   return {
     number: invoice.number,

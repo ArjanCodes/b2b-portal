@@ -1,15 +1,5 @@
 import { CheckCircle2 } from "lucide-react";
 
-/**
- * Shown at the top of every dashboard page while an organization is still
- * pending manual review. The tone is deliberately reassuring — the account
- * works; ordering courses and assigning seats simply unlock after approval.
- * It promises no timeframe (there is no SLA) and discourages duplicate
- * sign-ups. See issue #98.
- *
- * Theme-native surface (the dark card, not a grey slab) defined by a subtle
- * brand-mint border — dark mode is the primary view.
- */
 export const PendingApprovalAlert = () => (
   <div
     role="status"
