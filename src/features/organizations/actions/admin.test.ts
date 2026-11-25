@@ -4,571 +4,662 @@ import {
   type Organization,
   type User,
 } from "@prisma/client";
-import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  getUserByEmail,
-  getUserById,
-  updateUserById,
-} from "@/features/auth/db";
-import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
-import { listCurrencyLocks } from "@/features/billing/stripe";
-import {
   adminCurrencySwitchBlockerAction,
+  adminReinviteUserAction,
   adminSendPasswordResetLinkAction,
   adminSetOrganizationCurrencyAction,
   adminUpdateOrganizationAction,
   adminUpdateUserAction,
   createOrganizationAction,
+  createUserAction,
+  deleteOrganizationAction,
+  deleteUserAction,
+  sendPasswordResetAction,
+  updateOrganizationStatusAction,
 } from "@/features/organizations/actions/admin";
-import { provisionOrganization } from "@/features/organizations/core";
 import {
-  deleteInvitationById,
-  getInvitationById,
-  getOrganizationById,
-  updateInvitationById,
-  updateOrganizationById,
-} from "@/features/organizations/db";
-import { createAndSendInvitation } from "@/features/organizations/invitations";
+  db,
+  fake,
+  seedOrganization,
+  seedPricedCourse,
+  seedUser,
+  signInAsMember,
+  signInAsSysAdmin,
+} from "../../../../tests/helpers/unit";
 
-vi.mock("@/lib/safe-action", async () => {
-  const { DomainError } =
-    await vi.importActual<typeof import("@/lib/errors")>("@/lib/errors");
-
-  class ActionError extends DomainError {}
-
-  type Handler = (args: { parsedInput: unknown }) => Promise<unknown>;
-
-  return {
-    ActionError,
-    sysAdminActionClient: {
-      inputSchema: (schema: { parse: (value: unknown) => unknown }) => ({
-        action: (handler: Handler) => async (input: unknown) => {
-          const parsedInput = schema.parse(input);
-          try {
-            return { data: await handler({ parsedInput }) };
-          } catch (error) {
-            if (error instanceof DomainError) {
-              return { serverError: error.message };
-            }
-            throw error;
-          }
-        },
-      }),
-    },
-  };
-});
-
+vi.mock("next/headers", () => import("../../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-vi.mock("@/features/auth/db", () => ({
-  deleteUserWithSessions: vi.fn(),
-  getUserByEmail: vi.fn(),
-  getUserById: vi.fn(),
-  updateUserById: vi.fn(),
-}));
+let organization: Organization;
+let customerId: string;
 
-vi.mock("@/features/auth/password-reset-mail", () => ({
-  sendPasswordResetLink: vi.fn(),
-}));
+const seedInvitation = (data: Partial<Invitation> = {}) =>
+  db.invitation.create({
+    data: {
+      email: "joe@acme.com",
+      name: "Joe",
+      role: "USER",
+      organizationId: organization.id,
+      code: `code-${Math.random()}`,
+      expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      ...data,
+    },
+  });
 
-vi.mock("@/features/organizations/db", () => ({
-  deleteInvitationById: vi.fn(),
-  deleteOrganization: vi.fn(),
-  getInvitationByEmail: vi.fn(),
-  getInvitationById: vi.fn(),
-  getOrganizationById: vi.fn(),
-  getOrganizationByStripeCustomerId: vi.fn(),
-  updateInvitationById: vi.fn(),
-  updateOrganizationById: vi.fn(),
-}));
+const storedOrganization = () =>
+  db.organization.findUniqueOrThrow({ where: { id: organization.id } });
 
-vi.mock("@/features/organizations/invitations", () => ({
-  createAndSendInvitation: vi.fn(),
-}));
-
-vi.mock("@/features/organizations/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/features/organizations/core")>()),
-  provisionOrganization: vi.fn(),
-  updateStripeCustomer: vi.fn(),
-}));
-vi.mock("@/lib/auth/password", () => ({ hashPassword: vi.fn() }));
-vi.mock("@/features/billing/stripe", () => ({ listCurrencyLocks: vi.fn() }));
-vi.mock("@/features/seats/db", () => ({}));
-vi.mock("@/lib/integrations/scaleway", () => ({}));
-
-const mockGetUserById = vi.mocked(getUserById);
-const mockGetUserByEmail = vi.mocked(getUserByEmail);
-const mockUpdateUserById = vi.mocked(updateUserById);
-const mockSendPasswordResetLink = vi.mocked(sendPasswordResetLink);
-const mockGetInvitationById = vi.mocked(getInvitationById);
-const mockUpdateInvitationById = vi.mocked(updateInvitationById);
-const mockDeleteInvitationById = vi.mocked(deleteInvitationById);
-const mockGetOrganizationById = vi.mocked(getOrganizationById);
-const mockCreateAndSendInvitation = vi.mocked(createAndSendInvitation);
-const mockProvisionOrganization = vi.mocked(provisionOrganization);
-const mockUpdateOrganizationById = vi.mocked(updateOrganizationById);
-const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
-
-const makeUser = (overrides: Partial<User> = {}) =>
-  ({
-    id: "user_1",
-    email: "jane@acme.com",
-    name: "Jane",
-    organizationId: "org_1",
-    isSysAdmin: false,
-    ...overrides,
-  }) as User;
-
-const makeInvitation = (overrides: Partial<Invitation> = {}) =>
-  ({
-    id: "inv_1",
-    email: "joe@acme.com",
-    name: "Joe",
-    organizationId: "org_1",
-    role: "USER",
-    status: "PENDING",
-    ...overrides,
-  }) as Invitation;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockGetOrganizationById.mockResolvedValue({
-    id: "org_1",
-    name: "Acme Corp",
-  } as Organization);
+beforeEach(async () => {
+  await signInAsSysAdmin();
+  customerId = fake.stripe.seedCustomer({ name: "Acme Corp" });
+  organization = await seedOrganization({ stripeCustomerId: customerId });
 });
 
 describe("adminSendPasswordResetLinkAction", () => {
-  const input = { organizationId: "org_1", userId: "user_1" };
-
   it("sends the reset link to a user of the organization", async () => {
-    const user = makeUser();
-    mockGetUserById.mockResolvedValue(user);
+    const user = await seedUser({ organizationId: organization.id });
 
-    const result = await adminSendPasswordResetLinkAction(input);
+    const result = await adminSendPasswordResetLinkAction({
+      organizationId: organization.id,
+      userId: user.id,
+    });
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockSendPasswordResetLink).toHaveBeenCalledWith(user);
+    expect(fake.scaleway.emailsTo(user.email)).toHaveLength(1);
+    expect(
+      await db.passwordResetToken.count({ where: { userId: user.id } }),
+    ).toBe(1);
   });
 
   it.each([
-    ["is missing", null],
-    ["belongs to another organization", makeUser({ organizationId: "org_2" })],
-    ["is a sys admin", makeUser({ isSysAdmin: true })],
-  ])("fails when the user %s", async (_, user) => {
-    mockGetUserById.mockResolvedValue(user);
-
-    const result = await adminSendPasswordResetLinkAction(input);
+    ["is missing", async () => "000000000000000000000000"],
+    [
+      "belongs to another organization",
+      async () => {
+        const other = await seedOrganization();
+        return (await seedUser({ organizationId: other.id })).id;
+      },
+    ],
+    [
+      "is a sys admin",
+      async () =>
+        (await seedUser({ organizationId: organization.id, isSysAdmin: true }))
+          .id,
+    ],
+  ])("fails when the user %s", async (_, userId) => {
+    const result = await adminSendPasswordResetLinkAction({
+      organizationId: organization.id,
+      userId: await userId(),
+    });
 
     expect(result?.serverError).toBe("User not found");
-    expect(mockSendPasswordResetLink).not.toHaveBeenCalled();
+    expect(fake.scaleway.emails()).toEqual([]);
+    expect(await db.passwordResetToken.count()).toBe(0);
   });
 });
 
 describe("adminUpdateUserAction for users", () => {
-  const input = {
-    organizationId: "org_1",
+  let user: User;
+
+  beforeEach(async () => {
+    user = await seedUser({
+      organizationId: organization.id,
+      email: "jane@acme.com",
+      name: "Jane",
+    });
+  });
+
+  const input = () => ({
+    organizationId: organization.id,
     kind: "user" as const,
-    id: "user_1",
+    id: user.id,
     name: "Jane Doe",
     email: "Jane.Doe@Acme.com",
-  };
+  });
+
+  const stored = () => db.user.findUniqueOrThrow({ where: { id: user.id } });
 
   it("updates the name and lowercased email", async () => {
-    mockGetUserById.mockResolvedValue(makeUser());
-    mockGetUserByEmail.mockResolvedValue(null);
-
-    const result = await adminUpdateUserAction(input);
+    const result = await adminUpdateUserAction(input());
 
     expect(result?.data).toEqual({ invitationResent: false });
-    expect(mockUpdateUserById).toHaveBeenCalledWith("user_1", {
+    expect(await stored()).toMatchObject({
       name: "Jane Doe",
       email: "jane.doe@acme.com",
     });
   });
 
   it("rejects an email another user already has", async () => {
-    mockGetUserById.mockResolvedValue(makeUser());
-    mockGetUserByEmail.mockResolvedValue(makeUser({ id: "user_2" }));
+    await seedUser({
+      organizationId: organization.id,
+      email: "jane.doe@acme.com",
+    });
 
-    const result = await adminUpdateUserAction(input);
+    const result = await adminUpdateUserAction(input());
 
     expect(result?.serverError).toBe("A user with this email already exists");
-    expect(mockUpdateUserById).not.toHaveBeenCalled();
+    expect(await stored()).toMatchObject({
+      name: "Jane",
+      email: "jane@acme.com",
+    });
   });
 
-  it("skips the duplicate check when the email is unchanged", async () => {
-    mockGetUserById.mockResolvedValue(makeUser());
-
+  it("renames a user whose email is unchanged", async () => {
     const result = await adminUpdateUserAction({
-      ...input,
+      ...input(),
       email: "jane@acme.com",
     });
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockGetUserByEmail).not.toHaveBeenCalled();
+    expect(await stored()).toMatchObject({
+      name: "Jane Doe",
+      email: "jane@acme.com",
+    });
   });
 
   it.each([
-    ["belongs to another organization", makeUser({ organizationId: "org_2" })],
-    ["is a sys admin", makeUser({ isSysAdmin: true })],
-  ])("fails when the user %s", async (_, user) => {
-    mockGetUserById.mockResolvedValue(user);
+    [
+      "belongs to another organization",
+      async () => ({ organizationId: (await seedOrganization()).id }),
+    ],
+    ["is a sys admin", async () => ({ isSysAdmin: true })],
+  ])("fails when the user %s", async (_, change) => {
+    await db.user.update({ where: { id: user.id }, data: await change() });
 
-    const result = await adminUpdateUserAction(input);
+    const result = await adminUpdateUserAction(input());
 
     expect(result?.serverError).toBe("User not found");
-    expect(mockUpdateUserById).not.toHaveBeenCalled();
+    expect((await stored()).name).toBe("Jane");
   });
 });
 
 describe("adminUpdateUserAction for invitations", () => {
-  const input = {
-    organizationId: "org_1",
+  let invitation: Invitation;
+
+  beforeEach(async () => {
+    invitation = await seedInvitation();
+  });
+
+  const input = () => ({
+    organizationId: organization.id,
     kind: "invitation" as const,
-    id: "inv_1",
+    id: invitation.id,
     name: "Joe Bloggs",
     email: "joe@acme.com",
-  };
+  });
+
+  const invitations = () =>
+    db.invitation.findMany({ select: { email: true, name: true, role: true } });
 
   it("only renames when the email is unchanged", async () => {
-    mockGetInvitationById.mockResolvedValue(makeInvitation());
-
-    const result = await adminUpdateUserAction(input);
+    const result = await adminUpdateUserAction(input());
 
     expect(result?.data).toEqual({ invitationResent: false });
-    expect(mockUpdateInvitationById).toHaveBeenCalledWith("inv_1", {
-      name: "Joe Bloggs",
-    });
-    expect(mockCreateAndSendInvitation).not.toHaveBeenCalled();
+    expect(await invitations()).toEqual([
+      { email: "joe@acme.com", name: "Joe Bloggs", role: "USER" },
+    ]);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 
   it("re-invites the new address with the old role and drops the old invitation", async () => {
-    mockGetInvitationById.mockResolvedValue(makeInvitation());
-
     const result = await adminUpdateUserAction({
-      ...input,
+      ...input(),
       email: "joseph@acme.com",
     });
 
     expect(result?.data).toEqual({ invitationResent: true });
-    expect(mockCreateAndSendInvitation).toHaveBeenCalledWith({
-      organizationId: "org_1",
-      organizationName: "Acme Corp",
-      email: "joseph@acme.com",
-      name: "Joe Bloggs",
-      role: "USER",
-    });
-    expect(mockDeleteInvitationById).toHaveBeenCalledWith("inv_1");
+    expect(await invitations()).toEqual([
+      { email: "joseph@acme.com", name: "Joe Bloggs", role: "USER" },
+    ]);
+    expect(fake.scaleway.emailsTo("joseph@acme.com")).toHaveLength(1);
   });
 
   it("keeps the old invitation when the new address is taken", async () => {
-    mockGetInvitationById.mockResolvedValue(makeInvitation());
-    const { ActionError } = await import("@/lib/safe-action");
-    mockCreateAndSendInvitation.mockRejectedValue(
-      new ActionError("A user with this email already exists."),
-    );
+    await seedUser({ organizationId: organization.id, email: "jane@acme.com" });
 
     const result = await adminUpdateUserAction({
-      ...input,
+      ...input(),
       email: "jane@acme.com",
     });
 
     expect(result?.serverError).toBe("A user with this email already exists.");
-    expect(mockDeleteInvitationById).not.toHaveBeenCalled();
+    expect(await invitations()).toEqual([
+      { email: "joe@acme.com", name: "Joe", role: "USER" },
+    ]);
   });
 
   it.each([
-    ["is missing", null],
+    ["is missing", async () => ({ id: "000000000000000000000000" })],
     [
       "belongs to another organization",
-      makeInvitation({ organizationId: "org_2" }),
+      async () => {
+        const other = await seedOrganization();
+        await db.invitation.update({
+          where: { id: invitation.id },
+          data: { organizationId: other.id },
+        });
+        return {};
+      },
     ],
-    ["was accepted", makeInvitation({ status: "ACCEPTED" })],
-  ])("fails when the invitation %s", async (_, invitation) => {
-    mockGetInvitationById.mockResolvedValue(invitation);
-
-    const result = await adminUpdateUserAction(input);
+    [
+      "was accepted",
+      async () => {
+        await db.invitation.update({
+          where: { id: invitation.id },
+          data: { status: "ACCEPTED" },
+        });
+        return {};
+      },
+    ],
+  ])("fails when the invitation %s", async (_, change) => {
+    const result = await adminUpdateUserAction({
+      ...input(),
+      email: "joseph@acme.com",
+      ...(await change()),
+    });
 
     expect(result?.serverError).toBe("Invitation not found");
-    expect(mockUpdateInvitationById).not.toHaveBeenCalled();
-    expect(mockCreateAndSendInvitation).not.toHaveBeenCalled();
+    expect(await invitations()).toEqual([
+      { email: "joe@acme.com", name: "Joe", role: "USER" },
+    ]);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 });
 
 describe("createOrganizationAction currency", () => {
   const input = {
-    name: "Acme Corp",
-    contactPerson: { name: "Jane Doe", email: "jane@acme.com" },
-    billingEmail: "billing@acme.com",
+    name: "Beta Corp",
+    contactPerson: { name: "Jane Doe", email: "jane@beta.com" },
+    billingEmail: "billing@beta.com",
   };
 
-  beforeEach(() => {
-    mockProvisionOrganization.mockResolvedValue({
-      organization: { id: "org_1" } as Organization,
-      stripeCustomerId: "cus_1",
-      user: makeUser(),
+  const created = () =>
+    db.organization.findFirstOrThrow({ where: { name: "Beta Corp" } });
+
+  it("stores the chosen currency", async () => {
+    const result = await createOrganizationAction({
+      ...input,
+      currency: Currency.usd,
     });
-  });
 
-  it("passes the chosen currency to provisioning", async () => {
-    await createOrganizationAction({ ...input, currency: Currency.usd });
-
-    expect(mockProvisionOrganization).toHaveBeenCalledWith(
-      expect.objectContaining({
-        organization: expect.objectContaining({ currency: Currency.usd }),
-      }),
-    );
+    expect(result?.serverError).toBeUndefined();
+    expect((await created()).currency).toBe(Currency.usd);
   });
 
   it("defaults to EUR when no currency is chosen", async () => {
     await createOrganizationAction(input);
 
-    expect(mockProvisionOrganization).toHaveBeenCalledWith(
-      expect.objectContaining({
-        organization: expect.objectContaining({ currency: Currency.eur }),
-      }),
-    );
+    expect((await created()).currency).toBe(Currency.eur);
   });
 
   it("rejects an unknown currency", async () => {
-    await expect(
-      createOrganizationAction({ ...input, currency: "gbp" as Currency }),
-    ).rejects.toThrow();
-    expect(mockProvisionOrganization).not.toHaveBeenCalled();
+    const result = await createOrganizationAction({
+      ...input,
+      currency: "gbp" as Currency,
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(await db.organization.count({ where: { name: "Beta Corp" } })).toBe(
+      0,
+    );
   });
 });
 
-describe("adminUpdateOrganizationAction currency", () => {
-  const input = {
-    organizationId: "org_1",
-    name: "Acme Corp",
-    stripeCustomerId: "cus_12345678901234",
-    billingAddress: {
-      line1: "1 Main St",
-      line2: null,
-      city: "Springfield",
-      postalCode: "12345",
-      state: null,
-      country: "NL",
-    },
+describe("currency blockers", () => {
+  const seedOpenEurQuote = async () => {
+    const { prices } = await seedPricedCourse();
+    fake.stripe.seedQuote({
+      customerId,
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 1 }],
+    });
   };
 
-  beforeEach(() => {
-    mockGetOrganizationById.mockResolvedValue({
-      id: "org_1",
+  describe("adminUpdateOrganizationAction", () => {
+    const input = () => ({
+      organizationId: organization.id,
       name: "Acme Corp",
-      currency: Currency.eur,
-    } as Organization);
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [],
-      invoices: [],
-      invoiceItems: [],
+      stripeCustomerId: customerId,
+      billingAddress: {
+        line1: "1 Main St",
+        line2: null,
+        city: "Springfield",
+        postalCode: "12345",
+        state: null,
+        country: "NL",
+      },
+    });
+
+    it("persists the currency when nothing blocks the switch", async () => {
+      const result = await adminUpdateOrganizationAction({
+        ...input(),
+        currency: Currency.usd,
+      });
+
+      expect(result?.serverError).toBeUndefined();
+      expect((await storedOrganization()).currency).toBe(Currency.usd);
+    });
+
+    it("refuses the switch and names the blocker", async () => {
+      await seedOpenEurQuote();
+
+      const result = await adminUpdateOrganizationAction({
+        ...input(),
+        name: "Renamed",
+        currency: Currency.usd,
+      });
+
+      expect(result).toEqual({
+        serverError:
+          "A quote in EUR is still open. Cancel it before switching to USD.",
+      });
+      expect(await storedOrganization()).toMatchObject({
+        name: "Acme Corp",
+        currency: Currency.eur,
+      });
+    });
+
+    it("saves other changes while an open quote exists when the currency is unchanged", async () => {
+      await seedOpenEurQuote();
+
+      const result = await adminUpdateOrganizationAction({
+        ...input(),
+        name: "Renamed",
+        currency: Currency.eur,
+      });
+
+      expect(result?.serverError).toBeUndefined();
+      expect(await storedOrganization()).toMatchObject({
+        name: "Renamed",
+        currency: Currency.eur,
+      });
+    });
+
+    it("rejects an unknown currency", async () => {
+      const result = await adminUpdateOrganizationAction({
+        ...input(),
+        currency: "gbp" as Currency,
+      });
+
+      expect(result?.validationErrors).toBeDefined();
+      expect((await storedOrganization()).currency).toBe(Currency.eur);
     });
   });
 
-  it("persists the currency when nothing blocks the switch", async () => {
-    await adminUpdateOrganizationAction({ ...input, currency: Currency.usd });
+  describe("adminSetOrganizationCurrencyAction", () => {
+    it("persists the currency when nothing blocks the switch", async () => {
+      const result = await adminSetOrganizationCurrencyAction({
+        organizationId: organization.id,
+        currency: Currency.usd,
+      });
 
-    expect(mockListCurrencyLocks).toHaveBeenCalledWith(input.stripeCustomerId);
-    expect(mockUpdateOrganizationById).toHaveBeenCalledWith(
-      "org_1",
-      expect.objectContaining({ currency: Currency.usd }),
-    );
-  });
-
-  it("refuses the switch and names the blocker", async () => {
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [{ id: "qt_1", status: "open" } as Stripe.Quote],
-      invoices: [],
-      invoiceItems: [],
+      expect(result).toEqual({ data: { currency: Currency.usd } });
+      expect((await storedOrganization()).currency).toBe(Currency.usd);
     });
 
-    const result = await adminUpdateOrganizationAction({
-      ...input,
-      currency: Currency.usd,
+    it("refuses the switch and names the blocker", async () => {
+      const { prices } = await seedPricedCourse();
+      fake.stripe.seedQuote({
+        customerId,
+        status: "draft",
+        lines: [{ priceId: prices.eur, quantity: 1 }],
+      });
+
+      const result = await adminSetOrganizationCurrencyAction({
+        organizationId: organization.id,
+        currency: Currency.usd,
+      });
+
+      expect(result).toEqual({
+        serverError:
+          "A quote in EUR is still open. Cancel it before switching to USD.",
+      });
+      expect((await storedOrganization()).currency).toBe(Currency.eur);
     });
 
-    expect(result).toEqual({
-      serverError:
-        "A quote in EUR is still open. Cancel it before switching to USD.",
+    it("skips the guard without a Stripe customer", async () => {
+      await seedOpenEurQuote();
+      await db.organization.update({
+        where: { id: organization.id },
+        data: { stripeCustomerId: null },
+      });
+
+      await adminSetOrganizationCurrencyAction({
+        organizationId: organization.id,
+        currency: Currency.usd,
+      });
+
+      expect((await storedOrganization()).currency).toBe(Currency.usd);
     });
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+
+    it("reports a missing organization", async () => {
+      const result = await adminSetOrganizationCurrencyAction({
+        organizationId: "000000000000000000000000",
+        currency: Currency.usd,
+      });
+
+      expect(result).toEqual({ serverError: "Organization not found" });
+    });
   });
 
-  it("skips the guard when the currency is unchanged", async () => {
-    await adminUpdateOrganizationAction({ ...input, currency: Currency.eur });
+  describe("adminCurrencySwitchBlockerAction", () => {
+    beforeEach(async () => {
+      await db.organization.update({
+        where: { id: organization.id },
+        data: { currency: Currency.usd },
+      });
+    });
 
-    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
-    expect(mockUpdateOrganizationById).toHaveBeenCalledWith(
-      "org_1",
-      expect.objectContaining({ currency: Currency.eur }),
-    );
-  });
+    it("returns no lock when nothing is in flight", async () => {
+      const result = await adminCurrencySwitchBlockerAction({
+        organizationId: organization.id,
+      });
 
-  it("rejects an unknown currency", async () => {
-    await expect(
-      adminUpdateOrganizationAction({ ...input, currency: "gbp" as Currency }),
-    ).rejects.toThrow();
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+      expect(result).toEqual({
+        data: { currency: Currency.usd, lock: null },
+      });
+    });
+
+    it.each([
+      [
+        "quote",
+        (priceId: string) =>
+          fake.stripe.seedQuote({
+            customerId,
+            status: "open",
+            lines: [{ priceId, quantity: 1 }],
+          }),
+        (id: string) => `/quotes/${id}`,
+      ],
+      [
+        "invoiceItem",
+        (priceId: string) => fake.stripe.seedInvoiceItem(customerId, priceId),
+        () => `/customers/${customerId}`,
+      ],
+      [
+        "invoice",
+        (priceId: string) =>
+          fake.stripe.seedInvoice(customerId, [{ priceId, quantity: 1 }], {
+            status: "open",
+          }),
+        (id: string) => `/invoices/${id}`,
+      ],
+    ])("links a %s lock to the Stripe dashboard", async (kind, seed, path) => {
+      const { prices } = await seedPricedCourse();
+      const id = seed(prices.usd);
+
+      const result = await adminCurrencySwitchBlockerAction({
+        organizationId: organization.id,
+      });
+
+      expect(result.data?.currency).toBe(Currency.usd);
+      expect(result.data?.lock?.kind).toBe(kind);
+      expect(result.data?.lock?.url).toMatch(
+        new RegExp(`^https://dashboard\\.stripe\\.com/.*${path(id)}$`),
+      );
+    });
+
+    it("returns no lock without a Stripe customer", async () => {
+      const { prices } = await seedPricedCourse();
+      fake.stripe.seedInvoiceItem(customerId, prices.usd);
+      await db.organization.update({
+        where: { id: organization.id },
+        data: { stripeCustomerId: null },
+      });
+
+      const result = await adminCurrencySwitchBlockerAction({
+        organizationId: organization.id,
+      });
+
+      expect(result).toEqual({
+        data: { currency: Currency.usd, lock: null },
+      });
+    });
   });
 });
 
-describe("adminSetOrganizationCurrencyAction", () => {
-  const organization = {
-    id: "org_1",
-    name: "Acme Corp",
-    currency: Currency.eur,
-    stripeCustomerId: "cus_12345678901234",
-  } as Organization;
-
-  beforeEach(() => {
-    mockGetOrganizationById.mockResolvedValue(organization);
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [],
-      invoices: [],
-      invoiceItems: [],
-    });
-  });
-
-  it("persists the currency when nothing blocks the switch", async () => {
-    const result = await adminSetOrganizationCurrencyAction({
-      organizationId: "org_1",
-      currency: Currency.usd,
-    });
-
-    expect(result).toEqual({ data: { currency: Currency.usd } });
-    expect(mockListCurrencyLocks).toHaveBeenCalledWith("cus_12345678901234");
-    expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
-      currency: Currency.usd,
-    });
-  });
-
-  it("refuses the switch and names the blocker", async () => {
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [{ id: "qt_1", status: "draft" } as Stripe.Quote],
-      invoices: [],
-      invoiceItems: [],
-    });
-
-    const result = await adminSetOrganizationCurrencyAction({
-      organizationId: "org_1",
-      currency: Currency.usd,
-    });
-
-    expect(result).toEqual({
-      serverError:
-        "A quote in EUR is still open. Cancel it before switching to USD.",
-    });
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
-  });
-
-  it("skips the guard without a Stripe customer", async () => {
-    mockGetOrganizationById.mockResolvedValue({
-      ...organization,
-      stripeCustomerId: null,
-    });
-
-    await adminSetOrganizationCurrencyAction({
-      organizationId: "org_1",
-      currency: Currency.usd,
-    });
-
-    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
-    expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
-      currency: Currency.usd,
-    });
-  });
-
-  it("reports a missing organization", async () => {
-    mockGetOrganizationById.mockResolvedValue(null);
-
-    const result = await adminSetOrganizationCurrencyAction({
-      organizationId: "org_1",
-      currency: Currency.usd,
-    });
-
-    expect(result).toEqual({ serverError: "Organization not found" });
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
-  });
-});
-
-describe("adminCurrencySwitchBlockerAction", () => {
-  const organization = {
-    id: "org_1",
-    name: "Acme Corp",
-    currency: Currency.usd,
-    stripeCustomerId: "cus_12345678901234",
-  } as Organization;
-
-  beforeEach(() => {
-    mockGetOrganizationById.mockResolvedValue(organization);
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [],
-      invoices: [],
-      invoiceItems: [],
-    });
-  });
-
-  it("returns no lock when nothing is in flight", async () => {
-    const result = await adminCurrencySwitchBlockerAction({
-      organizationId: "org_1",
-    });
-
-    expect(result).toEqual({
-      data: { currency: Currency.usd, lock: null },
-    });
+describe("customer admins", () => {
+  const snapshot = async () => ({
+    organizations: await db.organization.findMany({ orderBy: { id: "asc" } }),
+    users: await db.user.findMany({ orderBy: { id: "asc" } }),
+    invitations: await db.invitation.findMany({ orderBy: { id: "asc" } }),
+    tokens: await db.passwordResetToken.count(),
   });
 
   it.each([
     [
-      "quote",
-      { quotes: [{ id: "qt_1", status: "open" } as Stripe.Quote] },
-      "/quotes/qt_1",
+      "createOrganizationAction",
+      () =>
+        createOrganizationAction({
+          name: "Beta Corp",
+          contactPerson: { name: "Jane Doe", email: "jane@beta.com" },
+          billingEmail: "billing@beta.com",
+        }),
     ],
     [
-      "invoiceItem",
-      { invoiceItems: [{ id: "ii_1", invoice: null } as Stripe.InvoiceItem] },
-      "/customers/cus_12345678901234",
+      "adminUpdateOrganizationAction",
+      () =>
+        adminUpdateOrganizationAction({
+          organizationId: organization.id,
+          name: "Hijacked",
+          stripeCustomerId: customerId,
+          discountPercentage: 100,
+          billingAddress: {
+            line1: "1 Main St",
+            line2: null,
+            city: "Springfield",
+            postalCode: "12345",
+            state: null,
+            country: "NL",
+          },
+        }),
     ],
     [
-      "invoice",
-      { invoices: [{ id: "in_1", status: "open" } as Stripe.Invoice] },
-      "/invoices/in_1",
+      "adminSetOrganizationCurrencyAction",
+      () =>
+        adminSetOrganizationCurrencyAction({
+          organizationId: organization.id,
+          currency: Currency.usd,
+        }),
     ],
-  ])("links a %s lock to the Stripe dashboard", async (kind, open, path) => {
-    mockListCurrencyLocks.mockResolvedValue({
-      quotes: [],
-      invoices: [],
-      invoiceItems: [],
-      ...open,
-    });
+    [
+      "adminCurrencySwitchBlockerAction",
+      () =>
+        adminCurrencySwitchBlockerAction({ organizationId: organization.id }),
+    ],
+    [
+      "updateOrganizationStatusAction",
+      () =>
+        updateOrganizationStatusAction({
+          organizationId: organization.id,
+          action: "disable",
+        }),
+    ],
+    [
+      "deleteOrganizationAction",
+      () => deleteOrganizationAction({ organizationId: organization.id }),
+    ],
+    [
+      "createUserAction",
+      () =>
+        createUserAction({
+          organizationId: organization.id,
+          email: "new@acme.com",
+          name: "New User",
+          role: "ADMIN",
+        }),
+    ],
+    [
+      "adminReinviteUserAction",
+      () =>
+        adminReinviteUserAction({
+          organizationId: organization.id,
+          email: "joe@acme.com",
+        }),
+    ],
+    [
+      "deleteUserAction",
+      () =>
+        deleteUserAction({
+          organizationId: organization.id,
+          email: "joe@acme.com",
+        }),
+    ],
+    [
+      "adminSendPasswordResetLinkAction",
+      async () =>
+        adminSendPasswordResetLinkAction({
+          organizationId: organization.id,
+          userId: (
+            await db.user.findFirstOrThrow({
+              where: { organizationId: organization.id },
+            })
+          ).id,
+        }),
+    ],
+    [
+      "adminUpdateUserAction",
+      async () =>
+        adminUpdateUserAction({
+          organizationId: organization.id,
+          kind: "invitation",
+          id: (await db.invitation.findFirstOrThrow()).id,
+          name: "Renamed",
+          email: "joe@acme.com",
+        }),
+    ],
+    [
+      "sendPasswordResetAction",
+      async () =>
+        sendPasswordResetAction({
+          users: [
+            {
+              organizationId: organization.id,
+              adminEmail: (
+                await db.user.findFirstOrThrow({
+                  where: { organizationId: organization.id },
+                })
+              ).email,
+            },
+          ],
+        }),
+    ],
+  ])("%s is refused and changes nothing", async (_name, run) => {
+    ({ organization } = await signInAsMember({
+      stripeCustomerId: customerId,
+      status: "PENDING",
+    }));
+    await seedInvitation();
+    const before = await snapshot();
+    const stripeRequests = fake.requests().length;
 
-    const result = await adminCurrencySwitchBlockerAction({
-      organizationId: "org_1",
-    });
+    const result = await run();
 
-    expect(result.data?.currency).toBe(Currency.usd);
-    expect(result.data?.lock?.kind).toBe(kind);
-    expect(result.data?.lock?.url).toMatch(
-      new RegExp(`^https://dashboard\\.stripe\\.com/.*${path}$`),
-    );
-  });
-
-  it("returns no lock without a Stripe customer", async () => {
-    mockGetOrganizationById.mockResolvedValue({
-      ...organization,
-      stripeCustomerId: null,
-    });
-
-    const result = await adminCurrencySwitchBlockerAction({
-      organizationId: "org_1",
-    });
-
-    expect(result).toEqual({
-      data: { currency: Currency.usd, lock: null },
-    });
-    expect(mockListCurrencyLocks).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(await snapshot()).toEqual(before);
+    expect(fake.requests()).toHaveLength(stripeRequests);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 });
