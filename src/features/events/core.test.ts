@@ -10,11 +10,23 @@ import {
   recordEventInputSchema,
 } from "@/features/events/schema";
 
+const flags = vi.hoisted(() => ({ automaticallyFinalizeInvoice: true }));
+
+vi.mock("@/config", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/config")>();
+  return {
+    ...actual,
+    config: { ...actual.config, featureFlags: flags },
+  };
+});
+
 beforeEach(() => {
+  flags.automaticallyFinalizeInvoice = true;
   vi.stubEnv("STRIPE_ACCOUNT_ID", "acct_test");
 });
 
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
 });
 
@@ -87,6 +99,7 @@ describe("describe", () => {
   });
 
   it("describes an automatic-finalization USD order_placed event with View invoice action", () => {
+    flags.automaticallyFinalizeInvoice = true;
     expect(
       describeEvent({
         organizationId: "org_123",
@@ -113,6 +126,28 @@ describe("describe", () => {
       href: "https://dashboard.stripe.com/acct_test/invoices/in_789",
       actionLabel: "View invoice",
     });
+  });
+
+  it("asks for approval on an AUTOMATIC order while the finalization flag is off", () => {
+    flags.automaticallyFinalizeInvoice = false;
+    const described = describeEvent({
+      organizationId: "org_123",
+      payload: {
+        type: "order_placed",
+        organizationName: "Globex",
+        invoiceId: "in_789",
+        productName: "Team Course",
+        quantity: 1,
+        invoiceTotal: 30_000,
+        currency: "usd",
+        invoiceFinalizationPolicy: "AUTOMATIC",
+      },
+    });
+
+    expect(described.title).toBe(
+      "New order placed for Globex (Approval Needed)",
+    );
+    expect(described.actionLabel).toBe("Finalize invoice");
   });
 
   it("describes a quote_requested event", () => {
