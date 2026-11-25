@@ -11,6 +11,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - Lint: `pnpm lint` (Biome). Format: `pnpm format`.
 - Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env or database needed.
 - E2E: `pnpm test:e2e` (Playwright). Self-contained, but slow. CI runs the full suite.
+- Models: `pnpm test:models` model-checks seat claims and invoice fulfillment under every interleaving. Run it when you touch seats, Kajabi grants or the Stripe webhook; see `.agents/skills/verify-seat-fulfillment-model`.
 - Build: `pnpm build`. CI sets `DATABASE_URL=test` because the build reads env.
 - Maintenance scripts: `pnpm dev:scripts --env <file>`. The env file is required. They hit a real database, so ask first.
 

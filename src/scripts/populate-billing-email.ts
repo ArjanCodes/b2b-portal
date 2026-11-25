@@ -43,7 +43,7 @@ export const populateBillingEmails = async (dryRun: boolean = true) => {
         });
 
         if (!adminUser) {
-          logger.warn(
+          logger.warning(
             `No admin user found for organization ${organization.id} (${organization.name})`,
           );
           skippedCount++;

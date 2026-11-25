@@ -8,8 +8,7 @@ import {
   claimInvoiceFulfilledMarker,
   claimInvoiceLine,
   ensureInvoiceFulfillment,
-  isInvoiceLineFulfilled,
-  markInvoiceLineFulfilled,
+  fulfillClaimedInvoiceLine,
   releaseInvoiceFulfilledMarker,
   releaseInvoiceLine,
 } from "@/features/billing/db";
@@ -363,10 +362,11 @@ export async function notifyOrderPlaced(
 }
 
 /**
- * Notifies the organization's admin that a course has seats to assign. A
- * missing admin is a domain error, not a silent skip: the delivery must fail
- * so Stripe redelivers once the organization has one. `sendMail` itself
- * swallows transport failures by design, so those never fail the fulfillment.
+ * Notifies the organization's admin that a course has seats to assign. It runs
+ * after the line's seats and fulfilled mark commit, so a throw here (such as a
+ * missing admin) fails the delivery without duplicating seats, and a retry
+ * skips the fulfilled line without resending this email. `sendMail` itself
+ * swallows transport failures by design.
  */
 async function sendSeatsAvailableEmail(
   organization: Organization,
@@ -410,16 +410,15 @@ async function sendSeatsAvailableEmail(
  * Stripe redelivers webhooks, and the invoice metadata a delivery carries is the
  * snapshot Stripe took when it created the event, so it can never see a marker
  * this app wrote afterwards. The ledger in `@/features/billing/db` is the
- * authority instead: each line is claimed atomically before any work happens on
- * it, so a concurrent redelivery loses the claim and does nothing (not even a
- * Stripe read), and a claim is given back if the work behind it throws, so a
- * retry can finish the line. Seat creation itself only creates what the invoice
- * still owes, which keeps a half-finished create from doubling on retry.
+ * authority instead: each line is claimed before any work happens on it, and
+ * its seats commit together with its fulfilled mark, fenced on that claim. A
+ * claim is given back if the work behind it throws, and expires if the
+ * delivery holding it dies, so a retry can always finish the line.
  *
- * The `fulfilled` marker is written back to Stripe once, and only when every
- * line is verifiably fulfilled: an invoice that failed part way through, or
- * whose line another in-flight delivery still holds, stays unmarked so Stripe
- * keeps retrying it, and the retry resumes at the line that is left.
+ * A delivery that finds a line held by another delivery still works the other
+ * lines, then throws, so Stripe retries instead of taking a 2xx for an invoice
+ * that may never finish. The `fulfilled` marker is written back to Stripe once,
+ * and only when every line is verifiably fulfilled.
  */
 export async function fulfillInvoiceSeats(
   invoice: Stripe.Invoice,
@@ -432,10 +431,7 @@ export async function fulfillInvoiceSeats(
 
   await ensureInvoiceFulfillment(key);
 
-  // Cleared when a line is skipped because another delivery holds its claim
-  // and has not finished the work: this delivery then cannot vouch for the
-  // whole invoice, so it must leave the marker to whoever fulfills last.
-  let everyLineFulfilled = true;
+  const heldLines: string[] = [];
 
   for (const [index, lineItem] of invoice.lines.data.entries()) {
     // The ledger is keyed by the line's Stripe id. An id-less line cannot be
@@ -447,17 +443,18 @@ export async function fulfillInvoiceSeats(
     }
     const lineKey = lineItem.id;
 
-    if (!(await claimInvoiceLine(key, lineKey))) {
-      if (await isInvoiceLineFulfilled(key, lineKey)) {
-        logger.info(
-          `Invoice ${invoice.id} line ${lineKey} has already been fulfilled`,
-        );
-      } else {
-        logger.info(
-          `Invoice ${invoice.id} line ${lineKey} is being fulfilled elsewhere`,
-        );
-        everyLineFulfilled = false;
-      }
+    const claim = await claimInvoiceLine(key, lineKey);
+    if (claim.status === "fulfilled") {
+      logger.info(
+        `Invoice ${invoice.id} line ${lineKey} has already been fulfilled`,
+      );
+      continue;
+    }
+    if (claim.status === "held") {
+      logger.info(
+        `Invoice ${invoice.id} line ${lineKey} is being fulfilled elsewhere`,
+      );
+      heldLines.push(lineKey);
       continue;
     }
 
@@ -488,28 +485,35 @@ export async function fulfillInvoiceSeats(
       logger.info(
         `Creating ${quantity} empty seats for course ${course.id} in organization ${organization.id}`,
       );
-      const created = await createMissingSeatsForCourse(
-        course.id,
-        organization.id,
-        quantity,
-        invoice.id,
-        durationDays,
+      const created = await fulfillClaimedInvoiceLine(
+        key,
+        lineKey,
+        claim.claimedAt,
+        (tx) =>
+          createMissingSeatsForCourse(
+            course.id,
+            organization.id,
+            quantity,
+            invoice.id,
+            durationDays,
+            tx,
+          ),
       );
       logger.info(
         `Created ${created} empty seats for course ${course.id} in organization ${organization.id}`,
       );
 
       await sendSeatsAvailableEmail(organization, course);
-
-      await markInvoiceLineFulfilled(key, lineKey);
     } catch (error) {
-      await releaseInvoiceLine(key, lineKey);
+      await releaseInvoiceLine(key, lineKey, claim.claimedAt);
       throw error;
     }
   }
 
-  if (!everyLineFulfilled) {
-    return;
+  if (heldLines.length > 0) {
+    throw new DomainError(
+      `Invoice ${invoice.id} lines ${heldLines.join(", ")} are being fulfilled by another delivery`,
+    );
   }
 
   const markerClaimedAt = await claimInvoiceFulfilledMarker(key);
