@@ -24,6 +24,7 @@ const UNIT_PRICE: Record<Currency, number> = { eur: 49999, usd: 54999 };
 
 const COUNTRIES = [
   { country: "NL", taxId: null },
+  { country: "NL", taxId: "NL123456789B01" },
   { country: "DE", taxId: "DE123456789" },
   { country: "DE", taxId: null },
   { country: "US", taxId: null },
@@ -299,14 +300,23 @@ describe("order preview tax matches Stripe Tax on the invoice", () => {
     });
   });
 
-  it.fails.each(
+  it.each(
     CASES.filter(isEuConsumer).map((c) => [describeCase(c), c] as const),
-  )("known difference, EU customer without a VAT id: %s", async (_name, c) => {
+  )("EU customer without a VAT id, as it is today: %s", async (_name, c) => {
     const { preview, invoice } = await placeOrder(c);
 
-    expect(invoiceTax(invoice)).toEqual({
-      tax: preview.tax.amount,
-      total: preview.total,
-    });
+    expect(invoice.automatic_tax.status).toBe("complete");
+    expect(preview.tax.amount).toBe(0);
+    expect(invoiceTax(invoice).tax).toBeGreaterThan(0);
+  });
+
+  const euConsumer = CASES.find(isEuConsumer);
+  it.fails("known difference: the preview reverse charges an EU customer without a VAT id, Stripe charges VAT", async () => {
+    if (!euConsumer) {
+      return;
+    }
+    const { preview, invoice } = await placeOrder(euConsumer);
+
+    expect(invoiceTax(invoice).tax).toBe(preview.tax.amount);
   });
 });
