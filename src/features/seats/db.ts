@@ -191,19 +191,22 @@ export const claimSeatById = async (seatId: string, learnerId: string) => {
   return result.count === 1;
 };
 
-export const createEmptySeats = async ({
-  organizationId,
-  courseId,
-  count,
-  durationDays,
-  stripeInvoiceId = null,
-}: {
-  organizationId: string;
-  courseId: string;
-  count: number;
-  durationDays: number | null;
-  stripeInvoiceId?: string | null;
-}, client: Prisma.TransactionClient = db) => {
+export const createEmptySeats = async (
+  {
+    organizationId,
+    courseId,
+    count,
+    durationDays,
+    stripeInvoiceId = null,
+  }: {
+    organizationId: string;
+    courseId: string;
+    count: number;
+    durationDays: number | null;
+    stripeInvoiceId?: string | null;
+  },
+  client: Prisma.TransactionClient = db,
+) => {
   return client.seat.createMany({
     data: Array.from({ length: count }, () => ({
       organizationId,
@@ -239,13 +242,16 @@ export const createMissingSeatsForCourse = async (
     return 0;
   }
 
-  await createEmptySeats({
-    organizationId,
-    courseId,
-    count: missing,
-    durationDays,
-    stripeInvoiceId,
-  }, client);
+  await createEmptySeats(
+    {
+      organizationId,
+      courseId,
+      count: missing,
+      durationDays,
+      stripeInvoiceId,
+    },
+    client,
+  );
 
   return missing;
 };

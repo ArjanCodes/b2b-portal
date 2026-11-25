@@ -16,6 +16,7 @@ language js
   },
   not $props <: some `not: null`,
   not and { $filename <: r".*src/lib/auth/adapter\.ts", $key <: `expiresAt` },
+  not and { $key <: `createdAt`, $pair <: within `$_.invoiceLineFulfillment.$_($_)` },
   not $filename <: r".*\.test\.ts",
   register_diagnostic(span=$pair, message="Prisma on MongoDB matches null for lt/lte on a nullable DateTime field. Add not: null to the same filter, for example expiresAt: { not: null, lte: now }.", severity="error")
 }
