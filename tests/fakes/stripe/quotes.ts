@@ -441,6 +441,7 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
         const invoice = store.invoices.get(invoiceId);
         if (invoice) {
           invoice.coupon = quote.coupon;
+          invoice.automatic_tax = quote.automatic_tax;
           invoice.metadata = { ...quote.metadata };
           invoice.collection_method = quote.collection_method;
           if (quote.days_until_due != null) {

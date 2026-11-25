@@ -1,6 +1,7 @@
 import {
   BookOpenText,
   Building,
+  FileTextIcon,
   GraduationCap,
   Home,
   Package2Icon,
@@ -58,6 +59,11 @@ export const organizationNav = {
       href: `${dashboardBasePath}/organization/billing-history`,
       label: "Billing history",
       icon: Package2Icon,
+    },
+    {
+      href: `${dashboardBasePath}/organization/quotes`,
+      label: "Quotes",
+      icon: FileTextIcon,
     },
   ],
 };

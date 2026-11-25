@@ -22,3 +22,35 @@ export function homeRouteFor(user: {
 }): "/admin" | "/dashboard" {
   return user.isSysAdmin ? "/admin" : "/dashboard";
 }
+
+const SAME_ORIGIN = "http://same-origin.invalid";
+
+export function safeReturnPath(value: unknown): string | null {
+  if (typeof value !== "string" || !value.startsWith("/")) {
+    return null;
+  }
+
+  const url = URL.parse(value, SAME_ORIGIN);
+
+  if (url?.origin !== SAME_ORIGIN) {
+    return null;
+  }
+
+  return `${url.pathname}${url.search}${url.hash}`;
+}
+
+export function afterLoginRoute(
+  user: { isSysAdmin?: boolean | null },
+  next: unknown,
+): string {
+  return safeReturnPath(next) ?? homeRouteFor(user);
+}
+
+export function withReturnPath(
+  path: "/auth/login" | "/auth/login/2fa",
+  next: unknown,
+): string {
+  const safe = safeReturnPath(next);
+
+  return safe ? `${path}?${new URLSearchParams({ next: safe })}` : path;
+}

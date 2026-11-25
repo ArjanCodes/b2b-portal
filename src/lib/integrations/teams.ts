@@ -1,4 +1,5 @@
-import type { Organization, User } from "@prisma/client";
+import type { Course, Organization, User } from "@prisma/client";
+import type Stripe from "stripe";
 import { config, environment } from "@/config";
 import { retrieveInvoice } from "@/features/billing/stripe";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
@@ -67,18 +68,23 @@ export async function handleOrderPlacedEvent(
   await sendTeamsMessage(subject, content);
 }
 
-export async function notifyQuoteRequested(params: {
-  organizationName: string;
-  courseName: string;
+export async function notifyQuoteCreated(params: {
+  organization: Pick<Organization, "name" | "currency">;
+  course: Pick<Course, "name">;
   quantity: number;
-  quoteId: string;
+  quote: Pick<Stripe.Quote, "id" | "amount_total">;
 }) {
-  const { organizationName, courseName, quantity, quoteId } = params;
+  const { organization, course, quantity, quote } = params;
 
-  const quoteLink = stripeDashboardUrl("quotes", quoteId);
+  const totalAmount = formatCurrencyFromCents(
+    quote.amount_total,
+    organization.currency,
+    "nl-NL",
+  );
+  const quoteLink = stripeDashboardUrl("quotes", quote.id);
 
-  const subject = `Quote requested by ${organizationName}`;
-  const content = `Organization ${organizationName} has requested a quote for ${quantity} seats of ${courseName}. <a href="${quoteLink}">Review the draft quote here</a>`;
+  const subject = `Quote created by ${organization.name}`;
+  const content = `Organization ${organization.name} has created a quote for ${quantity} seats of ${course.name} (total: ${totalAmount}). <a href="${quoteLink}">View quote</a>`;
 
   await sendTeamsMessage(subject, content);
 }

@@ -1,10 +1,17 @@
 import Link from "next/link";
 import { config } from "@/config";
 import { LoginForm } from "@/features/auth/components/login-form";
+import { safeReturnPath } from "@/lib/auth/policy";
 import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
-export default async function Page() {
-  await redirectIfAuthenticated();
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function Page(props: Props) {
+  const next = safeReturnPath((await props.searchParams).next) ?? undefined;
+
+  await redirectIfAuthenticated(next);
 
   return (
     <div className="mx-auto grid w-[360px] gap-6 xl:w-[450px]">
@@ -14,7 +21,7 @@ export default async function Page() {
           Enter your email below to login to your account
         </p>
       </div>
-      <LoginForm />
+      <LoginForm next={next} />
       {config.featureFlags.signUpEnabled ? (
         <div className="text-center text-sm">
           Don&apos;t have an account?{" "}

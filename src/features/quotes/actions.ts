@@ -1,27 +1,29 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { config } from "@/config";
-import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { priceInCurrency } from "@/features/courses/core";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
+import { resolveOrderLine } from "@/features/orders/line";
+import { createOrderActionSchema } from "@/features/orders/schema";
 import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
-import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
+import {
+  acceptQuoteIntoInvoice,
+  buildQuoteParams,
+  createFinalizedQuote,
+  emailQuoteToAdmins,
+  retrieveOpenQuoteOf,
+  retrieveQuoteOf,
+} from "@/features/quotes/core";
 import {
   createQuoteSchema,
+  customerQuoteIdSchema,
   quoteIdSchema,
-  requestQuoteSchema,
 } from "@/features/quotes/schema";
-import {
-  acceptQuote,
-  cancelQuote,
-  createQuote,
-  finalizeQuote,
-} from "@/features/quotes/stripe";
+import { cancelQuote } from "@/features/quotes/stripe";
 import { bestEffort } from "@/lib/helpers/best-effort";
-import { notifyQuoteRequested } from "@/lib/integrations/teams";
+import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -83,18 +85,14 @@ export const createQuoteAction = sysAdminActionClient
       expiresInDays,
     });
 
-    const quote = await createQuote(params);
+    const quote = await createFinalizedQuote(params);
 
-    try {
-      await finalizeQuote(quote.id);
-    } catch (error) {
-      // A leftover draft locks the Stripe customer's currency.
-      await bestEffort(
-        `cancel draft quote ${quote.id} after finalize failed`,
-        () => cancelQuote(quote.id),
-      );
-      throw error;
-    }
+    await bestEffort(`email quote ${quote.id} to the organization admins`, () =>
+      emailQuoteToAdmins(organization, quote, {
+        courseName: course.name,
+        seats: quantity,
+      }),
+    );
 
     revalidatePath(`/admin/organizations/${organizationId}`);
 
@@ -110,10 +108,8 @@ export const acceptQuoteAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const quote = await acceptQuote(quoteId);
-    const invoice = generatedInvoiceOf(quote);
-
-    await finalizeAndSendInvoiceIfNeeded(invoice, organization);
+    await retrieveQuoteOf(organization, quoteId);
+    await acceptQuoteIntoInvoice(quoteId, organization);
 
     resetInboxCountMemo();
     revalidatePath(`/admin/organizations/${organizationId}`);
@@ -123,6 +119,13 @@ export const acceptQuoteAction = sysAdminActionClient
 export const cancelQuoteAction = sysAdminActionClient
   .inputSchema(quoteIdSchema)
   .action(async ({ parsedInput: { organizationId, quoteId } }) => {
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    await retrieveQuoteOf(organization, quoteId);
     await cancelQuote(quoteId);
 
     resetInboxCountMemo();
@@ -130,49 +133,55 @@ export const cancelQuoteAction = sysAdminActionClient
     revalidatePath("/admin", "layout");
   });
 
-export const requestQuoteAction = activeOrganizationActionClient
-  .inputSchema(requestQuoteSchema)
-  .action(async ({ parsedInput: { stripeProductId, quantity }, ctx }) => {
-    if (!config.featureFlags.quoteRequestEnabled) {
-      throw new ActionError("Quote requests are not available.");
-    }
-
+export const createCustomerQuoteAction = activeOrganizationActionClient
+  .inputSchema(createOrderActionSchema)
+  .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
-    const { stripeCustomerId } = organization;
+    const { quantity, reference } = parsedInput;
 
-    if (!stripeCustomerId) {
-      throw new ActionError("Stripe customer ID not found");
-    }
+    const { course, price, promoDiscountPct } = await resolveOrderLine(
+      organization,
+      parsedInput,
+    );
 
-    const course = await getCourseByStripeId(stripeProductId);
+    const quote = await createFinalizedQuote(
+      await buildQuoteParams({
+        organization,
+        priceId: price.stripePriceId,
+        quantity,
+        reference,
+        promoDiscountPct,
+      }),
+    );
 
-    if (!course || course.archived) {
-      throw new ActionError("Course is not available for quotes");
-    }
+    await notifyQuoteCreated({ organization, course, quantity, quote });
 
-    const price = priceInCurrency(course, organization.currency);
-
-    if (!price) {
-      throw new ActionError(
-        `This course has no price in ${organization.currency.toUpperCase()}`,
-      );
-    }
-
-    // An unpriced draft for sysadmin review: no discounts, no expiry, and
-    // deliberately left unfinalized.
-    const quote = await createQuote({
-      customer: stripeCustomerId,
-      line_items: [{ price: price.stripePriceId, quantity }],
-    });
-
-    await notifyQuoteRequested({
-      organizationName: organization.name,
-      courseName: course.name,
-      quantity,
-      quoteId: quote.id,
-    });
-
-    revalidatePath("/dashboard");
+    resetInboxCountMemo();
+    revalidatePath("/dashboard/organization/quotes");
 
     return { quoteId: quote.id };
   });
+
+export const acceptCustomerQuoteAction = activeOrganizationActionClient
+  .inputSchema(customerQuoteIdSchema)
+  .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
+    await retrieveOpenQuoteOf(organization, quoteId);
+    await acceptQuoteIntoInvoice(quoteId, organization);
+
+    revalidateAfterCustomerDecision();
+  });
+
+export const declineCustomerQuoteAction = activeOrganizationActionClient
+  .inputSchema(customerQuoteIdSchema)
+  .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
+    await retrieveOpenQuoteOf(organization, quoteId);
+    await cancelQuote(quoteId);
+
+    revalidateAfterCustomerDecision();
+  });
+
+function revalidateAfterCustomerDecision() {
+  resetInboxCountMemo();
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/admin", "layout");
+}

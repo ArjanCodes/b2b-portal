@@ -40,7 +40,7 @@ import {
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { homeRouteFor } from "@/lib/auth/policy";
+import { afterLoginRoute, withReturnPath } from "@/lib/auth/policy";
 import {
   clearSessionCookie,
   getCurrentSession,
@@ -64,7 +64,7 @@ import {
 
 export const loginAction = publicActionClient
   .inputSchema(loginSchema)
-  .action(async ({ parsedInput: { email, password } }) => {
+  .action(async ({ parsedInput: { email, password, next } }) => {
     const existingUser = await getUserByEmail(email);
     if (!existingUser) {
       throw new ActionError("Incorrect email or password");
@@ -84,10 +84,10 @@ export const loginAction = publicActionClient
     });
 
     if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
-      return redirect("/auth/login/2fa");
+      return redirect(withReturnPath("/auth/login/2fa", next));
     }
 
-    return redirect(homeRouteFor(existingUser));
+    return redirect(afterLoginRoute(existingUser, next));
   });
 
 export const logoutAction = authActionClient.action(async ({ ctx }) => {
@@ -378,7 +378,7 @@ export const resendEmailVerificationAction = publicActionClient.action(
 
 export const verifyTotpAction = publicActionClient
   .inputSchema(verifyTotpSchema)
-  .action(async ({ parsedInput: { code } }) => {
+  .action(async ({ parsedInput: { code, next } }) => {
     const authed = await getCurrentSession();
 
     if (!authed) {
@@ -402,7 +402,7 @@ export const verifyTotpAction = publicActionClient
     await updateSessionById(session.id, { twoFactorVerified: true });
     logger.info("Two-factor code verified successfully");
 
-    return redirect(homeRouteFor(user));
+    return redirect(afterLoginRoute(user, next));
   });
 
 export const impersonateUser = sysAdminActionClient
