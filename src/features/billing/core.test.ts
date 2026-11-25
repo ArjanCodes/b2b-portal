@@ -19,6 +19,7 @@ import {
   addInvoiceLine,
   createCoupon,
   createInvoice,
+  markInvoiceFulfilled,
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
@@ -707,6 +708,6 @@ describe("fulfillInvoiceSeats", () => {
 
     expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledTimes(1);
     expect(mockClaimInvoiceFulfilledMarker).not.toHaveBeenCalled();
-    expect(stripe.invoices.update).not.toHaveBeenCalled();
+    expect(markInvoiceFulfilled).not.toHaveBeenCalled();
   });
 });
