@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import {
   fulfillInvoiceSeats,
+  INVOICE_FULFILLED_METADATA_KEY,
   stripeAddressToBillingAddress,
 } from "@/features/billing/core";
 import {
@@ -158,7 +159,7 @@ const handleInvoiceFulfillment = async (
     });
   }
 
-  if (invoice.metadata?.fulfilled === "true") {
+  if (invoice.metadata?.[INVOICE_FULFILLED_METADATA_KEY] === "true") {
     logger.info(`Invoice ${invoice.id} has already been fulfilled`);
     return new NextResponse(
       `Webhook: Invoice ${invoice.id} has already been fulfilled`,
