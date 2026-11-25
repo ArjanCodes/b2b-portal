@@ -218,5 +218,5 @@ test("login ignores a return path to another site", async ({ page, fake }) => {
   await page.getByLabel("Password").fill(organization.password);
   await page.getByRole("button", { name: "Login" }).click();
 
-  await expect(page).toHaveURL(/\/dashboard$/);
+  await expect(page).toHaveURL("/dashboard");
 });
