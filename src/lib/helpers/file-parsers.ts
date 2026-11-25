@@ -13,9 +13,15 @@ type Options = {
   delimiter?: string;
 };
 
+const EMAIL_COLUMN = "email";
+
+const normalizeCell = (column: string, value: string) =>
+  column === EMAIL_COLUMN ? value.trim().toLowerCase() : value;
+
 /**
  * Reads an uploaded spreadsheet (CSV or XLSX) into raw string rows, picking the
- * parser by MIME type so both formats share a single call site. Throws a
+ * parser by MIME type so both formats share a single call site. Values in an
+ * `email` column come back trimmed and lowercased. Throws a
  * `DomainError` (surfaced to the user) for any other file type.
  */
 export const parseUploadedFile = async (file: File, options: Options) => {
@@ -40,7 +46,7 @@ export const parseCsv = async (file: File, options: Options) => {
   return parse.map((row) => {
     return options.selectedColumns.reduce<Record<string, string>>(
       (acc, column) => {
-        acc[column] = row[column] ?? "";
+        acc[column] = normalizeCell(column, row[column] ?? "");
         return acc;
       },
       {},
@@ -64,7 +70,7 @@ export const parseXlsx = async (file: File, options: Options) => {
   return data.map((row) => {
     return options.selectedColumns.reduce<Record<string, string>>(
       (acc, column) => {
-        acc[column] = String(row[column] ?? "");
+        acc[column] = normalizeCell(column, String(row[column] ?? ""));
         return acc;
       },
       {},
