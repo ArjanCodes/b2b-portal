@@ -102,8 +102,8 @@ export const claimInvoiceLine = async (
       fulfilledAt: null,
       OR: [
         { claimedAt: { not: null, lt: expired } },
-        { claimedAt: { isSet: false }, createdAt: { lt: expired } },
-        { claimedAt: null, createdAt: { lt: expired } },
+        { claimedAt: { isSet: false }, createdAt: { not: null, lt: expired } },
+        { claimedAt: null, createdAt: { not: null, lt: expired } },
       ],
     },
     data: { claimedAt },

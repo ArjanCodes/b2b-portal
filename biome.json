@@ -14,7 +14,9 @@
     "./lint/single-source-currency-format.grit",
     "./lint/single-source-date-format.grit",
     "./lint/single-source-stripe-metadata-key.grit",
-    "./lint/no-raw-zod-email.grit"
+    "./lint/no-raw-zod-email.grit",
+    "./lint/prisma-nullable-date-range.grit",
+    "./lint/prisma-claim-row-creation.grit"
   ],
   "vcs": {
     "enabled": true,
@@ -107,9 +109,5 @@
         "organizeImports": "on"
       }
     }
-  },
-  "plugins": [
-    "./lint/prisma-nullable-date-range.grit",
-    "./lint/prisma-claim-row-creation.grit"
-  ]
+  }
 }
