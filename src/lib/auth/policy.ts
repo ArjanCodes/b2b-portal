@@ -6,6 +6,19 @@ export const ORGANIZATION_NOT_FOUND_MESSAGE = "Organization not found";
 export const ORGANIZATION_NOT_ACTIVE_MESSAGE =
   "Your organization is not active yet. Please wait for your account to be approved to take this action.";
 
+export const TWO_FACTOR_REQUIRED_MESSAGE = "Two-factor authentication required";
+
+export function isTwoFactorPending(
+  user: Pick<User, "twoFactorEnabled">,
+  session: Pick<Session, "twoFactorVerified" | "impersonatedBy">,
+): boolean {
+  return (
+    Boolean(user.twoFactorEnabled) &&
+    !session.twoFactorVerified &&
+    !session.impersonatedBy
+  );
+}
+
 export function isVerifiedOrImpersonating(
   user: User,
   session: Session,

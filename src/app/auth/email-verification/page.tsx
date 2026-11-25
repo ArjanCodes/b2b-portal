@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
 import { VerifyEmailForm } from "@/features/auth/components/verify-email-form";
+import {
+  isTwoFactorPending,
+  isVerifiedOrImpersonating,
+} from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
@@ -9,7 +13,11 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  if (authed.user.emailVerified || authed.session.impersonatedBy) {
+  if (isTwoFactorPending(authed.user, authed.session)) {
+    redirect("/auth/login/2fa");
+  }
+
+  if (isVerifiedOrImpersonating(authed.user, authed.session)) {
     redirect("/dashboard");
   }
 

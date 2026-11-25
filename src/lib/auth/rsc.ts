@@ -6,6 +6,7 @@ import type { Session, User } from "@/lib/auth/core";
 import {
   homeRouteFor,
   isActiveOrg,
+  isTwoFactorPending,
   isVerifiedOrImpersonating,
 } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -18,6 +19,10 @@ export const requireUser = cache(async (): Promise<AuthedContext> => {
 
   if (!authed) {
     redirect("/auth/login");
+  }
+
+  if (isTwoFactorPending(authed.user, authed.session)) {
+    redirect("/auth/login/2fa");
   }
 
   if (!isVerifiedOrImpersonating(authed.user, authed.session)) {
@@ -70,7 +75,7 @@ export const redirectIfAuthenticated = cache(async (): Promise<void> => {
     return;
   }
 
-  if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
+  if (isTwoFactorPending(authed.user, authed.session)) {
     redirect("/auth/login/2fa");
   }
 

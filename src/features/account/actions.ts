@@ -9,7 +9,11 @@ import {
   twoFactorVerifySchema,
   updateUserSchema,
 } from "@/features/account/schema";
-import { getUserById, updateUserById } from "@/features/auth/db";
+import {
+  getUserById,
+  updateSessionById,
+  updateUserById,
+} from "@/features/auth/db";
 import { createTwoFactorCode, verifyTwoFactorCode } from "@/lib/auth/2fa";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
 import { auth } from "@/lib/authenticator";
@@ -114,7 +118,7 @@ export const twoFactorDisableAction = authActionClient.action(
 export const twoFactorVerifyAction = authActionClient
   .inputSchema(twoFactorVerifySchema)
   .action(async ({ parsedInput: { code }, ctx }) => {
-    const { user } = ctx;
+    const { user, session } = ctx;
 
     if (user.twoFactorEnabled) {
       throw new ActionError("Two factor authentication already enabled");
@@ -125,6 +129,10 @@ export const twoFactorVerifyAction = authActionClient
     if (!verified) {
       throw new ActionError("Invalid code");
     }
+
+    await updateSessionById(session.id, {
+      twoFactorVerified: true,
+    });
 
     await updateUserById(user.id, {
       twoFactorEnabled: true,

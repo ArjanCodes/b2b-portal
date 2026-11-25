@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
-import { homeRouteFor } from "@/lib/auth/policy";
+import { homeRouteFor, isTwoFactorPending } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
@@ -10,10 +10,7 @@ export default async function Page() {
     redirect("/auth/login");
   }
 
-  const pendingTwoFactor =
-    authed.user.twoFactorEnabled && !authed.session.twoFactorVerified;
-
-  if (!pendingTwoFactor) {
+  if (!isTwoFactorPending(authed.user, authed.session)) {
     redirect(homeRouteFor(authed.user));
   }
 
