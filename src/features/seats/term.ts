@@ -99,7 +99,7 @@ export function seatState(seat: SeatStateFields, now = new Date()): SeatState {
     return "expired";
   }
 
-  return seat.learnerId && seat.assignedAt ? "assigned" : "available";
+  return !seat.learnerId && !seat.assignedAt ? "available" : "assigned";
 }
 
 export function classifySeat<T extends SeatStateFields>(
