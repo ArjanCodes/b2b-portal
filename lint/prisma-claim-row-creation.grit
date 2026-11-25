@@ -1,0 +1,32 @@
+language js
+
+or {
+  `$client.seat.$method($_)` as $call where {
+    $method <: or {
+      `create`,
+      `createMany`,
+      `createManyAndReturn`,
+      `upsert`
+    },
+    $filename <: r".*src/.*",
+    not $filename <: r".*src/features/seats/db\.ts",
+    not $filename <: r".*\.test\.ts",
+    register_diagnostic(span=$call, message="Create seats only with createEmptySeats from @/features/seats/db. It writes learnerId, assignedAt and expiresAt as explicit null; on MongoDB a null filter does not match a missing field, so claimSeatById could never claim the seat.", severity="error")
+  },
+  `$client.$model.$method($_)` as $call where {
+    $model <: or {
+      `invoiceFulfillment`,
+      `invoiceLineFulfillment`
+    },
+    $method <: or {
+      `create`,
+      `createMany`,
+      `createManyAndReturn`,
+      `upsert`
+    },
+    $filename <: r".*src/.*",
+    not $filename <: r".*src/features/billing/db\.ts",
+    not $filename <: r".*\.test\.ts",
+    register_diagnostic(span=$call, message="Create invoice ledger rows only with ensureInvoiceFulfillment or claimInvoiceLine from @/features/billing/db. They write markedAt and fulfilledAt as explicit null; on MongoDB a null filter does not match a missing field.", severity="error")
+  }
+}

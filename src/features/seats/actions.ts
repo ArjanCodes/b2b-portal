@@ -15,7 +15,7 @@ import {
   type SeatAssignmentOutcome,
 } from "@/features/seats/core";
 import {
-  createSeats,
+  createEmptySeats,
   deleteSeatsByIds,
   getSeatById,
   getSeatsByIds,
@@ -151,16 +151,12 @@ export const createEmptySeatsAction = sysAdminActionClient
     const product = await retrieveProduct(course.stripeProductId);
     const durationDays = parseDurationDays(product.metadata);
 
-    // Create empty seats
-    const emptySeats = await createSeats(
-      Array.from({ length: seats }).map(() => ({
-        organizationId,
-        courseId,
-        learnerId: null,
-        assignedAt: null,
-        durationDays,
-      })),
-    );
+    const emptySeats = await createEmptySeats({
+      organizationId,
+      courseId,
+      count: seats,
+      durationDays,
+    });
 
     logger.info(
       `Created ${emptySeats.count} empty seats for ${organizationId}`,
