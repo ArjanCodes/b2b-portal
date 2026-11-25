@@ -388,6 +388,7 @@ describe("acceptQuoteAction", () => {
         data: [{ quantity: 3, description: "Course" }],
       } as Stripe.ApiList<Stripe.LineItem>,
     });
+    vi.mocked(retrieveQuote).mockResolvedValue(makeQuote({ status: "open" }));
     mockAcceptQuote.mockResolvedValue(accepted);
     vi.mocked(updateDraftInvoice).mockResolvedValue(
       completed as Stripe.Response<Stripe.Invoice>,
@@ -410,6 +411,17 @@ describe("acceptQuoteAction", () => {
     );
   });
 
+  it("refuses a quote of another customer", async () => {
+    vi.mocked(retrieveQuote).mockResolvedValue(
+      makeQuote({ status: "open", customer: "cus_other" }),
+    );
+
+    const result = await acceptQuoteAction(input);
+
+    expect(result?.serverError).toBe("Quote not found");
+    expect(mockAcceptQuote).not.toHaveBeenCalled();
+  });
+
   it("fails when the organization does not exist", async () => {
     mockGetOrganizationById.mockResolvedValue(null);
 
@@ -421,7 +433,22 @@ describe("acceptQuoteAction", () => {
 });
 
 describe("cancelQuoteAction", () => {
+  it("refuses a quote of another customer", async () => {
+    vi.mocked(retrieveQuote).mockResolvedValue(
+      makeQuote({ status: "open", customer: "cus_other" }),
+    );
+
+    const result = await cancelQuoteAction({
+      organizationId: "org_1",
+      quoteId: "qt_1",
+    });
+
+    expect(result?.serverError).toBe("Quote not found");
+    expect(mockCancelQuote).not.toHaveBeenCalled();
+  });
+
   it("cancels the quote and refreshes the Inbox", async () => {
+    vi.mocked(retrieveQuote).mockResolvedValue(makeQuote({ status: "open" }));
     mockCancelQuote.mockResolvedValue(makeQuote({ status: "canceled" }));
 
     const result = await cancelQuoteAction({
