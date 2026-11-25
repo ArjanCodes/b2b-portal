@@ -14,7 +14,7 @@ import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import {
   db,
   fake,
-  seedPricedCourse,
+  seedGrantableCourse,
   signInAsMember,
 } from "../../../tests/helpers/unit";
 
@@ -62,7 +62,7 @@ const kajabiWrites = () =>
   fake.requests().filter((request) => request.method !== "GET");
 
 beforeEach(async () => {
-  ({ course } = await seedPricedCourse());
+  ({ course } = await seedGrantableCourse());
 });
 
 describe("seat actions refuse callers without access and change nothing", () => {

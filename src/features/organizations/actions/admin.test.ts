@@ -574,7 +574,7 @@ describe("customer admins", () => {
       () =>
         updateOrganizationStatusAction({
           organizationId: organization.id,
-          action: "disable",
+          action: "activate",
         }),
     ],
     [
