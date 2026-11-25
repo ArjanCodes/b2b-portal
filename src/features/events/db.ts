@@ -41,7 +41,7 @@ export async function createEvent(input: {
 
 export async function listRecentEvents(limit: number) {
   return db.event.findMany({
-    orderBy: { createdAt: "desc" },
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
     take: limit,
   });
 }

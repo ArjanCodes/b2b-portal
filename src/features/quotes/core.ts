@@ -188,6 +188,7 @@ export async function acceptQuoteIntoInvoice(
   await recordEvent({
     organizationId: organization.id,
     actorUserId,
+    dedupeKey: `quote_accepted:${quote.id}`,
     payload: {
       type: "quote_accepted",
       organizationName: organization.name,
