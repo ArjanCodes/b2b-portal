@@ -1,8 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { generateInvitation, INVITATION_TTL_DAYS } from "@/lib/auth/invitation";
+import { generateInvitation } from "@/lib/auth/invitation";
 import { db, seedOrganization } from "../../../tests/helpers/unit";
 
-const TTL_MS = INVITATION_TTL_DAYS * 24 * 60 * 60 * 1000;
+const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
 let args: {
   name: string;
