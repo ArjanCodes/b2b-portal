@@ -149,6 +149,11 @@ export type StripeInvoiceEventOptions = {
   lines: StripeInvoiceEventLine[];
   /** Invoice metadata; `{ fulfilled: "true" }` marks an already-fulfilled invoice. */
   metadata?: Record<string, string>;
+  /** Invoice number Stripe assigns at finalization. */
+  number?: string | null;
+  /** Invoice total in the smallest currency unit. */
+  total?: number;
+  currency?: string;
 };
 
 /**
@@ -159,13 +164,25 @@ export type StripeInvoiceEventOptions = {
 export function stripeInvoiceEvent(
   options: StripeInvoiceEventOptions,
 ): StripeEventPayload {
-  const { type, invoiceId, customerId, lines, metadata = {} } = options;
+  const {
+    type,
+    invoiceId,
+    customerId,
+    lines,
+    metadata = {},
+    number = null,
+    total = 0,
+    currency = "eur",
+  } = options;
 
   return stripeEvent(type, {
     id: invoiceId,
     object: "invoice",
     customer: customerId,
     status: type === "invoice.paid" ? "paid" : "open",
+    number,
+    total,
+    currency,
     metadata,
     lines: {
       object: "list",
