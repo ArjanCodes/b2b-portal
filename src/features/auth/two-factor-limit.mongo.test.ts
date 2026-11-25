@@ -224,6 +224,59 @@ describe("2FA wrong code limit per user", () => {
     expect(await isVerified(sessionId)).toBe(true);
   });
 
+  it("does not extend the lock with refused tries near the end of the window", async () => {
+    const { user, twoFactorSecret } = await seedTwoFactorUser();
+    const sessionId = await login(user.email);
+    await guessWrong(twoFactorSecret, TWO_FACTOR_ATTEMPT_LIMIT);
+
+    await db.twoFactorAttempt.updateMany({
+      where: { userId: user.id },
+      data: {
+        attemptedAt: new Date(
+          Date.now() - TWO_FACTOR_ATTEMPT_WINDOW_MS + 60_000,
+        ),
+      },
+    });
+
+    for (let i = 0; i < TWO_FACTOR_ATTEMPT_LIMIT; i++) {
+      switchToNewIp();
+      const refused = await authActions.verifyTotpAction({
+        code: correctCode(twoFactorSecret),
+      });
+      expect(refused?.serverError).toBe(TWO_FACTOR_LOCKED_MESSAGE);
+    }
+    expect(
+      await db.twoFactorAttempt.count({ where: { userId: user.id } }),
+    ).toBe(TWO_FACTOR_ATTEMPT_LIMIT);
+
+    await db.twoFactorAttempt.updateMany({
+      where: { userId: user.id },
+      data: {
+        attemptedAt: new Date(Date.now() - TWO_FACTOR_ATTEMPT_WINDOW_MS - 1000),
+      },
+    });
+
+    await expect(
+      authActions.verifyTotpAction({ code: correctCode(twoFactorSecret) }),
+    ).rejects.toThrow(new RedirectSignal("/dashboard"));
+    expect(await isVerified(sessionId)).toBe(true);
+  });
+
+  it("removes a refused try without throwing when a correct code already cleared the rows", async () => {
+    const { user } = await seedTwoFactorUser();
+    const { createTwoFactorAttempt, deleteTwoFactorAttempt } = await import(
+      "@/features/auth/db"
+    );
+    const { deleteTwoFactorAttemptsByUserId } = await import(
+      "@/features/auth/db"
+    );
+
+    const attempt = await createTwoFactorAttempt(user.id);
+    await deleteTwoFactorAttemptsByUserId(user.id);
+
+    await expect(deleteTwoFactorAttempt(attempt.id)).resolves.toBeUndefined();
+  });
+
   it("checks no more than the limit of codes when guesses run in parallel", async () => {
     const { user, twoFactorSecret } = await seedTwoFactorUser();
     await login(user.email);
