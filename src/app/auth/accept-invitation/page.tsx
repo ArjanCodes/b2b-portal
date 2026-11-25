@@ -1,13 +1,8 @@
-import { redirect } from "next/navigation";
 import { AcceptInvitationForm } from "@/features/auth/components/accept-invitation-form";
-import { getCurrentSession } from "@/lib/auth/session";
+import { redirectIfAuthenticated } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const authed = await getCurrentSession();
-
-  if (authed) {
-    redirect("/dashboard");
-  }
+  await redirectIfAuthenticated();
 
   return (
     <div className="mx-auto grid max-w-sm place-items-center gap-6">

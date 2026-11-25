@@ -4,9 +4,12 @@ import { cache } from "react";
 import { getOrganizationById } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
 import {
-  homeRouteFor,
+  afterLoginRoute,
   isActiveOrg,
+  isOrganizationAdmin,
+  isTwoFactorPending,
   isVerifiedOrImpersonating,
+  withReturnPath,
 } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
@@ -18,6 +21,10 @@ export const requireUser = cache(async (): Promise<AuthedContext> => {
 
   if (!authed) {
     redirect("/auth/login");
+  }
+
+  if (isTwoFactorPending(authed.user, authed.session)) {
+    redirect("/auth/login/2fa");
   }
 
   if (!isVerifiedOrImpersonating(authed.user, authed.session)) {
@@ -53,6 +60,18 @@ export const requireActiveOrganization = cache(
   },
 );
 
+export const requireOrganizationAdmin = cache(
+  async (redirectTo = "/dashboard"): Promise<OrganizationContext> => {
+    const context = await requireOrganization();
+
+    if (!isOrganizationAdmin(context.user)) {
+      redirect(redirectTo);
+    }
+
+    return context;
+  },
+);
+
 export const requireSysAdmin = cache(async (): Promise<AuthedContext> => {
   const authed = await requireUser();
 
@@ -63,16 +82,18 @@ export const requireSysAdmin = cache(async (): Promise<AuthedContext> => {
   return authed;
 });
 
-export const redirectIfAuthenticated = cache(async (): Promise<void> => {
-  const authed = await getCurrentSession();
+export const redirectIfAuthenticated = cache(
+  async (next?: string): Promise<void> => {
+    const authed = await getCurrentSession();
 
-  if (!authed) {
-    return;
-  }
+    if (!authed) {
+      return;
+    }
 
-  if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-    redirect("/auth/login/2fa");
-  }
+    if (isTwoFactorPending(authed.user, authed.session)) {
+      redirect(withReturnPath("/auth/login/2fa", next));
+    }
 
-  redirect(homeRouteFor(authed.user));
-});
+    redirect(afterLoginRoute(authed.user, next));
+  },
+);

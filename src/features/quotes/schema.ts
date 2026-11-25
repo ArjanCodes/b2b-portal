@@ -16,7 +16,6 @@ export const quoteIdSchema = z.object({
   quoteId: z.string(),
 });
 
-export const requestQuoteSchema = z.object({
-  stripeProductId: z.string(),
-  quantity: orderQuantitySchema,
+export const customerQuoteIdSchema = z.object({
+  quoteId: z.string().min(1),
 });

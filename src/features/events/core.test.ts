@@ -171,7 +171,7 @@ describe("describe", () => {
         { label: "Seats", value: "10" },
       ],
       href: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
-      actionLabel: "Review draft quote",
+      actionLabel: "View quote",
     });
   });
 

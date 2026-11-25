@@ -6,9 +6,9 @@ import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { updateStripeCustomer } from "@/features/organizations/core";
 import { updateOrganizationById } from "@/features/organizations/db";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, organizationActionClient } from "@/lib/safe-action";
+import { ActionError, organizationAdminActionClient } from "@/lib/safe-action";
 
-export const updateBillingInformationAction = organizationActionClient
+export const updateBillingInformationAction = organizationAdminActionClient
   .inputSchema(updateBillingInformationSchema)
   .action(
     async ({

@@ -1,15 +1,4 @@
-import {
-  BookOpenText,
-  Building,
-  GraduationCap,
-  Home,
-  Package2Icon,
-  ReceiptText,
-  Settings2Icon,
-  SquareArrowOutUpRight,
-  User2,
-  Users2Icon,
-} from "lucide-react";
+import { SquareArrowOutUpRight } from "lucide-react";
 import Link from "next/link";
 import { Brand } from "@/components/ui/brand";
 import { Button } from "@/components/ui/button";
@@ -28,10 +17,9 @@ import {
   SidebarItem,
   SidebarLink,
 } from "@/components/ui/sidebar";
+import { mainNavItems, organizationNav, profileNavItem } from "./nav-items";
 
 export const DashboardSidebar = () => {
-  const basePath = "/dashboard";
-
   return (
     <SidebarComponent className="w-[280px]">
       <SidebarHeader>
@@ -42,25 +30,14 @@ export const DashboardSidebar = () => {
           <h3 className="py-2 text-xs font-semibold text-muted-foreground">
             Dashboard
           </h3>
-          <SidebarItem>
-            <SidebarLink href={basePath}>
-              <Home className="size-4" />
-              Home
-            </SidebarLink>
-          </SidebarItem>
-
-          <SidebarItem>
-            <SidebarLink href={`${basePath}/courses`} highlightSublinks>
-              <BookOpenText className="size-4" />
-              Courses
-            </SidebarLink>
-          </SidebarItem>
-          <SidebarItem>
-            <SidebarLink href={`${basePath}/learners`} highlightSublinks>
-              <GraduationCap className="size-4" />
-              Learners
-            </SidebarLink>
-          </SidebarItem>
+          {mainNavItems.map(({ href, label, icon: Icon, exact }) => (
+            <SidebarItem key={href}>
+              <SidebarLink href={href} highlightSublinks={!exact}>
+                <Icon className="size-4" />
+                {label}
+              </SidebarLink>
+            </SidebarItem>
+          ))}
         </nav>
         <div className="my-4" />
         <nav className="grid items-start px-2 text-sm font-medium md:px-4">
@@ -69,40 +46,24 @@ export const DashboardSidebar = () => {
           </h3>
 
           <SidebarItem>
-            <SidebarLink href={`${basePath}/profile`}>
-              <User2 className="size-4" />
-              Profile
+            <SidebarLink href={profileNavItem.href}>
+              <profileNavItem.icon className="size-4" />
+              {profileNavItem.label}
             </SidebarLink>
           </SidebarItem>
           <SidebarExpandableItem
-            icon={<Building className="size-4" />}
-            label="Organization"
-            href={`${basePath}/organization`}
+            icon={<organizationNav.icon className="size-4" />}
+            label={organizationNav.label}
+            href={organizationNav.href}
           >
-            <SidebarItem>
-              <SidebarLink href={`${basePath}/organization`}>
-                <Settings2Icon className="mr-2 size-4" />
-                General
-              </SidebarLink>
-            </SidebarItem>
-            <SidebarItem>
-              <SidebarLink href={`${basePath}/organization/billing`}>
-                <ReceiptText className="mr-2 size-4" />
-                Billing
-              </SidebarLink>
-            </SidebarItem>
-            <SidebarItem>
-              <SidebarLink href={`${basePath}/organization/members`}>
-                <Users2Icon className="mr-2 size-4" />
-                Members
-              </SidebarLink>
-            </SidebarItem>
-            <SidebarItem>
-              <SidebarLink href={`${basePath}/organization/billing-history`}>
-                <Package2Icon className="mr-2 size-4" />
-                Billing history
-              </SidebarLink>
-            </SidebarItem>
+            {organizationNav.items.map(({ href, label, icon: Icon }) => (
+              <SidebarItem key={href}>
+                <SidebarLink href={href}>
+                  <Icon className="mr-2 size-4" />
+                  {label}
+                </SidebarLink>
+              </SidebarItem>
+            ))}
           </SidebarExpandableItem>
         </nav>
       </SidebarContent>

@@ -8,16 +8,17 @@ type Props = LinkProps & {
   basePath: string;
   children: React.ReactNode;
   target?: string;
+  exact?: boolean;
 };
 
 export const HamburgerMenuLink = (props: Props) => {
-  const { basePath, children, href, target, ...rest } = props;
+  const { basePath, children, exact, href, target, ...rest } = props;
 
   const pathname = usePathname();
 
   const active =
-    href === basePath
-      ? pathname === basePath
+    exact || href === basePath
+      ? pathname === href
       : pathname.startsWith(href as string);
 
   return (

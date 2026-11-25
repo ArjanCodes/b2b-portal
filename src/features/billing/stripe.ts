@@ -111,6 +111,13 @@ export const addInvoiceLine = async (
   });
 };
 
+export const updateDraftInvoice = async (
+  invoiceId: string,
+  params: Stripe.InvoiceUpdateParams,
+) => {
+  return await stripe.invoices.update(invoiceId, params);
+};
+
 const enableInvoiceAutoAdvance = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, { auto_advance: true });
 };

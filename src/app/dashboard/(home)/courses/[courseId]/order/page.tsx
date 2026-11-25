@@ -23,7 +23,7 @@ import { OrganizationDetails } from "@/features/orders/components/organization-d
 import { PriceBreakdown } from "@/features/orders/components/price-breakdown";
 import { SubmitButton } from "@/features/orders/components/submit";
 import { getOrderCustomer } from "@/features/orders/stripe";
-import { RequestQuoteButton } from "@/features/quotes/components/request-quote-button";
+import { GetQuoteButton } from "@/features/quotes/components/get-quote-button";
 import { parseDurationDays } from "@/features/seats/term";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
 
@@ -109,8 +109,8 @@ export default async function Page(props: Props) {
               />
             </div>
           </CardContent>
-          <CardFooter>
-            <RequestQuoteButton />
+          <CardFooter className="flex-wrap justify-end gap-2">
+            <GetQuoteButton />
             <SubmitButton />
           </CardFooter>
         </Card>

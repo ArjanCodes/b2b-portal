@@ -1,54 +1,40 @@
-import { describe, expect, it, vi } from "vitest";
-import stripe from "@/lib/integrations/stripe";
+import { describe, expect, it } from "vitest";
+import { fake } from "../../../tests/helpers/unit-fake";
 import { createInvoice, finalizeAndSendInvoice } from "./stripe";
 
-vi.mock("@/lib/integrations/stripe", () => ({
-  default: {
-    invoices: {
-      create: vi.fn(),
-      finalizeInvoice: vi.fn(),
-      update: vi.fn(),
-      sendInvoice: vi.fn(),
-    },
-  },
-}));
+const seedDraft = () => {
+  const customerId = fake.stripe.seedCustomer({ name: "Acme Corp" });
+  const { priceId } = fake.stripe.seedProduct({ unitAmount: 5000 });
+  return fake.stripe.seedInvoice(customerId, [{ priceId, quantity: 2 }]);
+};
 
 describe("finalizeAndSendInvoice", () => {
-  it("finalizes, enables auto_advance, then sends", async () => {
-    const calls: string[] = [];
-    vi.mocked(stripe.invoices.finalizeInvoice).mockImplementation(async () => {
-      calls.push("finalize");
-      return {} as never;
-    });
-    vi.mocked(stripe.invoices.update).mockImplementation(async () => {
-      calls.push("update");
-      return {} as never;
-    });
-    vi.mocked(stripe.invoices.sendInvoice).mockImplementation(async () => {
-      calls.push("send");
-      return {} as never;
-    });
+  it("leaves the invoice open, sent, and collected automatically", async () => {
+    const invoiceId = seedDraft();
 
-    await finalizeAndSendInvoice("in_1");
+    await finalizeAndSendInvoice(invoiceId);
 
-    expect(calls).toEqual(["finalize", "update", "send"]);
-    expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
-      auto_advance: true,
-    });
+    const invoice = fake.stripe.getInvoice(invoiceId);
+    expect(invoice).toMatchObject({ status: "open", auto_advance: true });
+    expect(invoice?.number).toBeTruthy();
+    expect(invoice?.sent_at).not.toBeNull();
   });
 });
 
 describe("createInvoice", () => {
   it("always creates a draft that Stripe will not finalize on its own", async () => {
-    await createInvoice({
-      customer: "cus_1",
+    const customer = fake.stripe.seedCustomer({ name: "Acme Corp" });
+
+    const { id } = await createInvoice({
+      customer,
       collection_method: "send_invoice",
     });
 
-    expect(stripe.invoices.create).toHaveBeenCalledWith({
-      customer: "cus_1",
-      collection_method: "send_invoice",
+    expect(fake.stripe.getInvoice(id)).toMatchObject({
+      customer,
+      status: "draft",
       auto_advance: false,
+      collection_method: "send_invoice",
     });
   });
 });

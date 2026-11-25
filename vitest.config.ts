@@ -8,6 +8,8 @@ export default defineConfig({
   },
   test: {
     environment: "node",
+    globalSetup: ["tests/setup/unit-global.ts"],
+    setupFiles: ["tests/setup/unit-env.ts"],
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
       "tests/fakes/**/*.test.ts",
