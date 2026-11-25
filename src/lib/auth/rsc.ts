@@ -4,9 +4,10 @@ import { cache } from "react";
 import { getOrganizationById } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
 import {
-  homeRouteFor,
+  afterLoginRoute,
   isActiveOrg,
   isVerifiedOrImpersonating,
+  withReturnPath,
 } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
@@ -63,16 +64,18 @@ export const requireSysAdmin = cache(async (): Promise<AuthedContext> => {
   return authed;
 });
 
-export const redirectIfAuthenticated = cache(async (): Promise<void> => {
-  const authed = await getCurrentSession();
+export const redirectIfAuthenticated = cache(
+  async (next?: string): Promise<void> => {
+    const authed = await getCurrentSession();
 
-  if (!authed) {
-    return;
-  }
+    if (!authed) {
+      return;
+    }
 
-  if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
-    redirect("/auth/login/2fa");
-  }
+    if (authed.user.twoFactorEnabled && !authed.session.twoFactorVerified) {
+      redirect(withReturnPath("/auth/login/2fa", next));
+    }
 
-  redirect(homeRouteFor(authed.user));
-});
+    redirect(afterLoginRoute(authed.user, next));
+  },
+);
