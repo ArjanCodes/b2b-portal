@@ -1,0 +1,38 @@
+language js
+
+or {
+  `$obj.assignedAt === null`,
+  `$obj.assignedAt !== null`,
+  `$obj.assignedAt == null`,
+  `$obj.assignedAt != null`,
+  `null === $obj.assignedAt`,
+  `null !== $obj.assignedAt`,
+  `null == $obj.assignedAt`,
+  `null != $obj.assignedAt`,
+  `!$obj.assignedAt`,
+  `Boolean($obj.assignedAt)`,
+  `$obj.assignedAt && $obj.learnerId`,
+  `$obj.learnerId && $obj.assignedAt`,
+  `$obj.assignedAt || $obj.learnerId`,
+  `$obj.learnerId || $obj.assignedAt`,
+  `$obj.assignedAt || $obj.learner`,
+  `$obj.learner || $obj.assignedAt`,
+  `$obj.assignedAt && $obj.learner`,
+  `$obj.learner && $obj.assignedAt`,
+  or {
+    `$obj.learnerId === null`,
+    `$obj.learnerId !== null`,
+    `$obj.learnerId == null`,
+    `$obj.learnerId != null`,
+    `null === $obj.learnerId`,
+    `null !== $obj.learnerId`,
+    `null == $obj.learnerId`,
+    `null != $obj.learnerId`,
+    `!$obj.learnerId`,
+    `Boolean($obj.learnerId)`
+  } where { not $obj <: r"^(?:input|parsedInput|params|query|body|props|ctx)$" }
+} as $expr where {
+  $filename <: r".*src/.*",
+  not $filename <: r".*src/features/seats/(?:db|term)\.ts$",
+  register_diagnostic(span=$expr, message="Do not infer seat status from learnerId or assignedAt directly. Use seat.state, seatState(), isSeatExpired(), or partitionSeats() from @/features/seats/term.", severity="error")
+}

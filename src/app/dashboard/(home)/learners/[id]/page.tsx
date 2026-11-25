@@ -9,9 +9,11 @@ import {
 } from "@/components/ui/breadcrumb";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
-import { getAvailableCoursesForLearner } from "@/features/learners/core";
+import {
+  getAvailableCoursesForLearner,
+  toLearnerSeatSummary,
+} from "@/features/learners/core";
 import { getLearnerWithAssignedSeats } from "@/features/learners/db";
-import { isSeatExpired } from "@/features/seats/term";
 import { requireUser } from "@/lib/auth/rsc";
 
 export default async function Page({
@@ -28,30 +30,13 @@ export default async function Page({
     redirect("/dashboard/learners");
   }
 
+  const { activeCourseIds, currentSeats, hasAssignedSeats } =
+    toLearnerSeatSummary(learner.seats);
+
   const availableCourses = await getAvailableCoursesForLearner(
     user.organizationId,
-    learner.seats
-      .filter((seat) => !isSeatExpired(seat))
-      .map((seat) => seat.course.id),
+    activeCourseIds,
   );
-
-  const currentSeats = learner.seats
-    .filter(
-      (seat): seat is typeof seat & { assignedAt: Date } =>
-        seat.assignedAt !== null,
-    )
-    .map((seat) => ({
-      id: seat.id,
-      course: {
-        id: seat.course.id,
-        name: seat.course.name,
-      },
-      assignedAt: seat.assignedAt,
-      durationDays: seat.durationDays,
-      expiresAt: seat.expiresAt,
-    }));
-
-  const hasAssignedSeats = currentSeats.some((seat) => !isSeatExpired(seat));
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">

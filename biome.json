@@ -1,6 +1,7 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
   "plugins": [
+    "./lint/no-raw-seat-state-checks.grit",
     "./lint/no-raw-session-in-app-routes.grit",
     "./lint/no-bare-action-client.grit",
     "./lint/no-auth-action-org-lookup.grit",

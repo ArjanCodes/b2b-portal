@@ -19,7 +19,7 @@ import { config } from "@/config";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import { getSeatsForCourse } from "@/features/seats/db";
-import { isSeatExpired } from "@/features/seats/term";
+import { partitionSeats } from "@/features/seats/term";
 import { termLabel } from "@/features/seats/term-label";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -58,9 +58,9 @@ export const CourseCard = async (props: Props) => {
   }
 
   const seats = await getSeatsForCourse(user.organizationId, id);
-
-  const ownedSeats = seats.filter((seat) => !isSeatExpired(seat));
-  const remainingSeats = seats.filter((seat) => seat.assignedAt === null);
+  const { available: remainingSeats, assigned: activeSeats } =
+    partitionSeats(seats);
+  const ownedSeatCount = remainingSeats.length + activeSeats.length;
 
   return (
     <Card
@@ -105,7 +105,7 @@ export const CourseCard = async (props: Props) => {
         </div>
       </CardContent>
       <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
-        {ownedSeats.length ? (
+        {ownedSeatCount ? (
           <Button size="lg" className="w-full" asChild>
             <Link href={`/dashboard/courses/${id}/seats`}>
               {remainingSeats.length ? (
@@ -150,7 +150,7 @@ export const CourseCard = async (props: Props) => {
             }
           >
             <ShoppingCart className="mr-2 size-4" />
-            {ownedSeats.length ? "Purchase more seats" : "Purchase seats"}
+            {ownedSeatCount ? "Purchase more seats" : "Purchase seats"}
           </Link>
         )}
       </CardFooter>

@@ -9,26 +9,22 @@ import {
 
 const assigned = (id: string) => ({
   id,
-  assignedAt: new Date("2026-03-03"),
-  learner: { name: "Daan Vos", email: "daan@example.com" },
-  expiresAt: null,
+  state: "assigned" as const,
 });
 
 const unassigned = (id: string) => ({
   id,
-  assignedAt: null,
-  learner: null,
-  expiresAt: null,
+  state: "available" as const,
 });
 
 const expired = (id: string) => ({
-  ...assigned(id),
-  expiresAt: new Date("2020-01-01"),
+  id,
+  state: "expired" as const,
 });
 
 const yearly = (id: string) => ({
-  ...assigned(id),
-  expiresAt: new Date("2999-01-01"),
+  id,
+  state: "assigned" as const,
 });
 
 describe("seatKind", () => {

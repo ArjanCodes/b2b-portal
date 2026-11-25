@@ -1,8 +1,12 @@
 import { describe, expect, it } from "vitest";
 import {
+  classifySeat,
+  classifySeats,
+  countSeatStates,
   expiresAtFor,
   isSeatExpired,
   parseDurationDays,
+  partitionSeats,
   seatState,
 } from "@/features/seats/term";
 
@@ -162,5 +166,99 @@ describe("seatState", () => {
         now,
       ),
     ).toBe("expired");
+  });
+});
+
+describe("classifySeat and partitionSeats", () => {
+  const now = new Date("2026-06-01T00:00:00.000Z");
+
+  it("partitions available, assigned, and expired seats", () => {
+    const seats = classifySeats(
+      [
+        {
+          id: "free",
+          learnerId: null,
+          assignedAt: null,
+          expiresAt: null,
+        },
+        {
+          id: "lifetime",
+          learnerId: "learner_1",
+          assignedAt: new Date("2026-01-01T00:00:00.000Z"),
+          expiresAt: null,
+        },
+        {
+          id: "timed",
+          learnerId: "learner_2",
+          assignedAt: new Date("2026-01-01T00:00:00.000Z"),
+          expiresAt: new Date("2026-06-02T00:00:00.000Z"),
+        },
+        {
+          id: "expired",
+          learnerId: "learner_3",
+          assignedAt: new Date("2025-01-01T00:00:00.000Z"),
+          expiresAt: new Date("2026-05-31T00:00:00.000Z"),
+        },
+      ],
+      now,
+    );
+
+    const partitioned = partitionSeats(seats);
+
+    expect(partitioned.available.map((seat) => seat.id)).toEqual(["free"]);
+    expect(partitioned.assigned.map((seat) => seat.id)).toEqual([
+      "lifetime",
+      "timed",
+    ]);
+    expect(partitioned.expired.map((seat) => seat.id)).toEqual(["expired"]);
+  });
+
+  it("classifies an expired seat even if its learner was deleted", () => {
+    const classified = classifySeat(
+      {
+        id: "expired_deleted_learner",
+        learnerId: null,
+        assignedAt: new Date("2025-01-01T00:00:00.000Z"),
+        expiresAt: new Date("2026-05-31T00:00:00.000Z"),
+      },
+      now,
+    );
+
+    expect(classified.state).toBe("expired");
+  });
+});
+
+describe("countSeatStates", () => {
+  const now = new Date("2026-06-01T00:00:00.000Z");
+
+  it("counts expired seats apart from assigned seats and keeps lifetime seats as assigned", () => {
+    const counts = countSeatStates(
+      [
+        { learnerId: null, assignedAt: null, expiresAt: null },
+        {
+          learnerId: "learner_1",
+          assignedAt: new Date("2026-01-01T00:00:00.000Z"),
+          expiresAt: null,
+        },
+        {
+          learnerId: "learner_2",
+          assignedAt: new Date("2026-01-01T00:00:00.000Z"),
+          expiresAt: new Date("2026-07-01T00:00:00.000Z"),
+        },
+        {
+          learnerId: "learner_3",
+          assignedAt: new Date("2025-01-01T00:00:00.000Z"),
+          expiresAt: new Date("2026-05-31T00:00:00.000Z"),
+        },
+      ],
+      now,
+    );
+
+    expect(counts).toEqual({
+      total: 4,
+      assigned: 2,
+      expired: 1,
+      unassigned: 1,
+    });
   });
 });

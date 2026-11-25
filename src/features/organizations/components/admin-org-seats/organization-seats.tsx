@@ -36,6 +36,7 @@ export const OrganizationSeats = async (props: Props) => {
     learner: seat.learnerId ? (learnersById.get(seat.learnerId) ?? null) : null,
     assignedAt: seat.assignedAt,
     expiresAt: seat.expiresAt,
+    state: seat.state,
   }));
 
   return (

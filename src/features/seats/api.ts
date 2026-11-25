@@ -1,5 +1,5 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import type { Prisma } from "@prisma/client";
+import type { Prisma, Seat } from "@prisma/client";
 import { HTTPException } from "hono/http-exception";
 import {
   ErrorSchema,
@@ -26,6 +26,7 @@ import {
   SeatSchema,
   SeatUpdateSchema,
 } from "@/features/seats/schema";
+import type { ClassifiedSeat } from "@/features/seats/term";
 import { mergeMetadata } from "@/lib/helpers/metadata";
 
 /**
@@ -39,6 +40,36 @@ const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(
   ...seat,
   metadata: seat.metadata as Record<string, unknown> | null,
 });
+
+const formatSeatForApi = async (seat: ClassifiedSeat<Seat>) => {
+  if (seat.state === "available") {
+    return {
+      id: seat.id,
+      learner: null,
+      assignedAt: null,
+    };
+  }
+
+  const learner = seat.learnerId ? await getLearnerById(seat.learnerId) : null;
+
+  if (!learner) {
+    return {
+      id: seat.id,
+      learner: null,
+      assignedAt: null,
+    };
+  }
+
+  return {
+    id: seat.id,
+    learner: {
+      id: learner.id,
+      name: learner.name,
+      email: learner.email,
+    },
+    assignedAt: seat.assignedAt,
+  };
+};
 
 const updateSeatMetadata = async (
   id: string,
@@ -211,37 +242,7 @@ seatsRouter
 
     const dbSeats = await getSeatsForCourse(c.get("organization").id, courseId);
 
-    const seats = await Promise.all(
-      dbSeats.map(async (seat) => {
-        if (!seat.learnerId) {
-          return {
-            id: seat.id,
-            learner: null,
-            assignedAt: null,
-          };
-        }
-
-        const learner = await getLearnerById(seat.learnerId);
-
-        if (!learner) {
-          return {
-            id: seat.id,
-            learner: null,
-            assignedAt: null,
-          };
-        }
-
-        return {
-          id: seat.id,
-          learner: {
-            id: learner.id,
-            name: learner.name,
-            email: learner.email,
-          },
-          assignedAt: seat.assignedAt,
-        };
-      }),
-    );
+    const seats = await Promise.all(dbSeats.map(formatSeatForApi));
 
     return c.json(seats, 200);
   })
@@ -282,42 +283,7 @@ seatsRouter
       });
     }
 
-    if (!seat.learnerId) {
-      return c.json(
-        {
-          id: seat.id,
-          learner: null,
-          assignedAt: null,
-        },
-        200,
-      );
-    }
-
-    const learner = await getLearnerById(seat.learnerId);
-
-    if (!learner) {
-      return c.json(
-        {
-          id: seat.id,
-          learner: null,
-          assignedAt: null,
-        },
-        200,
-      );
-    }
-
-    return c.json(
-      {
-        id: seat.id,
-        learner: {
-          id: learner.id,
-          name: learner.name,
-          email: learner.email,
-        },
-        assignedAt: seat.assignedAt,
-      },
-      200,
-    );
+    return c.json(await formatSeatForApi(seat), 200);
   })
   .openapi(updateRoute, async (c) => {
     const { id, seatId } = c.req.valid("param");

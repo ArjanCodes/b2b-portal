@@ -17,7 +17,7 @@ import {
   revokeStripeOffer,
 } from "@/features/seats/offer-fulfillment";
 import type { SeatAssignmentFailureReason } from "@/features/seats/schema";
-import { isSeatExpired } from "@/features/seats/term";
+import { partitionSeats } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 
@@ -148,10 +148,8 @@ export async function assignSeatsToCourse({
   }
 
   const dbSeats = await getSeatsForCourse(organizationId, courseId);
-
-  const availableSeats = dbSeats.filter(
-    (seat) => !seat.learnerId && !seat.assignedAt,
-  );
+  const { available: availableSeats, assigned: assignedSeats } =
+    partitionSeats(dbSeats);
 
   if (availableSeats.length <= 0) {
     throw noAvailableSeatsError(courseId, organizationId);
@@ -169,10 +167,7 @@ export async function assignSeatsToCourse({
   );
 
   const learnersToAssign = learners.filter(
-    (learner) =>
-      !dbSeats.some(
-        (seat) => seat.learnerId === learner.id && !isSeatExpired(seat),
-      ),
+    (learner) => !assignedSeats.some((seat) => seat.learnerId === learner.id),
   );
 
   if (learnersToAssign.length <= 0) {
@@ -415,18 +410,19 @@ export async function unassignSeat({
     );
   }
 
-  if (!seat.assignedAt || !seat.learnerId) {
-    throw new SeatUnassignmentError(
-      `Seat with id ${seatId} is not assigned`,
-      "not_assigned",
-    );
-  }
-
-  if (isSeatExpired(seat)) {
-    throw new SeatUnassignmentError(
-      `Cannot unassign seat with id ${seatId} because it has expired`,
-      "expired",
-    );
+  switch (seat.state) {
+    case "available":
+      throw new SeatUnassignmentError(
+        `Seat with id ${seatId} is not assigned`,
+        "not_assigned",
+      );
+    case "expired":
+      throw new SeatUnassignmentError(
+        `Cannot unassign seat with id ${seatId} because it has expired`,
+        "expired",
+      );
+    case "assigned":
+      break;
   }
 
   if (
