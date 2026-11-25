@@ -9,10 +9,7 @@ import { useOrderForm } from "@/features/orders/components/order-form-provider";
 import { requestQuoteAction } from "@/features/quotes/actions";
 import { serverErrorMessage } from "@/lib/helpers/server-error";
 
-/**
- * Always rendered by the order page so its server action id stays resolvable;
- * renders nothing while the quote-request flag is off.
- */
+// Keep mounted when flag is off so Next.js retains the server action id.
 export const RequestQuoteButton = () => {
   const { form } = useOrderForm();
 

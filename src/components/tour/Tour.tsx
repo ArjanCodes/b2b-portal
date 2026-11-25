@@ -8,7 +8,6 @@ import TourCard from "./card";
 import { useTour } from "./TourContext";
 import type { Side } from "./types";
 
-// Fixed presentation values — previously props, but there is a single call site.
 const SHADOW = "rgba(53, 53, 53, 0.8)";
 const CARD_TRANSITION: Transition = {
   type: "spring",
@@ -16,7 +15,6 @@ const CARD_TRANSITION: Transition = {
   damping: 18,
 };
 
-// Where the card sits relative to the highlighted element, keyed by side.
 const cardStyle: Record<Side, React.CSSProperties> = {
   top: {
     transform: "translate(-50%, 0)",
@@ -56,8 +54,6 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
     height: number;
   } | null>(null);
 
-  // Measure an element in document space so the overlay (portaled to <body>,
-  // positioned absolutely) lines up regardless of scroll offset.
   const getElementPosition = useCallback((element: Element) => {
     const { top, left, width, height } = element.getBoundingClientRect();
     return {
@@ -68,9 +64,6 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
     };
   }, []);
 
-  // Highlight the active step's element, measure it for the overlay, and scroll
-  // it into view. The lift/cleanup resets every step element's styles so no
-  // previous step is left elevated.
   useEffect(() => {
     if (!isVisible || !currentTourSteps) return;
 
@@ -99,7 +92,6 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
     };
   }, [currentStep, currentTourSteps, isVisible, getElementPosition]);
 
-  // Keep the overlay aligned with its element across window resizes.
   useEffect(() => {
     if (!isVisible || !currentTourSteps) return;
 

@@ -8,11 +8,6 @@ export function undoDeadline(assignedAt: Date): Date {
   return new Date(assignedAt.getTime() + undoWindowHours * HOUR_MS);
 }
 
-/**
- * Whether an assignment can still be undone. Mirrors the check in
- * `unassignSeat`: the window closes only once `now` is strictly past the
- * deadline.
- */
 export function canUndoAssignment(assignedAt: Date, now = new Date()): boolean {
   return undoDeadline(assignedAt) >= now;
 }

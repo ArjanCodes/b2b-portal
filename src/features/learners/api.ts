@@ -24,25 +24,15 @@ import {
 } from "@/features/learners/schema";
 import { mergeMetadata } from "@/lib/helpers/metadata";
 
-/**
- * The single localized cast where Prisma's free-form `JsonValue` metadata meets
- * the strict response schema. Everything else stays type-checked against the
- * `select`; only `metadata` is narrowed to the documented record.
- */
 const withMetadata = <T extends { metadata: Prisma.JsonValue | null }>(
   row: T,
 ) => ({ ...row, metadata: row.metadata as Record<string, unknown> | null });
 
-// Metadata helpers
 const updateLearner = async (
   id: string,
   existing: { name: string; email: string; metadata: Prisma.JsonValue },
   patch: { name?: string; email?: string; metadata?: Record<string, unknown> },
 ) => {
-  // Only touch metadata when the request actually sent it. A partial update
-  // (e.g. a name-only PUT) carries no `metadata`, so we leave `metadata`
-  // `undefined` — Prisma then omits the column from the write rather than
-  // overwriting it with `{}` and silently wiping the learner's metadata.
   const metadata =
     patch.metadata !== undefined
       ? (mergeMetadata(

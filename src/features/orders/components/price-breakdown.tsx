@@ -12,23 +12,17 @@ type Props = {
   productName: string;
 };
 
-/**
- * Zero VAT has two distinct causes and the customer has to be able to tell them
- * apart: an EU business buying cross-border is reverse-charged (it accounts for
- * the VAT itself, which the invoice must state), while a buyer outside the EU
- * is simply zero-rated.
- */
-function getTaxLabel(tax: OrderPricing["tax"]): string {
-  // No default case: a new tax type has to name its own label here rather than
-  // inherit a generic one that hides the distinction above.
-  switch (tax.type) {
-    case "reverse-charge":
-      return "Reverse charge (VAT 0%)";
-    case "zero-rated":
-      return "Zero-rated (VAT 0%)";
-    case "exclusive":
-      return `Tax (${tax.pct}%)`;
-  }
+const TAX_LABEL_FORMATTERS: Record<
+  OrderPricing["tax"]["type"],
+  (tax: OrderPricing["tax"]) => string
+> = {
+  "reverse-charge": () => "Reverse charge (VAT 0%)",
+  "zero-rated": () => "Zero-rated (VAT 0%)",
+  exclusive: (tax) => `Tax (${tax.pct}%)`,
+};
+
+export function getTaxLabel(tax: OrderPricing["tax"]): string {
+  return TAX_LABEL_FORMATTERS[tax.type](tax);
 }
 
 export const PriceBreakdown = (props: Props) => {

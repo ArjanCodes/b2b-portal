@@ -427,8 +427,7 @@ export const impersonateUser = sysAdminActionClient
 
     logger.info(`Impersonation cookie created for user ${userId}`);
 
-    // Update auth session cookie. We intentionally do not bump the impersonated
-    // user's lastActive — the sys admin is acting, not the user.
+    // Skip startSession so impersonation does not update the user's lastActive.
     const session = await auth.createSession(
       userId,
       { impersonatedBy: ctx.user.id },
@@ -445,9 +444,6 @@ export const impersonateUser = sysAdminActionClient
     redirect("/dashboard");
   });
 
-/**
-This allows to end the impersonation of a user. It clears the impersonation cookie and logs the user out for security purposes.
-*/
 export const endImpersonation = authActionClient.action(async ({ ctx }) => {
   const { user, session } = ctx;
 
