@@ -125,6 +125,7 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await assertNoHorizontalOverflow(page);
 
     await page.goto("/dashboard/organization/members/add");
+    await expect(page).toHaveURL(/\/dashboard\/organization\/members$/);
     await expect(
       page.getByRole("heading", { name: "Add a member" }),
     ).toHaveCount(0);

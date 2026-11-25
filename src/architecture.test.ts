@@ -66,6 +66,90 @@ function rootOfChain(expr: ts.Expression): ts.Expression {
   return current;
 }
 
+type MemberActionInfo = {
+  rel: string;
+  line: number;
+  name: string;
+  client: string;
+};
+
+const ADMIN_FIX =
+  "If it changes money or access, switch to `organizationAdminActionClient` or `activeOrganizationAdminActionClient` from '@/lib/safe-action'. Otherwise, opt out explicitly in MEMBER_ORGANIZATION_ACTIONS in src/architecture.test.ts.";
+
+function scanOrganizationActions(rel: string, sourceFile: ts.SourceFile) {
+  const actions: MemberActionInfo[] = [];
+  const errors: string[] = [];
+  const declaredRoots = new Set<ts.Node>();
+
+  for (const stmt of sourceFile.statements) {
+    if (!ts.isVariableStatement(stmt)) continue;
+
+    for (const decl of stmt.declarationList.declarations) {
+      if (
+        !ts.isIdentifier(decl.name) ||
+        !decl.initializer ||
+        !ts.isCallExpression(decl.initializer) ||
+        !ts.isPropertyAccessExpression(decl.initializer.expression)
+      ) {
+        continue;
+      }
+
+      const method = decl.initializer.expression.name.text;
+      if (method !== "action" && method !== "stateAction") continue;
+
+      const root = rootOfChain(decl.initializer);
+      if (!ts.isIdentifier(root) || !NON_ADMIN_ORG_CLIENTS.has(root.text)) {
+        continue;
+      }
+
+      declaredRoots.add(root);
+      const { line } = sourceFile.getLineAndCharacterOfPosition(
+        decl.getStart(sourceFile),
+      );
+      actions.push({
+        rel,
+        line: line + 1,
+        name: decl.name.text,
+        client: root.text,
+      });
+    }
+  }
+
+  const visit = (node: ts.Node) => {
+    if (ts.isImportDeclaration(node)) {
+      const bindings = node.importClause?.namedBindings;
+      if (!bindings || !ts.isNamedImports(bindings)) return;
+      for (const specifier of bindings.elements) {
+        const imported = specifier.propertyName?.text;
+        if (!imported || !NON_ADMIN_ORG_CLIENTS.has(imported)) continue;
+        const { line } = sourceFile.getLineAndCharacterOfPosition(
+          specifier.getStart(sourceFile),
+        );
+        errors.push(
+          `${rel}:${line + 1}: \`${imported}\` allows non-admin members, so import it without an alias (found alias \`${specifier.name.text}\`). ${ADMIN_FIX}`,
+        );
+      }
+      return;
+    }
+    if (
+      ts.isIdentifier(node) &&
+      NON_ADMIN_ORG_CLIENTS.has(node.text) &&
+      !declaredRoots.has(node)
+    ) {
+      const { line } = sourceFile.getLineAndCharacterOfPosition(
+        node.getStart(sourceFile),
+      );
+      errors.push(
+        `${rel}:${line + 1}: \`${node.text}\` allows non-admin members, so build each action from it directly in a top-level \`export const <name> = ${node.text}...action(...)\`. ${ADMIN_FIX}`,
+      );
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(sourceFile);
+
+  return { actions, errors };
+}
+
 const toPosix = (filePath: string) => filePath.split(path.sep).join("/");
 
 const toRelative = (filePath: string) =>
@@ -596,13 +680,8 @@ describe("repository architecture boundaries", () => {
   });
 
   it("requires every organization action to use an admin gate or opt out explicitly", () => {
-    const foundMemberActions = new Map<
-      string,
-      { rel: string; line: number; name: string; client: string }
-    >();
+    const foundMemberActions = new Map<string, MemberActionInfo>();
     const errors: string[] = [];
-    const ADMIN_FIX =
-      "If it changes money or access, switch to `organizationAdminActionClient` or `activeOrganizationAdminActionClient` from '@/lib/safe-action'. Otherwise, opt out explicitly in MEMBER_ORGANIZATION_ACTIONS in src/architecture.test.ts.";
 
     for (const filePath of SOURCE_FILES) {
       const rel = toRelative(filePath);
@@ -611,59 +690,11 @@ describe("repository architecture boundaries", () => {
       const sourceFile = PARSED_FILES.get(filePath);
       if (!sourceFile) continue;
 
-      const declaredRoots = new Set<ts.Node>();
-
-      for (const stmt of sourceFile.statements) {
-        if (!ts.isVariableStatement(stmt)) continue;
-
-        for (const decl of stmt.declarationList.declarations) {
-          if (
-            !ts.isIdentifier(decl.name) ||
-            !decl.initializer ||
-            !ts.isCallExpression(decl.initializer) ||
-            !ts.isPropertyAccessExpression(decl.initializer.expression)
-          ) {
-            continue;
-          }
-
-          const method = decl.initializer.expression.name.text;
-          if (method !== "action" && method !== "stateAction") continue;
-
-          const root = rootOfChain(decl.initializer);
-          if (!ts.isIdentifier(root) || !NON_ADMIN_ORG_CLIENTS.has(root.text)) {
-            continue;
-          }
-
-          declaredRoots.add(root);
-          const { line } = sourceFile.getLineAndCharacterOfPosition(
-            decl.getStart(sourceFile),
-          );
-          foundMemberActions.set(`${rel}#${decl.name.text}`, {
-            rel,
-            line: line + 1,
-            name: decl.name.text,
-            client: root.text,
-          });
-        }
+      const scan = scanOrganizationActions(rel, sourceFile);
+      errors.push(...scan.errors);
+      for (const info of scan.actions) {
+        foundMemberActions.set(`${rel}#${info.name}`, info);
       }
-
-      const visit = (node: ts.Node) => {
-        if (ts.isImportDeclaration(node)) return;
-        if (
-          ts.isIdentifier(node) &&
-          NON_ADMIN_ORG_CLIENTS.has(node.text) &&
-          !declaredRoots.has(node)
-        ) {
-          const { line } = sourceFile.getLineAndCharacterOfPosition(
-            node.getStart(sourceFile),
-          );
-          errors.push(
-            `${rel}:${line + 1}: \`${node.text}\` allows non-admin members, so build each action from it directly in a top-level \`export const <name> = ${node.text}...action(...)\`. ${ADMIN_FIX}`,
-          );
-        }
-        ts.forEachChild(node, visit);
-      };
-      visit(sourceFile);
     }
 
     for (const [key, info] of foundMemberActions) {
@@ -683,5 +714,26 @@ describe("repository architecture boundaries", () => {
     }
 
     expect(errors).toEqual([]);
+  });
+
+  it("rejects an aliased import of a non-admin organization client", () => {
+    const source = ts.createSourceFile(
+      "fixture.ts",
+      [
+        'import { organizationActionClient as orgClient } from "@/lib/safe-action";',
+        "export const editBillingAction = orgClient.inputSchema(schema).action(async () => {});",
+      ].join("\n"),
+      ts.ScriptTarget.Latest,
+      true,
+    );
+
+    const scan = scanOrganizationActions(
+      "src/features/fixture/actions.ts",
+      source,
+    );
+
+    expect(scan.errors).toHaveLength(1);
+    expect(scan.errors[0]).toContain("organizationActionClient");
+    expect(scan.errors[0]).toContain("alias");
   });
 });
