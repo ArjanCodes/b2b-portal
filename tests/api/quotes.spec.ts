@@ -17,7 +17,6 @@ import {
   findServerActionId,
   prisma,
   seatsFor,
-  seedCourse,
   seedOrganization,
   seedQuoteScenario,
   stripeInvoiceEvent,
@@ -245,43 +244,131 @@ test("accepting a quote for a manual-finalization org leaves the invoice a draft
   expect(fake.requestCount(STRIPE_ROUTES.finalizeInvoice)).toBe(0);
 });
 
-test("quote requests are rejected while the feature flag is off", async ({
+test("a customer quote from the order page is priced like a direct order", async ({
   fake,
   request,
 }) => {
-  const customerId = fake.stripe.seedCustomer();
-  const organization = await seedOrganization({
-    stripeCustomerId: customerId,
+  const { organization, customerId, course } = await seedQuoteScenario(fake);
+  await prisma.organization.update({
+    where: { id: organization.organization.id },
+    data: { discountPercentage: 12.5 },
   });
-  const { course } = await seedCourse({
-    prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
-  });
-  fake.stripe.seedProduct({
-    id: course.stripeProductId,
-    name: course.name,
-    currency: "eur",
-    unitAmount: UNIT_AMOUNT,
-  });
+  fake.stripe.seedPromotionCode({ code: "QUOTE20", percentOff: 20 });
 
-  // The request button component is always imported by the order page (it
-  // renders nothing when the flag is off), so its action id stays resolvable.
   const orderPagePath = `/dashboard/courses/${course.id}/order`;
-  const actionId = await findServerActionId(
-    request,
-    orderPagePath,
-    organization.cookieHeader,
-    "requestQuoteAction",
+  const input = {
+    stripeProductId: course.stripeProductId,
+    quantity: 10,
+    reference: "PO-9",
+    promoCode: "QUOTE20",
+  };
+  const call = async (exportName: string) => {
+    const actionId = await findServerActionId(
+      request,
+      orderPagePath,
+      organization.cookieHeader,
+      exportName,
+    );
+    const response = await callServerAction(request, {
+      pagePath: orderPagePath,
+      actionId,
+      cookieHeader: organization.cookieHeader,
+      input,
+    });
+    expect(response.status()).toBe(200);
+  };
+
+  await call("createCustomerQuoteAction");
+  await call("createOrderAction");
+
+  const [quote] = fake.stripe.listQuotes(customerId);
+  const [invoice] = fake.stripe.listInvoices(customerId);
+
+  expect(quote.status).toBe("open");
+  expect(quote.number).not.toBeNull();
+  expect(quote.metadata).toEqual(
+    expect.objectContaining({ reference: "PO-9" }),
   );
-  await callServerAction(request, {
-    pagePath: orderPagePath,
-    actionId,
-    cookieHeader: organization.cookieHeader,
-    input: { stripeProductId: course.stripeProductId, quantity: 5 },
+  // 20% promo beats the 15% tier and the 12.5% organization discount.
+  expect(quote.coupon).toBe("org-discount-20");
+  expect({
+    coupon: quote.coupon,
+    automaticTax: quote.automatic_tax,
+    lines: quote.lines.map(({ price, quantity, amount }) => ({
+      price,
+      quantity,
+      amount,
+    })),
+  }).toEqual({
+    coupon: invoice.coupon,
+    automaticTax: invoice.automatic_tax,
+    lines: invoice.lines.map(({ price, quantity, amount }) => ({
+      price,
+      quantity,
+      amount,
+    })),
+  });
+});
+
+test("a customer downloads the PDF of their organization's quote", async ({
+  fake,
+  request,
+}) => {
+  const { organization, customerId, priceId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number;
+
+  const response = await request.get(
+    `/dashboard/organization/quotes/${quoteId}/pdf`,
+    { headers: { cookie: organization.cookieHeader } },
+  );
+
+  expect(response.status()).toBe(200);
+  expect(response.headers()["content-type"]).toBe("application/pdf");
+  expect(response.headers()["content-disposition"]).toBe(
+    `attachment; filename="${number}.pdf"`,
+  );
+  expect(response.headers()["cache-control"]).toBe("private, no-store");
+  expect((await response.body()).toString().startsWith("%PDF-")).toBe(true);
+});
+
+test("a user of another organization cannot download a quote PDF", async ({
+  fake,
+  request,
+}) => {
+  const { customerId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "open" });
+  const other = await seedOrganization({
+    stripeCustomerId: fake.stripe.seedCustomer(),
   });
 
-  // Flag-off is enforced server-side: no draft quote, no Stripe traffic.
-  expect(fake.stripe.listQuotes(customerId)).toEqual([]);
-  expect(fake.requestCount(STRIPE_ROUTES.createQuote)).toBe(0);
+  const response = await request.get(
+    `/dashboard/organization/quotes/${quoteId}/pdf`,
+    { headers: { cookie: other.cookieHeader } },
+  );
+
+  expect(response.status()).toBe(404);
+  expect(await response.text()).toBe("Quote not found.");
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
+});
+
+test("a customer gets a 404 for a quote that does not exist", async ({
+  fake,
+  request,
+}) => {
+  const { organization } = await seedQuoteScenario(fake);
+
+  const response = await request.get(
+    "/dashboard/organization/quotes/qt_missing/pdf",
+    { headers: { cookie: organization.cookieHeader } },
+  );
+
+  expect(response.status()).toBe(404);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
 });
 
 test("a quote PDF downloads as an attachment named after the quote number", async ({
