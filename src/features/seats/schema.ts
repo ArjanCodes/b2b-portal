@@ -175,7 +175,7 @@ export const SeatAssignBodySchema = z
   });
 
 export const SeatUpdateSchema = z.object({
-  metadata: z.record(z.string(), z.any()).optional(),
+  metadata: z.record(z.string(), z.unknown()).optional(),
 });
 
 const SeatLearnerSchema = z.object({
