@@ -67,6 +67,24 @@ describe("updateStripeCustomer", () => {
     });
   });
 
+  it("sends an empty address line to Stripe so it clears the field there", async () => {
+    await updateStripeCustomer(
+      { stripeCustomerId: customerId, taxId: baseInput.taxId },
+      {
+        ...baseInput,
+        billingAddress: { ...baseInput.billingAddress, line2: "", state: "" },
+      },
+    );
+
+    expect(fake.requests(STRIPE_ROUTES.updateCustomer)).toEqual([
+      expect.objectContaining({
+        input: expect.objectContaining({
+          address: expect.objectContaining({ line2: "", state: "" }),
+        }),
+      }),
+    ]);
+  });
+
   it("throws DomainError when the updated customer has no country and a new tax id was provided", async () => {
     await expect(
       updateStripeCustomer(

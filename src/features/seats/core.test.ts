@@ -443,6 +443,19 @@ describe("unassignSeat", () => {
     expect(kajabiOffersOf(learner.email)).toEqual([]);
   });
 
+  it("clears the expiry of a released term seat", async () => {
+    const { course: term } = await seedGrantableCourse();
+    const [{ id }] = await seedEmptySeats(organization.id, term.id, 1, 365);
+    expect(await claimAndGrantSeat({ seatId: id, learner, course: term })).toBe(
+      "granted",
+    );
+    expect((await seat(id)).expiresAt).not.toBeNull();
+
+    await unassign({ seatId: id, courseId: term.id });
+
+    expect(await seat(id)).toMatchObject(free);
+  });
+
   it("keeps the seat and the Kajabi grant when the offer lookup fails", async () => {
     expect(await claimAndGrantSeat({ seatId, learner, course })).toBe(
       "granted",
