@@ -274,15 +274,12 @@ enum EventType {
 
 /// Business events recorded once and fanned out to sinks.
 ///
-/// `dedupeKey` is intentionally not `@unique` here because Prisma creates a
-/// non-sparse MongoDB unique index that collides when the field is absent.
-/// `src/features/events/db.ts` ensures the sparse unique index directly.
 model Event {
   id             String    @id @default(auto()) @map("_id") @db.ObjectId
   type           EventType
   organizationId String    @db.ObjectId
   actorUserId    String?   @db.ObjectId
-  dedupeKey      String?
+  dedupeKey      String    @unique @default(uuid())
   payload        Json
   createdAt      DateTime  @default(now())
 
