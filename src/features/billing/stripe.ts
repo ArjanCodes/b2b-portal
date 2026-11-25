@@ -31,6 +31,13 @@ export const createCustomer = async (params: Stripe.CustomerCreateParams) => {
   return await stripe.customers.create(params);
 };
 
+export const updateCustomer = async (
+  customerId: string,
+  params: Stripe.CustomerUpdateParams,
+) => {
+  return await stripe.customers.update(customerId, params);
+};
+
 export const deleteCustomer = async (customerId: string) => {
   return await stripe.customers.del(customerId);
 };
@@ -95,6 +102,20 @@ export const addInvoiceLine = async (
 
 const enableInvoiceAutoAdvance = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, { auto_advance: true });
+};
+
+export const retrieveInvoice = async (invoiceId: string) => {
+  return await stripe.invoices.retrieve(invoiceId);
+};
+
+export const INVOICE_FULFILLED_METADATA_KEY = "fulfilled";
+
+export const markInvoiceFulfilled = async (invoiceId: string) => {
+  await stripe.invoices.update(invoiceId, {
+    metadata: {
+      [INVOICE_FULFILLED_METADATA_KEY]: "true",
+    },
+  });
 };
 
 export const finalizeAndSendInvoice = async (invoiceId: string) => {

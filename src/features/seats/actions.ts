@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { getCourseById } from "@/features/courses/db";
+import { retrieveProduct } from "@/features/courses/stripe";
 import {
   createLearner,
   getLearnerByEmail,
@@ -36,7 +37,6 @@ import { isSeatExpired, parseDurationDays } from "@/features/seats/term";
 import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
-import stripe from "@/lib/integrations/stripe";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -148,7 +148,7 @@ export const createEmptySeatsAction = sysAdminActionClient
       throw new ActionError("Course not found");
     }
 
-    const product = await stripe.products.retrieve(course.stripeProductId);
+    const product = await retrieveProduct(course.stripeProductId);
     const durationDays = parseDurationDays(product.metadata);
 
     // Create empty seats

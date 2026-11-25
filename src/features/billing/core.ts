@@ -19,18 +19,17 @@ import {
   createInvoice,
   type DraftInvoiceParams,
   finalizeAndSendInvoice,
+  markInvoiceFulfilled,
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { retrieveProduct } from "@/features/courses/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 import { parseDurationDays } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
-import stripe from "@/lib/integrations/stripe";
 import { handleOrderPlacedEvent } from "@/lib/integrations/teams";
-
-export const INVOICE_FULFILLED_METADATA_KEY = "fulfilled";
 
 /** The address shape Stripe uses, both in its API objects and in form input. */
 type StripeAddressInput = {
@@ -468,7 +467,7 @@ export async function fulfillInvoiceSeats(
         throw new DomainError("Invalid line item data");
       }
 
-      const product = await stripe.products.retrieve(productId);
+      const product = await retrieveProduct(productId);
 
       if (!product?.metadata) {
         logger.error("Product data is missing");
@@ -524,11 +523,7 @@ export async function fulfillInvoiceSeats(
   }
 
   try {
-    await stripe.invoices.update(invoice.id, {
-      metadata: {
-        [INVOICE_FULFILLED_METADATA_KEY]: "true",
-      },
-    });
+    await markInvoiceFulfilled(invoice.id);
   } catch (error) {
     await releaseInvoiceFulfilledMarker(key, markerClaimedAt);
     throw error;

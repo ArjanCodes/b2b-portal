@@ -20,8 +20,8 @@ or {
   }
 } as $lit where {
   $filename <: r".*src/.*",
-  not $filename <: r".*src/features/billing/core\.ts$",
+  not $filename <: r".*src/features/billing/stripe\.ts$",
   not $filename <: r".*src/scripts/.*",
   not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
-  register_diagnostic(span=$lit, message="Do not use the raw Stripe metadata key. Use INVOICE_FULFILLED_METADATA_KEY from '@/features/billing/core'.", severity="error")
+  register_diagnostic(span=$lit, message="Do not use the raw Stripe metadata key. Use INVOICE_FULFILLED_METADATA_KEY from '@/features/billing/stripe'.", severity="error")
 }

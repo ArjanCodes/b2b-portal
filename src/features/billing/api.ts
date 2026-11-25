@@ -3,9 +3,9 @@ import { NextResponse } from "next/server";
 import type Stripe from "stripe";
 import {
   fulfillInvoiceSeats,
-  INVOICE_FULFILLED_METADATA_KEY,
   stripeAddressToBillingAddress,
 } from "@/features/billing/core";
+import { INVOICE_FULFILLED_METADATA_KEY } from "@/features/billing/stripe";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,

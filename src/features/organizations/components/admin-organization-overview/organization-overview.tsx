@@ -1,14 +1,11 @@
-import { countUsersByOrganization } from "@/features/auth/db";
+import { countUsersByOrganization, hasSysAdminUsers } from "@/features/auth/db";
 import { getCourses } from "@/features/courses/db";
 import { loadOrganizationOpenItems } from "@/features/inbox/load";
 import { countLearnersByOrganization } from "@/features/learners/db";
 import { ActivateOrganization } from "@/features/organizations/components/admin-organization-status";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { getAndValidateAdminUser } from "@/features/organizations/core";
-import {
-  getOrganizationById,
-  hasSysAdminUsers,
-} from "@/features/organizations/db";
+import { getOrganizationById } from "@/features/organizations/db";
 import { countSeatsByOrganization } from "@/features/seats/db";
 import { OverviewActions } from "./actions";
 import { AtAGlance } from "./at-a-glance";
