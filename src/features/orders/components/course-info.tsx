@@ -43,7 +43,7 @@ export const CourseInfo = (props: Props) => {
         </div>
       </div>
 
-      <div className="order-1 w-full max-w-xl xl:order-2">
+      <div className="relative order-1 w-full max-w-xl xl:order-2">
         <LoadingImage
           src={imageUrl ?? ""}
           width={1280}
