@@ -72,6 +72,15 @@ export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
   };
 }
 
+export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
+
+export function submittablePromoCode(
+  status: PromoCodeStatus,
+  code: string | undefined,
+): string | undefined {
+  return status === "valid" ? code : undefined;
+}
+
 /** Clamps a raw quantity input to the orderable range of 1-100 whole seats. */
 export function clampQuantity(value: number): number {
   if (!Number.isFinite(value)) {
