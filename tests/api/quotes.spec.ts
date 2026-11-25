@@ -592,3 +592,79 @@ test("an organization without a Stripe customer gets a 404 without a Stripe call
   expect(response.status()).toBe(404);
   expect(fake.requestCount(STRIPE_ROUTES.getQuote)).toBe(0);
 });
+
+for (const exportName of ["acceptQuoteAction", "cancelQuoteAction"]) {
+  test(`${exportName} refuses a quote of another organization and changes nothing`, async ({
+    fake,
+    request,
+  }) => {
+    const scenario = await seedQuoteScenario(fake);
+    const { admin, organization, course, priceId, adminPagePath } = scenario;
+
+    const otherCustomerId = fake.stripe.seedCustomer();
+    await seedOrganization({ stripeCustomerId: otherCustomerId });
+    const quoteId = fake.stripe.seedQuote({
+      customerId: otherCustomerId,
+      lines: [{ priceId, quantity: 4 }],
+      status: "open",
+    });
+    const before = structuredClone(fake.stripe.getQuote(quoteId) ?? null);
+
+    const actionId = await findServerActionId(
+      request,
+      `${adminPagePath}/quotes`,
+      admin.cookieHeader,
+      exportName,
+    );
+    const response = await callServerAction(request, {
+      pagePath: adminPagePath,
+      actionId,
+      cookieHeader: admin.cookieHeader,
+      input: { organizationId: organization.organization.id, quoteId },
+    });
+
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toContain("Quote not found");
+    expect(fake.stripe.getQuote(quoteId) ?? null).toEqual(before);
+    expect(fake.stripe.listInvoices()).toHaveLength(0);
+    for (const route of [
+      STRIPE_ROUTES.acceptQuote,
+      STRIPE_ROUTES.cancelQuote,
+      STRIPE_ROUTES.createInvoice,
+      STRIPE_ROUTES.updateInvoice,
+      STRIPE_ROUTES.finalizeInvoice,
+    ]) {
+      expect(fake.requestCount(route)).toBe(0);
+    }
+    expect(await prisma.seat.count({ where: { courseId: course.id } })).toBe(0);
+  });
+}
+
+test("sysadmin cancels an open quote of the organization", async ({
+  fake,
+  request,
+}) => {
+  const { admin, organization, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+
+  const actionId = await findServerActionId(
+    request,
+    `${adminPagePath}/quotes`,
+    admin.cookieHeader,
+    "cancelQuoteAction",
+  );
+  const response = await callServerAction(request, {
+    pagePath: adminPagePath,
+    actionId,
+    cookieHeader: admin.cookieHeader,
+    input: { organizationId: organization.organization.id, quoteId },
+  });
+
+  expect(response.status()).toBe(200);
+  expect(fake.stripe.getQuote(quoteId)?.status).toBe("canceled");
+});

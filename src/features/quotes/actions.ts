@@ -14,6 +14,7 @@ import {
   createFinalizedQuote,
   emailQuoteToAdmins,
   retrieveOpenQuoteOf,
+  retrieveQuoteOf,
 } from "@/features/quotes/core";
 import {
   createQuoteSchema,
@@ -107,6 +108,7 @@ export const acceptQuoteAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
+    await retrieveQuoteOf(organization, quoteId);
     await acceptQuoteIntoInvoice(quoteId, organization);
 
     resetInboxCountMemo();
@@ -117,6 +119,13 @@ export const acceptQuoteAction = sysAdminActionClient
 export const cancelQuoteAction = sysAdminActionClient
   .inputSchema(quoteIdSchema)
   .action(async ({ parsedInput: { organizationId, quoteId } }) => {
+    const organization = await getOrganizationById(organizationId);
+
+    if (!organization) {
+      throw new ActionError("Organization not found");
+    }
+
+    await retrieveQuoteOf(organization, quoteId);
     await cancelQuote(quoteId);
 
     resetInboxCountMemo();
