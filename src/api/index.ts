@@ -9,17 +9,7 @@ import type { Env } from "@/api/types";
 import { courseRouter } from "@/features/courses/api";
 import { learnersRouter } from "@/features/learners/api";
 
-/**
- * The v0 API. Built on `OpenAPIHono` so the document is generated from the same
- * route definitions that run at request time. A single `defaultHook` turns every
- * failed request-validation into the public `{ message, fields }` shape, and a
- * single `onError` maps thrown domain/HTTP errors to their status — replacing
- * the per-handler validators and try/catch ladders.
- *
- * Routes are registered without the `/api/v0` prefix so the generated paths read
- * `/courses`, `/learners`, … and the prefix lives in the document's server URL.
- * The outer Hono app re-adds it at mount time.
- */
+// Register routes without /api/v0 so OpenAPIHono emits /courses and /learners; the prefix lives in servers[0].url.
 const v0 = new OpenAPIHono<Env>({
   defaultHook: (result, c) => {
     if (!result.success) {
@@ -28,6 +18,7 @@ const v0 = new OpenAPIHono<Env>({
   },
 });
 
+// Before any auth, so credential-guessing floods are braked too.
 v0.use(rateLimitMiddleware);
 
 v0.route("/courses", courseRouter);

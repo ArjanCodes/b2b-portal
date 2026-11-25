@@ -27,7 +27,6 @@ const TourProvider: React.FC<TourProviderProps> = ({ children, steps }) => {
   const [isVisible, setIsVisible] = useState(false);
   const router = useRouter();
 
-  // Derived: the steps for the active tour, and the active step.
   const currentTourSteps = useMemo(
     () => steps.find((tour) => tour.tour === currentTour)?.steps,
     [steps, currentTour],
@@ -58,9 +57,6 @@ const TourProvider: React.FC<TourProviderProps> = ({ children, steps }) => {
     setIsVisible(true);
   }, []);
 
-  // Move to a sibling step. When the step lives on a different route we push
-  // there first and wait for the target element to mount before advancing, so
-  // the overlay never points at an element that isn't on screen yet.
   const goToStep = useCallback(
     async (targetIndex: number, route?: string) => {
       if (!currentTourSteps) return;

@@ -1,12 +1,5 @@
 import { logger } from "@/lib/helpers/logger";
 
-/**
- * Normalize a metadata value into a plain object.
- *
- * Accepts an already-parsed object, or a JSON string to parse. Arrays, scalars,
- * and unparseable strings are rejected (returns `{}`) so callers always get a
- * safe `Record<string, unknown>` to spread/merge into.
- */
 export const validateMetadata = (
   metadata: unknown,
 ): Record<string, unknown> => {
@@ -38,13 +31,6 @@ export const validateMetadata = (
   return {};
 };
 
-/**
- * Apply a metadata patch to an existing metadata value.
- *
- * The current value is normalized via {@link validateMetadata}. In the patch,
- * `null`/`undefined` values unset their key; every other value overwrites it.
- * Returns a plain object safe to persist as JSON.
- */
 export const mergeMetadata = (
   current: unknown,
   patch: Record<string, unknown>,
