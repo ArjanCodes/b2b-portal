@@ -9,7 +9,10 @@ import { render } from "react-email";
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import VerifyMail from "@/emails/verify-email";
-import { acceptInvitation } from "@/features/auth/core";
+import {
+  acceptInvitation,
+  verifyTwoFactorCodeWithinLimit,
+} from "@/features/auth/core";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
@@ -33,14 +36,17 @@ import {
 } from "@/features/auth/schema";
 import { provisionOrganization } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
-import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
 import { hashPassword, verifyPassword } from "@/lib/auth/password";
-import { homeRouteFor } from "@/lib/auth/policy";
+import {
+  homeRouteFor,
+  isTwoFactorPending,
+  TWO_FACTOR_REQUIRED_MESSAGE,
+} from "@/lib/auth/policy";
 import {
   clearSessionCookie,
   getCurrentSession,
@@ -59,6 +65,7 @@ import {
   ActionError,
   authActionClient,
   publicActionClient,
+  sessionActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -83,22 +90,22 @@ export const loginAction = publicActionClient
       twoFactorVerified: existingUser.twoFactorEnabled ? false : undefined,
     });
 
-    if (existingUser.twoFactorEnabled && !session.twoFactorVerified) {
+    if (isTwoFactorPending(existingUser, session)) {
       return redirect("/auth/login/2fa");
     }
 
     return redirect(homeRouteFor(existingUser));
   });
 
-export const logoutAction = authActionClient.action(async ({ ctx }) => {
-  const session = ctx.session;
-  if (!session) {
+export const logoutAction = sessionActionClient.action(async () => {
+  const authed = await getCurrentSession();
+  if (!authed) {
     return {
       error: "Unauthorized",
     };
   }
 
-  await auth.invalidateSession(session.id);
+  await auth.invalidateSession(authed.session.id);
 
   await clearSessionCookie();
   return redirect("/auth/login");
@@ -309,7 +316,11 @@ export const verifyEmailAction = publicActionClient
       );
     }
 
-    const { user } = authed;
+    const { user, session } = authed;
+
+    if (isTwoFactorPending(user, session)) {
+      throw new ActionError(TWO_FACTOR_REQUIRED_MESSAGE);
+    }
 
     const validCode = await verifyEmailVerificationCode(user, code);
     if (!validCode) {
@@ -322,7 +333,9 @@ export const verifyEmailAction = publicActionClient
       emailVerified: true,
     });
 
-    await startSession(user.id);
+    await startSession(user.id, {
+      twoFactorVerified: true,
+    });
 
     return {
       emailVerified: true,
@@ -339,7 +352,11 @@ export const resendEmailVerificationAction = publicActionClient.action(
       );
     }
 
-    const { user } = authed;
+    const { user, session } = authed;
+
+    if (isTwoFactorPending(user, session)) {
+      throw new ActionError(TWO_FACTOR_REQUIRED_MESSAGE);
+    }
 
     if (user.emailVerified) {
       throw new ActionError("Your email is already verified");
@@ -388,16 +405,12 @@ export const verifyTotpAction = publicActionClient
 
     const { user, session } = authed;
 
-    if (!user.twoFactorEnabled || session.twoFactorVerified) {
+    if (!isTwoFactorPending(user, session)) {
       logger.error(`User ${user.id} does not have two-factor enabled`);
       throw new ActionError("Unauthorized");
     }
 
-    const verified = await verifyTwoFactorCode(user, code);
-
-    if (!verified) {
-      throw new ActionError("Invalid or expired code. Please try again.");
-    }
+    await verifyTwoFactorCodeWithinLimit(user, code);
 
     await updateSessionById(session.id, { twoFactorVerified: true });
     logger.info("Two-factor code verified successfully");
@@ -430,7 +443,7 @@ export const impersonateUser = sysAdminActionClient
     // Skip startSession so impersonation does not update the user's lastActive.
     const session = await auth.createSession(
       userId,
-      { impersonatedBy: ctx.user.id },
+      { impersonatedBy: ctx.user.id, twoFactorVerified: true },
       {
         sessionId: new ObjectId().toString(),
       },

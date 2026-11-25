@@ -4,14 +4,24 @@ import type { Session, User } from "@/lib/auth/core";
 import {
   homeRouteFor,
   isActiveOrg,
+  isOrganizationAdmin,
+  isTwoFactorPending,
   isVerifiedOrImpersonating,
 } from "@/lib/auth/policy";
 
-const makeUser = (emailVerified: boolean): User =>
-  ({ id: "user_1", emailVerified }) as unknown as User;
+const makeUser = (emailVerified: boolean, twoFactorEnabled = false): User =>
+  ({ id: "user_1", emailVerified, twoFactorEnabled }) as unknown as User;
 
-const makeSession = (impersonatedBy?: string): Session =>
-  ({ id: "session_1", userId: "user_1", impersonatedBy }) as unknown as Session;
+const makeSession = (
+  impersonatedBy?: string,
+  twoFactorVerified = false,
+): Session =>
+  ({
+    id: "session_1",
+    userId: "user_1",
+    impersonatedBy,
+    twoFactorVerified,
+  }) as unknown as Session;
 
 const makeOrg = (status: OrganizationStatus): Organization =>
   ({ id: "org_1", status }) as unknown as Organization;
@@ -46,6 +56,30 @@ describe("isVerifiedOrImpersonating", () => {
   });
 });
 
+describe("isTwoFactorPending", () => {
+  it("is false when two-factor authentication is disabled", () => {
+    expect(isTwoFactorPending(makeUser(true, false), makeSession())).toBe(
+      false,
+    );
+  });
+
+  it("is true when 2FA is enabled and the session is not verified", () => {
+    expect(isTwoFactorPending(makeUser(true, true), makeSession())).toBe(true);
+  });
+
+  it("is false when 2FA is enabled and the session is verified", () => {
+    expect(
+      isTwoFactorPending(makeUser(true, true), makeSession(undefined, true)),
+    ).toBe(false);
+  });
+
+  it("is false when 2FA is enabled and the session is impersonated", () => {
+    expect(
+      isTwoFactorPending(makeUser(true, true), makeSession("admin_1", false)),
+    ).toBe(false);
+  });
+});
+
 describe("isActiveOrg", () => {
   it("is true for an active organization", () => {
     expect(isActiveOrg(makeOrg("ACTIVE"))).toBe(true);
@@ -75,5 +109,15 @@ describe("homeRouteFor", () => {
     expect(homeRouteFor({ isSysAdmin: false } as unknown as User)).toBe(
       "/dashboard",
     );
+  });
+});
+
+describe("isOrganizationAdmin", () => {
+  it("is true for an ADMIN role user", () => {
+    expect(isOrganizationAdmin({ role: "ADMIN" })).toBe(true);
+  });
+
+  it("is false for a USER role user", () => {
+    expect(isOrganizationAdmin({ role: "USER" })).toBe(false);
   });
 });

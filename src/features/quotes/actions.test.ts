@@ -1,516 +1,470 @@
-import type { Course, Organization } from "@prisma/client";
-import { revalidatePath } from "next/cache";
-import type Stripe from "stripe";
+import type { Organization } from "@prisma/client";
+import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
-import { getCourseByStripeId } from "@/features/courses/db";
-import { resetInboxCountMemo } from "@/features/inbox/load";
-import { resolvePromoDiscountPct } from "@/features/orders/stripe";
-import { getOrganizationById } from "@/features/organizations/db";
+import { loadInboxCount } from "@/features/inbox/load";
 import {
   acceptQuoteAction,
   cancelQuoteAction,
   createCustomerQuoteAction,
   createQuoteAction,
 } from "@/features/quotes/actions";
-import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
-import {
-  acceptQuote,
-  cancelQuote,
-  createQuote,
-  finalizeQuote,
-} from "@/features/quotes/stripe";
+import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import { logger } from "@/lib/helpers/logger";
-import { notifyQuoteCreated } from "@/lib/integrations/teams";
-import { ActionError } from "@/lib/safe-action";
-
-const { requestingOrganization } = vi.hoisted(() => ({
-  requestingOrganization: {
-    current: undefined as unknown,
-  },
-}));
+import { STRIPE_ROUTES } from "../../../tests/fakes/routes";
+import {
+  db,
+  fake,
+  seedOrganization,
+  seedPricedCourse,
+  signInAsMember,
+  signInAsSysAdmin,
+} from "../../../tests/helpers/unit";
 
 vi.mock("@/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config")>();
 
-  return {
-    ...actual,
-    config: {
-      ...actual.config,
-      stripe: {
-        ...actual.config.stripe,
-        paymentTermsDays: 30,
-      },
-    },
-  };
+  return { ...actual, environment: "production" };
 });
 
-vi.mock("@/lib/safe-action", async () => {
-  const { DomainError } =
-    await vi.importActual<typeof import("@/lib/errors")>("@/lib/errors");
-
-  class ActionError extends DomainError {}
-
-  type Handler = (args: {
-    parsedInput: unknown;
-    ctx: Record<string, unknown>;
-  }) => Promise<unknown>;
-
-  const makeClient = (ctx: () => Record<string, unknown>) => ({
-    inputSchema: (schema: { parse: (value: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        const parsedInput = schema.parse(input);
-        try {
-          return { data: await handler({ parsedInput, ctx: ctx() }) };
-        } catch (error) {
-          if (error instanceof DomainError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  });
-
-  return {
-    ActionError,
-    sysAdminActionClient: makeClient(() => ({
-      user: { id: "admin_1", isSysAdmin: true },
-    })),
-    activeOrganizationActionClient: makeClient(() => ({
-      user: { id: "user_1" },
-      organization: requestingOrganization.current,
-    })),
-  };
-});
-
+vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-vi.mock("@/features/quotes/core", async (importOriginal) => ({
-  createFinalizedQuote: (
-    await importOriginal<typeof import("@/features/quotes/core")>()
-  ).createFinalizedQuote,
-  buildQuoteParams: vi.fn(),
-  toQuoteView: vi.fn(),
-  generatedInvoiceOf: vi.fn(),
-}));
+const TEAMS_CHANNEL = "46c99415.arjancodes.com@emea.teams.ms";
 
-vi.mock("@/features/quotes/stripe", () => ({
-  createQuote: vi.fn(),
-  finalizeQuote: vi.fn(),
-  acceptQuote: vi.fn(),
-  cancelQuote: vi.fn(),
-  listQuotes: vi.fn(),
-  retrieveQuote: vi.fn(),
-}));
+let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
+let productId: string;
 
-vi.mock("@/features/orders/stripe", () => ({
-  resolvePromoDiscountPct: vi.fn(),
-}));
+const seedCustomerOrganization = (
+  data: Parameters<typeof seedOrganization>[0] = {},
+) =>
+  seedOrganization({
+    stripeCustomerId: fake.stripe.seedCustomer({ name: "Acme Corp" }),
+    ...data,
+  });
 
-vi.mock("@/features/organizations/db", () => ({
-  getOrganizationById: vi.fn(),
-}));
+const quotesOf = (organization: Organization) =>
+  fake.stripe.listQuotes(organization.stripeCustomerId ?? undefined);
 
-vi.mock("@/features/courses/db", () => ({
-  getCourseByStripeId: vi.fn(),
-}));
-
-vi.mock("@/features/billing/core", () => ({
-  finalizeAndSendInvoiceIfNeeded: vi.fn(),
-}));
-
-vi.mock("@/lib/integrations/teams", () => ({
-  notifyQuoteCreated: vi.fn(),
-}));
-
-vi.mock("@/lib/helpers/logger", () => ({
-  logger: { error: vi.fn(), warning: vi.fn(), info: vi.fn() },
-}));
-
-vi.mock("@/features/inbox/load", () => ({
-  resetInboxCountMemo: vi.fn(),
-}));
-
-const mockBuildQuoteParams = vi.mocked(buildQuoteParams);
-const mockGeneratedInvoiceOf = vi.mocked(generatedInvoiceOf);
-const mockCreateQuote = vi.mocked(createQuote);
-const mockFinalizeQuote = vi.mocked(finalizeQuote);
-const mockAcceptQuote = vi.mocked(acceptQuote);
-const mockCancelQuote = vi.mocked(cancelQuote);
-const mockResolvePromoDiscountPct = vi.mocked(resolvePromoDiscountPct);
-const mockGetOrganizationById = vi.mocked(getOrganizationById);
-const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
-const mockFinalizeAndSendInvoiceIfNeeded = vi.mocked(
-  finalizeAndSendInvoiceIfNeeded,
-);
-const mockNotifyQuoteCreated = vi.mocked(notifyQuoteCreated);
-
-function makeOrganization(overrides: Partial<Organization> = {}): Organization {
-  return {
-    id: "org_1",
-    name: "Acme Corp",
-    stripeCustomerId: "cus_123",
-    discountPercentage: 0,
-    paymentTermDays: null,
-    invoiceFinalizationPolicy: "AUTOMATIC",
-    currency: "eur",
-    ...overrides,
-  } as Organization;
-}
-
-function makeCourse(overrides: Partial<Course> = {}): Course {
-  return {
-    id: "course_1",
-    name: "Test Course",
-    stripeProductId: "prod_1",
-    archived: false,
-    prices: [
-      { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
-      { stripePriceId: "price_usd", amount: 139_900, currency: "usd" },
-    ],
-    ...overrides,
-  } as Course;
-}
-
-function makeQuote(
-  overrides: Partial<Stripe.Quote> = {},
-): Stripe.Response<Stripe.Quote> {
-  return {
-    id: "qt_1",
-    object: "quote",
-    status: "draft",
-    customer: "cus_123",
-    invoice: null,
-    ...overrides,
-  } as Stripe.Response<Stripe.Quote>;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  requestingOrganization.current = makeOrganization();
-  mockResolvePromoDiscountPct.mockResolvedValue(0);
-  mockGetOrganizationById.mockResolvedValue(makeOrganization());
-  mockGetCourseByStripeId.mockResolvedValue(makeCourse());
-  mockBuildQuoteParams.mockResolvedValue({ customer: "cus_123" });
-  mockCreateQuote.mockResolvedValue(makeQuote());
-  mockFinalizeQuote.mockResolvedValue(makeQuote({ status: "open" }));
+beforeEach(async () => {
+  ({ prices, productId } = await seedPricedCourse());
 });
 
 describe("createQuoteAction", () => {
-  const input = {
-    organizationId: "org_1",
-    stripeProductId: "prod_1",
-    quantity: 10,
-    expiresInDays: 30,
+  let organization: Organization;
+  let input: {
+    organizationId: string;
+    stripeProductId: string;
+    quantity: number;
+    expiresInDays: number;
   };
 
-  it("builds params with the EUR price for a EUR organization, creates and finalizes the quote", async () => {
-    const organization = makeOrganization();
-    mockGetOrganizationById.mockResolvedValue(organization);
-    const params = { customer: "cus_123" };
-    mockBuildQuoteParams.mockResolvedValue(params);
+  beforeEach(async () => {
+    await signInAsSysAdmin();
+    organization = await seedCustomerOrganization();
+    input = {
+      organizationId: organization.id,
+      stripeProductId: productId,
+      quantity: 3,
+      expiresInDays: 30,
+    };
+  });
 
+  const couponPercentOf = (quote: { coupon: string | null }) =>
+    quote.coupon ? fake.stripe.getCoupon(quote.coupon)?.percent_off : null;
+
+  it("creates and finalizes a quote with the EUR price for a EUR organization", async () => {
     const result = await createQuoteAction({ ...input, reference: "PO-42" });
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
-      expect.objectContaining({
-        organization,
-        priceId: "price_eur",
-        quantity: 10,
-        reference: "PO-42",
-        promoDiscountPct: 0,
-        expiresInDays: 30,
-      }),
-    );
-    expect(mockCreateQuote).toHaveBeenCalledWith(params);
-    expect(mockFinalizeQuote).toHaveBeenCalledWith("qt_1");
+    expect(quotesOf(organization)).toMatchObject([
+      {
+        id: result?.data?.quoteId,
+        status: "open",
+        currency: "eur",
+        description: "PO-42",
+        metadata: { reference: "PO-42" },
+        lines: [{ price: prices.eur, quantity: 3 }],
+        coupon: null,
+      },
+    ]);
   });
 
   it("quotes the USD price for a USD organization", async () => {
-    mockGetOrganizationById.mockResolvedValue(
-      makeOrganization({ currency: "usd" }),
-    );
+    await db.organization.update({
+      where: { id: organization.id },
+      data: { currency: "usd" },
+    });
 
     const result = await createQuoteAction(input);
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
-      expect.objectContaining({ priceId: "price_usd" }),
-    );
+    expect(quotesOf(organization)).toMatchObject([
+      { currency: "usd", lines: [{ price: prices.usd, quantity: 3 }] },
+    ]);
   });
 
-  it("refuses a course without a price in the organization's currency", async () => {
-    mockGetOrganizationById.mockResolvedValue(
-      makeOrganization({ currency: "usd" }),
-    );
-    mockGetCourseByStripeId.mockResolvedValue(
-      makeCourse({
+  it("refuses a course without a price in the organization's currency before any Stripe call", async () => {
+    await db.organization.update({
+      where: { id: organization.id },
+      data: { currency: "usd" },
+    });
+    await db.course.updateMany({
+      data: {
         prices: [
-          { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+          { stripePriceId: prices.eur, amount: 129_900, currency: "eur" },
         ],
-      }),
-    );
+      },
+    });
+    fake.stripe.seedPromotionCode({ code: "SAVE25", percentOff: 25 });
+    const before = fake.requests().length;
 
     const result = await createQuoteAction({ ...input, promoCode: "SAVE25" });
 
     expect(result?.serverError).toBe("This course has no price in USD");
-    expect(mockResolvePromoDiscountPct).not.toHaveBeenCalled();
-    expect(mockBuildQuoteParams).not.toHaveBeenCalled();
-    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(fake.requests()).toHaveLength(before);
   });
 
-  it("resolves the promo code server-side against the org's customer", async () => {
-    mockResolvePromoDiscountPct.mockResolvedValue(25);
+  it("resolves the promo code server-side into the quote's coupon", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE25", percentOff: 25 });
 
     await createQuoteAction({ ...input, promoCode: "SAVE25" });
 
-    expect(mockResolvePromoDiscountPct).toHaveBeenCalledWith(
-      "SAVE25",
-      "cus_123",
-    );
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
-      expect.objectContaining({ promoDiscountPct: 25 }),
-    );
+    expect(couponPercentOf(quotesOf(organization)[0])).toBe(25);
   });
 
-  it("passes the one-time discount on as the promo percentage", async () => {
+  it("applies the one-time discount as the coupon", async () => {
     await createQuoteAction({ ...input, discountPct: 15 });
 
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
-      expect.objectContaining({ promoDiscountPct: 15 }),
-    );
+    expect(couponPercentOf(quotesOf(organization)[0])).toBe(15);
   });
 
   it.each([
     [25, 15, 25],
     [10, 30, 30],
   ])("keeps the higher of promo %i%% and one-time %i%%", async (promo, discountPct, expected) => {
-    mockResolvePromoDiscountPct.mockResolvedValue(promo);
+    fake.stripe.seedPromotionCode({ code: "SAVE", percentOff: promo });
 
     await createQuoteAction({ ...input, promoCode: "SAVE", discountPct });
 
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith(
-      expect.objectContaining({ promoDiscountPct: expected }),
-    );
+    expect(couponPercentOf(quotesOf(organization)[0])).toBe(expected);
   });
 
   it("rejects a one-time discount above 100%", async () => {
-    await expect(
-      createQuoteAction({ ...input, discountPct: 101 }),
-    ).rejects.toThrow();
-    expect(mockBuildQuoteParams).not.toHaveBeenCalled();
+    const result = await createQuoteAction({ ...input, discountPct: 101 });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(quotesOf(organization)).toEqual([]);
   });
 
   it("fails when the organization does not exist", async () => {
-    mockGetOrganizationById.mockResolvedValue(null);
+    await db.organization.delete({ where: { id: organization.id } });
 
     const result = await createQuoteAction(input);
 
-    expect(result?.serverError).toBeTruthy();
-    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe("Organization not found");
+    expect(fake.stripe.listQuotes()).toEqual([]);
   });
 
   it("fails when the organization has no Stripe customer", async () => {
-    mockGetOrganizationById.mockResolvedValue(
-      makeOrganization({ stripeCustomerId: null }),
-    );
+    await db.organization.update({
+      where: { id: organization.id },
+      data: { stripeCustomerId: null },
+    });
 
     const result = await createQuoteAction(input);
 
-    expect(result?.serverError).toBeTruthy();
-    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe("Stripe customer ID not found");
+    expect(fake.stripe.listQuotes()).toEqual([]);
   });
 
   it("fails when the course is archived", async () => {
-    mockGetCourseByStripeId.mockResolvedValue(makeCourse({ archived: true }));
+    await db.course.updateMany({ data: { archived: true } });
 
     const result = await createQuoteAction(input);
 
     expect(result?.serverError).toBe("Course is not available for quotes");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
-  });
-
-  it("cancels the draft and reports the finalize error when finalize fails", async () => {
-    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
-
-    const result = await createQuoteAction(input);
-
-    expect(result?.serverError).toBe("Finalize rejected");
-    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
-    expect(revalidatePath).not.toHaveBeenCalled();
-  });
-
-  it("reports the finalize error and logs when cancelling the draft also fails", async () => {
-    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
-    mockCancelQuote.mockRejectedValue(new Error("Cancel rejected"));
-
-    const result = await createQuoteAction(input);
-
-    expect(result?.serverError).toBe("Finalize rejected");
-    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
-    expect(logger.error).toHaveBeenCalledWith(
-      expect.stringContaining("Cancel rejected"),
-    );
+    expect(quotesOf(organization)).toEqual([]);
   });
 
   it("fails when no course matches the product", async () => {
-    mockGetCourseByStripeId.mockResolvedValue(null);
+    const result = await createQuoteAction({
+      ...input,
+      stripeProductId: "prod_unknown",
+    });
+
+    expect(result?.serverError).toBe("Course is not available for quotes");
+    expect(quotesOf(organization)).toEqual([]);
+  });
+
+  it("cancels the draft and reports the finalize error when finalize fails", async () => {
+    fake.failNext(STRIPE_ROUTES.finalizeQuote, 1, 400, "Finalize rejected");
 
     const result = await createQuoteAction(input);
 
-    expect(result?.serverError).toBe("Course is not available for quotes");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe("Finalize rejected");
+    expect(quotesOf(organization)).toMatchObject([{ status: "canceled" }]);
+  });
+
+  it("reports the finalize error and logs when cancelling the draft also fails", async () => {
+    const error = vi.spyOn(logger, "error");
+    fake.failNext(STRIPE_ROUTES.finalizeQuote, 1, 400, "Finalize rejected");
+    fake.failNext(STRIPE_ROUTES.cancelQuote, 1, 400, "Cancel rejected");
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Finalize rejected");
+    expect(quotesOf(organization)).toMatchObject([{ status: "draft" }]);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("Cancel rejected"),
+    );
+    error.mockRestore();
+  });
+
+  it("refuses a customer admin and creates no quote", async () => {
+    await signInAsMember();
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(fake.stripe.listQuotes()).toEqual([]);
   });
 });
 
 describe("acceptQuoteAction", () => {
-  const input = { organizationId: "org_1", quoteId: "qt_1" };
+  const seedOpenQuote = (organization: Organization) =>
+    fake.stripe.seedQuote({
+      customerId: organization.stripeCustomerId ?? "",
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 3 }],
+    });
 
-  it("accepts the quote and finalizes the generated draft invoice per policy", async () => {
-    const organization = makeOrganization();
-    mockGetOrganizationById.mockResolvedValue(organization);
-    const invoice = { id: "in_9", object: "invoice" } as Stripe.Invoice;
-    const accepted = makeQuote({ status: "accepted", invoice });
-    mockAcceptQuote.mockResolvedValue(accepted);
-    mockGeneratedInvoiceOf.mockReturnValue(invoice);
+  it("accepts the quote and finalizes and sends the generated invoice for an automatic organization", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedOpenQuote(organization);
 
-    const result = await acceptQuoteAction(input);
+    const result = await acceptQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockAcceptQuote).toHaveBeenCalledWith("qt_1");
-    expect(mockGeneratedInvoiceOf).toHaveBeenCalledWith(accepted);
-    expect(mockFinalizeAndSendInvoiceIfNeeded).toHaveBeenCalledWith(
-      invoice,
-      organization,
-    );
+    const quote = fake.stripe.getQuote(quoteId);
+    expect(quote?.status).toBe("accepted");
+    expect(fake.stripe.getInvoice(quote?.invoice ?? "")).toMatchObject({
+      status: "open",
+      auto_advance: true,
+      lines: [{ price: prices.eur, quantity: 3 }],
+    });
+    expect(
+      fake.stripe.getInvoice(quote?.invoice ?? "")?.sent_at,
+    ).not.toBeNull();
   });
 
-  it("fails when the organization does not exist", async () => {
-    mockGetOrganizationById.mockResolvedValue(null);
+  it("leaves the generated invoice in draft for a manual organization", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization({
+      invoiceFinalizationPolicy: "MANUAL",
+    });
+    const quoteId = seedOpenQuote(organization);
 
-    const result = await acceptQuoteAction(input);
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
 
-    expect(result?.serverError).toBeTruthy();
-    expect(mockAcceptQuote).not.toHaveBeenCalled();
+    const quote = fake.stripe.getQuote(quoteId);
+    expect(fake.stripe.getInvoice(quote?.invoice ?? "")?.status).toBe("draft");
+  });
+
+  it("fails when the organization does not exist and leaves the quote open", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const quoteId = seedOpenQuote(organization);
+    await db.organization.delete({ where: { id: organization.id } });
+
+    const result = await acceptQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBe("Organization not found");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  });
+
+  it("refuses a customer admin of the quoted organization and leaves the quote open", async () => {
+    const { organization } = await signInAsMember();
+    const quoteId = seedOpenQuote(organization);
+
+    const result = await acceptQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+    expect(fake.stripe.listInvoices()).toEqual([]);
   });
 });
 
 describe("cancelQuoteAction", () => {
-  it("cancels the quote and refreshes the Inbox", async () => {
-    mockCancelQuote.mockResolvedValue(makeQuote({ status: "canceled" }));
+  it("cancels the quote", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const quoteId = fake.stripe.seedQuote({
+      customerId: organization.stripeCustomerId ?? "",
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 3 }],
+    });
 
     const result = await cancelQuoteAction({
-      organizationId: "org_1",
-      quoteId: "qt_1",
+      organizationId: organization.id,
+      quoteId,
     });
 
     expect(result?.serverError).toBeUndefined();
-    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
-    expect(resetInboxCountMemo).toHaveBeenCalled();
-    expect(revalidatePath).toHaveBeenCalledWith("/admin", "layout");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("canceled");
+  });
+
+  it("refuses a customer admin and leaves the quote open", async () => {
+    const { organization } = await signInAsMember();
+    const quoteId = fake.stripe.seedQuote({
+      customerId: organization.stripeCustomerId ?? "",
+      status: "open",
+    });
+
+    const result = await cancelQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
   });
 });
 
 describe("createCustomerQuoteAction", () => {
-  const input = {
-    stripeProductId: "prod_1",
+  const input = () => ({
+    stripeProductId: productId,
     quantity: 10,
     reference: "PO-7",
-    promoCode: "SAVE25",
-  };
+  });
 
-  it("prices the quote for the caller's organization and finalizes it", async () => {
-    const organization = makeOrganization();
-    requestingOrganization.current = organization;
-    mockResolvePromoDiscountPct.mockResolvedValue(25);
-    const params = { customer: "cus_123" };
-    mockBuildQuoteParams.mockResolvedValue(params);
+  it("creates and finalizes a quote for the caller's organization", async () => {
+    const { organization } = await signInAsMember();
 
-    const result = await createCustomerQuoteAction(input);
+    const result = await createCustomerQuoteAction(input());
 
-    expect(result).toEqual({ data: { quoteId: "qt_1" } });
-    expect(mockResolvePromoDiscountPct).toHaveBeenCalledWith(
-      "SAVE25",
-      "cus_123",
-    );
-    expect(mockBuildQuoteParams).toHaveBeenCalledWith({
-      organization,
-      priceId: "price_eur",
-      quantity: 10,
-      reference: "PO-7",
-      promoDiscountPct: 25,
-    });
-    expect(mockCreateQuote).toHaveBeenCalledWith(params);
-    expect(mockFinalizeQuote).toHaveBeenCalledWith("qt_1");
+    expect(result?.serverError).toBeUndefined();
+    expect(quotesOf(organization)).toMatchObject([
+      {
+        id: result?.data?.quoteId,
+        status: "open",
+        currency: "eur",
+        metadata: { reference: "PO-7" },
+        lines: [{ price: prices.eur, quantity: 10 }],
+      },
+    ]);
+  });
+
+  it("resolves the promo code server-side into the quote's coupon", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE25", percentOff: 25 });
+    const { organization } = await signInAsMember();
+
+    await createCustomerQuoteAction({ ...input(), promoCode: "SAVE25" });
+
+    const [quote] = quotesOf(organization);
+    expect(
+      quote.coupon ? fake.stripe.getCoupon(quote.coupon)?.percent_off : null,
+    ).toBe(25);
   });
 
   it("notifies sysadmins in Teams with the finalized quote", async () => {
-    const finalized = makeQuote({ status: "open", amount_total: 1_104_150 });
-    mockFinalizeQuote.mockResolvedValue(finalized);
+    await signInAsMember();
 
-    await createCustomerQuoteAction(input);
+    await createCustomerQuoteAction(input());
 
-    expect(mockNotifyQuoteCreated).toHaveBeenCalledWith({
-      organization: makeOrganization(),
-      course: makeCourse(),
-      quantity: 10,
-      quote: finalized,
-    });
+    expect(fake.scaleway.emailsTo(TEAMS_CHANNEL)).toMatchObject([
+      { subject: "Quote created by Acme Corp" },
+    ]);
+    expect(JSON.stringify(fake.scaleway.emailsTo(TEAMS_CHANNEL))).toContain(
+      "10 seats of Test Course",
+    );
   });
 
   it("refreshes the admin Inbox count so the new open quote shows up", async () => {
-    await createCustomerQuoteAction(input);
+    await signInAsMember();
+    const before = await loadInboxCount();
 
-    expect(resetInboxCountMemo).toHaveBeenCalled();
+    await createCustomerQuoteAction(input());
+
+    expect(await loadInboxCount()).toBe(before + 1);
   });
 
   it("refuses an archived course", async () => {
-    mockGetCourseByStripeId.mockResolvedValue(makeCourse({ archived: true }));
+    await db.course.updateMany({ data: { archived: true } });
+    await signInAsMember();
 
-    const result = await createCustomerQuoteAction(input);
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBe("Course not found");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
+    expect(fake.stripe.listQuotes()).toEqual([]);
   });
 
-  it("cancels the draft and sends no Teams message when finalize fails", async () => {
-    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
+  it("cancels the draft, hides the Stripe error and sends no Teams message when finalize fails", async () => {
+    const { organization } = await signInAsMember();
+    fake.failNext(STRIPE_ROUTES.finalizeQuote, 1, 400, "Finalize rejected");
 
-    const result = await createCustomerQuoteAction(input);
+    const result = await createCustomerQuoteAction(input());
 
-    expect(result?.serverError).toBe("Finalize rejected");
-    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
-    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe(DEFAULT_SERVER_ERROR_MESSAGE);
+    expect(quotesOf(organization)).toMatchObject([{ status: "canceled" }]);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 
   it("fails when the organization has no Stripe customer", async () => {
-    requestingOrganization.current = makeOrganization({
-      stripeCustomerId: null,
-    });
+    await signInAsMember({ stripeCustomerId: null });
 
-    const result = await createCustomerQuoteAction(input);
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBe("Stripe customer ID not found");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
+    expect(fake.stripe.listQuotes()).toEqual([]);
+    expect(fake.scaleway.emails()).toEqual([]);
+  });
+
+  it("quotes the USD price for a USD organization", async () => {
+    const { organization } = await signInAsMember({ currency: "usd" });
+
+    const result = await createCustomerQuoteAction(input());
+
+    expect(result?.serverError).toBeUndefined();
+    expect(quotesOf(organization)).toMatchObject([
+      { currency: "usd", lines: [{ price: prices.usd, quantity: 10 }] },
+    ]);
   });
 
   it("refuses a course without a price in the organization's currency", async () => {
-    requestingOrganization.current = makeOrganization({ currency: "usd" });
-    mockGetCourseByStripeId.mockResolvedValue(
-      makeCourse({
+    await db.course.updateMany({
+      data: {
         prices: [
-          { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+          { stripePriceId: prices.eur, amount: 129_900, currency: "eur" },
         ],
-      }),
-    );
+      },
+    });
+    await signInAsMember({ currency: "usd" });
 
-    const result = await createCustomerQuoteAction(input);
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBe("This course is not available in USD");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
+    expect(fake.stripe.listQuotes()).toEqual([]);
+    expect(fake.scaleway.emails()).toEqual([]);
+  });
+
+  it("refuses a pending organization and creates no quote", async () => {
+    await signInAsMember({ status: "PENDING" });
+
+    const result = await createCustomerQuoteAction(input());
+
+    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+    expect(fake.stripe.listQuotes()).toEqual([]);
   });
 });

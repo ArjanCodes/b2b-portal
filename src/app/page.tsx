@@ -1,5 +1,9 @@
 import { redirect } from "next/navigation";
-import { homeRouteFor } from "@/lib/auth/policy";
+import {
+  homeRouteFor,
+  isTwoFactorPending,
+  isVerifiedOrImpersonating,
+} from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
 export default async function Page() {
@@ -7,9 +11,12 @@ export default async function Page() {
 
   if (!authed) {
     return redirect("/auth/login");
-  } else if (!authed.user.emailVerified && !authed.session.impersonatedBy) {
-    return redirect("/auth/email-verification");
-  } else {
-    return redirect(homeRouteFor(authed.user));
   }
+  if (isTwoFactorPending(authed.user, authed.session)) {
+    return redirect("/auth/login/2fa");
+  }
+  if (!isVerifiedOrImpersonating(authed.user, authed.session)) {
+    return redirect("/auth/email-verification");
+  }
+  return redirect(homeRouteFor(authed.user));
 }
