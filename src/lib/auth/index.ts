@@ -14,11 +14,7 @@ export { generateId, generateIdFromEntropySize } from "./crypto";
 
 import type { Authenticator } from "./core";
 
-// Intentionally an interface (not a type alias): it is augmented via
-// declaration merging in authenticator.ts (`declare module "@/lib/auth"`),
-// which only works on interfaces. Converting to a type collapses the
-// User/Session attribute inference and drops fields like organizationId.
-// biome-ignore lint/suspicious/noEmptyInterface: augmentable empty interface — do not convert to a type alias
+// biome-ignore lint/suspicious/noEmptyInterface: augmented via declaration merging in authenticator.ts
 export interface Register {}
 
 export type UserId = Register extends {
