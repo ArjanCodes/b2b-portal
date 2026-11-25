@@ -1,0 +1,10 @@
+language js
+
+JsModuleSource() as $source where {
+  $source <: `"@/lib/integrations/stripe"`,
+  not $filename <: r".*src/features/[^/]+/stripe(?:\.test)?\.ts$",
+  not $filename <: r".*src/app/api/stripe/route\.ts$",
+  not $filename <: r".*src/lib/integrations/stripe-pagination\.ts$",
+  not $filename <: r".*src/scripts/.*",
+  register_diagnostic(span=$source, message="Do not import '@/lib/integrations/stripe' directly here. Add a wrapper in src/features/<domain>/stripe.ts and import it from '@/features/<domain>/stripe'.", severity="error")
+}

@@ -294,7 +294,7 @@ export function customerRoutes(store: StripeStore): CustomerRoutes {
       }),
 
     [STRIPE_ROUTES.deleteCustomer]: (request) =>
-      withCustomer(store, request.params.id, (customer) => {
+      withLiveCustomer(store, request.params.id, (customer) => {
         customer.deleted = true;
         return ok(deletedCustomer(customer));
       }),

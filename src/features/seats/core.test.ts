@@ -450,7 +450,7 @@ describe("unassignSeat", () => {
       makeSeat({ learnerId: "learner_1", assignedAt: new Date() }),
     );
     mockGetLearnerById.mockResolvedValue(makeLearner());
-    mockRevokeStripeOffer.mockResolvedValue({ success: true });
+    mockRevokeStripeOffer.mockResolvedValue();
     mockUpdateSeatDetailById.mockResolvedValue(null as never);
 
     const error = await unassignSeat(baseArgs).catch((e) => e);
@@ -464,7 +464,7 @@ describe("unassignSeat", () => {
       makeSeat({ learnerId: "learner_1", assignedAt: new Date() }),
     );
     mockGetLearnerById.mockResolvedValue(makeLearner());
-    mockRevokeStripeOffer.mockResolvedValue({ success: true });
+    mockRevokeStripeOffer.mockResolvedValue();
     const freedSeat = {
       id: "seat_1",
       metadata: {},

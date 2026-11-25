@@ -1,7 +1,7 @@
 import type { Organization, User } from "@prisma/client";
 import { config, environment } from "@/config";
+import { retrieveInvoice } from "@/features/billing/stripe";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
-import stripe from "@/lib/integrations/stripe";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { sendMail } from "./scaleway";
 
@@ -39,7 +39,7 @@ export async function handleOrderPlacedEvent(
   quantity: number,
   productName: string,
 ) {
-  const invoice = await stripe.invoices.retrieve(invoiceId);
+  const invoice = await retrieveInvoice(invoiceId);
 
   const shouldAutoFinalize =
     config.featureFlags.automaticallyFinalizeInvoice &&

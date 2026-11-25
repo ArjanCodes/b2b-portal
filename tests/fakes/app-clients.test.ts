@@ -96,9 +96,24 @@ describe("kajabi client", () => {
       fake.requestCount("POST /kajabi/v1/contacts/:id/relationships/offers"),
     ).toBe(1);
 
-    const revoked = await kajabi.revokeOffer(contactId, offerId);
-    expect(revoked).toEqual({ success: true });
+    await kajabi.revokeOffer(contactId, offerId);
     expect(fake.kajabi.offersForContact(contactId)).toEqual([]);
+  });
+
+  it("rejects when an injected fault hits the revoke", async () => {
+    const offerId = fake.kajabi.seedOffer();
+    const contactId = fake.kajabi.seedContact({ email: "learner@acme.test" });
+    await kajabi.grantOffer(contactId, offerId);
+    fake.failNext(
+      "DELETE /kajabi/v1/contacts/:id/relationships/offers",
+      1,
+      500,
+    );
+
+    await expect(kajabi.revokeOffer(contactId, offerId)).rejects.toThrow(
+      /Failed to revoke offer/,
+    );
+    expect(fake.kajabi.offersForContact(contactId)).toEqual([offerId]);
   });
 
   it("reports failure when an injected fault hits the grant", async () => {

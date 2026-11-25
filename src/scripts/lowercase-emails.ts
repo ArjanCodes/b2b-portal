@@ -23,7 +23,7 @@ export const lowercaseEmails = async (dryRun: boolean = true) => {
     if (lowered === user.email) continue;
 
     if (userEmails.has(lowered)) {
-      logger.warn(
+      logger.warning(
         `Skipping user ${user.id}: lowercasing ${user.email} collides with an existing user`,
       );
       continue;
@@ -51,7 +51,7 @@ export const lowercaseEmails = async (dryRun: boolean = true) => {
     if (lowered === learner.email) continue;
 
     if (learnerKeys.has(`${learner.organizationId}:${lowered}`)) {
-      logger.warn(
+      logger.warning(
         `Skipping learner ${learner.id}: lowercasing ${learner.email} collides within organization ${learner.organizationId}`,
       );
       continue;

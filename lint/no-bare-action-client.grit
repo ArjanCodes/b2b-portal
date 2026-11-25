@@ -1,0 +1,9 @@
+language js
+
+or {
+  `createSafeActionClient($args)`,
+  `actionClient`
+} as $node where {
+  not $filename <: r".*src/lib/safe-action\.ts$",
+  register_diagnostic(span=$node, message="Do not create or use bare actionClient outside src/lib/safe-action.ts. Use publicActionClient, authActionClient, organizationActionClient, activeOrganizationActionClient, or sysAdminActionClient from '@/lib/safe-action'.", severity="error")
+}

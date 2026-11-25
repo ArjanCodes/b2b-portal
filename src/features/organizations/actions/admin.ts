@@ -5,7 +5,7 @@ import { render } from "react-email";
 import { config } from "@/config";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
 import {
-  deleteUserById,
+  deleteUserWithSessions,
   getUserByEmail,
   getUserById,
   updateUserById,
@@ -52,7 +52,6 @@ import { getSeatsByOrganization } from "@/features/seats/db";
 import { randomToken } from "@/lib/auth/crypto";
 import { hashPassword } from "@/lib/auth/password";
 import { generateNewAccountResetToken } from "@/lib/auth/password-reset";
-import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
@@ -317,17 +316,10 @@ export const deleteOrganizationAction = sysAdminActionClient
     }
 
     if (existingOrganization.stripeCustomerId) {
-      try {
-        await deleteCustomer(existingOrganization.stripeCustomerId);
-        logger.info(
-          `Stripe customer ${existingOrganization.stripeCustomerId} deleted for organization ${organizationId}`,
-        );
-      } catch (error) {
-        logger.error(
-          `Error deleting stripe customer for organization ${organizationId}`,
-          error,
-        );
-      }
+      await deleteCustomer(existingOrganization.stripeCustomerId);
+      logger.info(
+        `Stripe customer ${existingOrganization.stripeCustomerId} deleted for organization ${organizationId}`,
+      );
     }
 
     logger.info(`Deleting organization ${organizationId}`);
@@ -439,10 +431,7 @@ export const deleteUserAction = sysAdminActionClient
       logger.info(`Deleting user ${existingUser.id}`);
       const userId = existingUser.id;
 
-      // Invalidate all user sessions
-      await auth.invalidateUserSessions(userId);
-      // Delete user
-      const deletedUser = await deleteUserById(userId);
+      const deletedUser = await deleteUserWithSessions(userId);
 
       logger.info(`User deleted ${userId}`);
 

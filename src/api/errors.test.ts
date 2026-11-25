@@ -7,12 +7,13 @@ import {
   SeatUnassignmentError,
 } from "@/features/seats/core";
 import { DomainError } from "@/lib/errors";
+import { emailSchema } from "@/lib/schema";
 
 describe("formatValidationError", () => {
   it("builds a field map keyed by the dotted issue path", () => {
     const schema = z.object({
       name: z.string(),
-      email: z.email(),
+      email: emailSchema,
     });
     const result = schema.safeParse({ name: 123, email: "nope" });
     expect(result.success).toBe(false);

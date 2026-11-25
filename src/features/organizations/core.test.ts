@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser } from "@/features/auth/db";
 import {
   listCurrencyLocks,
+  updateCustomer,
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
 import {
@@ -19,15 +20,12 @@ import {
 import { currencyForCountry } from "@/features/organizations/currency";
 import { createOrganization } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
-import stripe from "@/lib/integrations/stripe";
 
-vi.mock("@/lib/integrations/stripe", () => ({
-  default: { customers: { update: vi.fn() } },
-}));
 vi.mock("@/features/billing/stripe", () => ({
   createCustomer: vi.fn(),
   deleteCustomer: vi.fn(),
   listCurrencyLocks: vi.fn(),
+  updateCustomer: vi.fn(),
   updateTaxIdForCustomer: vi.fn(),
 }));
 vi.mock("@/lib/integrations/scaleway", () => ({ sendMail: vi.fn() }));
@@ -40,7 +38,7 @@ vi.mock("./db", () => ({
   deleteOrganization: vi.fn(),
 }));
 
-const mockCustomerUpdate = vi.mocked(stripe.customers.update);
+const mockCustomerUpdate = vi.mocked(updateCustomer);
 const mockUpdateTaxIdForCustomer = vi.mocked(updateTaxIdForCustomer);
 
 const baseInput = {
@@ -80,12 +78,11 @@ describe("updateStripeCustomer", () => {
     expect(mockUpdateTaxIdForCustomer).not.toHaveBeenCalled();
   });
 
-  it("throws DomainError carrying the message when updateTaxIdForCustomer fails", async () => {
+  it("propagates the DomainError when updateTaxIdForCustomer fails", async () => {
     mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockResolvedValue({
-      success: false,
-      message: "Invalid tax ID for country US",
-    });
+    mockUpdateTaxIdForCustomer.mockRejectedValue(
+      new DomainError("Invalid tax ID for country US"),
+    );
 
     await expect(
       updateStripeCustomer(
@@ -130,10 +127,7 @@ describe("updateStripeCustomer", () => {
 
   it("updates the tax id when a changed tax id and a country are present", async () => {
     mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockResolvedValue({
-      success: true,
-      message: "ok",
-    });
+    mockUpdateTaxIdForCustomer.mockResolvedValue();
 
     await updateStripeCustomer(
       { stripeCustomerId: "cus_1", taxId: "OLD123" },

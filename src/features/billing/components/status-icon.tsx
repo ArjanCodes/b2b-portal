@@ -1,9 +1,9 @@
 import { CheckCircle2, CircleDot, XCircle } from "lucide-react";
-import type Stripe from "stripe";
+import type { TaxIdVerificationStatus } from "@/features/billing/core";
 import { cn } from "@/lib/utils";
 
 type Props = {
-  status: Stripe.TaxId.Verification.Status | null;
+  status: TaxIdVerificationStatus | null;
 };
 
 export const StatusIcon = (props: Props) => {

@@ -106,14 +106,6 @@ export const getOrganizationsDirectory = async () => {
   });
 };
 
-export const hasSysAdminUsers = async (organizationId: string) => {
-  const count = await db.user.count({
-    where: { organizationId, isSysAdmin: true },
-  });
-
-  return count > 0;
-};
-
 export const getOrganizationsByStatus = async (status: OrganizationStatus) => {
   return db.organization.findMany({
     where: { status },

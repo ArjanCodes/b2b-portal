@@ -4,25 +4,18 @@ import { revalidatePath } from "next/cache";
 import { stripeAddressToBillingAddress } from "@/features/billing/core";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { updateStripeCustomer } from "@/features/organizations/core";
-import {
-  getOrganizationById,
-  updateOrganizationById,
-} from "@/features/organizations/db";
+import { updateOrganizationById } from "@/features/organizations/db";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { ActionError, organizationActionClient } from "@/lib/safe-action";
 
-export const updateBillingInformationAction = authActionClient
+export const updateBillingInformationAction = organizationActionClient
   .inputSchema(updateBillingInformationSchema)
   .action(
     async ({
       parsedInput: { address, name, billingEmail, stripeCustomerId, taxId },
-      ctx: {
-        user: { organizationId },
-      },
+      ctx: { organization },
     }) => {
-      const organization = await getOrganizationById(organizationId);
-
-      if (stripeCustomerId !== organization?.stripeCustomerId) {
+      if (stripeCustomerId !== organization.stripeCustomerId) {
         throw new ActionError("Invalid stripe customer id");
       }
 
@@ -56,7 +49,7 @@ export const updateBillingInformationAction = authActionClient
       // does, and forever if the delivery is lost. Writing only after all
       // Stripe work succeeded means a rejected tax id leaves no half-written
       // mirror behind.
-      await updateOrganizationById(organizationId, {
+      await updateOrganizationById(organization.id, {
         name,
         billingEmail,
         billingAddress: stripeAddressToBillingAddress(address),

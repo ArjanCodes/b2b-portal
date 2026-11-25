@@ -1,0 +1,14 @@
+language js
+
+`$client.$method($body)` as $call where {
+  $method <: or {
+    `action`,
+    `stateAction`
+  },
+  $client <: contains `authActionClient`,
+  $body <: contains or {
+    `getOrganizationById($_)`,
+    `organizationId`
+  },
+  register_diagnostic(span=$call, message="This authActionClient action touches an organization. Use activeOrganizationActionClient (for approved organizations) or organizationActionClient (for pre-approval flows) from '@/lib/safe-action', and read ctx.organization.", severity="error")
+}
