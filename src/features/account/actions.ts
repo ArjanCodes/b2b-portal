@@ -65,12 +65,10 @@ export const changePasswordAction = authActionClient
         passwordHash,
       });
 
-      // Log out user from all devices
       await auth.invalidateUserSessions(userId);
 
       revalidatePath("/");
       return {
-        //  Return the updated user without the password hash and api key
         user: {
           id: updatedUser.id,
           email: updatedUser.email,

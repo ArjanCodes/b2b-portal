@@ -87,14 +87,7 @@
   }
 }
 
-/*
-  The default border color has changed to `currentcolor` in Tailwind CSS v4,
-  so we've added these compatibility styles to make sure everything still
-  looks the same as it did with Tailwind CSS v3.
-
-  If we ever want to remove these styles, we need to add an explicit border
-  color utility to any element that depends on these defaults.
-*/
+/* Tailwind v4 changed default border-color to currentcolor; preserve v3 gray-200 default. */
 @layer base {
   *,
   ::after,
@@ -105,14 +98,6 @@
   }
 }
 
-/* 
-ArjanCodes theme colors:
-- 142D45 (Navy) - hsl(209, 55%, 17%)
-- 2A5677 (Royal blue) - hsl(206, 48%, 32%)
-- 00D396 (Mint) - hsl(163, 100%, 41%)
-- A1F7DB (Floss) - hsl(160, 84%, 80%)
-- EDEDF0 (Fog) - hsl(240, 9%, 94%)
-*/
 @layer base {
   :root {
     --background: 0 0% 100%;

@@ -53,8 +53,6 @@ export const TaskCard = (props: Props) => {
     <TooltipProvider>
       <Tooltip>
         <TooltipTrigger asChild>
-          {/* The inner chevron Link already provides the keyboard navigation
-              path, so this wrapper is a non-interactive tooltip anchor only. */}
           <div>
             <Card
               className={cn(

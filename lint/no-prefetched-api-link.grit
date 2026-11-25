@@ -1,0 +1,13 @@
+language js
+
+or {
+  jsx_opening_element(name=$name),
+  jsx_self_closing_element(name=$name)
+} as $link where {
+  $name <: r"^Link$",
+  $link <: contains jsx_attribute(name=`href`, value=$href) where {
+    $href <: r"(?s)^[^/]*/api(?:[^a-zA-Z0-9_-]|$).*"
+  },
+  $link <: not r"(?s).*prefetch=\{false\}.*",
+  register_diagnostic(span=$link, message="A <Link> to /api prefetches on every render and exhausts the per-IP API rate limit. Add prefetch={false} or use a plain <a>.", severity="error")
+}

@@ -71,15 +71,6 @@ const samePrices = (a: Price[], b: Price[]) =>
     ),
   );
 
-/**
- * Stripe is the source of truth for course prices. For each course linked to
- * a real Stripe product, replaces `prices` with the product's active one-time
- * prices in a supported currency. A course with two such prices in one
- * currency is skipped and keeps its stored prices.
- *
- * @param dryRun when true (default), logs the planned change per course
- *   without writing to the database.
- */
 export const syncPricesFromStripe = async (dryRun: boolean = true) => {
   const courses = (await getCourses()).filter(
     (course) => !course.stripeProductId.startsWith(PLACEHOLDER_PREFIX),

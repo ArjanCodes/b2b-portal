@@ -8,17 +8,8 @@ import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
 
-/**
- * The authenticated identity for a browser request. `user` and `session` are
- * present or absent together — there is no shape where one is set and the other
- * is null — so a single `AuthedSession | null` replaces the old union that
- * typed them as independently nullable.
- */
 export type AuthedSession = { user: User; session: Session };
 
-/**
- * Writes the session cookie for an existing session id.
- */
 export async function setSessionCookie(sessionId: string) {
   const sessionCookie = auth.createSessionCookie(sessionId);
   (await cookies()).set(
@@ -28,9 +19,6 @@ export async function setSessionCookie(sessionId: string) {
   );
 }
 
-/**
- * Clears the session cookie (sign-out / invalidation).
- */
 export async function clearSessionCookie() {
   const sessionCookie = auth.createBlankSessionCookie();
   (await cookies()).set(
@@ -40,10 +28,6 @@ export async function clearSessionCookie() {
   );
 }
 
-/**
- * Creates a fresh session for a user, records activity, and sets the cookie.
- * Returns the created session so callers can inspect attributes (e.g. 2FA state).
- */
 export async function startSession(
   userId: string,
   attributes: Record<string, unknown> = {},
@@ -56,13 +40,6 @@ export async function startSession(
   return session;
 }
 
-/**
- * Authenticates the browser request: reads the session cookie, validates it,
- * and rotates/clears the cookie as needed. Returns just the identity — loading
- * the organization is a separate concern handled by the RSC `require*` helpers
- * (see `auth/rsc`) or by callers that fetch it explicitly. `cache()`-wrapped so
- * the layout, page, and header on one request share a single resolution.
- */
 export const getCurrentSession = cache(
   async (): Promise<AuthedSession | null> => {
     const sessionId =
@@ -72,7 +49,7 @@ export const getCurrentSession = cache(
     }
 
     const result = await auth.validateSession(sessionId);
-    // next.js throws when you attempt to set cookie when rendering page
+    // Next.js throws if cookies().set() runs during a Server Component render.
     try {
       if (result.session?.fresh) {
         await setSessionCookie(result.session.id);

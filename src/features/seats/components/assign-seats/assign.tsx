@@ -32,9 +32,6 @@ export const AssignSeats = (props: Props) => {
         courseId,
       },
       errorMessage: "Failed to assign seat(s).",
-      // The action reports per-learner outcomes, and a batch in which some
-      // grants failed must not read as a blanket success, so the toast is
-      // derived from them instead of a fixed successMessage.
       onSuccess: ({ data, form }) => {
         const failure = partialFailureMessage(data?.data);
 
@@ -54,8 +51,6 @@ export const AssignSeats = (props: Props) => {
     control: form.control,
   });
 
-  // Derived from the live form value (stable identity via useWatch) — the names
-  // already picked, so each row can hide learners chosen in another row.
   const watchedSeats = useWatch({ control: form.control, name: "seats" });
   const selectedLearners = (watchedSeats ?? [])
     .map((seat) => seat.name)

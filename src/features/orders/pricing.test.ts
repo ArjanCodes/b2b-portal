@@ -5,19 +5,10 @@ import type {
 } from "@/features/orders/pricing";
 import { buildOrderPricing, clampQuantity } from "@/features/orders/pricing";
 
-/**
- * Ported from the atoms.test.ts characterization suite (issue #100), with the
- * euro amounts converted to integer cents. Every case matches the old
- * atom-based preview to the displayed cent, except the flagged fractional
- * unit-price case where rounding intermediates to cents shifts the total by
- * one cent (an accepted change).
- */
-
-// 100.00 EUR unit price unless a case says otherwise.
-const UNIT = 10_000;
+const DEFAULT_UNIT_PRICE_CENTS = 10_000;
 
 const input = (overrides: Partial<OrderPricingInput>): OrderPricingInput => ({
-  unitPriceCents: UNIT,
+  unitPriceCents: DEFAULT_UNIT_PRICE_CENTS,
   quantity: 1,
   country: "NL",
   orgDiscountPct: 0,
@@ -29,8 +20,8 @@ describe("buildOrderPricing", () => {
   it("NL, quantity 1, no discount", () => {
     expect(buildOrderPricing(input({ quantity: 1 }))).toEqual<OrderPricing>({
       quantity: 1,
-      unitPrice: UNIT,
-      discountedUnitPrice: UNIT,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
+      discountedUnitPrice: DEFAULT_UNIT_PRICE_CENTS,
       lineItem: 10_000,
       discount: { type: "none", pct: 0, amount: 0 },
       tax: { type: "exclusive", pct: 21, amount: 2_100 },
@@ -42,7 +33,7 @@ describe("buildOrderPricing", () => {
   it("NL, quantity 5, 10% volume tier", () => {
     expect(buildOrderPricing(input({ quantity: 5 }))).toEqual<OrderPricing>({
       quantity: 5,
-      unitPrice: UNIT,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
       discountedUnitPrice: 9_000,
       lineItem: 50_000,
       discount: { type: "volume", pct: 10, amount: 5_000 },
@@ -52,14 +43,13 @@ describe("buildOrderPricing", () => {
     });
   });
 
-  // [country, taxType, quantity, discountType, pct]
   const matrix: Array<
     [
-      string,
-      OrderPricing["tax"]["type"],
-      number,
-      OrderPricing["discount"]["type"],
-      number,
+      country: string,
+      taxType: OrderPricing["tax"]["type"],
+      quantity: number,
+      discountType: OrderPricing["discount"]["type"],
+      pct: number,
     ]
   > = [
     ["NL", "exclusive", 1, "none", 0],
@@ -77,15 +67,17 @@ describe("buildOrderPricing", () => {
     matrix,
   )("%s / quantity %s -> %s tax, %s discount at %s%%", (country, taxType, quantity, discountType, pct) => {
     const pricing = buildOrderPricing(input({ country, quantity }));
-    const lineItem = UNIT * quantity;
+    const lineItem = DEFAULT_UNIT_PRICE_CENTS * quantity;
     const discountAmount = Math.round((lineItem * pct) / 100);
     const subtotal = lineItem - discountAmount;
     const taxAmount = taxType === "exclusive" ? Math.round(subtotal * 0.21) : 0;
 
     expect(pricing).toEqual<OrderPricing>({
       quantity,
-      unitPrice: UNIT,
-      discountedUnitPrice: Math.round(UNIT * (1 - pct / 100)),
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
+      discountedUnitPrice: Math.round(
+        DEFAULT_UNIT_PRICE_CENTS * (1 - pct / 100),
+      ),
       lineItem,
       discount: { type: discountType, pct, amount: discountAmount },
       tax: {
@@ -103,7 +95,7 @@ describe("buildOrderPricing", () => {
       buildOrderPricing(input({ quantity: 5, orgDiscountPct: 30 })),
     ).toEqual<OrderPricing>({
       quantity: 5,
-      unitPrice: UNIT,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
       discountedUnitPrice: 7_000,
       lineItem: 50_000,
       discount: { type: "organization", pct: 30, amount: 15_000 },
@@ -118,7 +110,7 @@ describe("buildOrderPricing", () => {
       buildOrderPricing(input({ quantity: 5, promoDiscountPct: 25 })),
     ).toEqual<OrderPricing>({
       quantity: 5,
-      unitPrice: UNIT,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
       discountedUnitPrice: 7_500,
       lineItem: 50_000,
       discount: { type: "promo", pct: 25, amount: 12_500 },
@@ -149,7 +141,7 @@ describe("buildOrderPricing", () => {
       buildOrderPricing(input({ quantity: 1, orgDiscountPct: 12.5 })),
     ).toEqual<OrderPricing>({
       quantity: 1,
-      unitPrice: UNIT,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
       discountedUnitPrice: 8_750,
       lineItem: 10_000,
       discount: { type: "organization", pct: 12.5, amount: 1_250 },
@@ -160,9 +152,6 @@ describe("buildOrderPricing", () => {
   });
 
   it("NL, fractional unit price rounds each step to integer cents", () => {
-    // The atom implementation carried sub-cent precision and displayed a
-    // 544.45 total for this case; rounding intermediates lands on 544.44.
-    // Accepted one-cent change, flagged in the characterization suite.
     expect(
       buildOrderPricing(input({ unitPriceCents: 9_999, quantity: 5 })),
     ).toEqual<OrderPricing>({

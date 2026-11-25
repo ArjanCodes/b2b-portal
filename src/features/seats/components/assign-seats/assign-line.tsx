@@ -30,8 +30,6 @@ export const AssignLine = (props: Props) => {
 
   const ref = useRef<HTMLInputElement>(null);
 
-  // Track this row's name via useWatch (stable identity) so the effect runs only
-  // when the name actually changes, not on every render.
   const watchedName = useWatch({
     control: form.control,
     name: `seats.${index}.name`,

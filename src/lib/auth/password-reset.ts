@@ -12,7 +12,7 @@ export async function generatePasswordResetToken(
 ): Promise<string> {
   await deletePasswordResetTokensByUserId(userId);
 
-  const tokenId = generateIdFromEntropySize(25); // 40 character
+  const tokenId = generateIdFromEntropySize(25);
   const tokenHash = encodeHexLowerCase(
     sha256(new TextEncoder().encode(tokenId)),
   );
@@ -20,7 +20,6 @@ export async function generatePasswordResetToken(
   await createPasswordResetToken({
     tokenHash,
     userId,
-    // expiresAt: createDate(new TimeSpan(2, "h")),
     expiresAt: createDate(new TimeSpan(15, "d")),
   });
 
@@ -32,7 +31,7 @@ export async function generateNewAccountResetToken(
 ): Promise<string> {
   await deletePasswordResetTokensByUserId(userId);
 
-  const tokenId = generateIdFromEntropySize(25); // 40 character
+  const tokenId = generateIdFromEntropySize(25);
   const tokenHash = encodeHexLowerCase(
     sha256(new TextEncoder().encode(tokenId)),
   );
