@@ -1,6 +1,7 @@
 import type { Organization } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "@/config";
 import { loadInboxCount, resetInboxCountMemo } from "@/features/inbox/load";
 import {
   acceptCustomerQuoteAction,
@@ -10,7 +11,6 @@ import {
   createQuoteAction,
   declineCustomerQuoteAction,
 } from "@/features/quotes/actions";
-import { config } from "@/config";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import { logger } from "@/lib/helpers/logger";
 import { STRIPE_ROUTES } from "../../../tests/fakes/routes";
@@ -305,7 +305,7 @@ describe("createQuoteAction", () => {
   it("still returns the quote when the email step throws", async () => {
     await seedUser({ organizationId: organization.id, role: "ADMIN" });
     userLookup.failNext = true;
-    const error = vi.spyOn(logger, "error").mockImplementation(() => {});
+    const error = vi.spyOn(logger, "error");
 
     const result = await createQuoteAction(input);
 
