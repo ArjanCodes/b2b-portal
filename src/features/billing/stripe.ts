@@ -1,4 +1,5 @@
 import { Stripe } from "stripe";
+import { DomainError } from "@/lib/errors";
 import { countryTaxIdMap } from "@/lib/helpers/country";
 import { logger } from "@/lib/helpers/logger";
 import stripe from "@/lib/integrations/stripe";
@@ -38,8 +39,18 @@ export const updateCustomer = async (
   return await stripe.customers.update(customerId, params);
 };
 
-export const deleteCustomer = async (customerId: string) => {
-  return await stripe.customers.del(customerId);
+export const deleteCustomer = async (customerId: string): Promise<void> => {
+  try {
+    await stripe.customers.del(customerId);
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      error.code === "resource_missing"
+    ) {
+      return;
+    }
+    throw error;
+  }
 };
 
 export const getCustomerWithTaxIds = async (customerId: string) => {
@@ -124,93 +135,55 @@ export const finalizeAndSendInvoice = async (invoiceId: string) => {
   await stripe.invoices.sendInvoice(invoiceId);
 };
 
-export const removeTaxIdFromCustomer = async (
-  customerId: string,
-  taxId: string,
-) => {
-  try {
-    await stripe.customers.deleteTaxId(customerId, taxId);
-    return {
-      success: true,
-      message: "Tax id deleted successfully.",
-    };
-  } catch (error) {
-    logger.error(`Error deleting tax id for customer ${customerId}: ${error}`);
-    return {
-      success: false,
-      message: "Failed to delete tax id. Please try again later.",
-    };
-  }
-};
-
 export const updateTaxIdForCustomer = async (
   customerId: string,
   taxId: string,
   country: string,
-) => {
+): Promise<void> => {
   const taxIdTypes = countryTaxIdMap.get(country);
 
   if (!taxIdTypes?.length) {
     logger.error(
       `Failed to update tax id ${taxId} for customer ${customerId} with error: country not supported`,
     );
-    return {
-      success: false,
-      message:
-        "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
-    };
+    throw new DomainError(
+      "The country provided is not supported for tax ids. Please try again with a different country or leave the tax id field empty.",
+    );
   }
 
-  const taxIds = await stripe.customers.listTaxIds(customerId);
+  const existingTaxIds = await stripe.customers.listTaxIds(customerId);
 
-  if (taxIds.data.length) {
-    logger.info(`Removing existing tax ids for customer ${customerId}`);
-    for (const taxId of taxIds.data) {
-      const { success, message } = await removeTaxIdFromCustomer(
-        customerId,
-        taxId.id,
+  for (const existing of existingTaxIds.data) {
+    try {
+      await stripe.customers.deleteTaxId(customerId, existing.id);
+    } catch (error) {
+      logger.error(
+        `Error deleting tax id ${existing.id} for customer ${customerId}: ${error}`,
       );
-      if (!success) {
-        logger.error(
-          `Failed to remove tax id ${taxId.id} for customer ${customerId}: ${message}`,
-        );
-      }
-
-      logger.info(
-        `Successfully removed tax id ${taxId.id} for customer ${customerId}`,
-      );
+      throw new DomainError("Failed to delete tax id. Please try again later.");
     }
+    logger.info(`Removed tax id ${existing.id} for customer ${customerId}`);
   }
 
-  for (const taxIdType of taxIdTypes) {
+  for (const [index, taxIdType] of taxIdTypes.entries()) {
     try {
       await stripe.customers.createTaxId(customerId, {
         type: taxIdType,
         value: taxId,
       });
-
-      break;
+      return;
     } catch (error) {
-      // If this is the last tax id type, throw the error
-      if (taxIdType === taxIdTypes[taxIdTypes.length - 1]) {
+      if (index === taxIdTypes.length - 1) {
         logger.error(
           `Failed to update tax id ${taxId} for customer ${customerId} with error: ${error}`,
         );
-        return {
-          success: false,
-          message:
-            "Failed to update tax id. Please check the tax id and try again.",
-        };
-      } else {
-        logger.info(
-          `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
+        throw new DomainError(
+          "Failed to update tax id. Please check the tax id and try again.",
         );
       }
+      logger.info(
+        `Tax id type ${taxIdType} is not correct. Trying next tax id type.`,
+      );
     }
   }
-
-  return {
-    success: true,
-    message: "Tax id updated successfully.",
-  };
 };

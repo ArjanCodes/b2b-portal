@@ -78,12 +78,11 @@ describe("updateStripeCustomer", () => {
     expect(mockUpdateTaxIdForCustomer).not.toHaveBeenCalled();
   });
 
-  it("throws DomainError carrying the message when updateTaxIdForCustomer fails", async () => {
+  it("propagates the DomainError when updateTaxIdForCustomer fails", async () => {
     mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockResolvedValue({
-      success: false,
-      message: "Invalid tax ID for country US",
-    });
+    mockUpdateTaxIdForCustomer.mockRejectedValue(
+      new DomainError("Invalid tax ID for country US"),
+    );
 
     await expect(
       updateStripeCustomer(
@@ -128,10 +127,7 @@ describe("updateStripeCustomer", () => {
 
   it("updates the tax id when a changed tax id and a country are present", async () => {
     mockCustomerUpdate.mockResolvedValue(makeStripeCustomer("US") as never);
-    mockUpdateTaxIdForCustomer.mockResolvedValue({
-      success: true,
-      message: "ok",
-    });
+    mockUpdateTaxIdForCustomer.mockResolvedValue();
 
     await updateStripeCustomer(
       { stripeCustomerId: "cus_1", taxId: "OLD123" },

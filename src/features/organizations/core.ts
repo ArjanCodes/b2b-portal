@@ -13,6 +13,7 @@ import {
 } from "@/features/billing/stripe";
 import { randomToken } from "@/lib/auth/crypto";
 import { DomainError } from "@/lib/errors";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 import { currencyForCountry } from "./currency";
@@ -259,18 +260,7 @@ export async function updateStripeCustomer(
       );
     }
 
-    const { success, message } = await updateTaxIdForCustomer(
-      stripeCustomerId,
-      newTaxId,
-      country,
-    );
-
-    if (!success) {
-      logger.error(
-        `Failed to update tax id for customer ${stripeCustomerId}: ${message}`,
-      );
-      throw new DomainError(message);
-    }
+    await updateTaxIdForCustomer(stripeCustomerId, newTaxId, country);
   }
 
   return stripeCustomer;
@@ -315,9 +305,7 @@ export async function provisionOrganization(input: {
   const rollbacks: Array<() => Promise<unknown>> = [];
   const unwind = async () => {
     for (const rollback of rollbacks.reverse()) {
-      await rollback().catch((cleanupError) => {
-        logger.error(`Provisioning rollback step failed: ${cleanupError}`);
-      });
+      await bestEffort("provisioning rollback", rollback);
     }
   };
 
@@ -341,15 +329,11 @@ export async function provisionOrganization(input: {
     }
 
     if (input.taxId) {
-      const { success, message } = await updateTaxIdForCustomer(
+      await updateTaxIdForCustomer(
         stripeCustomerId,
         input.taxId.value,
         input.taxId.country,
       );
-
-      if (!success) {
-        throw new DomainError(message);
-      }
     }
 
     logger.info(`Creating organization ${input.organization.name}`);
