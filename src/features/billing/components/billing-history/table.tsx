@@ -9,7 +9,7 @@ export function InvoicesTable({ data }: { data: InvoiceView[] }) {
     <DataTable
       columns={columns}
       data={data}
-      initialSorting={[{ id: "createdAt", desc: false }]}
+      initialSorting={[{ id: "createdAt", desc: true }]}
       rowClassName="h-12"
       emptyState="No invoices found"
     />

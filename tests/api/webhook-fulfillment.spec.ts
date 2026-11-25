@@ -351,3 +351,169 @@ test("a line that fails leaves the invoice unfulfilled and resumes on retry", as
     fulfilled: "true",
   });
 });
+
+const HOUR = 60 * 60 * 1000;
+
+test("a line claimed by a live delivery answers 400, and a retry takes the claim over once its lease expires", async ({
+  fake,
+  request,
+}) => {
+  const seeded = await seedFulfillableInvoice(fake, {
+    seatAccessPolicy: "PAYMENT_RECEIVED",
+    lines: [{ quantity: 2 }],
+  });
+  const courseId = courseIdOf(seeded.lines[0]);
+  const key = {
+    organizationId: seeded.organization.id,
+    stripeInvoiceId: seeded.invoiceId,
+    lineKey: "il_test_0",
+  };
+  const claim = await prisma.invoiceLineFulfillment.create({
+    data: { ...key, claimedAt: new Date(), fulfilledAt: null },
+  });
+  const event = stripeInvoiceEvent({
+    type: "invoice.paid",
+    invoiceId: seeded.invoiceId,
+    customerId: seeded.stripeCustomerId,
+    lines: seeded.lines,
+  });
+
+  const held = await deliverStripeWebhook(request, event);
+  expect(held.status()).toBe(400);
+  expect(await held.text()).toContain("another delivery");
+  expect(await seatsFor(seeded.organization.id, courseId)).toEqual([]);
+  expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({});
+
+  await prisma.invoiceLineFulfillment.update({
+    where: { id: claim.id },
+    data: { claimedAt: new Date(Date.now() - HOUR) },
+  });
+
+  const retried = await deliverStripeWebhook(request, event);
+  expect(retried.status()).toBe(200);
+  expect(await seatsFor(seeded.organization.id, courseId)).toHaveLength(2);
+  expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({
+    fulfilled: "true",
+  });
+
+  const again = await deliverStripeWebhook(request, event);
+  expect(again.status()).toBe(200);
+  expect(await seatsFor(seeded.organization.id, courseId)).toHaveLength(2);
+  expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(1);
+});
+
+test("a stuck claim from before the lease existed leases from its creation time", async ({
+  fake,
+  request,
+}) => {
+  const seeded = await seedFulfillableInvoice(fake, {
+    seatAccessPolicy: "PAYMENT_RECEIVED",
+    lines: [{ quantity: 3 }],
+  });
+  const courseId = courseIdOf(seeded.lines[0]);
+  const key = {
+    organizationId: seeded.organization.id,
+    stripeInvoiceId: seeded.invoiceId,
+    lineKey: "il_test_0",
+  };
+  const claim = await prisma.invoiceLineFulfillment.create({
+    data: { ...key, fulfilledAt: null },
+  });
+  expect(
+    await prisma.invoiceLineFulfillment.count({
+      where: { id: claim.id, claimedAt: { isSet: false } },
+    }),
+  ).toBe(1);
+  expect(
+    await prisma.invoiceLineFulfillment.count({
+      where: { id: claim.id, claimedAt: null },
+    }),
+  ).toBe(0);
+  const event = stripeInvoiceEvent({
+    type: "invoice.paid",
+    invoiceId: seeded.invoiceId,
+    customerId: seeded.stripeCustomerId,
+    lines: seeded.lines,
+  });
+
+  const fresh = await deliverStripeWebhook(request, event);
+  expect(fresh.status()).toBe(400);
+  expect(await seatsFor(seeded.organization.id, courseId)).toEqual([]);
+
+  await prisma.invoiceLineFulfillment.update({
+    where: { id: claim.id },
+    data: { createdAt: new Date(Date.now() - HOUR) },
+  });
+
+  const stuck = await deliverStripeWebhook(request, event);
+  expect(stuck.status()).toBe(200);
+  expect(await seatsFor(seeded.organization.id, courseId)).toHaveLength(3);
+  expect(fake.stripe.getInvoice(seeded.invoiceId)?.metadata).toEqual({
+    fulfilled: "true",
+  });
+});
+
+test("a fulfilled line is never taken over, however old", async ({
+  fake,
+  request,
+}) => {
+  const seeded = await seedFulfillableInvoice(fake, {
+    seatAccessPolicy: "PAYMENT_RECEIVED",
+    lines: [{ quantity: 1 }],
+  });
+  const courseId = courseIdOf(seeded.lines[0]);
+  const event = stripeInvoiceEvent({
+    type: "invoice.paid",
+    invoiceId: seeded.invoiceId,
+    customerId: seeded.stripeCustomerId,
+    lines: seeded.lines,
+  });
+
+  expect((await deliverStripeWebhook(request, event)).status()).toBe(200);
+  await prisma.invoiceLineFulfillment.updateMany({
+    where: {
+      organizationId: seeded.organization.id,
+      stripeInvoiceId: seeded.invoiceId,
+    },
+    data: {
+      claimedAt: new Date(Date.now() - HOUR),
+      createdAt: new Date(Date.now() - HOUR),
+    },
+  });
+
+  expect((await deliverStripeWebhook(request, event)).status()).toBe(200);
+  expect(await seatsFor(seeded.organization.id, courseId)).toHaveLength(1);
+});
+
+test("concurrent deliveries of one event mint the seats once", async ({
+  fake,
+  request,
+}) => {
+  const seeded = await seedFulfillableInvoice(fake, {
+    seatAccessPolicy: "PAYMENT_RECEIVED",
+    lines: [{ quantity: 2 }, { quantity: 1 }],
+  });
+  const event = stripeInvoiceEvent({
+    type: "invoice.paid",
+    invoiceId: seeded.invoiceId,
+    customerId: seeded.stripeCustomerId,
+    lines: seeded.lines,
+  });
+
+  const responses = await Promise.all(
+    Array.from({ length: 4 }, () => deliverStripeWebhook(request, event)),
+  );
+  for (const response of responses) {
+    expect([200, 400]).toContain(response.status());
+  }
+
+  const retried = await deliverStripeWebhook(request, event);
+  expect(retried.status()).toBe(200);
+  expect(
+    await seatsFor(seeded.organization.id, courseIdOf(seeded.lines[0])),
+  ).toHaveLength(2);
+  expect(
+    await seatsFor(seeded.organization.id, courseIdOf(seeded.lines[1])),
+  ).toHaveLength(1);
+  expect(fake.requestCount(STRIPE_ROUTES.updateInvoice)).toBe(1);
+});

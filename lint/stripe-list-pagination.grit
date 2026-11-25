@@ -1,0 +1,9 @@
+language js
+
+`stripe.$resource.list($args)` as $call where {
+  $filename <: r".*/src/.*",
+  not $call <: within `collectPages($_)` ,
+  not $call <: within `$_.autoPagingToArray($_)` ,
+  not $args <: contains `limit: 1`,
+  register_diagnostic(span=$call, message="stripe.*.list() returns one page (10 items by default) and silently drops the rest. Wrap it in collectPages() from src/lib/integrations/stripe-pagination.ts, or pass limit: 1 for an existence check.", severity="error")
+}

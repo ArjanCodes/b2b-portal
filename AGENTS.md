@@ -11,6 +11,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - Lint: `pnpm lint` (Biome). Format: `pnpm format`.
 - Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env needed. `*.mongo.test.ts` files start their own in-memory MongoDB; use one to prove a query against real MongoDB semantics.
 - E2E: `pnpm test:e2e` (Playwright). Self-contained, but slow. CI runs the full suite.
+- Models: `pnpm test:models` model-checks seat claims and invoice fulfillment under every interleaving. Run it when you touch seats, Kajabi grants or the Stripe webhook; see `.agents/skills/verify-seat-fulfillment-model`.
 - Build: `pnpm build`. CI sets `DATABASE_URL=test` because the build reads env.
 - Maintenance scripts: `pnpm dev:scripts --env <file>`. The env file is required. They hit a real database, so ask first.
 
@@ -25,17 +26,12 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 
 ## Conventions and gotchas
 
-- No feature-root `index.ts` barrels. Import the file directly, e.g. `@/features/seats/core`.
-- Each Prisma model has one owning feature for its `db.ts`. Others import across. Avoid import cycles; `lib` may import a feature `db.ts` because it is a leaf.
-- `core.ts` holds business rules with no `revalidatePath`, `cookies()` or `c.json`, so dashboard, admin and API share it.
 - Mutations use next-safe-action (`src/lib/safe-action.ts`).
 - `.gitignore` ignores `*.js`. Write config and code as `.ts` or `.mjs`.
-- `xlsx` comes from the SheetJS CDN, not npm. Do not swap it for the npm package.
 - `STRIPE_API_BASE_URL`, `KAJABI_API_BASE_URL` and `SCALEWAY_API_BASE_URL` exist only for the fakes. Keep them unset in real envs. An empty value counts as set.
 - Fakes must match the real Stripe, Kajabi and Scaleway APIs at the SDK versions in `package.json`. When behavior in a fake changes, change it to match the real API, not the app.
 - Money is per organization currency. Prices, quotes, orders and invoices use the organization's currency; Stripe locks a customer to one currency.
 - Quotes for one-time invoices need Stripe's Invoicing Plus plan in live mode to finalize and accept. The live account has it. Test mode works without it.
-- E2E specs run serially against one shared app and fake server. Do not make them parallel.
 
 ## Shipping
 

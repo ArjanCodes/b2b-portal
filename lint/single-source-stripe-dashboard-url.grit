@@ -1,0 +1,11 @@
+language js
+
+or {
+  JsStringLiteralExpression(),
+  JsTemplateExpression()
+} as $lit where {
+  $lit <: r".*dashboard\.stripe\.com.*",
+  not $filename <: r".*src/lib/integrations/stripe-dashboard\.ts$",
+  not $filename <: r".*(?:\.test|\.spec)\.tsx?$",
+  register_diagnostic(span=$lit, message="Do not build Stripe dashboard URLs inline. Use stripeDashboardUrl() from '@/lib/integrations/stripe-dashboard'.", severity="error")
+}

@@ -8,13 +8,13 @@ import {
   createCustomer,
   deleteCustomer,
   listCurrencyLocks,
+  updateCustomer,
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
 import { randomToken } from "@/lib/auth/crypto";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
-import stripe from "@/lib/integrations/stripe";
 import { currencyForCountry } from "./currency";
 import { createOrganization, deleteOrganization } from "./db";
 import { CURRENCY_ORDER } from "./labels";
@@ -199,7 +199,7 @@ export async function updateStripeCustomerInfo(
   },
   extras: StripeCustomerUpdateExtras = {},
 ) {
-  return await stripe.customers.update(stripeCustomerId, {
+  return await updateCustomer(stripeCustomerId, {
     name,
     email: billingEmail || undefined,
     address: {

@@ -1,11 +1,10 @@
 import { Currency } from "@prisma/client";
 import { z } from "zod";
+import { emailSchema } from "@/lib/schema";
 
 export const acceptInvitationSchema = z
   .object({
-    email: z
-      .email({ error: "Please provide a valid email address" })
-      .toLowerCase(),
+    email: emailSchema,
     password: z
       .string()
       .min(8, {
@@ -58,11 +57,7 @@ export const changePasswordSchema = z
   });
 
 export const loginSchema = z.object({
-  email: z
-    .email({
-      error: "Please provide a valid email address",
-    })
-    .toLowerCase(),
+  email: emailSchema,
   password: z
     .string()
     .min(8, {
@@ -74,18 +69,13 @@ export const loginSchema = z.object({
 });
 
 export const requestResetPasswordSchema = z.object({
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  email: emailSchema,
 });
 
 export const signupSchema = z.object({
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase()
-    .refine((email) => !email.endsWith("@gmail.com"), {
-      error: "Provide your business email address",
-    }),
+  email: emailSchema.refine((email) => !email.endsWith("@gmail.com"), {
+    error: "Provide your business email address",
+  }),
   name: z
     .string()
     .min(1, {

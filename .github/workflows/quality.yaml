@@ -27,6 +27,7 @@ jobs:
           key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: mongodb-binaries-${{ runner.os }}-
       - run: pnpm test
+      - run: pnpm test:models
       - run: pnpm build
 
   e2e:

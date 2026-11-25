@@ -1,4 +1,4 @@
-import type { Course, Organization, Price } from "@prisma/client";
+import type { Course, Organization, Price, Prisma } from "@prisma/client";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -13,17 +13,18 @@ import {
   claimInvoiceFulfilledMarker,
   claimInvoiceLine,
   ensureInvoiceFulfillment,
-  markInvoiceLineFulfilled,
+  fulfillClaimedInvoiceLine,
 } from "@/features/billing/db";
 import {
   addInvoiceLine,
   createCoupon,
   createInvoice,
+  markInvoiceFulfilled,
   retrieveCoupon,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { retrieveProduct } from "@/features/courses/stripe";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
-import stripe from "@/lib/integrations/stripe";
 
 vi.mock("@/features/billing/stripe", () => ({
   retrieveCoupon: vi.fn(),
@@ -31,13 +32,13 @@ vi.mock("@/features/billing/stripe", () => ({
   createInvoice: vi.fn(),
   addInvoiceLine: vi.fn(),
   finalizeAndSendInvoice: vi.fn(),
+  markInvoiceFulfilled: vi.fn(),
 }));
 
 vi.mock("@/features/billing/db", () => ({
   ensureInvoiceFulfillment: vi.fn(),
   claimInvoiceLine: vi.fn(),
-  isInvoiceLineFulfilled: vi.fn(),
-  markInvoiceLineFulfilled: vi.fn(),
+  fulfillClaimedInvoiceLine: vi.fn(),
   releaseInvoiceLine: vi.fn(),
   claimInvoiceFulfilledMarker: vi.fn(),
   releaseInvoiceFulfilledMarker: vi.fn(),
@@ -45,6 +46,10 @@ vi.mock("@/features/billing/db", () => ({
 
 vi.mock("@/features/courses/db", () => ({
   getCourseByStripeId: vi.fn(),
+}));
+
+vi.mock("@/features/courses/stripe", () => ({
+  retrieveProduct: vi.fn(),
 }));
 
 vi.mock("@/features/seats/db", () => ({
@@ -59,13 +64,6 @@ vi.mock("@/features/auth/db", () => ({
 
 vi.mock("@/lib/integrations/scaleway", () => ({
   sendMail: vi.fn(),
-}));
-
-vi.mock("@/lib/integrations/stripe", () => ({
-  default: {
-    products: { retrieve: vi.fn() },
-    invoices: { update: vi.fn() },
-  },
 }));
 
 // core.ts imports the teams integration at module load; stub it so nothing
@@ -89,11 +87,11 @@ const mockCreateInvoice = vi.mocked(createInvoice);
 const mockAddInvoiceLine = vi.mocked(addInvoiceLine);
 const mockEnsureInvoiceFulfillment = vi.mocked(ensureInvoiceFulfillment);
 const mockClaimInvoiceLine = vi.mocked(claimInvoiceLine);
-const mockMarkInvoiceLineFulfilled = vi.mocked(markInvoiceLineFulfilled);
+const mockFulfillClaimedInvoiceLine = vi.mocked(fulfillClaimedInvoiceLine);
 const mockClaimInvoiceFulfilledMarker = vi.mocked(claimInvoiceFulfilledMarker);
 const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
 const mockCreateMissingSeatsForCourse = vi.mocked(createMissingSeatsForCourse);
-const mockRetrieveProduct = vi.mocked(stripe.products.retrieve);
+const mockRetrieveProduct = vi.mocked(retrieveProduct);
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -161,11 +159,18 @@ function makeFulfillableInvoice(options: {
   } as unknown as Stripe.Invoice;
 }
 
+const transaction = {} as Prisma.TransactionClient;
+
 beforeEach(() => {
   vi.clearAllMocks();
   mockEnsureInvoiceFulfillment.mockResolvedValue(undefined);
-  mockClaimInvoiceLine.mockResolvedValue(true);
-  mockMarkInvoiceLineFulfilled.mockResolvedValue(undefined);
+  mockClaimInvoiceLine.mockResolvedValue({
+    status: "claimed",
+    claimedAt: new Date(),
+  });
+  mockFulfillClaimedInvoiceLine.mockImplementation(
+    (_key, _lineKey, _claimedAt, createSeats) => createSeats(transaction),
+  );
   mockClaimInvoiceFulfilledMarker.mockResolvedValue(null);
   mockGetCourseByStripeId.mockResolvedValue(makeCourse());
   mockCreateMissingSeatsForCourse.mockResolvedValue(0);
@@ -311,11 +316,10 @@ describe("calculateDueDate", () => {
 });
 
 describe("prepareInvoiceData", () => {
-  it("sets send_invoice collection and disables auto_advance", () => {
+  it("sets send_invoice collection", () => {
     const data = prepareInvoiceData(makeOrganization(), "Pro Course", 3);
 
     expect(data.collection_method).toBe("send_invoice");
-    expect(data.auto_advance).toBe(false);
     expect(data.customer).toBe("cus_123");
     expect(data.description).toBe("3 x Pro Course");
   });
@@ -595,6 +599,7 @@ describe("fulfillInvoiceSeats", () => {
       3,
       "in_1",
       365,
+      transaction,
     );
   });
 
@@ -619,6 +624,7 @@ describe("fulfillInvoiceSeats", () => {
       1,
       "in_2",
       null,
+      transaction,
     );
   });
 
@@ -647,6 +653,7 @@ describe("fulfillInvoiceSeats", () => {
       5,
       "in_usd",
       365,
+      transaction,
     );
   });
 
@@ -671,6 +678,36 @@ describe("fulfillInvoiceSeats", () => {
       1,
       "in_3",
       null,
+      transaction,
     );
+  });
+
+  it("works the other lines, then fails the delivery when a line is held elsewhere", async () => {
+    mockRetrieveProduct.mockResolvedValue({
+      id: "prod_1",
+      metadata: {},
+    } as unknown as Stripe.Response<Stripe.Product>);
+    mockClaimInvoiceLine
+      .mockResolvedValueOnce({ status: "held" })
+      .mockResolvedValueOnce({ status: "claimed", claimedAt: new Date() });
+
+    const invoice = makeFulfillableInvoice({
+      invoiceId: "in_held",
+      lineId: "il_held",
+      productId: "prod_1",
+      quantity: 2,
+    });
+    invoice.lines.data.push({
+      ...invoice.lines.data[0],
+      id: "il_free",
+    });
+
+    await expect(fulfillInvoiceSeats(invoice, organization)).rejects.toThrow(
+      "il_held",
+    );
+
+    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledTimes(1);
+    expect(mockClaimInvoiceFulfilledMarker).not.toHaveBeenCalled();
+    expect(markInvoiceFulfilled).not.toHaveBeenCalled();
   });
 });

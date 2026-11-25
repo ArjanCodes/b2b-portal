@@ -56,7 +56,6 @@ vi.mock("@/features/organizations/db", () => ({
 }));
 vi.mock("@/features/organizations/invitations", () => ({}));
 vi.mock("@/features/billing/stripe", () => ({ listCurrencyLocks: vi.fn() }));
-vi.mock("@/lib/integrations/stripe", () => ({ default: {} }));
 vi.mock("@/lib/integrations/scaleway", () => ({}));
 
 const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
