@@ -440,3 +440,152 @@ test("a Stripe failure returns a readable error, not a PDF", async ({
   expect(response.headers()["content-type"]).not.toContain("application/pdf");
   expect(await response.text()).toContain("Stripe is unavailable.");
 });
+
+const callCustomerAction = async (
+  request: Parameters<typeof findServerActionId>[0],
+  options: {
+    cookieHeader: string;
+    orderPagePath: string;
+    exportName: string;
+    input: unknown;
+  },
+) => {
+  const { cookieHeader, orderPagePath, exportName, input } = options;
+  const actionId = await findServerActionId(
+    request,
+    orderPagePath,
+    cookieHeader,
+    exportName,
+  );
+
+  return async () =>
+    callServerAction(request, {
+      pagePath: orderPagePath,
+      actionId,
+      cookieHeader,
+      input,
+    });
+};
+
+test("a customer cannot quote or order a course archived after the order page loaded", async ({
+  fake,
+  request,
+}) => {
+  const { organization, customerId, course } = await seedQuoteScenario(fake);
+  const orderPagePath = `/dashboard/courses/${course.id}/order`;
+  const input = { stripeProductId: course.stripeProductId, quantity: 3 };
+  const options = {
+    cookieHeader: organization.cookieHeader,
+    orderPagePath,
+    input,
+  };
+  const quote = await callCustomerAction(request, {
+    ...options,
+    exportName: "createCustomerQuoteAction",
+  });
+  const order = await callCustomerAction(request, {
+    ...options,
+    exportName: "createOrderAction",
+  });
+
+  await prisma.course.update({
+    where: { id: course.id },
+    data: { archived: true },
+  });
+
+  await quote();
+  await order();
+
+  expect(fake.stripe.listQuotes(customerId)).toEqual([]);
+  expect(fake.stripe.listInvoices(customerId)).toEqual([]);
+  expect(fake.requestCount(STRIPE_ROUTES.createQuote)).toBe(0);
+});
+
+for (const status of ["PENDING", "DISABLED"] as const) {
+  test(`a ${status} organization cannot create a quote`, async ({
+    fake,
+    request,
+  }) => {
+    const { organization, customerId, course } = await seedQuoteScenario(fake);
+    const quote = await callCustomerAction(request, {
+      cookieHeader: organization.cookieHeader,
+      orderPagePath: `/dashboard/courses/${course.id}/order`,
+      exportName: "createCustomerQuoteAction",
+      input: { stripeProductId: course.stripeProductId, quantity: 3 },
+    });
+
+    await prisma.organization.update({
+      where: { id: organization.organization.id },
+      data: { status },
+    });
+
+    await quote();
+
+    expect(fake.stripe.listQuotes(customerId)).toEqual([]);
+    expect(fake.requestCount(STRIPE_ROUTES.createQuote)).toBe(0);
+  });
+}
+
+test("a customer gets a 409 for their own draft quote and a 404 for another organization's", async ({
+  fake,
+  request,
+}) => {
+  const { organization, customerId } = await seedQuoteScenario(fake);
+  const ownDraft = fake.stripe.seedQuote({ customerId, status: "draft" });
+  const otherDraft = fake.stripe.seedQuote({
+    customerId: fake.stripe.seedCustomer(),
+    status: "draft",
+  });
+  const get = (quoteId: string) =>
+    request.get(`/dashboard/organization/quotes/${quoteId}/pdf`, {
+      headers: { cookie: organization.cookieHeader },
+    });
+
+  const own = await get(ownDraft);
+  const other = await get(otherDraft);
+
+  expect(own.status()).toBe(409);
+  expect(other.status()).toBe(404);
+  expect(await other.text()).toBe("Quote not found.");
+  expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(0);
+});
+
+test("a customer sees a generic message, not Stripe's, when the PDF download fails", async ({
+  fake,
+  request,
+}) => {
+  const { organization, customerId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "open" });
+  fake.failNext(STRIPE_ROUTES.getQuotePdf, 1, 400, "Internal Stripe detail.");
+
+  const response = await request.get(
+    `/dashboard/organization/quotes/${quoteId}/pdf`,
+    { headers: { cookie: organization.cookieHeader } },
+  );
+
+  expect(response.status()).toBe(502);
+  const body = await response.text();
+  expect(body).not.toContain("Internal Stripe detail.");
+  expect(body).toBe("Could not download the quote PDF. Please try again.");
+});
+
+test("an organization without a Stripe customer gets a 404 without a Stripe call", async ({
+  fake,
+  request,
+}) => {
+  const { customerId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({ customerId, status: "open" });
+  const other = await seedOrganization();
+  await prisma.organization.update({
+    where: { id: other.organization.id },
+    data: { stripeCustomerId: null },
+  });
+
+  const response = await request.get(
+    `/dashboard/organization/quotes/${quoteId}/pdf`,
+    { headers: { cookie: other.cookieHeader } },
+  );
+
+  expect(response.status()).toBe(404);
+  expect(fake.requestCount(STRIPE_ROUTES.getQuote)).toBe(0);
+});
