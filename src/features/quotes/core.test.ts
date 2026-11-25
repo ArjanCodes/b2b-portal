@@ -16,8 +16,8 @@ vi.mock("@/features/billing/core", async (importOriginal) => ({
 
 const mockFindApplicableCoupon = vi.mocked(findApplicableCoupon);
 
-// 2026-01-01T00:00:00Z, in epoch seconds; tests freeze the clock here.
-const NOW_SECONDS = 1_767_225_600;
+const FROZEN_NOW_ISO = "2026-01-01T00:00:00.000Z";
+const NOW_SECONDS = Date.parse(FROZEN_NOW_ISO) / 1000;
 const DAY_SECONDS = 86_400;
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
@@ -58,7 +58,7 @@ function makeQuote(overrides: Partial<Stripe.Quote> = {}): Stripe.Quote {
 beforeEach(() => {
   vi.clearAllMocks();
   vi.useFakeTimers();
-  vi.setSystemTime(new Date("2026-01-01T00:00:00.000Z"));
+  vi.setSystemTime(new Date(FROZEN_NOW_ISO));
   mockFindApplicableCoupon.mockResolvedValue(undefined);
 });
 

@@ -45,10 +45,6 @@ export function createDate(timeSpan: TimeSpan): Date {
   return new Date(Date.now() + timeSpan.milliseconds());
 }
 
-/**
- * Formats a Unix timestamp (in seconds, as returned by Stripe) as a long
- * en-US date, e.g. "June 4, 2026".
- */
 export function formatUnixDateLong(timestamp: number): string {
   return new Date(timestamp * 1000).toLocaleDateString("en-US", {
     year: "numeric",
@@ -57,10 +53,6 @@ export function formatUnixDateLong(timestamp: number): string {
   });
 }
 
-/**
- * Formats a Unix timestamp (in seconds, as returned by Stripe) as a short
- * en-US date, e.g. "4 Jun 2026".
- */
 export function formatUnixDateShort(timestamp: number): string {
   return new Date(timestamp * 1000).toLocaleDateString("en-US", {
     day: "numeric",

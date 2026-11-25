@@ -10,7 +10,6 @@ describe("calculateTax", () => {
   });
 
   it("rounds the NL VAT amount to integer cents", () => {
-    // 999 * 0.21 = 209.79 -> 210
     expect(calculateTax("NL", 999)).toEqual({
       amountTotal: 1_209,
       tax: { amount: 210, pct: 21, type: "exclusive" },

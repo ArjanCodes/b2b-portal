@@ -15,11 +15,6 @@ describe("ellipsis", () => {
   });
 });
 
-// These assertions assume a full-ICU Node runtime (the repo targets Node 22,
-// which ships full ICU). Intl currency output — including the symbol, the
-// grouping separators, and the (non-breaking) space in nl-NL — can vary across
-// ICU versions; if a future Node bump shifts these, re-baseline the expected
-// strings rather than loosening the assertions.
 describe("formatCurrencyFromCents", () => {
   it("formats cents as a grouped en-US EUR string", () => {
     expect(formatCurrencyFromCents(123456, "eur")).toBe("€1,234.56");
@@ -30,8 +25,9 @@ describe("formatCurrencyFromCents", () => {
   });
 
   it("respects a locale override (nl-NL groups with dots, comma decimal)", () => {
-    //   is the non-breaking space nl-NL inserts after the symbol.
-    expect(formatCurrencyFromCents(123456, "eur", "nl-NL")).toBe("€ 1.234,56");
+    expect(formatCurrencyFromCents(123456, "eur", "nl-NL")).toBe(
+      "€\u00A01.234,56",
+    );
   });
 
   it("formats zero", () => {

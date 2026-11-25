@@ -15,7 +15,6 @@ export const auth = new Authenticator(adapter, {
   },
   getSessionAttributes: (attributes) => {
     return {
-      // attributes has the type of DatabaseSessionAttributes
       twoFactorVerified: attributes.twoFactorVerified,
       impersonatedBy: attributes.impersonatedBy,
     };
@@ -32,7 +31,6 @@ export const auth = new Authenticator(adapter, {
       : null;
 
     return {
-      // attributes has the type of DatabaseUserAttributes
       name: attributes.name,
       email: attributes.email,
       emailVerified: attributes.emailVerified,
@@ -57,28 +55,20 @@ declare module "@/lib/auth" {
 }
 
 interface DatabaseUserAttributes {
-  // User
   name: string;
   email: string;
   emailVerified: boolean;
-  // Two-Factor Authentication
   twoFactorEnabled: boolean;
   twoFactorSecret: string;
-  // Organization
   organizationId: string;
-  // API Key
   appId: string;
   apiKey?: string;
-  // Sys admin
   isSysAdmin?: boolean;
-  // Onboarding
   completedOnboardingTours: OnboardingTour[];
   isOnboardingEnabled: boolean;
 }
 
 interface DatabaseSessionAttributes {
-  // Two-Factor Authentication
   twoFactorVerified?: boolean;
-  // Impersonation
   impersonatedBy?: string;
 }
