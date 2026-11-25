@@ -1,10 +1,10 @@
-import type { Page } from "@playwright/test";
+import type { Locator, Page } from "@playwright/test";
 import { disconnectTestDb, seedOrganization } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
 test.afterAll(disconnectTestDb);
 
-const hrefsOf = (page: Page, scope: ReturnType<Page["getByRole"]>) =>
+const hrefsOf = (scope: Locator) =>
   scope
     .locator('a[href^="/dashboard"]')
     .evaluateAll((links) =>
@@ -30,15 +30,13 @@ test("the mobile menu links to every page the desktop sidebar links to", async (
   await page.goto("/dashboard");
   const sidebar = page.getByRole("complementary", { name: "Sidebar" });
   await expect(sidebar.getByRole("link").first()).toBeVisible();
-  const sidebarHrefs = [...new Set(await hrefsOf(page, sidebar))];
+  const sidebarHrefs = [...new Set(await hrefsOf(sidebar))];
   expect(sidebarHrefs).toContain("/dashboard/organization/billing-history");
 
   await page.setViewportSize({ width: 375, height: 667 });
   const menu = await openMenu(page);
 
-  expect(await hrefsOf(page, menu)).toEqual(
-    expect.arrayContaining(sidebarHrefs),
-  );
+  expect(await hrefsOf(menu)).toEqual(expect.arrayContaining(sidebarHrefs));
 });
 
 for (const viewport of [
