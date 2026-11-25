@@ -28,8 +28,14 @@ type Buyer = { country?: string; vatId?: string };
 
 async function draftInvoice(
   buyer: Buyer,
-  options: { quantity?: number; coupon?: string; automaticTax?: boolean } = {},
+  options: {
+    quantity?: number;
+    coupon?: string;
+    automaticTax?: boolean;
+    currency?: string;
+  } = {},
 ) {
+  const currency = options.currency ?? "eur";
   const customer = fake.stripe.seedCustomer({
     address: buyer.country ? { country: buyer.country } : null,
   });
@@ -40,12 +46,12 @@ async function draftInvoice(
     });
   }
   const { priceId } = fake.stripe.seedProduct({
-    currency: "eur",
+    currency,
     unitAmount: 10000,
   });
   const invoice = await stripe.invoices.create({
     customer,
-    currency: "eur",
+    currency,
     automatic_tax: { enabled: options.automaticTax ?? true },
     ...(options.coupon && { discounts: [{ coupon: options.coupon }] }),
   });
@@ -97,6 +103,15 @@ describe("stripe tax under the default registrations (NL plus Union OSS)", () =>
     });
     expect(invoice.total_taxes?.[0]?.taxability_reason).toBe("standard_rated");
     expect(invoice.total).toBe(12100);
+  });
+
+  it("charges German VAT to a German address with a Dutch VAT id, since a domestic VAT id is a B2C sale", async () => {
+    const invoice = await draftInvoice({
+      country: "DE",
+      vatId: "NL123456789B01",
+    });
+    expect(invoice.total_taxes?.[0]?.taxability_reason).toBe("standard_rated");
+    expect(invoice.total).toBe(11900);
   });
 
   it("reverse charges an EU business with a VAT id", async () => {
@@ -269,5 +284,13 @@ describe("stripe tax with the default behavior inferred by currency", () => {
     const invoice = await draftInvoice({ country: "NL" });
     expect(invoice.total_taxes?.[0]?.tax_behavior).toBe("inclusive");
     expect(invoice.total).toBe(10000);
+  });
+
+  it("is exclusive for USD", async () => {
+    fake.stripe.configureTax({ defaultTaxBehavior: "inferred_by_currency" });
+
+    const invoice = await draftInvoice({ country: "NL" }, { currency: "usd" });
+    expect(invoice.total_taxes?.[0]?.tax_behavior).toBe("exclusive");
+    expect(invoice.total).toBe(12100);
   });
 });

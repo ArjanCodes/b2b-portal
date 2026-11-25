@@ -98,7 +98,7 @@ type Rule = { reason: TaxabilityReason; pct: number; jurisdiction: string };
 function ruleFor(
   settings: TaxSettings,
   country: string,
-  hasEuVatId: boolean,
+  hasCrossBorderVatId: boolean,
 ): Rule {
   const registered = (type: TaxRegistration["type"], at: string) =>
     settings.registrations.some(
@@ -128,7 +128,7 @@ function ruleFor(
   }
 
   const hasEuRegistration = settings.registrations.length > 0;
-  if (hasEuVatId && hasEuRegistration) {
+  if (hasCrossBorderVatId && hasEuRegistration) {
     return { reason: "reverse_charge", pct: 0, jurisdiction: country };
   }
 
@@ -147,6 +147,22 @@ function ruleFor(
   );
 
   return smallSeller ? standardRated(settings.headOffice) : notCollecting;
+}
+
+const EU_VAT_FORMAT = /^([A-Z]{2})[0-9A-Z]{2,12}$/;
+
+/**
+ * Stripe Tax reverse charges on the format alone, whatever VIES says, and only
+ * across borders: a VAT ID from the seller's own country is a B2C sale.
+ * Greece uses the prefix EL.
+ */
+function isCrossBorderVatId(value: string, headOffice: EuCountry): boolean {
+  const prefix = EU_VAT_FORMAT.exec(value.replace(/[\s.-]/g, ""))?.[1];
+  if (!prefix) {
+    return false;
+  }
+  const country = prefix === "EL" ? "GR" : prefix;
+  return isEuCountry(country) && country !== headOffice;
 }
 
 function behaviorFor(
@@ -242,10 +258,12 @@ export function computeTax(
   }
 
   const settings = store.taxSettings;
-  const hasEuVatId = taxIdsFor(store, customer.id).some(
-    (taxId) => taxId.type === "eu_vat",
+  const hasCrossBorderVatId = taxIdsFor(store, customer.id).some(
+    (taxId) =>
+      taxId.type === "eu_vat" &&
+      isCrossBorderVatId(taxId.value, settings.headOffice),
   );
-  const rule = ruleFor(settings, country, hasEuVatId);
+  const rule = ruleFor(settings, country, hasCrossBorderVatId);
   const behavior = behaviorFor(settings.defaultTaxBehavior, currency);
   const taxRate = `txr_fake${rule.jurisdiction}${String(rule.pct).replace(".", "")}`;
 
