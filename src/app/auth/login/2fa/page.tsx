@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { TwoFactorLogoutButton } from "@/features/auth/components/two-factor-logout-button";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
 import { homeRouteFor, isTwoFactorPending } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
@@ -25,6 +26,7 @@ export default async function Page() {
         </p>
       </div>
       <VerifyTotpForm />
+      <TwoFactorLogoutButton />
     </div>
   );
 }
