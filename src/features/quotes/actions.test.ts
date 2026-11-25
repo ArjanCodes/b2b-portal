@@ -499,6 +499,25 @@ describe("cancelQuoteAction", () => {
   });
 });
 
+describe.each([
+  ["acceptQuoteAction", acceptQuoteAction],
+  ["cancelQuoteAction", cancelQuoteAction],
+] as const)("%s", (_name, action) => {
+  it("refuses an empty quote id before any Stripe call", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const before = fake.requests().length;
+
+    const result = await action({
+      organizationId: organization.id,
+      quoteId: "",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(fake.requests()).toHaveLength(before);
+  });
+});
+
 describe("createCustomerQuoteAction", () => {
   const input = () => ({
     stripeProductId: productId,
