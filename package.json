@@ -3,6 +3,14 @@
   "version": "0.7.5",
   "private": true,
   "packageManager": "pnpm@10.22.0",
+  "pnpm": {
+    "auditConfig": {
+      "ignoreGhsas": [
+        "GHSA-ggr8-5vv4-36mx",
+        "GHSA-7589-6fvf-x4pw"
+      ]
+    }
+  },
   "scripts": {
     "dev": "next dev -p 3000 --turbo",
     "build": "next build",
@@ -14,6 +22,7 @@
     "test:e2e": "playwright test",
     "test:e2e:ui": "playwright test --ui",
     "typecheck": "tsc --noEmit",
+    "audit": "pnpm audit --prod --audit-level=high",
     "sandbox": "tsx tests/sandbox/cli.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
@@ -49,7 +58,7 @@
     "@radix-ui/react-toggle": "^1.1.11",
     "@radix-ui/react-toggle-group": "^1.2.1",
     "@radix-ui/react-tooltip": "^1.2.9",
-    "@scalar/hono-api-reference": "^0.11.1",
+    "@scalar/hono-api-reference": "^0.11.16",
     "@scaleway/sdk": "^3.8.0",
     "@scaleway/sdk-client": "^2.4.0",
     "@tanstack/react-table": "^8.21.3",
@@ -81,7 +90,7 @@
     "winston": "^3.19.0",
     "world-countries": "^5.1.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz",
-    "zod": "^4.4.3"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@biomejs/biome": "2.4.16",
