@@ -12,8 +12,9 @@ import {
   acceptQuoteIntoInvoice,
   buildQuoteParams,
   createFinalizedQuote,
+  decideOpenQuoteOf,
   emailQuoteToAdmins,
-  retrieveOpenQuoteOf,
+  invoiceAcceptedQuote,
   retrieveQuoteOf,
 } from "@/features/quotes/core";
 import {
@@ -21,7 +22,7 @@ import {
   customerQuoteIdSchema,
   quoteIdSchema,
 } from "@/features/quotes/schema";
-import { cancelQuote } from "@/features/quotes/stripe";
+import { acceptQuote, cancelQuote } from "@/features/quotes/stripe";
 import { bestEffort } from "@/lib/helpers/best-effort";
 import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import {
@@ -165,8 +166,8 @@ export const createCustomerQuoteAction = activeOrganizationActionClient
 export const acceptCustomerQuoteAction = activeOrganizationActionClient
   .inputSchema(customerQuoteIdSchema)
   .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
-    await retrieveOpenQuoteOf(organization, quoteId);
-    await acceptQuoteIntoInvoice(quoteId, organization);
+    const quote = await decideOpenQuoteOf(organization, quoteId, acceptQuote);
+    await invoiceAcceptedQuote(quote, organization);
 
     revalidateAfterCustomerDecision();
   });
@@ -174,8 +175,7 @@ export const acceptCustomerQuoteAction = activeOrganizationActionClient
 export const declineCustomerQuoteAction = activeOrganizationActionClient
   .inputSchema(customerQuoteIdSchema)
   .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
-    await retrieveOpenQuoteOf(organization, quoteId);
-    await cancelQuote(quoteId);
+    await decideOpenQuoteOf(organization, quoteId, cancelQuote);
 
     revalidateAfterCustomerDecision();
   });
