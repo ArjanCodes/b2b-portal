@@ -56,7 +56,9 @@ export function safeReturnPath(value: unknown): string | null {
     return null;
   }
 
-  return `${url.pathname}${url.search}${url.hash}`;
+  const path = `${url.pathname}${url.search}${url.hash}`;
+
+  return path.startsWith("//") || path.includes("\\") ? null : path;
 }
 
 export function afterLoginRoute(

@@ -1,6 +1,7 @@
 import type { Organization } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { config } from "@/config";
 import { loadInboxCount, resetInboxCountMemo } from "@/features/inbox/load";
 import {
   acceptCustomerQuoteAction,
@@ -18,6 +19,7 @@ import {
   fake,
   seedOrganization,
   seedPricedCourse,
+  seedUser,
   signInAsMember,
   signInAsSysAdmin,
 } from "../../../tests/helpers/unit";
@@ -27,6 +29,57 @@ vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
 afterEach(() => {
   vi.unstubAllEnvs();
+});
+
+const retrieveGate = vi.hoisted(() => {
+  let parties = 0;
+  let waiting: (() => void)[] = [];
+
+  return {
+    holdUntil(count: number) {
+      parties = count;
+      waiting = [];
+    },
+    pass: () =>
+      new Promise<void>((resolve) => {
+        if (parties === 0) return resolve();
+        waiting.push(resolve);
+        if (waiting.length < parties) return;
+        parties = 0;
+        for (const release of waiting) release();
+      }),
+  };
+});
+
+const userLookup = vi.hoisted(() => ({ failNext: false }));
+
+vi.mock("@/features/auth/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/auth/db")>();
+
+  return {
+    ...actual,
+    getUsersByOrganization: async (organizationId: string) => {
+      if (userLookup.failNext) {
+        userLookup.failNext = false;
+        throw new Error("Database unavailable");
+      }
+      return actual.getUsersByOrganization(organizationId);
+    },
+  };
+});
+
+vi.mock("@/features/quotes/stripe", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/quotes/stripe")>();
+
+  return {
+    ...actual,
+    retrieveQuote: async (quoteId: string) => {
+      const quote = await actual.retrieveQuote(quoteId);
+      await retrieveGate.pass();
+      return quote;
+    },
+  };
 });
 
 let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
@@ -220,6 +273,50 @@ describe("createQuoteAction", () => {
     error.mockRestore();
   });
 
+  it("emails only the organization's admins, with the main address in CC", async () => {
+    const admin = await seedUser({
+      organizationId: organization.id,
+      role: "ADMIN",
+    });
+    await seedUser({ organizationId: organization.id, role: "USER" });
+    await db.invitation.create({
+      data: {
+        email: "invited-admin@example.com",
+        role: "ADMIN",
+        organizationId: organization.id,
+        code: "invite-code",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    const other = await seedCustomerOrganization();
+    await seedUser({ organizationId: other.id, role: "ADMIN" });
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(fake.scaleway.emails().map(({ to, cc }) => ({ to, cc }))).toEqual([
+      { to: [admin.email], cc: [config.email.main] },
+    ]);
+  });
+
+  it("still returns the quote when the email step throws", async () => {
+    await seedUser({ organizationId: organization.id, role: "ADMIN" });
+    userLookup.failNext = true;
+    const error = vi.spyOn(logger, "error");
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(quotesOf(organization)).toMatchObject([
+      { id: result?.data?.quoteId, status: "open" },
+    ]);
+    expect(fake.scaleway.emails()).toEqual([]);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("Database unavailable"),
+    );
+    error.mockRestore();
+  });
+
   it("refuses a customer admin and creates no quote", async () => {
     await signInAsMember();
 
@@ -396,6 +493,25 @@ describe("cancelQuoteAction", () => {
 
     expect(result?.serverError).toBe("Unauthorized");
     expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  });
+});
+
+describe.each([
+  ["acceptQuoteAction", acceptQuoteAction],
+  ["cancelQuoteAction", cancelQuoteAction],
+] as const)("%s", (_name, action) => {
+  it("refuses an empty quote id before any Stripe call", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const before = fake.requests().length;
+
+    const result = await action({
+      organizationId: organization.id,
+      quoteId: "",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(fake.requests()).toHaveLength(before);
   });
 });
 
@@ -664,5 +780,31 @@ describe("customer quote decisions", () => {
     await action({ quoteId });
 
     expect(await loadInboxCount()).toBe(before - 1);
+  });
+
+  it.each([
+    [
+      "accept and decline",
+      acceptCustomerQuoteAction,
+      declineCustomerQuoteAction,
+    ],
+    ["two accepts", acceptCustomerQuoteAction, acceptCustomerQuoteAction],
+    ["two declines", declineCustomerQuoteAction, declineCustomerQuoteAction],
+  ] as const)("%s at once: one wins and the other is told the quote is no longer open", async (_name, first, second) => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedQuoteFor(organization);
+    retrieveGate.holdUntil(2);
+
+    const results = await Promise.all([
+      first({ quoteId }),
+      second({ quoteId }),
+    ]);
+
+    expect(results.map((result) => result?.serverError ?? "ok").sort()).toEqual(
+      ["This quote is no longer open", "ok"],
+    );
+    expect(fake.stripe.listInvoices().length).toBeLessThanOrEqual(1);
   });
 });
