@@ -234,6 +234,14 @@ export async function emailQuoteToAdmins(
     throw new DomainError(`Quote ${quote.id} has no currency or number`);
   }
 
+  const admins = (await getUsersByOrganization(organization.id)).filter(
+    (user) => user.role === "ADMIN",
+  );
+
+  if (admins.length === 0) {
+    return;
+  }
+
   const html = await render(
     QuoteCreatedMail({
       organizationName: organization.name,
@@ -250,10 +258,6 @@ export async function emailQuoteToAdmins(
         quoteDecisionPath({ quoteId: quote.id, kind: "decline" }),
       ),
     }),
-  );
-
-  const admins = (await getUsersByOrganization(organization.id)).filter(
-    (user) => user.role === "ADMIN",
   );
 
   for (const admin of admins) {
