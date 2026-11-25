@@ -4,6 +4,7 @@ import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { recordEvent } from "@/features/events/core";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
@@ -21,7 +22,6 @@ import {
   finalizeQuote,
 } from "@/features/quotes/stripe";
 import { logger } from "@/lib/helpers/logger";
-import { notifyQuoteRequested } from "@/lib/integrations/teams";
 import { ActionError } from "@/lib/safe-action";
 
 const { flags, requestingOrganization } = vi.hoisted(() => ({
@@ -119,8 +119,8 @@ vi.mock("@/features/billing/core", () => ({
   finalizeAndSendInvoiceIfNeeded: vi.fn(),
 }));
 
-vi.mock("@/lib/integrations/teams", () => ({
-  notifyQuoteRequested: vi.fn(),
+vi.mock("@/features/events/core", () => ({
+  recordEvent: vi.fn(),
 }));
 
 vi.mock("@/lib/helpers/logger", () => ({
@@ -143,7 +143,7 @@ const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
 const mockFinalizeAndSendInvoiceIfNeeded = vi.mocked(
   finalizeAndSendInvoiceIfNeeded,
 );
-const mockNotifyQuoteRequested = vi.mocked(notifyQuoteRequested);
+const mockRecordEvent = vi.mocked(recordEvent);
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -421,10 +421,10 @@ describe("requestQuoteAction", () => {
 
     expect(result?.serverError).toBe("Quote requests are not available.");
     expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 
-  it("creates an unpriced draft quote and notifies Teams when the flag is on", async () => {
+  it("creates an unpriced draft quote and records a quote_requested event when the flag is on", async () => {
     flags.quoteRequestEnabled = true;
     mockCreateQuote.mockResolvedValue(makeQuote({ id: "qt_req" }));
 
@@ -441,14 +441,16 @@ describe("requestQuoteAction", () => {
       expect.objectContaining({ discounts: expect.anything() }),
     );
     expect(mockFinalizeQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).toHaveBeenCalledWith(
-      expect.objectContaining({
+    expect(mockRecordEvent).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      payload: {
+        type: "quote_requested",
         organizationName: "Acme Corp",
         courseName: "Test Course",
         quantity: 5,
         quoteId: "qt_req",
-      }),
-    );
+      },
+    });
   });
 
   it("fails when the organization has no Stripe customer", async () => {
@@ -492,6 +494,6 @@ describe("requestQuoteAction", () => {
 
     expect(result?.serverError).toBe("This course has no price in USD");
     expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).not.toHaveBeenCalled();
+    expect(mockRecordEvent).not.toHaveBeenCalled();
   });
 });

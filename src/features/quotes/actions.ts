@@ -5,6 +5,7 @@ import { config } from "@/config";
 import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { priceInCurrency } from "@/features/courses/core";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { recordEvent } from "@/features/events/core";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
@@ -21,7 +22,6 @@ import {
   finalizeQuote,
 } from "@/features/quotes/stripe";
 import { bestEffort } from "@/lib/helpers/best-effort";
-import { notifyQuoteRequested } from "@/lib/integrations/teams";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -165,11 +165,15 @@ export const requestQuoteAction = activeOrganizationActionClient
       line_items: [{ price: price.stripePriceId, quantity }],
     });
 
-    await notifyQuoteRequested({
-      organizationName: organization.name,
-      courseName: course.name,
-      quantity,
-      quoteId: quote.id,
+    await recordEvent({
+      organizationId: organization.id,
+      payload: {
+        type: "quote_requested",
+        organizationName: organization.name,
+        courseName: course.name,
+        quantity,
+        quoteId: quote.id,
+      },
     });
 
     revalidatePath("/dashboard");

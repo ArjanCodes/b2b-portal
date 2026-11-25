@@ -6,6 +6,7 @@ import {
   constructInvoice,
   findApplicableCoupon,
   fulfillInvoiceSeats,
+  notifyOrderPlaced,
   prepareInvoiceData,
   toInvoiceView,
 } from "@/features/billing/core";
@@ -21,9 +22,11 @@ import {
   createInvoice,
   markInvoiceFulfilled,
   retrieveCoupon,
+  retrieveInvoice,
 } from "@/features/billing/stripe";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { retrieveProduct } from "@/features/courses/stripe";
+import { recordEvent } from "@/features/events/core";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
 
 vi.mock("@/features/billing/stripe", () => ({
@@ -33,6 +36,7 @@ vi.mock("@/features/billing/stripe", () => ({
   addInvoiceLine: vi.fn(),
   finalizeAndSendInvoice: vi.fn(),
   markInvoiceFulfilled: vi.fn(),
+  retrieveInvoice: vi.fn(),
 }));
 
 vi.mock("@/features/billing/db", () => ({
@@ -66,10 +70,8 @@ vi.mock("@/lib/integrations/scaleway", () => ({
   sendMail: vi.fn(),
 }));
 
-// core.ts imports the teams integration at module load; stub it so nothing
-// reaches the real MS Teams webhook.
-vi.mock("@/lib/integrations/teams", () => ({
-  handleOrderPlacedEvent: vi.fn(),
+vi.mock("@/features/events/core", () => ({
+  recordEvent: vi.fn(),
 }));
 
 // The seats-available email touches react-email's renderer and a component
@@ -709,5 +711,56 @@ describe("fulfillInvoiceSeats", () => {
     expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledTimes(1);
     expect(mockClaimInvoiceFulfilledMarker).not.toHaveBeenCalled();
     expect(markInvoiceFulfilled).not.toHaveBeenCalled();
+  });
+});
+
+describe("notifyOrderPlaced", () => {
+  it("retrieves the invoice and records an order_placed event", async () => {
+    vi.mocked(retrieveInvoice).mockResolvedValue(
+      makeStripeInvoice({
+        id: "in_99",
+        total: 112_500,
+        currency: "eur",
+      }) as Stripe.Response<Stripe.Invoice>,
+    );
+
+    await notifyOrderPlaced({
+      organizationId: "org_1",
+      organizationName: "Acme Corp",
+      invoiceFinalizationPolicy: "MANUAL",
+      invoiceId: "in_99",
+      quantity: 5,
+      productName: "Pro Course",
+    });
+
+    expect(recordEvent).toHaveBeenCalledWith({
+      organizationId: "org_1",
+      payload: {
+        type: "order_placed",
+        organizationName: "Acme Corp",
+        invoiceId: "in_99",
+        productName: "Pro Course",
+        quantity: 5,
+        invoiceTotal: 112_500,
+        currency: "eur",
+        invoiceFinalizationPolicy: "MANUAL",
+      },
+    });
+  });
+
+  it("does not fail the caller when retrieving the invoice throws", async () => {
+    vi.mocked(retrieveInvoice).mockRejectedValue(new Error("stripe timeout"));
+
+    await expect(
+      notifyOrderPlaced({
+        organizationId: "org_1",
+        organizationName: "Acme Corp",
+        invoiceFinalizationPolicy: "AUTOMATIC",
+        invoiceId: "in_99",
+        quantity: 5,
+        productName: "Pro Course",
+      }),
+    ).resolves.toBeUndefined();
+    expect(recordEvent).not.toHaveBeenCalled();
   });
 });

@@ -31,6 +31,7 @@ import {
   verifyEmailSchema,
   verifyTotpSchema,
 } from "@/features/auth/schema";
+import { recordEvent } from "@/features/events/core";
 import { provisionOrganization } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
 import { verifyTwoFactorCode } from "@/lib/auth/2fa";
@@ -48,13 +49,10 @@ import {
   startSession,
 } from "@/lib/auth/session";
 import { auth } from "@/lib/authenticator";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { isWithinExpirationDate } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
-import {
-  handleAccountCreatedEvent,
-  handleActivateAccountEvent,
-} from "@/lib/integrations/teams";
 import {
   ActionError,
   authActionClient,
@@ -197,7 +195,13 @@ export const signupAction = publicActionClient
         html: verifyEmailHtml,
       });
 
-      await handleAccountCreatedEvent(organization);
+      await recordEvent({
+        organizationId: organization.id,
+        payload: {
+          type: "account_created",
+          organizationName: organization.name,
+        },
+      });
 
       await startSession(user.id);
 
@@ -271,7 +275,23 @@ export const changePasswordAction = publicActionClient
     logger.info(`Password changed for user: ${verificationToken.userId}`);
 
     if (!user.lastActive) {
-      await handleActivateAccountEvent(user);
+      await bestEffort("record account_activated event", async () => {
+        const organization = await getOrganizationById(user.organizationId);
+        if (!organization) {
+          logger.error(
+            `Organization ${user.organizationId} not found when recording account_activated for user ${user.id}`,
+          );
+          return;
+        }
+        await recordEvent({
+          organizationId: organization.id,
+          payload: {
+            type: "account_activated",
+            organizationName: organization.name,
+            userEmail: user.email,
+          },
+        });
+      });
     }
 
     await startSession(verificationToken.userId);
