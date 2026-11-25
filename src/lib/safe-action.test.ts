@@ -1,9 +1,10 @@
-import type { Organization, OrganizationStatus } from "@prisma/client";
+import type { Organization, OrganizationStatus, Role } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
+  ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
   ORGANIZATION_NOT_ACTIVE_MESSAGE,
   ORGANIZATION_NOT_FOUND_MESSAGE,
 } from "@/lib/auth/policy";
@@ -14,8 +15,10 @@ import { CURRENCY_LOCKED_MESSAGE } from "@/lib/integrations/stripe-errors";
 import {
   ActionError,
   activeOrganizationActionClient,
+  activeOrganizationAdminActionClient,
   authActionClient,
   organizationActionClient,
+  organizationAdminActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -34,12 +37,13 @@ vi.mock("@/lib/helpers/logger", () => ({
 const mockGetCurrentSession = vi.mocked(getCurrentSession);
 const mockGetOrganizationById = vi.mocked(getOrganizationById);
 
-const sessionFor = (isSysAdmin: boolean) =>
+const sessionFor = (isSysAdmin: boolean, role: Role = "ADMIN") =>
   ({
     user: {
       id: "user_1",
       emailVerified: true,
       isSysAdmin,
+      role,
       organizationId: "org_1",
     },
     session: { id: "session_1", impersonatedBy: null },
@@ -204,6 +208,80 @@ describe("activeOrganizationActionClient", () => {
     mockGetOrganizationById.mockResolvedValue(organizationWith("ACTIVE"));
 
     const result = await activeOrganizationActionClient.action(
+      async ({ ctx }) => ({
+        orgId: ctx.organization.id,
+      }),
+    )();
+
+    expect(result?.data).toEqual({ orgId: "org_1" });
+  });
+});
+
+describe("organizationAdminActionClient", () => {
+  it("rejects a user-role member without running the handler", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "USER"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("ACTIVE"));
+    const handler = vi.fn();
+
+    const result = await organizationAdminActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_ADMIN_REQUIRED_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("allows an admin on a pending organization", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "ADMIN"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("PENDING"));
+
+    const result = await organizationAdminActionClient.action(
+      async ({ ctx }) => ({
+        orgId: ctx.organization.id,
+      }),
+    )();
+
+    expect(result?.data).toEqual({ orgId: "org_1" });
+  });
+});
+
+describe("activeOrganizationAdminActionClient", () => {
+  it("rejects a user-role member on an active organization", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "USER"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("ACTIVE"));
+    const handler = vi.fn();
+
+    const result = await activeOrganizationAdminActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_ADMIN_REQUIRED_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("rejects a user-role member on a pending organization with the admin error", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "USER"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("PENDING"));
+    const handler = vi.fn();
+
+    const result = await activeOrganizationAdminActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_ADMIN_REQUIRED_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("rejects an admin on a pending organization", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "ADMIN"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("PENDING"));
+    const handler = vi.fn();
+
+    const result = await activeOrganizationAdminActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("allows an admin on an active organization", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false, "ADMIN"));
+    mockGetOrganizationById.mockResolvedValue(organizationWith("ACTIVE"));
+
+    const result = await activeOrganizationAdminActionClient.action(
       async ({ ctx }) => ({
         orgId: ctx.organization.id,
       }),

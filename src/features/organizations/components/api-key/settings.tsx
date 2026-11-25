@@ -13,6 +13,7 @@ import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { getOrganizationById } from "@/features/organizations/db";
+import { isOrganizationAdmin } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 import { DeleteApiKey } from "./delete";
 import { GenerateApiKey } from "./generate";
@@ -21,7 +22,7 @@ import { RegenerateApiKey } from "./regenerate";
 export const ApiKeySettings = async () => {
   const authed = await getCurrentSession();
 
-  if (!authed) {
+  if (!authed || !isOrganizationAdmin(authed.user)) {
     return null;
   }
 
