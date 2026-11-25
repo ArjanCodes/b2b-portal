@@ -9,7 +9,8 @@
     "./lint/single-source-email-verification-url.grit",
     "./lint/single-source-currency-format.grit",
     "./lint/single-source-date-format.grit",
-    "./lint/single-source-stripe-metadata-key.grit"
+    "./lint/single-source-stripe-metadata-key.grit",
+    "./lint/no-raw-zod-email.grit"
   ],
   "vcs": {
     "enabled": true,
@@ -44,7 +45,6 @@
       "react": "recommended"
     }
   },
-  "plugins": ["./lint/no-raw-zod-email.grit"],
   "overrides": [
     {
       "includes": ["src/lib/auth/core.ts", "src/lib/auth/index.ts"],
