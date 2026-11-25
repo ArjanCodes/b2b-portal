@@ -5,6 +5,7 @@ import {
   fulfillInvoiceSeats,
   stripeAddressToBillingAddress,
 } from "@/features/billing/core";
+import { INVOICE_FULFILLED_METADATA_KEY } from "@/features/billing/stripe";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
@@ -25,9 +26,6 @@ const withOrganizationForCustomer = async (
   try {
     const organization = await getOrganizationByStripeCustomerId(customerId);
     if (!organization) {
-      // `warning`, not `warn`: the logger runs on syslog levels, where `warn`
-      // does not exist and calling it would throw inside this try block, turning
-      // the deliberate 200 into a 400 that Stripe retries forever.
       logger.warning(`Organization not found for customer ID: ${customerId}`);
       return new NextResponse("Webhook: Organization not found", {
         status: 200,
@@ -161,7 +159,7 @@ const handleInvoiceFulfillment = async (
     });
   }
 
-  if (invoice.metadata?.fulfilled === "true") {
+  if (invoice.metadata?.[INVOICE_FULFILLED_METADATA_KEY] === "true") {
     logger.info(`Invoice ${invoice.id} has already been fulfilled`);
     return new NextResponse(
       `Webhook: Invoice ${invoice.id} has already been fulfilled`,

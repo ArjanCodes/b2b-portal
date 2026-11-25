@@ -149,14 +149,10 @@ export const hasSysAdminUsers = async (organizationId: string) => {
   return count > 0;
 };
 
-export const deleteUserById = async (id: string) => {
-  const user = await db.user.delete({
-    where: {
-      id,
-    },
-  });
+export const deleteUserWithSessions = async (id: string) => {
+  await db.session.deleteMany({ where: { userId: id } });
 
-  return user;
+  return db.user.delete({ where: { id } });
 };
 
 export const updateSessionById = async (

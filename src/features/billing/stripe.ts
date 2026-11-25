@@ -50,18 +50,6 @@ export const getCustomerWithTaxIds = async (customerId: string) => {
   return customer;
 };
 
-export const getInvoicesByCustomerId = async (
-  customerId: string,
-  params: Omit<Stripe.InvoiceListParams, "customer"> = {},
-) => {
-  const invoices = await stripe.invoices.list({
-    ...params,
-    customer: customerId,
-  });
-
-  return invoices;
-};
-
 export const listInvoices = async (
   filter: {
     status?: Stripe.InvoiceListParams.Status;
@@ -93,10 +81,13 @@ export const listCurrencyLocks = async (customerId: string) => {
   };
 };
 
-export const createInvoice = async (
-  invoiceData: Stripe.InvoiceCreateParams,
-) => {
-  return await stripe.invoices.create(invoiceData);
+export type DraftInvoiceParams = Omit<
+  Stripe.InvoiceCreateParams,
+  "auto_advance"
+> & { auto_advance?: never };
+
+export const createInvoice = async (invoiceData: DraftInvoiceParams) => {
+  return await stripe.invoices.create({ ...invoiceData, auto_advance: false });
 };
 
 export const addInvoiceLine = async (
@@ -109,7 +100,7 @@ export const addInvoiceLine = async (
   });
 };
 
-export const enableInvoiceAutoAdvance = async (invoiceId: string) => {
+const enableInvoiceAutoAdvance = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, { auto_advance: true });
 };
 
@@ -117,10 +108,12 @@ export const retrieveInvoice = async (invoiceId: string) => {
   return await stripe.invoices.retrieve(invoiceId);
 };
 
+export const INVOICE_FULFILLED_METADATA_KEY = "fulfilled";
+
 export const markInvoiceFulfilled = async (invoiceId: string) => {
   await stripe.invoices.update(invoiceId, {
     metadata: {
-      fulfilled: "true",
+      [INVOICE_FULFILLED_METADATA_KEY]: "true",
     },
   });
 };

@@ -1,0 +1,13 @@
+language js
+
+or {
+  `stripe.invoices.create($args)`,
+  `stripe.invoices.finalizeInvoice($args)`,
+  `stripe.invoices.sendInvoice($args)`,
+  `auto_advance: $value`
+} as $match where {
+  $filename <: r".*/src/.*",
+  not $filename <: r".*/src/features/billing/stripe\.ts",
+  not $filename <: r".*\.test\.tsx?",
+  register_diagnostic(span=$match, message="Create, finalize and send invoices only through createInvoice() and finalizeAndSendInvoice() in src/features/billing/stripe.ts. createInvoice() always creates a draft with auto_advance: false, so Stripe never finalizes and emails it on its own.", severity="error")
+}

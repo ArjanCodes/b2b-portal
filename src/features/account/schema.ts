@@ -1,9 +1,8 @@
 import { z } from "zod";
+import { emailSchema } from "@/lib/schema";
 
 const baseEmailSchema = z.object({
-  email: z
-    .email({ error: "Please provide a valid email address" })
-    .toLowerCase(),
+  email: emailSchema,
 });
 
 const passwordSchema = baseEmailSchema.extend({
