@@ -7,6 +7,7 @@ import {
   TEST_STRIPE_ADDRESS,
   uniqueEmail,
 } from "../helpers";
+import { signIn } from "../helpers/dashboard";
 import { expect, test } from "../helpers/fixtures";
 import { seedUser } from "../helpers/users";
 
@@ -131,29 +132,43 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await memberContext.close();
   }
 
-  const adminContext = await browser.newContext();
-  await adminContext.addCookies([org.sessionCookie]);
-  const adminPage = await adminContext.newPage();
+  for (const viewport of viewports) {
+    const adminContext = await browser.newContext({ viewport });
+    await signIn(adminContext, org);
+    const adminPage = await adminContext.newPage();
 
-  await adminPage.goto("/dashboard/organization");
-  await expect(adminPage.getByLabel("Organization name")).toBeEnabled();
-  await expect(
-    adminPage.getByRole("button", { name: "Save changes" }),
-  ).toBeVisible();
-  await expect(
-    adminPage.getByRole("heading", { name: "API Credentials" }),
-  ).toBeVisible();
+    await adminPage.goto("/dashboard/organization");
+    await expect(adminPage.getByLabel("Organization name")).toBeEnabled();
+    await expect(
+      adminPage.getByRole("button", { name: "Save changes" }),
+    ).toBeVisible();
+    await expect(
+      adminPage.getByRole("heading", { name: "API Credentials" }),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow(adminPage);
 
-  await adminPage.goto("/dashboard/organization/members");
-  await expect(
-    adminPage.getByRole("link", { name: "Add member" }),
-  ).toBeVisible();
-  await expect(
-    adminPage.getByRole("button", { name: "Resend invitation" }),
-  ).toBeVisible();
-  await expect(
-    adminPage.getByRole("button", { name: "Uninvite" }),
-  ).toBeVisible();
+    await adminPage.goto("/dashboard/organization/billing");
+    await expect(
+      adminPage.getByRole("combobox", { name: "Billing currency" }),
+    ).toBeEnabled();
+    await expect(adminPage.getByLabel("Business name")).toBeEnabled();
+    await expect(
+      adminPage.getByRole("button", { name: "Save changes" }),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow(adminPage);
 
-  await adminContext.close();
+    await adminPage.goto("/dashboard/organization/members");
+    await expect(
+      adminPage.getByRole("link", { name: "Add member" }),
+    ).toBeVisible();
+    await expect(
+      adminPage.getByRole("button", { name: "Resend invitation" }).first(),
+    ).toBeVisible();
+    await expect(
+      adminPage.getByRole("button", { name: "Uninvite" }).first(),
+    ).toBeVisible();
+    await assertNoHorizontalOverflow(adminPage);
+
+    await adminContext.close();
+  }
 });
