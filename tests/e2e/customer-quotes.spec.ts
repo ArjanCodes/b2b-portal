@@ -1,9 +1,12 @@
+import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   disconnectTestDb,
   prisma,
   seedOrganization,
   seedQuoteScenario,
+  seedStripeCourse,
+  UNIT_AMOUNT,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
@@ -73,6 +76,114 @@ test("the Quotes page lists only the organization's own quotes", async ({
   await expect(
     page.getByText(fake.stripe.getQuote(otherId)?.number ?? ""),
   ).toHaveCount(0);
+});
+
+const holdServerActions = async (page: Page) => {
+  let release = () => {};
+  const released = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = 0;
+
+  await page.route("**/dashboard/courses/*/order", async (route) => {
+    if (route.request().headers()["next-action"]) {
+      held += 1;
+      await released;
+    }
+    await route.continue();
+  });
+
+  return { release, held: () => held };
+};
+
+test("Place Order and Enter are blocked while a quote is being created", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, course } = await seedQuoteScenario(fake);
+  await prisma.user.update({
+    where: { id: organization.admin.id },
+    data: { completedOnboardingTours: ["ORDER", "SEAT"] },
+  });
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/courses/${course.id}/order`);
+  const actions = await holdServerActions(page);
+
+  await page.getByRole("button", { name: "Get a quote" }).click();
+  await expect.poll(actions.held).toBe(1);
+
+  const placeOrder = page.getByRole("button", { name: "Place Order" });
+  await expect.soft(placeOrder).toBeDisabled();
+  await page.getByPlaceholder("A reference or PO number").press("Enter");
+  await placeOrder.click({ force: true });
+
+  actions.release();
+  await expect(page).toHaveURL("/dashboard/organization/quotes");
+  expect(actions.held()).toBe(1);
+  expect(fake.stripe.listQuotes(customerId)).toHaveLength(1);
+  expect(fake.stripe.listInvoices(customerId)).toEqual([]);
+});
+
+test("Get a quote is blocked while an order is being placed", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, course } = await seedQuoteScenario(fake);
+  await prisma.user.update({
+    where: { id: organization.admin.id },
+    data: { completedOnboardingTours: ["ORDER", "SEAT"] },
+  });
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/courses/${course.id}/order`);
+  const actions = await holdServerActions(page);
+
+  await page.getByRole("button", { name: "Place Order" }).click();
+  await expect.poll(actions.held).toBe(1);
+
+  const getQuote = page.getByRole("button", { name: "Get a quote" });
+  await expect.soft(getQuote).toBeDisabled();
+  await getQuote.click({ force: true });
+
+  actions.release();
+  await expect(page).toHaveURL(/\/order\/confirmation\//);
+  expect(actions.held()).toBe(1);
+  expect(fake.stripe.listQuotes(customerId)).toEqual([]);
+});
+
+test("the Quotes page summarizes every line of a quote", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, course, priceId } =
+    await seedQuoteScenario(fake);
+  const second = await seedStripeCourse(fake, {
+    prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
+  });
+  const multiId = fake.stripe.seedQuote({
+    customerId,
+    lines: [
+      { priceId, quantity: 3 },
+      { priceId: second.priceIdIn("eur"), quantity: 2 },
+    ],
+    status: "open",
+  });
+  const emptyId = fake.stripe.seedQuote({ customerId, status: "open" });
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto("/dashboard/organization/quotes");
+
+  const rowOf = (quoteId: string) =>
+    page
+      .getByRole("row")
+      .filter({ hasText: fake.stripe.getQuote(quoteId)?.number ?? "" });
+  await expect(rowOf(multiId)).toContainText(
+    `3 × ${course.name}, 2 × ${second.course.name}`,
+  );
+  await expect(rowOf(emptyId)).toContainText("No lines");
+  await expect(rowOf(emptyId)).not.toContainText("0 ×");
 });
 
 test("a link opens the Accept confirmation, and only confirming accepts the quote", async ({

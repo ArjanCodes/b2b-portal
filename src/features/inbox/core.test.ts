@@ -50,8 +50,6 @@ const quote = (overrides: Partial<QuoteView> & { id: string }): QuoteView => ({
   expiresAt: secondsAgo(-30 * DAY),
   createdAt: secondsAgo(0),
   lineSummary: "3 × Pro Course",
-  courseName: "Pro Course",
-  seats: 3,
   customerId: "cus_acme",
   hasPdf: true,
   ...overrides,

@@ -39,7 +39,7 @@ const DownloadButton = (props: { quote: QuoteView }) => {
       variant="outline"
       disabled={isDownloading}
       onClick={download}
-      aria-label={`Download PDF of quote ${quote.number}`}
+      aria-label={`Download PDF of quote ${quote.number || quote.id}`}
     >
       {isDownloading ? (
         <Loader2 className="size-4 animate-spin" />
@@ -85,9 +85,7 @@ export const CustomerQuotesTable = (props: {
             <TableRow key={quote.id}>
               <TableCell className="[overflow-wrap:anywhere]">
                 <div className="font-medium">{quote.number || "Draft"}</div>
-                <div className="text-muted-foreground">
-                  {quote.seats} × {quote.courseName ?? "seats"}
-                </div>
+                <div className="text-muted-foreground">{quote.lineSummary}</div>
                 <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground md:hidden">
                   <Badge variant={STATUS_VARIANTS[quote.statusLabel]}>
                     {quote.statusLabel}

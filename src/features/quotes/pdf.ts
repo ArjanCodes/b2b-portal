@@ -5,10 +5,17 @@ import { logger } from "@/lib/helpers/logger";
 import { privateDownloadResponse } from "@/lib/helpers/private-download-response";
 import { toDomainError } from "@/lib/integrations/stripe-errors";
 
+type Options = {
+  canDownload: (quote: Stripe.Quote) => boolean;
+  showStripeErrors?: boolean;
+};
+
 export const quotePdfResponse = async (
   quoteId: string,
-  canDownload: (quote: Stripe.Quote) => boolean,
+  options: Options,
 ): Promise<Response> => {
+  const { canDownload, showStripeErrors = false } = options;
+
   try {
     const quote = await retrieveQuote(quoteId);
 
@@ -36,6 +43,14 @@ export const quotePdfResponse = async (
     );
   } catch (error) {
     logger.error(error instanceof Error ? error.message : String(error));
+
+    if (!showStripeErrors) {
+      return privateDownloadResponse(
+        "Could not download the quote PDF. Please try again.",
+        { status: 502 },
+      );
+    }
+
     const message =
       error instanceof Error ? toDomainError(error).message : "Unknown error";
 

@@ -193,6 +193,9 @@ export function OrderFormProvider(props: Props) {
       orgDiscountPct,
       submitStatus,
       submit: async (values) => {
+        if (isCreatingQuote) {
+          return;
+        }
         await executeCreateOrder({
           ...values,
           promoCode: submittablePromoCode(promoState.status, values.promoCode),
@@ -200,6 +203,9 @@ export function OrderFormProvider(props: Props) {
       },
       isCreatingQuote,
       createQuote: async (values) => {
+        if (submitStatus === "submitting") {
+          return;
+        }
         await executeCreateQuote({
           ...values,
           promoCode: submittablePromoCode(promoState.status, values.promoCode),

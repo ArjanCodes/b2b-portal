@@ -195,8 +195,6 @@ describe("toQuoteView", () => {
       expiresAt: NOW_SECONDS + 30 * DAY_SECONDS,
       createdAt: NOW_SECONDS - DAY_SECONDS,
       lineSummary: "No lines",
-      courseName: null,
-      seats: 0,
       customerId: "cus_123",
       hasPdf: true,
     });
@@ -230,22 +228,6 @@ describe("toQuoteView", () => {
 
   const lineItems = (data: Stripe.LineItem[]) =>
     ({ object: "list", data }) as Stripe.ApiList<Stripe.LineItem>;
-
-  it("reads the course and seat count from the line items", () => {
-    const view = toQuoteView(
-      makeQuote({
-        line_items: lineItems([
-          lineItem(3, "Pro Course"),
-          lineItem(null, "Extra"),
-        ]),
-      }),
-    );
-
-    expect({ courseName: view.courseName, seats: view.seats }).toEqual({
-      courseName: "Pro Course",
-      seats: 3,
-    });
-  });
 
   it.each([
     ["one line", lineItems([lineItem(3, "Pro Course")]), "3 × Pro Course"],

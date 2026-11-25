@@ -49,7 +49,6 @@ export const QuoteDecision = (props: {
   const decline = useDecision("decline", openOnLoad === "decline");
   const label = quote.number || "this quote";
   const total = formatCurrencyFromCents(quote.amountTotal, quote.currency);
-  const seats = `${quote.seats} × ${quote.courseName ?? "seats"}`;
 
   return (
     <div className="flex flex-col items-stretch gap-2 sm:flex-row">
@@ -63,7 +62,7 @@ export const QuoteDecision = (props: {
         open={accept.open}
         onOpenChange={accept.setOpen}
         title={`Accept quote ${label}`}
-        description={`You order ${seats} for ${total}. We create the invoice from this quote, and the seats follow as for a direct order. You cannot undo this.`}
+        description={`You order ${quote.lineSummary} for ${total}. We create the invoice from this quote, and the seats follow as for a direct order. You cannot undo this.`}
         confirmLabel="Accept quote"
         confirmVariant="default"
         isExecuting={accept.isExecuting}
@@ -73,7 +72,7 @@ export const QuoteDecision = (props: {
         open={decline.open}
         onOpenChange={decline.setOpen}
         title={`Decline quote ${label}`}
-        description={`You decline ${seats} for ${total}. The quote is canceled and can no longer be accepted.`}
+        description={`You decline ${quote.lineSummary} for ${total}. The quote is canceled and can no longer be accepted.`}
         confirmLabel="Decline quote"
         isExecuting={decline.isExecuting}
         onConfirm={() => decline.executeAsync({ quoteId: quote.id })}

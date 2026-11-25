@@ -22,7 +22,7 @@ export async function resolveOrderLine(
 
   const course = await getCourseByStripeId(input.stripeProductId);
 
-  if (!course) {
+  if (!course || course.archived) {
     throw new DomainError("Course not found");
   }
 

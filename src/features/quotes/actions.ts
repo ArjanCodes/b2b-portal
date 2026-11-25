@@ -138,6 +138,7 @@ export const createCustomerQuoteAction = activeOrganizationActionClient
 
     await notifyQuoteCreated({ organization, course, quantity, quote });
 
+    resetInboxCountMemo();
     revalidatePath("/dashboard/organization/quotes");
 
     return { quoteId: quote.id };

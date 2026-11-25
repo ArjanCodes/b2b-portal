@@ -483,6 +483,21 @@ describe("createCustomerQuoteAction", () => {
     });
   });
 
+  it("refreshes the admin Inbox count so the new open quote shows up", async () => {
+    await createCustomerQuoteAction(input);
+
+    expect(resetInboxCountMemo).toHaveBeenCalled();
+  });
+
+  it("refuses an archived course", async () => {
+    mockGetCourseByStripeId.mockResolvedValue(makeCourse({ archived: true }));
+
+    const result = await createCustomerQuoteAction(input);
+
+    expect(result?.serverError).toBe("Course not found");
+    expect(mockCreateQuote).not.toHaveBeenCalled();
+  });
+
   it("cancels the draft and sends no Teams message when finalize fails", async () => {
     mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
 

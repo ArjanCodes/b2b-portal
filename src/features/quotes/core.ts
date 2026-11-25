@@ -46,8 +46,6 @@ export type QuoteView = {
   expiresAt: number;
   createdAt: number;
   lineSummary: string;
-  courseName: string | null;
-  seats: number;
   customerId: string | null;
   hasPdf: boolean;
 };
@@ -142,8 +140,6 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     expiresAt: quote.expires_at,
     createdAt: quote.created,
     lineSummary: summarizeLines(lines),
-    courseName: lines[0]?.description ?? null,
-    seats: lines.reduce((sum, line) => sum + (line.quantity ?? 0), 0),
     customerId: customerIdOf(quote),
     hasPdf: quote.status_transitions.finalized_at !== null,
   };
