@@ -5,7 +5,10 @@ export const AdminPage = (props: {
   className?: string;
 }) => (
   <div
-    className={cn("grid gap-6 p-5 lg:px-10 lg:pt-8 lg:pb-10", props.className)}
+    className={cn(
+      "grid grid-cols-[minmax(0,1fr)] gap-6 p-5 lg:px-10 lg:pt-8 lg:pb-10",
+      props.className,
+    )}
   >
     {props.children}
   </div>

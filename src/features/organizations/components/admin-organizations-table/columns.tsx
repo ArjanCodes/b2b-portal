@@ -12,6 +12,8 @@ const DateCell = (props: { date: Date | null }) => (
   </span>
 );
 
+const HIDE_ON_MOBILE = "hidden md:table-cell";
+
 export const columns: ColumnDef<TableOrganization>[] = [
   {
     accessorKey: "name",
@@ -25,7 +27,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "adminEmail",
-    meta: { width: "24%" },
+    meta: { width: "24%", className: HIDE_ON_MOBILE },
     header: ({ column }) => <SortHeader column={column} label="Admin email" />,
     cell: ({ row }) => (
       <span className="block truncate text-[13px] text-secondary-foreground">
@@ -43,6 +45,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "currency",
+    meta: { className: HIDE_ON_MOBILE },
     size: 90,
     header: ({ column }) => <SortHeader column={column} label="Currency" />,
     cell: ({ row }) => (
@@ -54,6 +57,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "usersCount",
+    meta: { className: HIDE_ON_MOBILE },
     size: 72,
     header: ({ column }) => (
       <SortHeader column={column} label="Users" align="center" />
@@ -66,6 +70,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "seatsCount",
+    meta: { className: HIDE_ON_MOBILE },
     size: 72,
     header: ({ column }) => (
       <SortHeader column={column} label="Seats" align="center" />
@@ -78,12 +83,14 @@ export const columns: ColumnDef<TableOrganization>[] = [
   },
   {
     accessorKey: "createdAt",
+    meta: { className: HIDE_ON_MOBILE },
     size: 110,
     header: ({ column }) => <SortHeader column={column} label="Created" />,
     cell: ({ row }) => <DateCell date={row.original.createdAt} />,
   },
   {
     accessorKey: "lastActive",
+    meta: { className: HIDE_ON_MOBILE },
     size: 110,
     header: ({ column }) => <SortHeader column={column} label="Last login" />,
     cell: ({ row }) => <DateCell date={row.original.lastActive} />,
