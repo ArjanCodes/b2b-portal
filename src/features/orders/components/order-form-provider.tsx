@@ -26,6 +26,8 @@ import {
   submittablePromoCode,
 } from "@/features/orders/pricing";
 import { createOrderActionSchema } from "@/features/orders/schema";
+import { createCustomerQuoteAction } from "@/features/quotes/actions";
+import { serverErrorMessage } from "@/lib/helpers/server-error";
 
 export type OrderFormValues = z.output<typeof createOrderActionSchema>;
 export type OrderFormStatus = "idle" | "submitting" | "error";
@@ -43,6 +45,8 @@ type OrderFormContextValue = {
   orgDiscountPct: number;
   submitStatus: OrderFormStatus;
   submit: (values: OrderFormValues) => Promise<void>;
+  isCreatingQuote: boolean;
+  createQuote: (values: OrderFormValues) => Promise<void>;
   promo: PromoState & {
     validate: (code: string) => Promise<void>;
     reset: () => void;
@@ -130,6 +134,19 @@ export function OrderFormProvider(props: Props) {
     },
   });
 
+  const { executeAsync: executeCreateQuote, isExecuting: isCreatingQuote } =
+    useAction(createCustomerQuoteAction, {
+      onSuccess: () => {
+        toast.success("Quote created");
+        router.push("/dashboard/organization/quotes");
+      },
+      onError: ({ error }) => {
+        toast.error(
+          serverErrorMessage(error.serverError, "Failed to create the quote"),
+        );
+      },
+    });
+
   const { executeAsync: executeValidatePromoCode } = useAction(
     validatePromoCodeAction,
     {
@@ -181,6 +198,13 @@ export function OrderFormProvider(props: Props) {
           promoCode: submittablePromoCode(promoState.status, values.promoCode),
         });
       },
+      isCreatingQuote,
+      createQuote: async (values) => {
+        await executeCreateQuote({
+          ...values,
+          promoCode: submittablePromoCode(promoState.status, values.promoCode),
+        });
+      },
       promo: {
         ...promoState,
         validate: async (code) => {
@@ -199,6 +223,8 @@ export function OrderFormProvider(props: Props) {
       submitStatus,
       promoState,
       executeCreateOrder,
+      isCreatingQuote,
+      executeCreateQuote,
       executeValidatePromoCode,
     ],
   );

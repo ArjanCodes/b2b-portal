@@ -10,8 +10,8 @@ import { getOrganizationById } from "@/features/organizations/db";
 import {
   acceptQuoteAction,
   cancelQuoteAction,
+  createCustomerQuoteAction,
   createQuoteAction,
-  requestQuoteAction,
 } from "@/features/quotes/actions";
 import { buildQuoteParams, generatedInvoiceOf } from "@/features/quotes/core";
 import {
@@ -21,11 +21,10 @@ import {
   finalizeQuote,
 } from "@/features/quotes/stripe";
 import { logger } from "@/lib/helpers/logger";
-import { notifyQuoteRequested } from "@/lib/integrations/teams";
+import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import { ActionError } from "@/lib/safe-action";
 
-const { flags, requestingOrganization } = vi.hoisted(() => ({
-  flags: { quoteRequestEnabled: false },
+const { requestingOrganization } = vi.hoisted(() => ({
   requestingOrganization: {
     current: undefined as unknown,
   },
@@ -38,7 +37,6 @@ vi.mock("@/config", async (importOriginal) => {
     ...actual,
     config: {
       ...actual.config,
-      featureFlags: flags,
       stripe: {
         ...actual.config.stripe,
         paymentTermsDays: 30,
@@ -88,7 +86,10 @@ vi.mock("@/lib/safe-action", async () => {
 
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-vi.mock("@/features/quotes/core", () => ({
+vi.mock("@/features/quotes/core", async (importOriginal) => ({
+  createFinalizedQuote: (
+    await importOriginal<typeof import("@/features/quotes/core")>()
+  ).createFinalizedQuote,
   buildQuoteParams: vi.fn(),
   toQuoteView: vi.fn(),
   generatedInvoiceOf: vi.fn(),
@@ -120,7 +121,7 @@ vi.mock("@/features/billing/core", () => ({
 }));
 
 vi.mock("@/lib/integrations/teams", () => ({
-  notifyQuoteRequested: vi.fn(),
+  notifyQuoteCreated: vi.fn(),
 }));
 
 vi.mock("@/lib/helpers/logger", () => ({
@@ -143,7 +144,7 @@ const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
 const mockFinalizeAndSendInvoiceIfNeeded = vi.mocked(
   finalizeAndSendInvoiceIfNeeded,
 );
-const mockNotifyQuoteRequested = vi.mocked(notifyQuoteRequested);
+const mockNotifyQuoteCreated = vi.mocked(notifyQuoteCreated);
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -187,7 +188,6 @@ function makeQuote(
 
 beforeEach(() => {
   vi.clearAllMocks();
-  flags.quoteRequestEnabled = false;
   requestingOrganization.current = makeOrganization();
   mockResolvePromoDiscountPct.mockResolvedValue(0);
   mockGetOrganizationById.mockResolvedValue(makeOrganization());
@@ -413,72 +413,76 @@ describe("cancelQuoteAction", () => {
   });
 });
 
-describe("requestQuoteAction", () => {
-  const input = { stripeProductId: "prod_1", quantity: 5 };
+describe("createCustomerQuoteAction", () => {
+  const input = {
+    stripeProductId: "prod_1",
+    quantity: 10,
+    reference: "PO-7",
+    promoCode: "SAVE25",
+  };
 
-  it("is rejected while the feature flag is off", async () => {
-    const result = await requestQuoteAction(input);
+  it("prices the quote for the caller's organization and finalizes it", async () => {
+    const organization = makeOrganization();
+    requestingOrganization.current = organization;
+    mockResolvePromoDiscountPct.mockResolvedValue(25);
+    const params = { customer: "cus_123" };
+    mockBuildQuoteParams.mockResolvedValue(params);
 
-    expect(result?.serverError).toBe("Quote requests are not available.");
-    expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).not.toHaveBeenCalled();
+    const result = await createCustomerQuoteAction(input);
+
+    expect(result).toEqual({ data: { quoteId: "qt_1" } });
+    expect(mockResolvePromoDiscountPct).toHaveBeenCalledWith(
+      "SAVE25",
+      "cus_123",
+    );
+    expect(mockBuildQuoteParams).toHaveBeenCalledWith({
+      organization,
+      priceId: "price_eur",
+      quantity: 10,
+      reference: "PO-7",
+      promoDiscountPct: 25,
+    });
+    expect(mockCreateQuote).toHaveBeenCalledWith(params);
+    expect(mockFinalizeQuote).toHaveBeenCalledWith("qt_1");
   });
 
-  it("creates an unpriced draft quote and notifies Teams when the flag is on", async () => {
-    flags.quoteRequestEnabled = true;
-    mockCreateQuote.mockResolvedValue(makeQuote({ id: "qt_req" }));
+  it("notifies sysadmins in Teams with the finalized quote", async () => {
+    const finalized = makeQuote({ status: "open", amount_total: 1_104_150 });
+    mockFinalizeQuote.mockResolvedValue(finalized);
 
-    const result = await requestQuoteAction(input);
+    await createCustomerQuoteAction(input);
 
-    expect(result?.serverError).toBeUndefined();
-    expect(mockCreateQuote).toHaveBeenCalledWith(
-      expect.objectContaining({
-        customer: "cus_123",
-        line_items: [{ price: "price_eur", quantity: 5 }],
-      }),
-    );
-    expect(mockCreateQuote).not.toHaveBeenCalledWith(
-      expect.objectContaining({ discounts: expect.anything() }),
-    );
-    expect(mockFinalizeQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).toHaveBeenCalledWith(
-      expect.objectContaining({
-        organizationName: "Acme Corp",
-        courseName: "Test Course",
-        quantity: 5,
-        quoteId: "qt_req",
-      }),
-    );
+    expect(mockNotifyQuoteCreated).toHaveBeenCalledWith({
+      organization: makeOrganization(),
+      course: makeCourse(),
+      quantity: 10,
+      quote: finalized,
+    });
+  });
+
+  it("cancels the draft and sends no Teams message when finalize fails", async () => {
+    mockFinalizeQuote.mockRejectedValue(new ActionError("Finalize rejected"));
+
+    const result = await createCustomerQuoteAction(input);
+
+    expect(result?.serverError).toBe("Finalize rejected");
+    expect(mockCancelQuote).toHaveBeenCalledWith("qt_1");
+    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
   });
 
   it("fails when the organization has no Stripe customer", async () => {
-    flags.quoteRequestEnabled = true;
     requestingOrganization.current = makeOrganization({
       stripeCustomerId: null,
     });
 
-    const result = await requestQuoteAction(input);
+    const result = await createCustomerQuoteAction(input);
 
-    expect(result?.serverError).toBeTruthy();
+    expect(result?.serverError).toBe("Stripe customer ID not found");
     expect(mockCreateQuote).not.toHaveBeenCalled();
-  });
-
-  it("requests the USD price for a USD organization", async () => {
-    flags.quoteRequestEnabled = true;
-    requestingOrganization.current = makeOrganization({ currency: "usd" });
-
-    const result = await requestQuoteAction(input);
-
-    expect(result?.serverError).toBeUndefined();
-    expect(mockCreateQuote).toHaveBeenCalledWith(
-      expect.objectContaining({
-        line_items: [{ price: "price_usd", quantity: 5 }],
-      }),
-    );
+    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
   });
 
   it("refuses a course without a price in the organization's currency", async () => {
-    flags.quoteRequestEnabled = true;
     requestingOrganization.current = makeOrganization({ currency: "usd" });
     mockGetCourseByStripeId.mockResolvedValue(
       makeCourse({
@@ -488,10 +492,10 @@ describe("requestQuoteAction", () => {
       }),
     );
 
-    const result = await requestQuoteAction(input);
+    const result = await createCustomerQuoteAction(input);
 
-    expect(result?.serverError).toBe("This course has no price in USD");
+    expect(result?.serverError).toBe("This course is not available in USD");
     expect(mockCreateQuote).not.toHaveBeenCalled();
-    expect(mockNotifyQuoteRequested).not.toHaveBeenCalled();
+    expect(mockNotifyQuoteCreated).not.toHaveBeenCalled();
   });
 });
