@@ -14,6 +14,7 @@ import {
   prisma,
   seatsFor,
   seedOrganization,
+  seedQuoteScenario,
   seedStripeCourse,
   stripeInvoiceEvent,
   TEST_STRIPE_ADDRESS,
@@ -290,5 +291,47 @@ test("activating an account by setting a first password posts an account-activat
     ],
     action: null,
     actionUrl: null,
+  });
+});
+
+test("creating a customer quote posts one quote-requested Adaptive Card", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, course } = await seedQuoteScenario(fake);
+  await prisma.user.update({
+    where: { id: organization.admin.id },
+    data: { completedOnboardingTours: ["ORDER", "SEAT"] },
+  });
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/courses/${course.id}/order`);
+  await page.getByPlaceholder("Quantity").fill("10");
+  await page.getByRole("button", { name: "Get a quote" }).click();
+
+  await expect(page).toHaveURL("/dashboard/organization/quotes");
+  const [quote] = fake.stripe.listQuotes(customerId);
+  expect(quote).toBeDefined();
+
+  expect(fake.teams.cards()).toHaveLength(1);
+  expect(fake.teams.lastCard()).toMatchObject({
+    version: "1.4",
+    title: escapeMarkdown(
+      `Quote requested by ${organization.organization.name}`,
+    ),
+    facts: [
+      {
+        title: "Organization",
+        value: escapeMarkdown(organization.organization.name),
+      },
+      { title: "Course", value: escapeMarkdown(course.name) },
+      { title: "Seats", value: "10" },
+    ],
+    action: {
+      title: "View quote",
+      url: `https://dashboard.stripe.com/acct_sandbox/quotes/${quote.id}`,
+    },
+    actionUrl: `https://dashboard.stripe.com/acct_sandbox/quotes/${quote.id}`,
   });
 });
