@@ -27,7 +27,7 @@ Each scenario runs two variants. `current` mirrors the code at the sync commit. 
 
 ## Coverage record
 
-Sync commit: `078ca78`. The model was last confirmed to describe these files at that commit:
+Sync commit: `6653406`. The model was last confirmed to describe these files at that commit:
 
 | Model step | Code |
 |---|---|
@@ -36,13 +36,13 @@ Sync commit: `078ca78`. The model was last confirmed to describe these files at 
 | `revokeSeat` steps | `revokeSeat` in `src/features/seats/actions.ts`, `unassignSeat` in `src/features/seats/core.ts` |
 | `deleteSeatsAction` steps | `deleteSeatsAction` in `src/features/seats/actions.ts`, `deleteSeatsByIds` in `src/features/seats/db.ts` |
 | grant and revoke outcomes | `grantStripeOffer`, `revokeStripeOffer` in `src/features/seats/offer-fulfillment.ts`, `grantOffer`, `revokeOffer` in `src/lib/integrations/kajabi.ts` |
-| delivery steps, ledger claims, marker | `fulfillInvoiceSeats` in `src/features/billing/core.ts`, every export of `src/features/billing/db.ts`, `createMissingSeatsForCourse` in `src/features/seats/db.ts` |
+| delivery steps, line claim lease and takeover, fenced seat transaction, marker | `fulfillInvoiceSeats` in `src/features/billing/core.ts`, every export of `src/features/billing/db.ts` (`INVOICE_LINE_LEASE_MS`, `claimInvoiceLine`, `fulfillClaimedInvoiceLine`, `releaseInvoiceLine`), `createMissingSeatsForCourse` in `src/features/seats/db.ts` |
 | HTTP status Stripe sees | `handleInvoiceFulfillment` in `src/features/billing/api.ts`, `POST` in `src/app/api/stripe/route.ts` |
 
 To see whether a change needs this skill:
 
 ```sh
-git diff --name-only 078ca78 -- src/features/learners/actions.ts src/features/seats/actions.ts src/features/seats/core.ts src/features/seats/db.ts src/features/seats/offer-fulfillment.ts src/lib/integrations/kajabi.ts src/features/billing/core.ts src/features/billing/db.ts src/features/billing/api.ts src/app/api/stripe/route.ts
+git diff --name-only 6653406 -- src/features/learners/actions.ts src/features/seats/actions.ts src/features/seats/core.ts src/features/seats/db.ts src/features/seats/offer-fulfillment.ts src/lib/integrations/kajabi.ts src/features/billing/core.ts src/features/billing/db.ts src/features/billing/api.ts src/app/api/stripe/route.ts
 ```
 
 If it lists a file and the diff touches a function in the table, recheck the model.
@@ -74,7 +74,7 @@ Each trace step names the function it stands for. Walk the trace against the cod
 
 ## Bounds and what is left out
 
-Two seats, three learners, at most three concurrent requests, two invoice lines, two Stripe deliveries, one injected fault per run. Bugs that need more actors or more faults are not covered. `docs/seat-fulfillment-model.md` lists what the model abstracts away.
+Two seats, three learners, at most three concurrent requests, two invoice lines, up to three Stripe deliveries, one injected fault per run. Bugs that need more actors or more faults are not covered. `docs/seat-fulfillment-model.md` lists what the model abstracts away.
 
 ## Open findings at the sync commit
 

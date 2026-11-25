@@ -3,18 +3,21 @@ import type { Variant } from "./seat-assignment";
 
 type LineId = "l1" | "l2";
 type CourseId = "c1" | "c2";
-type LineClaim = "absent" | "claimed" | "fulfilled";
 type FaultKind = "throw" | "crash";
 
+type LineClaim =
+  | { status: "claimed"; owner: number; expired: boolean; txOpen: boolean }
+  | { status: "fulfilled" };
+
 type At =
-  | "claimInvoiceLine"
-  | "isInvoiceLineFulfilled"
+  | "claimInvoiceLine(create)"
+  | "claimInvoiceLine(takeover)"
+  | "claimInvoiceLine(read)"
   | "products.retrieve"
-  | "createMissingSeatsForCourse(count)"
-  | "createMissingSeatsForCourse(createMany)"
+  | "fulfillClaimedInvoiceLine(fence)"
+  | "fulfillClaimedInvoiceLine(commit)"
   | "createEmptySeatsForCourse"
   | "sendSeatsAvailableEmail"
-  | "markInvoiceLineFulfilled"
   | "releaseInvoiceLine"
   | "claimInvoiceFulfilledMarker"
   | "invoices.update"
@@ -50,6 +53,7 @@ export type FulfillmentScenario = {
   faults: number;
   faultKinds: FaultKind[];
   overlappingDeliveries: boolean;
+  leaseExpiresAnytime: boolean;
 };
 
 type Step = Transition<FulfillmentState>;
@@ -67,19 +71,28 @@ const fullyMinted = (state: FulfillmentState, scenario: FulfillmentScenario) =>
     ([course, quantity]) => (state.seats[course] ?? 0) >= quantity,
   );
 
+const describeClaim = (claim: LineClaim | undefined) => {
+  if (!claim) return "absent";
+  if (claim.status === "fulfilled") return "fulfilled";
+  return `claimed by ${claim.owner}${claim.expired ? " (lease expired)" : ""}${claim.txOpen ? " (tx open)" : ""}`;
+};
+
 export const fulfillmentModel = (
   scenario: FulfillmentScenario,
   variant: Variant,
 ): Model<FulfillmentState> => {
   const lineAt = (index: number) => scenario.lines[index];
   const firstStep: At =
-    variant === "current" ? "claimInvoiceLine" : "products.retrieve";
+    variant === "current" ? "claimInvoiceLine(create)" : "products.retrieve";
 
   const deliverySteps = (state: FulfillmentState, index: number): Step[] => {
     const delivery = state.deliveries[index];
     const line = lineAt(delivery.line);
     const name = `delivery ${delivery.attempt}`;
     const where = line ? `${line.id}` : "invoice";
+    const claim = line ? state.claims[line.id] : undefined;
+    const ownsClaim =
+      claim?.status === "claimed" && claim.owner === delivery.attempt;
 
     const step = (
       label: string,
@@ -104,8 +117,12 @@ export const fulfillmentModel = (
         goto(own, firstStep, own.line + 1);
         return;
       }
-      if (variant === "pre-8742afc" || !own.everyLineFulfilled) {
+      if (variant === "pre-8742afc") {
         respond(own, 200);
+        return;
+      }
+      if (!own.everyLineFulfilled) {
+        respond(own, 400);
         return;
       }
       goto(own, "claimInvoiceFulfilledMarker", own.line);
@@ -119,6 +136,11 @@ export const fulfillmentModel = (
         next: update(state, (draft) => {
           draft.faultsLeft--;
           draft.deliveries.splice(index, 1);
+          for (const held of Object.values(draft.claims)) {
+            if (held?.status === "claimed" && held.owner === delivery.attempt) {
+              held.txOpen = false;
+            }
+          }
         }),
       });
     }
@@ -139,36 +161,67 @@ export const fulfillmentModel = (
       goto(own, variant === "current" ? "releaseInvoiceLine" : "respond"),
     );
     const legacyThrow = throws(", responds 400", (_, own) => respond(own, 400));
+    const respondOnThrow = throws(", responds 400", (_, own) =>
+      respond(own, 400),
+    );
 
     switch (delivery.at) {
-      case "claimInvoiceLine": {
-        const claim = state.claims[line.id] ?? "absent";
+      case "claimInvoiceLine(create)":
         return [
           step(
-            `claimInvoiceLine(${line.id}) ${claim === "absent" ? "won" : `lost (${claim})`}`,
+            `claimInvoiceLine(${line.id}) insert ${claim ? `fails (${describeClaim(claim)})` : "won"}`,
             (draft, own) => {
-              if (claim === "absent") {
-                draft.claims[line.id] = "claimed";
-                goto(own, "products.retrieve");
-              } else {
-                goto(own, "isInvoiceLineFulfilled");
+              if (claim) {
+                goto(own, "claimInvoiceLine(takeover)");
+                return;
               }
+              draft.claims[line.id] = {
+                status: "claimed",
+                owner: own.attempt,
+                expired: false,
+                txOpen: false,
+              };
+              goto(own, "products.retrieve");
             },
           ),
-          ...throws(", responds 400", (_, own) => respond(own, 400)),
+          ...respondOnThrow,
+          ...faults,
+        ];
+      case "claimInvoiceLine(takeover)": {
+        if (claim?.status === "claimed" && claim.txOpen) return faults;
+        const expired = claim?.status === "claimed" && claim.expired;
+        return [
+          step(
+            `claimInvoiceLine(${line.id}) takeover ${expired ? `won from ${describeClaim(claim)}` : `matches nothing (${describeClaim(claim)})`}`,
+            (draft, own) => {
+              if (!expired) {
+                goto(own, "claimInvoiceLine(read)");
+                return;
+              }
+              draft.claims[line.id] = {
+                status: "claimed",
+                owner: own.attempt,
+                expired: false,
+                txOpen: false,
+              };
+              goto(own, "products.retrieve");
+            },
+          ),
+          ...respondOnThrow,
           ...faults,
         ];
       }
-      case "isInvoiceLineFulfilled": {
-        const fulfilled = state.claims[line.id] === "fulfilled";
+      case "claimInvoiceLine(read)": {
+        const fulfilled = claim?.status === "fulfilled";
         return [
           step(
-            `isInvoiceLineFulfilled(${line.id}) is ${fulfilled}${fulfilled ? "" : ", skips the line as held elsewhere"}`,
+            `claimInvoiceLine(${line.id}) reads ${describeClaim(claim)}${fulfilled ? ", skips the line" : ", the line is held elsewhere"}`,
             (_, own) => {
               if (!fulfilled) own.everyLineFulfilled = false;
               nextLine(own);
             },
           ),
+          ...respondOnThrow,
           ...faults,
         ];
       }
@@ -180,48 +233,65 @@ export const fulfillmentModel = (
               goto(
                 own,
                 variant === "current"
-                  ? "createMissingSeatsForCourse(count)"
+                  ? "fulfillClaimedInvoiceLine(fence)"
                   : "createEmptySeatsForCourse",
               ),
           ),
           ...(variant === "current" ? releaseOnThrow : legacyThrow),
           ...faults,
         ];
-      case "createMissingSeatsForCourse(count)": {
+      case "fulfillClaimedInvoiceLine(fence)": {
+        if (!ownsClaim) {
+          return [
+            step(
+              `fulfillClaimedInvoiceLine(${line.id}) fence fails (${describeClaim(claim)}), tx aborts`,
+              (_, own) => goto(own, "releaseInvoiceLine"),
+            ),
+            ...faults,
+          ];
+        }
         const missing = line.quantity - (state.seats[line.course] ?? 0);
         return [
           step(
-            `createMissingSeatsForCourse(${line.course}) counts ${state.seats[line.course] ?? 0}, missing ${missing}`,
-            (_, own) => {
-              if (missing < 1) {
-                goto(own, "sendSeatsAvailableEmail");
-                return;
-              }
-              own.missing = missing;
-              goto(own, "createMissingSeatsForCourse(createMany)");
+            `fulfillClaimedInvoiceLine(${line.id}) fence holds, tx counts ${state.seats[line.course] ?? 0} seats for ${line.course}`,
+            (draft, own) => {
+              const held = draft.claims[line.id];
+              if (held?.status === "claimed") held.txOpen = true;
+              own.missing = Math.max(missing, 0);
+              goto(own, "fulfillClaimedInvoiceLine(commit)");
             },
           ),
+          ...releaseOnThrow,
           ...faults,
         ];
       }
-      case "createMissingSeatsForCourse(createMany)":
+      case "fulfillClaimedInvoiceLine(commit)":
+        return [
+          step(
+            `fulfillClaimedInvoiceLine(${line.id}) commits ${delivery.missing} seats for ${line.course} and the fulfilled mark`,
+            (draft, own) => {
+              draft.seats[line.course] =
+                (draft.seats[line.course] ?? 0) + own.missing;
+              draft.claims[line.id] = { status: "fulfilled" };
+              goto(own, "sendSeatsAvailableEmail");
+            },
+          ),
+          ...throws(", tx aborts", (draft, own) => {
+            const held = draft.claims[line.id];
+            if (held?.status === "claimed") held.txOpen = false;
+            goto(own, "releaseInvoiceLine");
+          }),
+          ...faults,
+        ];
       case "createEmptySeatsForCourse": {
-        const count =
-          delivery.at === "createEmptySeatsForCourse"
-            ? line.quantity
-            : delivery.missing;
+        const count = line.quantity;
         const steps: Step[] = [
           step(
             `seat.createMany inserts ${count} for ${line.course}`,
             (draft, own) => {
               draft.seats[line.course] =
                 (draft.seats[line.course] ?? 0) + count;
-              goto(
-                own,
-                variant === "current"
-                  ? "sendSeatsAvailableEmail"
-                  : "invoices.update",
-              );
+              goto(own, "invoices.update");
             },
           ),
         ];
@@ -234,8 +304,7 @@ export const fulfillmentModel = (
                   draft.faultsLeft--;
                   draft.seats[line.course] =
                     (draft.seats[line.course] ?? 0) + inserted;
-                  if (variant === "current") goto(own, "releaseInvoiceLine");
-                  else respond(own, 400);
+                  respond(own, 400);
                 },
               ),
             );
@@ -247,30 +316,21 @@ export const fulfillmentModel = (
         return [
           step(`sendSeatsAvailableEmail (${line.id})`, (draft, own) => {
             draft.emails[line.id] = (draft.emails[line.id] ?? 0) + 1;
-            if (variant === "current") goto(own, "markInvoiceLineFulfilled");
-            else nextLine(own);
-          }),
-          ...(variant === "current" ? releaseOnThrow : legacyThrow),
-          ...faults,
-        ];
-      case "markInvoiceLineFulfilled":
-        return [
-          step(`markInvoiceLineFulfilled(${line.id})`, (draft, own) => {
-            draft.claims[line.id] = "fulfilled";
             nextLine(own);
           }),
-          ...releaseOnThrow,
+          ...(variant === "current" ? releaseOnThrow : legacyThrow),
           ...faults,
         ];
       case "releaseInvoiceLine":
         return [
           step(
-            `releaseInvoiceLine(${line.id}), rethrows, responds 400`,
+            `releaseInvoiceLine(${line.id}) ${ownsClaim ? "deletes its claim" : `matches nothing (${describeClaim(claim)})`}, rethrows, responds 400`,
             (draft, own) => {
-              draft.claims[line.id] = "absent";
+              if (ownsClaim) delete draft.claims[line.id];
               respond(own, 400);
             },
           ),
+          ...throws(", rethrows, responds 400", (_, own) => respond(own, 400)),
           ...faults,
         ];
       case "claimInvoiceFulfilledMarker": {
@@ -287,7 +347,7 @@ export const fulfillmentModel = (
               goto(own, "invoices.update");
             },
           ),
-          ...throws(", responds 400", (_, own) => respond(own, 400)),
+          ...respondOnThrow,
           ...faults,
         ];
       }
@@ -328,18 +388,42 @@ export const fulfillmentModel = (
     }
   };
 
+  const leaseSteps = (state: FulfillmentState): Step[] =>
+    scenario.leaseExpiresAnytime
+      ? scenario.lines.flatMap((line) => {
+          const claim = state.claims[line.id];
+          if (claim?.status !== "claimed" || claim.expired) return [];
+          return [
+            {
+              step: `lease on ${line.id} expires (${describeClaim(claim)})`,
+              next: update(state, (draft) => {
+                const held = draft.claims[line.id];
+                if (held?.status === "claimed") held.expired = true;
+              }),
+            },
+          ];
+        })
+      : [];
+
   const stripeSteps = (state: FulfillmentState): Step[] => {
+    const attempt = state.attempts + 1;
+    const last = attempt === scenario.maxAttempts;
     const mayDeliver =
       !state.acked &&
-      state.attempts < scenario.maxAttempts &&
-      (scenario.overlappingDeliveries || state.deliveries.length === 0);
+      attempt <= scenario.maxAttempts &&
+      (state.deliveries.length === 0 ||
+        (scenario.overlappingDeliveries && !last));
     if (!mayDeliver) return [];
-    const attempt = state.attempts + 1;
     return [
       {
-        step: `Stripe delivers invoice.paid (attempt ${attempt}, snapshot metadata.fulfilled unset)`,
+        step: `Stripe delivers invoice.paid (attempt ${attempt}${last ? ", the last: hours later, every lease expired" : ""}, snapshot metadata.fulfilled unset)`,
         next: update(state, (draft) => {
           draft.attempts = attempt;
+          if (last) {
+            for (const claim of Object.values(draft.claims)) {
+              if (claim?.status === "claimed") claim.expired = true;
+            }
+          }
           draft.deliveries.push({
             attempt,
             at: firstStep,
@@ -367,6 +451,7 @@ export const fulfillmentModel = (
     },
     next: (state) => [
       ...stripeSteps(state),
+      ...leaseSteps(state),
       ...state.deliveries.flatMap((_, index) => deliverySteps(state, index)),
     ],
     properties: [
@@ -410,7 +495,7 @@ export const fulfillmentModel = (
             `${course}=${state.seats[course] ?? 0}/${quantity}`,
         )
         .join(", ")}; line claims ${scenario.lines
-        .map((line) => `${line.id}=${state.claims[line.id] ?? "absent"}`)
+        .map((line) => `${line.id}=${describeClaim(state.claims[line.id])}`)
         .join(", ")}; emails ${scenario.lines
         .map((line) => `${line.id}=${state.emails[line.id] ?? 0}`)
         .join(
@@ -434,6 +519,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     faults: 1,
     faultKinds: ["throw"],
     overlappingDeliveries: false,
+    leaseExpiresAnytime: false,
   },
   {
     name: "crash-mid-delivery",
@@ -444,16 +530,40 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     faults: 1,
     faultKinds: ["crash"],
     overlappingDeliveries: false,
+    leaseExpiresAnytime: false,
   },
   {
     name: "overlapping-redelivery",
     story:
-      "Stripe redelivers invoice.paid while the first delivery still runs, and one step throws once.",
+      "Stripe redelivers invoice.paid while the first delivery still runs, one step throws once, and a last retry comes later.",
     lines: twoCourses,
-    maxAttempts: 2,
+    maxAttempts: 3,
     faults: 1,
     faultKinds: ["throw"],
     overlappingDeliveries: true,
+    leaseExpiresAnytime: false,
+  },
+  {
+    name: "lease-takeover",
+    story:
+      "The process dies once holding a line claim; a retry may come before or after the lease expires, and a last retry comes after (issue #254).",
+    lines: twoCourses,
+    maxAttempts: 3,
+    faults: 1,
+    faultKinds: ["crash"],
+    overlappingDeliveries: false,
+    leaseExpiresAnytime: true,
+  },
+  {
+    name: "slow-delivery-takeover",
+    story:
+      "A delivery is slow, not dead: its lease expires while it still runs, a redelivery takes its lines over, and one step throws or the process dies once (issue #254).",
+    lines: twoCourses,
+    maxAttempts: 3,
+    faults: 1,
+    faultKinds: ["throw", "crash"],
+    overlappingDeliveries: true,
+    leaseExpiresAnytime: true,
   },
   {
     name: "same-course-lines",
@@ -467,5 +577,6 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     faults: 0,
     faultKinds: [],
     overlappingDeliveries: false,
+    leaseExpiresAnytime: false,
   },
 ];
