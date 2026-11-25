@@ -7,5 +7,8 @@ export const GET = async (_request: Request, context: Context) => {
   await requireSysAdmin();
   const { quoteId } = await context.params;
 
-  return quotePdfResponse(quoteId, () => true);
+  return quotePdfResponse(quoteId, {
+    canDownload: () => true,
+    showStripeErrors: true,
+  });
 };
