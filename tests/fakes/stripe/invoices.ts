@@ -24,6 +24,12 @@ import {
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
+import {
+  allocateDiscount,
+  computeTax,
+  serializeAutomaticTax,
+  type TaxLine,
+} from "./tax";
 
 /** Invoices and their line items. */
 
@@ -150,6 +156,7 @@ function serializeLine(
   store: StripeStore,
   invoice: InvoiceRecord,
   line: InvoiceLineRecord,
+  taxes: TaxLine[],
 ): Record<string, unknown> {
   const price = store.prices.get(line.price);
 
@@ -164,7 +171,7 @@ function serializeLine(
     livemode: false,
     metadata: {},
     discountable: true,
-    taxes: [],
+    taxes,
     pricing: price
       ? {
           type: "price_details",
@@ -186,7 +193,17 @@ export function serializeInvoice(
 ): Record<string, unknown> {
   const subtotal = invoice.lines.reduce((sum, line) => sum + line.amount, 0);
   const discount = couponDiscount(store, invoice.coupon, subtotal);
-  const total = subtotal - discount;
+  const tax = computeTax(
+    store,
+    store.customers.get(invoice.customer),
+    allocateDiscount(
+      invoice.lines.map((line) => line.amount),
+      discount,
+    ),
+    invoice.automatic_tax,
+  );
+  const total = subtotal - discount + tax.exclusiveTax;
+  const totalExcludingTax = subtotal - discount - tax.inclusiveTax;
 
   return {
     id: invoice.id,
@@ -201,7 +218,10 @@ export function serializeInvoice(
     collection_method: invoice.collection_method,
     due_date: invoice.due_date,
     auto_advance: invoice.auto_advance,
-    automatic_tax: { enabled: invoice.automatic_tax, status: null },
+    automatic_tax: {
+      ...serializeAutomaticTax(invoice.automatic_tax, tax.status),
+      disabled_reason: null,
+    },
     payment_settings: {
       payment_method_types: invoice.payment_method_types,
     },
@@ -211,10 +231,10 @@ export function serializeInvoice(
       ? [{ amount: discount, discount: `di_${invoice.id}` }]
       : [],
     subtotal,
-    subtotal_excluding_tax: subtotal,
-    total_taxes: [],
+    subtotal_excluding_tax: subtotal - tax.inclusiveTax,
+    total_taxes: tax.totalTaxes,
     total,
-    total_excluding_tax: total,
+    total_excluding_tax: totalExcludingTax,
     amount_due: total,
     amount_paid: 0,
     amount_remaining: total,
@@ -235,7 +255,9 @@ export function serializeInvoice(
       voided_at: null,
     },
     lines: list(
-      invoice.lines.map((line) => serializeLine(store, invoice, line)),
+      invoice.lines.map((line, index) =>
+        serializeLine(store, invoice, line, tax.lineTaxes[index]),
+      ),
       `/v1/invoices/${invoice.id}/lines`,
     ),
   };
