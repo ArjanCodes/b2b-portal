@@ -189,7 +189,7 @@ export const countTwoFactorAttemptsSince = async (
   db.twoFactorAttempt.count({ where: { userId, attemptedAt: { gte: since } } });
 
 export const deleteTwoFactorAttempt = async (id: string) => {
-  await db.twoFactorAttempt.delete({ where: { id } });
+  await db.twoFactorAttempt.deleteMany({ where: { id } });
 };
 
 export const deleteTwoFactorAttemptsBefore = async (

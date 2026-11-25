@@ -18,23 +18,25 @@ import { formatUnixDate } from "@/lib/helpers/date";
 import { cn } from "@/lib/utils";
 
 const ORGANIZATION_GRID =
-  "grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_9.5rem_1.25rem]";
+  "grid-cols-[minmax(0,1fr)_auto] gap-y-1 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1.5fr)_minmax(0,0.8fr)_9.5rem_1.25rem]";
 
 const ITEM_GRID =
-  "grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_10.75rem]";
+  "grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 xl:grid-cols-[minmax(0,1.3fr)_7.5rem_minmax(0,1.6fr)_9.5rem_10.75rem]";
 
 const Age = (props: {
   age: string;
   isStale: boolean;
   staleAfterDays: number;
+  className?: string;
 }) => {
-  const { age, isStale, staleAfterDays } = props;
+  const { age, isStale, staleAfterDays, className } = props;
 
   return (
     <span
       className={cn(
         "flex items-center gap-1.5 text-[13px] tabular-nums",
         isStale ? "font-medium text-stale" : "text-muted-foreground",
+        className,
       )}
       title={isStale ? `Waiting longer than ${staleAfterDays} days` : undefined}
     >
@@ -58,18 +60,19 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
         )}
       >
         <span className="truncate text-sm font-semibold">{row.name}</span>
-        <span className="truncate text-[13px] text-secondary-foreground">
+        <span className="order-3 truncate text-[13px] text-secondary-foreground xl:order-none">
           {row.adminEmail}
         </span>
-        <span className="truncate text-[13px] text-muted-foreground">
+        <span className="order-4 truncate text-right text-[13px] text-muted-foreground xl:order-none xl:text-left">
           {row.country}
         </span>
         <Age
+          className="order-2 justify-self-end xl:order-none xl:justify-self-auto"
           age={row.age}
           isStale={row.isStale}
           staleAfterDays={STALE_AFTER_DAYS.organization}
         />
-        <ChevronRight className="size-4 text-muted-foreground" />
+        <ChevronRight className="hidden size-4 text-muted-foreground xl:block" />
       </Link>
     </li>
   );
@@ -88,6 +91,11 @@ const Lead = (props: {
     />
   );
 
+const ITEM_AMOUNT = "text-right xl:text-left";
+const ITEM_SUMMARY = "order-3 col-span-2 xl:order-none xl:col-span-1";
+const ITEM_AGE = "order-4 xl:order-none";
+const ITEM_ACTIONS = "order-5 flex justify-end gap-0.5 xl:order-none";
+
 export const InvoiceRow = (props: {
   row: LoadedInbox["draftInvoices"][number];
   lead?: string;
@@ -101,16 +109,26 @@ export const InvoiceRow = (props: {
         organizationName={row.organizationName}
         href={row.href}
       />
-      <RowAmount amount={row.amountTotal} currency={row.currency} />
-      <span className="truncate text-[13px] text-secondary-foreground">
+      <RowAmount
+        amount={row.amountTotal}
+        currency={row.currency}
+        className={ITEM_AMOUNT}
+      />
+      <span
+        className={cn(
+          "truncate text-[13px] text-secondary-foreground",
+          ITEM_SUMMARY,
+        )}
+      >
         {row.lineSummary}
       </span>
       <Age
+        className={ITEM_AGE}
         age={row.age}
         isStale={row.isStale}
         staleAfterDays={STALE_AFTER_DAYS.invoice}
       />
-      <div className="flex justify-end">
+      <div className={ITEM_ACTIONS}>
         <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
@@ -130,8 +148,12 @@ export const QuoteRow = (props: {
         organizationName={row.organizationName}
         href={row.href}
       />
-      <RowAmount amount={row.amountTotal} currency={row.currency} />
-      <div className="min-w-0">
+      <RowAmount
+        amount={row.amountTotal}
+        currency={row.currency}
+        className={ITEM_AMOUNT}
+      />
+      <div className={cn("min-w-0", ITEM_SUMMARY)}>
         <p className="truncate text-[13px] text-secondary-foreground">
           {row.lineSummary}
         </p>
@@ -140,11 +162,12 @@ export const QuoteRow = (props: {
         </p>
       </div>
       <Age
+        className={ITEM_AGE}
         age={row.age}
         isStale={row.isStale}
         staleAfterDays={STALE_AFTER_DAYS.quote}
       />
-      <div className="flex justify-end gap-0.5">
+      <div className={ITEM_ACTIONS}>
         <CancelQuote
           organizationId={row.organizationId}
           organizationName={row.organizationName}

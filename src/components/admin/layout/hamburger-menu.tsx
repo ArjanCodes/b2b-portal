@@ -33,7 +33,11 @@ export const AdminHamburgerMenu = (props: { inboxCount: number }) => {
           <span className="sr-only">Toggle navigation menu</span>
         </Button>
       </SheetTrigger>
-      <SheetContent side="left" className="flex flex-col overflow-y-auto">
+      <SheetContent
+        side="left"
+        aria-describedby={undefined}
+        className="flex flex-col overflow-y-auto"
+      >
         <SheetTitle className="sr-only">Navigation menu</SheetTitle>
         <nav className="grid gap-2 text-lg font-medium">
           <SheetClose asChild>
@@ -47,7 +51,11 @@ export const AdminHamburgerMenu = (props: { inboxCount: number }) => {
               {group.items.map((item) => (
                 <div key={item.href} className="grid gap-1">
                   <SheetClose asChild>
-                    <HamburgerMenuLink href={item.href} basePath={basePath}>
+                    <HamburgerMenuLink
+                      href={item.href}
+                      basePath={basePath}
+                      exact={item.isOrganizations}
+                    >
                       <item.icon className="size-5" />
                       {item.label}
                       {item.isInbox ? <InboxBadge count={inboxCount} /> : null}
@@ -62,6 +70,7 @@ export const AdminHamburgerMenu = (props: { inboxCount: number }) => {
                         <HamburgerMenuLink
                           href={organizationSectionHref(organization.id)}
                           basePath={basePath}
+                          exact
                         >
                           Overview
                         </HamburgerMenuLink>

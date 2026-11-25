@@ -35,9 +35,11 @@ import {
 import { loadQuotesList, type QuoteListRow } from "@/features/quotes/load";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const QUOTE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_15rem]";
+const QUOTE_COLUMNS = "xl:grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_15rem]";
 
-const QUOTE_ROW = `${ROW} ${QUOTE_GRID}`;
+const QUOTE_ROW = `${ROW} grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 ${QUOTE_COLUMNS}`;
+
+const QUOTE_HEADER = `hidden xl:grid ${QUOTE_COLUMNS}`;
 
 const STATUS_TONES: Record<QuoteListRow["statusLabel"], PillTone> = {
   Draft: "info",
@@ -53,10 +55,14 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
 
   return (
     <li className={QUOTE_ROW}>
-      <RowNumber caption={`Created ${formatUnixDate(row.createdAt)}`}>
+      <RowNumber
+        className="order-3 xl:order-none"
+        caption={`Created ${formatUnixDate(row.createdAt)}`}
+      >
         {row.number}
       </RowNumber>
       <RowOrganization
+        className="order-1 xl:order-none"
         organization={organization}
         customerId={row.customerId}
         detail={row.lineSummary}
@@ -65,12 +71,19 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
         amount={row.amountTotal}
         currency={row.currency}
         align="right"
+        className="order-2 xl:order-none"
       />
-      <StatusPill tone={STATUS_TONES[row.statusLabel]}>
+      <StatusPill
+        className="order-4 justify-self-end xl:order-none xl:justify-self-auto"
+        tone={STATUS_TONES[row.statusLabel]}
+      >
         {row.statusLabel}
       </StatusPill>
-      <RowDate>{formatUnixDate(row.expiresAt)}</RowDate>
-      <div className="flex justify-end gap-0.5">
+      <RowDate className="order-5 xl:order-none">
+        <span className="xl:hidden">Expires </span>
+        {formatUnixDate(row.expiresAt)}
+      </RowDate>
+      <div className="order-6 xl:order-none flex justify-end gap-0.5">
         {row.statusLabel === "Open" && organization ? (
           <>
             <AcceptQuote
@@ -179,7 +192,7 @@ export const QuotesList = async (props: Props) => {
         title={title}
         count={total}
         columns={{
-          className: QUOTE_GRID,
+          className: QUOTE_HEADER,
           headers: [
             "Number",
             "Organization",

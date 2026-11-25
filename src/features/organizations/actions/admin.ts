@@ -289,6 +289,7 @@ export const updateOrganizationStatusAction = sysAdminActionClient
       await recordEvent({
         organizationId,
         actorUserId: ctx.user.id,
+        dedupeKey: `organization_approved:${organizationId}`,
         payload: {
           type: "organization_approved",
           organizationName: organization.name,

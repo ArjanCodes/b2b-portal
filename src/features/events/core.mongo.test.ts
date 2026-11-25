@@ -279,6 +279,44 @@ describe("recordEvent against MongoDB", () => {
     );
   });
 
+  it("logs a throwing describe without failing the caller after the insert", async () => {
+    const errorSpy = spyLoggerError();
+    const teamsSink = vi.fn().mockResolvedValue(undefined);
+    const { config } = await import("@/config");
+    vi.spyOn(
+      config.featureFlags,
+      "automaticallyFinalizeInvoice",
+      "get",
+    ).mockImplementation(() => {
+      throw new Error("describe exploded");
+    });
+    const organizationId = objectId();
+
+    const result = await eventsCore.recordEvent(
+      {
+        organizationId,
+        payload: {
+          type: "order_placed",
+          organizationName: "Acme",
+          invoiceId: "in_1",
+          productName: "Pro Course",
+          quantity: 1,
+          invoiceTotal: 1000,
+          currency: "eur",
+          invoiceFinalizationPolicy: "AUTOMATIC",
+        },
+      },
+      { sinks: { teams: teamsSink } },
+    );
+
+    expect(result.status).toBe("recorded");
+    expect(await db.event.count({ where: { organizationId } })).toBe(1);
+    expect(teamsSink).not.toHaveBeenCalled();
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("describe exploded"),
+    );
+  });
+
   it("returns the result and runs the next sink when a sink throws synchronously", async () => {
     const errorSpy = spyLoggerError();
     const throwingSink = vi.fn(() => {
