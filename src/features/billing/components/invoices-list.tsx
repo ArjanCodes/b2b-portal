@@ -33,9 +33,12 @@ import { getOrganizationOptions } from "@/features/organizations/db";
 import { customerFilterFor } from "@/features/organizations/list-rows";
 import { formatUnixDate } from "@/lib/helpers/date";
 
-const INVOICE_GRID = "grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_8.5rem]";
+const INVOICE_COLUMNS =
+  "xl:grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_8.5rem]";
 
-const INVOICE_ROW = `${ROW} ${INVOICE_GRID}`;
+const INVOICE_ROW = `${ROW} grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 ${INVOICE_COLUMNS}`;
+
+const INVOICE_HEADER = `hidden xl:grid ${INVOICE_COLUMNS}`;
 
 const STATUS_TONES: Record<InvoiceListRow["status"], PillTone> = {
   draft: "attention",
@@ -50,10 +53,14 @@ const InvoiceRow = (props: { row: InvoiceListRow }) => {
 
   return (
     <li className={INVOICE_ROW}>
-      <RowNumber caption={`Created ${formatUnixDate(row.createdAt)}`}>
+      <RowNumber
+        className="order-3 xl:order-none"
+        caption={`Created ${formatUnixDate(row.createdAt)}`}
+      >
         {row.number}
       </RowNumber>
       <RowOrganization
+        className="order-1 xl:order-none"
         organization={row.organization}
         customerId={row.customerId}
         detail={row.lineSummary}
@@ -62,14 +69,25 @@ const InvoiceRow = (props: { row: InvoiceListRow }) => {
         amount={row.amountTotal}
         currency={row.currency}
         align="right"
+        className="order-2 xl:order-none"
       />
-      <StatusPill tone={STATUS_TONES[row.status]}>
+      <StatusPill
+        className="order-4 justify-self-end xl:order-none xl:justify-self-auto"
+        tone={STATUS_TONES[row.status]}
+      >
         {INVOICE_STATUS_LABELS[row.status]}
       </StatusPill>
-      <RowDate>
-        {row.dueDate ? formatUnixDate(row.dueDate) : "No due date"}
+      <RowDate className="order-5 xl:order-none">
+        {row.dueDate ? (
+          <>
+            <span className="xl:hidden">Due </span>
+            {formatUnixDate(row.dueDate)}
+          </>
+        ) : (
+          "No due date"
+        )}
       </RowDate>
-      <div className="flex justify-end">
+      <div className="order-6 xl:order-none flex justify-end">
         <OpenInStripe href={row.dashboardUrl} />
       </div>
     </li>
@@ -162,7 +180,7 @@ export const InvoicesList = async (props: Props) => {
         title={title}
         count={total}
         columns={{
-          className: INVOICE_GRID,
+          className: INVOICE_HEADER,
           headers: [
             "Number",
             "Organization",
