@@ -124,7 +124,17 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(page.getByRole("button", { name: "Uninvite" })).toHaveCount(0);
     await assertNoHorizontalOverflow(page);
 
-    await page.goto("/dashboard/organization/members/add");
+    const addResponse = page.waitForResponse((response) =>
+      response.url().includes("/dashboard/organization/members/add"),
+    );
+    await page.evaluate(() => {
+      const nextWindow = window as unknown as {
+        next: { router: { push: (href: string) => void } };
+      };
+      nextWindow.next.router.push("/dashboard/organization/members/add");
+    });
+    await addResponse;
+    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/dashboard\/organization\/members$/);
     await expect(
       page.getByRole("heading", { name: "Add a member" }),
