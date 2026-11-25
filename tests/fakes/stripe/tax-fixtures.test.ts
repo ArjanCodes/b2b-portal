@@ -6,7 +6,7 @@ import {
   invoiceTaxParts,
   TAX_CASES,
   TAX_FIXTURES_DIR,
-  TAX_PRICE,
+  TAX_UNIT_AMOUNT,
   type TaxAccountFixture,
   type TaxCaseFixture,
 } from "@/scripts/record-stripe-tax";
@@ -97,11 +97,14 @@ describe.skipIf(!recorded)(
     )("%s", async (name, taxCase) => {
       fake.stripe.configureTax(settingsFrom(readFixture("account")));
       const { priceId } = fake.stripe.seedProduct({
-        currency: TAX_PRICE.currency,
-        unitAmount: TAX_PRICE.unitAmount,
+        currency: taxCase.currency,
+        unitAmount: TAX_UNIT_AMOUNT[taxCase.currency],
       });
 
-      const { invoice } = await draftTaxInvoice(priceId, taxCase);
+      const invoice = await draftTaxInvoice(priceId, taxCase, {
+        customerIds: [],
+        invoiceIds: [],
+      });
 
       expect({ case: taxCase, invoice: invoiceTaxParts(invoice) }).toEqual(
         readFixture<TaxCaseFixture>(name),

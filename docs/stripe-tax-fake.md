@@ -7,7 +7,7 @@ The portal creates invoices and quotes with `automatic_tax[enabled]=true`, so St
 | Customer | Tax | `taxability_reason` |
 |---|---|---|
 | Same country as the head office, with or without a VAT ID | Head office rate | `standard_rated` |
-| Other EU country, with an `eu_vat` tax ID | 0, on the full amount | `reverse_charge` |
+| Other EU country, with an `eu_vat` tax ID in a valid format from a country other than the head office | 0, on the full amount | `reverse_charge` |
 | Other EU country, no tax ID, seller has Union OSS or a registration there | Customer country rate | `standard_rated` |
 | Other EU country, no tax ID, head office registration uses `small_seller` | Head office rate | `standard_rated` |
 | Other EU country, no tax ID, none of the above | 0, `taxable_amount` 0 | `not_collecting` |
@@ -17,7 +17,7 @@ The portal creates invoices and quotes with `automatic_tax[enabled]=true`, so St
 Sources:
 
 - Same-country sales use the local rate, and reverse charge is cross-border only: https://docs.stripe.com/tax/supported-countries/european-union
-- Reverse charge follows from a tax ID and the jurisdictions: same page.
+- Reverse charge follows from a tax ID and the jurisdictions: same page. Stripe Tax applies it "when the tax ID has the required number format, regardless of the government verification result", and a domestic tax ID makes the sale B2C: https://docs.stripe.com/invoicing/customer/tax-ids
 - Without a registration in the customer's location, tax is zero: https://docs.stripe.com/tax/invoicing
 - `not_collecting` means "You must register before collecting tax in a jurisdiction": https://docs.stripe.com/tax/zero-tax
 - Small seller and Union OSS registrations: https://docs.stripe.com/tax/registering
@@ -34,7 +34,7 @@ Nobody has checked these defaults against the live account. The recorder below d
 
 ## Checking the fake against real Stripe
 
-`src/scripts/record-stripe-tax.ts` reads the account's tax settings and registrations and creates one draft invoice per case through the portal's own invoice functions. It then saves the tax parts of each response to `tests/fakes/stripe/fixtures/tax/` and deletes what it created. It archives the product, because Stripe does not allow a product with a price to be deleted. It refuses to run without a `sk_test_` key.
+`src/scripts/record-stripe-tax.ts` reads the account's tax settings and registrations and creates one draft invoice per case through the portal's own customer and invoice functions. It then saves the tax parts of each response to `tests/fakes/stripe/fixtures/tax/` and deletes what it created, even when a case fails. It archives the product and its prices, because Stripe does not allow a product with a price to be deleted. The prices are not the product's default price, because "the default price must be an active price" (https://docs.stripe.com/products-prices/manage-prices). The discounted case leaves the portal's `org-discount-10` coupon, which the app would create anyway. It refuses to run without a `sk_test_` key.
 
 Use a test mode account whose Stripe Tax settings and registrations match live. Uncomment the `recordStripeTax` line in `src/scripts/runner.ts`, then run `pnpm dev:scripts --env <test mode env file>`.
 
