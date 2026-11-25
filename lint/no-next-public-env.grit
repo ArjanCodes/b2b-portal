@@ -1,0 +1,7 @@
+language js
+
+`process.env.$name` as $ref where {
+  $name <: r"NEXT_PUBLIC_.*",
+  $filename <: r".*src/.*",
+  register_diagnostic(span=$ref, message="Do not add NEXT_PUBLIC_ variables. Docker images build without runtime secrets, so Next.js inlines undefined. Compute the value on the server and pass it as a prop.", severity="error")
+}
