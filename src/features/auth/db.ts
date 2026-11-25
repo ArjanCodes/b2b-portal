@@ -123,6 +123,17 @@ export const updateUserById = async (
   return user;
 };
 
+export const getUserNamesByIds = async (ids: string[]) => {
+  if (ids.length === 0) return new Map<string, string>();
+
+  const users = await db.user.findMany({
+    where: { id: { in: ids } },
+    select: { id: true, name: true },
+  });
+
+  return new Map(users.map((user) => [user.id, user.name]));
+};
+
 export const getUsers = async () => {
   return db.user.findMany();
 };

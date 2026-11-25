@@ -3,10 +3,12 @@ import { type CreateEventResult, createEvent } from "@/features/events/db";
 import {
   type EventPayload,
   type EventType,
+  eventPayloadSchema,
   type RecordEventInput,
   recordEventInputSchema,
 } from "@/features/events/schema";
 import { bestEffort } from "@/lib/helpers/best-effort";
+import { formatAge } from "@/lib/helpers/date";
 import { logger } from "@/lib/helpers/logger";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
@@ -19,6 +21,9 @@ export const EVENT_ROUTES: Record<EventType, readonly EventSink[]> = {
   account_activated: ["teams", "feed"],
   order_placed: ["teams", "feed"],
   quote_requested: ["teams", "feed"],
+  organization_approved: ["feed"],
+  quote_accepted: ["feed"],
+  invoice_finalized: ["feed"],
 };
 
 export type EventFact = {
@@ -99,6 +104,49 @@ export function describe(event: {
         actionLabel: "Review draft quote",
       };
     }
+    case "organization_approved":
+      return {
+        title: "Organization approved",
+        text: `Organization ${payload.organizationName} was approved and can now sign in.`,
+        facts: [{ label: "Organization", value: payload.organizationName }],
+        href: `/admin/organizations/${organizationId}`,
+      };
+    case "quote_accepted": {
+      const quote = payload.quoteNumber ?? payload.quoteId;
+      const totalAmount = formatCurrencyFromCents(
+        payload.amountTotal,
+        payload.currency,
+      );
+
+      return {
+        title: "Quote accepted",
+        text: `Quote ${quote} for ${payload.organizationName} was accepted (total: ${totalAmount}).`,
+        facts: [
+          { label: "Organization", value: payload.organizationName },
+          { label: "Quote", value: quote },
+          { label: "Total", value: totalAmount },
+        ],
+        href: stripeDashboardUrl("quotes", payload.quoteId),
+      };
+    }
+    case "invoice_finalized": {
+      const invoice = payload.invoiceNumber ?? payload.invoiceId;
+      const totalAmount = formatCurrencyFromCents(
+        payload.invoiceTotal,
+        payload.currency,
+      );
+
+      return {
+        title: "Invoice finalized",
+        text: `Invoice ${invoice} for ${payload.organizationName} was finalized (total: ${totalAmount}).`,
+        facts: [
+          { label: "Organization", value: payload.organizationName },
+          { label: "Invoice", value: invoice },
+          { label: "Total", value: totalAmount },
+        ],
+        href: `/admin/organizations/${organizationId}`,
+      };
+    }
   }
 }
 
@@ -175,4 +223,64 @@ export async function recordEvent(
   }
 
   return { status: "recorded", eventId: created.event.id };
+}
+
+export const RECENT_ACTIVITY_LIMIT = 20;
+
+export type StoredEvent = {
+  id: string;
+  organizationId: string;
+  actorUserId: string | null;
+  payload: unknown;
+  createdAt: Date;
+};
+
+export type ActivityRow = {
+  id: string;
+  title: string;
+  text: string;
+  organization: { name: string; href: string };
+  actorName: string | null;
+  age: string;
+};
+
+export function buildActivityFeed(input: {
+  events: StoredEvent[];
+  actorNames: Map<string, string>;
+  now: Date;
+}): { rows: ActivityRow[]; invalidEventIds: string[] } {
+  const rows: ActivityRow[] = [];
+  const invalidEventIds: string[] = [];
+
+  for (const event of input.events.toSorted(
+    (a, b) => b.createdAt.getTime() - a.createdAt.getTime(),
+  )) {
+    const parsed = eventPayloadSchema.safeParse(event.payload);
+
+    if (!parsed.success) {
+      invalidEventIds.push(event.id);
+      continue;
+    }
+
+    const described = describe({
+      organizationId: event.organizationId,
+      payload: parsed.data,
+    });
+
+    rows.push({
+      id: event.id,
+      title: described.title,
+      text: described.text,
+      organization: {
+        name: parsed.data.organizationName,
+        href: `/admin/organizations/${event.organizationId}`,
+      },
+      actorName: event.actorUserId
+        ? (input.actorNames.get(event.actorUserId) ?? "Deleted user")
+        : null,
+      age: formatAge(input.now.getTime() - event.createdAt.getTime()),
+    });
+  }
+
+  return { rows, invalidEventIds };
 }

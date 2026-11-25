@@ -176,8 +176,11 @@ export const InboxGroup = (props: {
   );
 };
 
-export const Inbox = (props: { inbox: LoadedInbox }) => {
-  const { inbox } = props;
+export const Inbox = (props: {
+  inbox: LoadedInbox;
+  children?: React.ReactNode;
+}) => {
+  const { inbox, children } = props;
 
   return (
     <AdminPage>
@@ -220,6 +223,7 @@ export const Inbox = (props: { inbox: LoadedInbox }) => {
           </InboxGroup>
         </>
       )}
+      {children}
     </AdminPage>
   );
 };

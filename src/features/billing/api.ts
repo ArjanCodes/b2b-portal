@@ -6,10 +6,12 @@ import {
   stripeAddressToBillingAddress,
 } from "@/features/billing/core";
 import { INVOICE_FULFILLED_METADATA_KEY } from "@/features/billing/stripe";
+import { recordEvent } from "@/features/events/core";
 import {
   getOrganizationByStripeCustomerId,
   updateOrganizationById,
 } from "@/features/organizations/db";
+import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 
 /**
@@ -203,8 +205,37 @@ const handleInvoiceFulfillment = async (
   }
 };
 
-export const handleInvoiceFinalized = (event: Stripe.InvoiceFinalizedEvent) =>
-  handleInvoiceFulfillment(event.data.object, "INVOICE_FINALIZED");
+const recordInvoiceFinalized = (invoice: Stripe.Invoice) =>
+  bestEffort(`record invoice_finalized for ${invoice?.id}`, async () => {
+    const customerId =
+      typeof invoice?.customer === "string"
+        ? invoice.customer
+        : invoice?.customer?.id;
+    if (!customerId) return;
+
+    const organization = await getOrganizationByStripeCustomerId(customerId);
+    if (!organization) return;
+
+    await recordEvent({
+      organizationId: organization.id,
+      dedupeKey: `invoice_finalized:${invoice.id}`,
+      payload: {
+        type: "invoice_finalized",
+        organizationName: organization.name,
+        invoiceId: invoice.id,
+        invoiceNumber: invoice.number,
+        invoiceTotal: invoice.total,
+        currency: invoice.currency,
+      },
+    });
+  });
+
+export const handleInvoiceFinalized = async (
+  event: Stripe.InvoiceFinalizedEvent,
+) => {
+  await recordInvoiceFinalized(event.data.object);
+  return handleInvoiceFulfillment(event.data.object, "INVOICE_FINALIZED");
+};
 
 export const handleInvoicePaid = (event: Stripe.InvoicePaidEvent) =>
   handleInvoiceFulfillment(event.data.object, "PAYMENT_RECEIVED");

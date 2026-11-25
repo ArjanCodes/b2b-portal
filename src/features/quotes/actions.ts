@@ -103,7 +103,7 @@ export const createQuoteAction = sysAdminActionClient
 
 export const acceptQuoteAction = sysAdminActionClient
   .inputSchema(quoteIdSchema)
-  .action(async ({ parsedInput: { organizationId, quoteId } }) => {
+  .action(async ({ parsedInput: { organizationId, quoteId }, ctx }) => {
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
@@ -112,6 +112,19 @@ export const acceptQuoteAction = sysAdminActionClient
 
     const quote = await acceptQuote(quoteId);
     const invoice = generatedInvoiceOf(quote);
+
+    await recordEvent({
+      organizationId,
+      actorUserId: ctx.user.id,
+      payload: {
+        type: "quote_accepted",
+        organizationName: organization.name,
+        quoteId: quote.id,
+        quoteNumber: quote.number,
+        amountTotal: quote.amount_total,
+        currency: quote.currency ?? organization.currency,
+      },
+    });
 
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 

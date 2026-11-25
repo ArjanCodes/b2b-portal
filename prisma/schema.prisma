@@ -270,6 +270,9 @@ enum EventType {
   account_activated
   order_placed
   quote_requested
+  organization_approved
+  quote_accepted
+  invoice_finalized
 }
 
 /// Business events recorded once and fanned out to sinks.

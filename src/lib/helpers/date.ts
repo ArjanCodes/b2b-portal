@@ -87,3 +87,23 @@ export function formatDateTimeShort(date: Date): string {
 export function formatUnixDate(timestamp: number): string {
   return formatDateShort(new Date(timestamp * 1000));
 }
+
+const AGE_UNITS = [
+  { unit: "week", milliseconds: 7 * 24 * 60 * 60 * 1000 },
+  { unit: "day", milliseconds: 24 * 60 * 60 * 1000 },
+  { unit: "hour", milliseconds: 60 * 60 * 1000 },
+  { unit: "minute", milliseconds: 60 * 1000 },
+] as const satisfies {
+  unit: Intl.RelativeTimeFormatUnit;
+  milliseconds: number;
+}[];
+
+const relativeTime = new Intl.RelativeTimeFormat("en", { numeric: "auto" });
+
+export const formatAge = (elapsed: number) => {
+  const { unit, milliseconds } =
+    AGE_UNITS.find((candidate) => elapsed >= candidate.milliseconds) ??
+    AGE_UNITS[AGE_UNITS.length - 1];
+
+  return relativeTime.format(-Math.floor(elapsed / milliseconds), unit);
+};
