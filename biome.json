@@ -1,5 +1,12 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/stripe-invoice-wrapper.grit",
+    "./lint/no-stripe-in-client.grit",
+    "./lint/stripe-list-pagination.grit",
+    "./lint/no-prefetched-api-link.grit",
+    "./lint/no-raw-response-in-private-routes.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -9,10 +16,6 @@
     "ignoreUnknown": true,
     "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
   },
-  "plugins": [
-    "./lint/no-prefetched-api-link.grit",
-    "./lint/no-raw-response-in-private-routes.grit"
-  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

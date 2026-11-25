@@ -4,7 +4,6 @@ import type { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
 import { useWatch } from "react-hook-form";
-import type Stripe from "stripe";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -18,6 +17,7 @@ import {
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { updateBillingInformationAction } from "@/features/billing/actions";
+import type { TaxIdVerificationStatus } from "@/features/billing/core";
 import { updateBillingInformationSchema } from "@/features/billing/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ import { StatusIcon } from "./status-icon";
 
 type Props = {
   organization: Organization;
-  taxIdVerificationStatus?: Stripe.TaxId.Verification.Status | null;
+  taxIdVerificationStatus?: TaxIdVerificationStatus | null;
 };
 
 export const UpdateBillingForm = (props: Props) => {

@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from "vitest";
 import stripe from "@/lib/integrations/stripe";
-import { finalizeAndSendInvoice } from "./stripe";
+import { createInvoice, finalizeAndSendInvoice } from "./stripe";
 
 vi.mock("@/lib/integrations/stripe", () => ({
   default: {
     invoices: {
+      create: vi.fn(),
       finalizeInvoice: vi.fn(),
       update: vi.fn(),
       sendInvoice: vi.fn(),
@@ -33,6 +34,21 @@ describe("finalizeAndSendInvoice", () => {
     expect(calls).toEqual(["finalize", "update", "send"]);
     expect(stripe.invoices.update).toHaveBeenCalledWith("in_1", {
       auto_advance: true,
+    });
+  });
+});
+
+describe("createInvoice", () => {
+  it("always creates a draft that Stripe will not finalize on its own", async () => {
+    await createInvoice({
+      customer: "cus_1",
+      collection_method: "send_invoice",
+    });
+
+    expect(stripe.invoices.create).toHaveBeenCalledWith({
+      customer: "cus_1",
+      collection_method: "send_invoice",
+      auto_advance: false,
     });
   });
 });
