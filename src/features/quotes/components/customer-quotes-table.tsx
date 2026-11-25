@@ -44,7 +44,7 @@ const DownloadButton = (props: { quote: QuoteView }) => {
       ) : (
         <Download className="size-4" />
       )}
-      <span className="hidden sm:inline">PDF</span>
+      <span className="ml-1.5 hidden sm:inline">PDF</span>
     </Button>
   );
 };
@@ -78,7 +78,7 @@ export const CustomerQuotesTable = (props: { quotes: QuoteView[] }) => {
         ) : (
           quotes.map((quote) => (
             <TableRow key={quote.id}>
-              <TableCell>
+              <TableCell className="[overflow-wrap:anywhere]">
                 <div className="font-medium">{quote.number || "Draft"}</div>
                 <div className="text-muted-foreground">
                   {quote.seats} × {quote.courseName ?? "seats"}
@@ -98,7 +98,7 @@ export const CustomerQuotesTable = (props: { quotes: QuoteView[] }) => {
               <TableCell className="hidden md:table-cell">
                 {formatUnixDateShort(quote.expiresAt)}
               </TableCell>
-              <TableCell className="text-right tabular-nums">
+              <TableCell className="whitespace-nowrap text-right tabular-nums">
                 {formatCurrencyFromCents(quote.amountTotal, quote.currency)}
               </TableCell>
               <TableCell className="text-right">

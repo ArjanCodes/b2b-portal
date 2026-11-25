@@ -12,7 +12,6 @@ export const SubmitButton = () => {
 
   return (
     <Button
-      className="ml-auto"
       type="submit"
       disabled={submitStatus === "submitting"}
       form="create-order-form"
