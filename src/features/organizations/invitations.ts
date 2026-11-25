@@ -16,17 +16,9 @@ export interface CreateInvitationParams {
   role?: "ADMIN" | "USER";
 }
 
-/**
- * Creates and sends an invitation for a user to join an organization.
- * This function handles all validation checks and email sending.
- *
- * @throws {ActionError} If user already exists, invitation already exists, or validation fails
- * @returns The created invitation object
- */
 export async function createAndSendInvitation(params: CreateInvitationParams) {
   const { organizationId, organizationName, email, name, role } = params;
 
-  // Check if user already exists
   const existingUser = await getUserByEmail(email);
 
   if (existingUser) {
@@ -34,7 +26,6 @@ export async function createAndSendInvitation(params: CreateInvitationParams) {
     throw new ActionError("A user with this email already exists.");
   }
 
-  // Check if invitation already exists
   const existingInvitation = await getInvitationByEmail({
     email,
     organizationId,
@@ -47,7 +38,6 @@ export async function createAndSendInvitation(params: CreateInvitationParams) {
     throw new ActionError("Invitation already exists");
   }
 
-  // Generate invitation
   const invitation = await generateInvitation({
     organizationId,
     email,
@@ -59,7 +49,6 @@ export async function createAndSendInvitation(params: CreateInvitationParams) {
     `Invitation generated for ${email} in organization ${organizationId}`,
   );
 
-  // Render and send email
   const emailHtml = await render(
     OrganizationInviteMail({
       organizationName,

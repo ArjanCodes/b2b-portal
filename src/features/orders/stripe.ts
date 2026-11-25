@@ -4,12 +4,6 @@ import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { DomainError } from "@/lib/errors";
 import stripe from "@/lib/integrations/stripe";
 
-/**
- * Fetches the customer (with tax ids) needed to render the order page.
- * Returns a plain serializable object since it is passed down to client
- * components. The product is not needed here: the displayed price comes from
- * the course record, and product existence is validated at order time.
- */
 export const getOrderCustomer = cache(async (customerId: string) => {
   const customer = await getCustomerWithTaxIds(customerId);
 
@@ -17,7 +11,6 @@ export const getOrderCustomer = cache(async (customerId: string) => {
     return null;
   }
 
-  // Sanitize since only plain objects can be serialized
   return JSON.parse(JSON.stringify(customer)) as Stripe.Customer;
 });
 
@@ -26,18 +19,6 @@ export type ResolvedPromoCode = {
   code: string;
 };
 
-/**
- * Resolves a promotion code against Stripe. The single source of truth for
- * promo validity: both the validation action and order creation call this, so
- * the server never trusts a discount percentage from the client.
- *
- * Percent-only by contract: pricing applies percentage discounts exclusively
- * (see getEffectiveDiscountWithPromo), so an amount-off coupon is rejected
- * rather than validated into a silent zero discount.
- *
- * Throws DomainError with a user-facing message when the code is empty,
- * invalid, expired, restricted, or not a percentage discount.
- */
 export const resolvePromoCode = async (
   code: string,
   customerId?: string,
@@ -60,8 +41,7 @@ export const resolvePromoCode = async (
     throw new DomainError("Invalid promotion code");
   }
 
-  // Promotion codes reference their coupon through the polymorphic `promotion`
-  // field, and the coupon is not auto-expanded on list responses.
+  // Stripe list responses do not auto-expand promotion.coupon.
   const promotion = promotionCode.promotion;
 
   if (promotion.type !== "coupon" || !promotion.coupon) {
@@ -104,11 +84,6 @@ export const resolvePromoCode = async (
   };
 };
 
-/**
- * Resolves a promo code to its discount percentage for order creation, which
- * deliberately proceeds without a discount when the code no longer resolves
- * (a code can legitimately expire between preview validation and submission).
- */
 export const resolvePromoDiscountPct = async (
   code: string | undefined,
   customerId?: string,
@@ -134,9 +109,6 @@ export const getInvoiceById = async (invoiceId: string) => {
       expand: ["lines.data"],
     });
   } catch (error) {
-    // A missing invoice is an expected "not found" — surface it as null so the
-    // caller can render a 404. Any other error (e.g. a Stripe outage) propagates
-    // to the error boundary instead of being masked as a 404.
     if (
       error instanceof Stripe.errors.StripeInvalidRequestError &&
       error.statusCode === 404

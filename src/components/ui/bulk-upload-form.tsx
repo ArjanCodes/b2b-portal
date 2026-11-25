@@ -21,23 +21,14 @@ import { serverErrorMessage } from "@/lib/helpers/server-error";
 
 const fileSchema = z.object({ bulkUpload: z.instanceof(File) });
 
-/**
- * The widest next-safe-action hook action shape. `SingleInputActionFn` takes
- * four type params (`ServerError`, schema, shaped errors, `Data`) and the schema
- * constraint type is no longer re-exported, so we accept any concrete action and
- * let the call site fix the parameters via inference.
- */
-// biome-ignore lint/suspicious/noExplicitAny: the schema constraint type is not re-exported by next-safe-action
+// biome-ignore lint/suspicious/noExplicitAny: next-safe-action does not re-export the schema constraint type
 type AnyUploadAction = SingleInputActionFn<unknown, any, unknown, unknown>;
 
 type Props<Action extends AnyUploadAction> = {
-  /** A next-safe-action action whose input is the uploaded `FormData`. */
   action: Action;
-  /** Extra string fields appended to the FormData alongside the file (e.g. courseId). */
   fields?: Record<string, string>;
   description?: ReactNode;
   submitLabel: string;
-  /** Icon shown on the submit button while idle. */
   submitIcon?: ReactNode;
   successMessage: string;
   errorMessage: string;
@@ -47,12 +38,6 @@ type Props<Action extends AnyUploadAction> = {
   submitId?: string;
 };
 
-/**
- * The shared "upload a spreadsheet and submit it to an action" form. Owns the
- * file picker, its validation, the FormData assembly, and the success/error
- * toasts — leaving each call site to supply only the action, any extra fields,
- * and the copy.
- */
 export function BulkUploadForm<Action extends AnyUploadAction>({
   action,
   fields,
@@ -86,8 +71,6 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
     for (const [key, value] of Object.entries(fields ?? {})) {
       formData.append(key, value);
     }
-    // The action's input schema is `zfd.formData(...)`, so its input type is
-    // `FormData`; the generic signature just can't express that constraint.
     await executeAsync(formData as Parameters<typeof executeAsync>[0]);
   });
 

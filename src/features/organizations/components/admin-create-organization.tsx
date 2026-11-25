@@ -76,7 +76,6 @@ export const CreateOrganization = () => {
         </DialogHeader>
         <Form {...form}>
           <form onSubmit={onSubmit} className="space-y-6" id="add-org">
-            {/* Organization Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Organization Details</h3>
               <FormField
@@ -140,7 +139,6 @@ export const CreateOrganization = () => {
 
             <Separator />
 
-            {/* Contact Person Section */}
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Contact Person</h3>
               <FormField
@@ -179,8 +177,6 @@ export const CreateOrganization = () => {
             </div>
 
             <Separator />
-
-            {/* Optional Section */}
 
             <FormField
               control={form.control}

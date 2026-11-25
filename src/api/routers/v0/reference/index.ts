@@ -9,8 +9,6 @@ referenceRouter.get(
     theme: "deepSpace" as const,
     hideDownloadButton: false,
     defaultOpenAllTags: true,
-    // Points at the document generated from the route definitions instead of a
-    // hand-maintained spec object.
     sources: [{ url: "/api/v0/openapi.json" }],
     metaData: {
       title: "ArjanCodes Business API Reference",

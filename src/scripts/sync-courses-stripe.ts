@@ -5,16 +5,6 @@ import { COURSE_SEEDS, PLACEHOLDER_PREFIX, seedMetadata } from "./add-courses";
 
 const SEED_BY_OFFER = new Map(COURSE_SEEDS.map((seed) => [seed.offerId, seed]));
 
-/**
- * Step 2 of a two-step process. For each course still holding a placeholder
- * `stripeProductId` (created by step 1, add-courses.ts), creates a Stripe
- * product + price, overwrites the placeholder with the real product id, and
- * attaches the price to the course. Once the product exists, sync-prices-from-stripe.ts
- * owns the course's prices and this script does not touch them again.
- *
- * @param dryRun when true (default), logs what would happen without writing to
- *   Stripe or the database.
- */
 export const syncCoursesToStripe = async (dryRun: boolean = true) => {
   const courses = await db.course.findMany({
     where: { stripeProductId: { startsWith: PLACEHOLDER_PREFIX } },
@@ -47,8 +37,6 @@ export const syncCoursesToStripe = async (dryRun: boolean = true) => {
 
       const metadata = seedMetadata(seed);
 
-      // Idempotency: reuse an existing Stripe product for this offer if a prior
-      // run created one but failed before linking it.
       const { data: existing } = await stripe.products.search({
         query: `metadata['offer_id']:'${offerId}'`,
         expand: ["data.default_price"],

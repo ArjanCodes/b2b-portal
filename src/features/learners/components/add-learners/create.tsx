@@ -62,9 +62,6 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
     );
   }, [courses]);
 
-  // How many seats each course has been claimed for across *all* rows in this
-  // form. Watched (stable identity) so the per-row option lists below recompute
-  // as selections change.
   const watchedLearners = useWatch({
     control: form.control,
     name: "learners",
@@ -83,10 +80,6 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
     );
   }, [watchedLearners]);
 
-  // Options offered for a single row: a course stays selectable while it has
-  // capacity left after accounting for every row's picks, and always stays
-  // visible in a row that already selected it (so it can be deselected). Each
-  // option carries a live "N left" badge of its remaining seats.
   const optionsForRow = useCallback(
     (rowCourseIds: string[]) => {
       return courseOptions

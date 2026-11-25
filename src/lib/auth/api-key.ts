@@ -7,14 +7,12 @@ import { random } from "./crypto";
 
 export async function generateApiKey(organizationId: string): Promise<string> {
   logger.info(`Generating API key for organization ${organizationId}`);
-  // Generate a random API key
 
   const apiKey = generateRandomString(
     random,
     alphabet("a-z", "A-Z", "0-9"),
     64,
   );
-  // Hash the API key
   const apiKeyHash = await hash(apiKey, {
     memoryCost: 65536,
     timeCost: 3,
@@ -23,7 +21,6 @@ export async function generateApiKey(organizationId: string): Promise<string> {
   });
 
   logger.info(`Generated API key for user ${organizationId}`);
-  // Save the API key to the user
   await updateOrganizationById(organizationId, {
     apiKey: apiKeyHash,
   });

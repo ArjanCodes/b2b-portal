@@ -84,8 +84,7 @@ export default async function Page(props: Props) {
             <Separator />
             <div className="flex items-center justify-between">
               <span className="font-semibold">Order number:</span>
-              {/* A draft invoice has no number yet: Stripe assigns one when the
-                  invoice is finalized, so say so instead of rendering a blank. */}
+              {/* Stripe leaves invoice.number null on drafts until finalized. */}
               <span
                 className={order.number ? undefined : "text-muted-foreground"}
               >

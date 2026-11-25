@@ -5,13 +5,7 @@ import { useReducer } from "react";
 import { cn } from "@/lib/utils";
 import { Skeleton } from "./skeleton";
 
-/**
- * This component is a drop-in replacement for next/image that shows a placeholder image while the image is loading.
- *
- * *GitHub Issue: Placeholder of next/image is still visible after the image is loaded*\
- * https://github.com/vercel/next.js/issues/53329
- */
-
+// Workaround for next/image keeping placeholder visible after load: https://github.com/vercel/next.js/issues/53329
 export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
   const [isLoading, stopLoading] = useReducer(
     (_: boolean, ev: React.SyntheticEvent<HTMLImageElement>) => {

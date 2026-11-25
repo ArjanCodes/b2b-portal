@@ -11,7 +11,7 @@ export const migrateOrganizationStatus = async (dryRun: boolean = true) => {
   logger.info("Starting to migrate organization active flags to a status");
 
   try {
-    // The Prisma client no longer knows the legacy `active` field.
+    // Legacy active field was removed from the Prisma schema; query raw MongoDB documents.
     const organizations = (await db.organization.findRaw({
       filter: {},
     })) as unknown as LegacyOrganization[];
