@@ -10,6 +10,7 @@ const secrets = [
   "SCALEWAY_SECRET_KEY",
   "SCALEWAY_PROJECT_ID",
   "SCALEWAY_ORGANIZATION_ID",
+  "TEAMS_WEBHOOK_URL",
 ];
 
 beforeEach(() => {
@@ -27,6 +28,7 @@ test.each([
   "./stripe",
   "./kajabi",
   "./scaleway",
+  "./teams",
 ])("%s can be imported without runtime secrets, as during next build", async (path) => {
   await expect(import(path)).resolves.toBeDefined();
 });

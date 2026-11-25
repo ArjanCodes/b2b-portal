@@ -13,17 +13,19 @@ import {
   it,
   vi,
 } from "vitest";
+import { FakeServices } from "../../../tests/fakes/fake-services";
 
 const execFileAsync = promisify(execFile);
 
 let replSet: MongoMemoryReplSet;
+let fake: FakeServices;
 let db: PrismaClient;
 let eventsCore: typeof import("@/features/events/core");
 let eventsDb: typeof import("@/features/events/db");
-let teams: typeof import("@/lib/integrations/teams");
 let logger: typeof import("@/lib/helpers/logger").logger;
 
 beforeAll(async () => {
+  fake = await new FakeServices().start();
   replSet = await MongoMemoryReplSet.create({
     replSet: { count: 1, dbName: "events_core_test" },
   });
@@ -42,7 +44,6 @@ beforeAll(async () => {
   db = (await import("@/lib/db")).default;
   eventsCore = await import("@/features/events/core");
   eventsDb = await import("@/features/events/db");
-  teams = await import("@/lib/integrations/teams");
   ({ logger } = await import("@/lib/helpers/logger"));
 }, 120_000);
 
@@ -50,12 +51,14 @@ afterAll(async () => {
   try {
     await db?.$disconnect();
   } finally {
-    await replSet?.stop();
+    await Promise.all([replSet?.stop(), fake?.stop()]);
   }
 });
 
 beforeEach(async () => {
+  fake.reset();
   vi.stubEnv("STRIPE_ACCOUNT_ID", "acct_test");
+  vi.stubEnv("TEAMS_WEBHOOK_URL", fake.teamsUrl);
   await db.event.deleteMany();
 });
 
@@ -105,10 +108,7 @@ const spyLoggerError = () =>
     );
 
 describe("recordEvent against MongoDB", () => {
-  it("stores one row and delivers through the default Teams sink using describe", async () => {
-    const sendSpy = vi
-      .spyOn(teams, "sendTeamsMessage")
-      .mockResolvedValue(undefined);
+  it("stores one row and posts an Adaptive Card to Teams using describe", async () => {
     const organizationId = objectId();
 
     const result = await eventsCore.recordEvent({
@@ -144,11 +144,56 @@ describe("recordEvent against MongoDB", () => {
         invoiceFinalizationPolicy: "MANUAL",
       },
     });
-    expect(sendSpy).toHaveBeenCalledTimes(1);
-    expect(sendSpy).toHaveBeenCalledWith(
-      "New order placed for Acme Corp (Approval Needed)",
-      'Organization Acme Corp has placed an order for 5 seats of Pro Course (total: €1,125.00). <a href="https://dashboard.stripe.com/acct_test/invoices/in_123">Finalize invoice</a>',
-    );
+    expect(fake.teams.cards()).toHaveLength(1);
+    expect(fake.teams.lastCard()).toMatchObject({
+      version: "1.4",
+      title: "New order placed for Acme Corp (Approval Needed)",
+      text: "Organization Acme Corp has placed an order for 5 seats of Pro Course (total: €1,125.00).",
+      facts: [
+        { title: "Organization", value: "Acme Corp" },
+        { title: "Product", value: "Pro Course" },
+        { title: "Seats", value: "5" },
+        { title: "Total", value: "€1,125.00" },
+      ],
+      action: {
+        title: "Finalize invoice",
+        url: "https://dashboard.stripe.com/acct_test/invoices/in_123",
+      },
+      actionUrl: "https://dashboard.stripe.com/acct_test/invoices/in_123",
+    });
+  });
+
+  it("posts a quote_requested Adaptive Card with Review draft quote button", async () => {
+    const organizationId = objectId();
+
+    const result = await eventsCore.recordEvent({
+      organizationId,
+      payload: {
+        type: "quote_requested",
+        organizationName: "Acme Corp",
+        courseName: "Pro Course",
+        quantity: 10,
+        quoteId: "qt_456",
+      },
+    });
+
+    expect(result.status).toBe("recorded");
+    expect(fake.teams.cards()).toHaveLength(1);
+    expect(fake.teams.lastCard()).toMatchObject({
+      version: "1.4",
+      title: "Quote requested by Acme Corp",
+      text: "Organization Acme Corp has requested a quote for 10 seats of Pro Course.",
+      facts: [
+        { title: "Organization", value: "Acme Corp" },
+        { title: "Course", value: "Pro Course" },
+        { title: "Seats", value: "10" },
+      ],
+      action: {
+        title: "Review draft quote",
+        url: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+      },
+      actionUrl: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+    });
   });
 
   it("allows multiple events without a dedupeKey", async () => {

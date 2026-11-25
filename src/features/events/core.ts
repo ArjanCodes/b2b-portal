@@ -10,7 +10,7 @@ import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
-import { sendTeamsMessage } from "@/lib/integrations/teams";
+import { sendTeamsCard } from "@/lib/integrations/teams";
 
 export type EventSink = "teams" | "feed";
 
@@ -105,11 +105,14 @@ export function describe(event: {
 export type EventSinkHandler = (described: DescribedEvent) => Promise<void>;
 
 const deliverToTeams: EventSinkHandler = async (described) => {
-  const content = described.actionLabel
-    ? `${described.text} <a href="${described.href}">${described.actionLabel}</a>`
-    : described.text;
-
-  await sendTeamsMessage(described.title, content);
+  await sendTeamsCard({
+    title: described.title,
+    text: described.text,
+    facts: described.facts,
+    action: described.actionLabel
+      ? { label: described.actionLabel, url: described.href }
+      : undefined,
+  });
 };
 
 const defaultSinks: Partial<Record<EventSink, EventSinkHandler>> = {

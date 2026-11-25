@@ -26,6 +26,7 @@ const envSchema = z
     STRIPE_API_BASE_URL: z.url().optional(),
     KAJABI_API_BASE_URL: z.url().optional(),
     SCALEWAY_API_BASE_URL: z.url().optional(),
+    TEAMS_WEBHOOK_URL: z.url().optional(),
   })
   .superRefine((env, ctx) => {
     if (env.APP_ENV !== "production") {
