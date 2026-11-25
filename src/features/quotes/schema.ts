@@ -13,7 +13,7 @@ export const createQuoteSchema = z.object({
 
 export const quoteIdSchema = z.object({
   organizationId: z.string(),
-  quoteId: z.string(),
+  quoteId: z.string().min(1),
 });
 
 export const customerQuoteIdSchema = z.object({
