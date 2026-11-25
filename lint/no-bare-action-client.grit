@@ -5,5 +5,5 @@ or {
   `actionClient`
 } as $node where {
   not $filename <: r".*src/lib/safe-action\.ts$",
-  register_diagnostic(span=$node, message="Do not create or use bare actionClient outside src/lib/safe-action.ts. Use publicActionClient, authActionClient, organizationActionClient, activeOrganizationActionClient, organizationAdminActionClient, activeOrganizationAdminActionClient, or sysAdminActionClient from '@/lib/safe-action'.", severity="error")
+  register_diagnostic(span=$node, message="Do not create or use bare actionClient outside src/lib/safe-action.ts. Use publicActionClient, sessionActionClient (logout only), authActionClient, organizationActionClient, activeOrganizationActionClient, organizationAdminActionClient, activeOrganizationAdminActionClient, or sysAdminActionClient from '@/lib/safe-action'.", severity="error")
 }

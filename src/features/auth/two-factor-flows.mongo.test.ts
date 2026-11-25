@@ -272,8 +272,8 @@ describe("2FA session lifecycle and lockout prevention", () => {
     await assertAllGatesAllow(targetOrg.id);
   });
 
-  it("marks a session started by password reset as 2FA-verified", async () => {
-    const { organization, user } = await seedUserWithOrg({
+  it("keeps a session started by password reset waiting for the 2FA code", async () => {
+    const { organization, user, twoFactorSecret } = await seedUserWithOrg({
       twoFactorEnabled: true,
     });
     const rawToken = randomUUID();
@@ -295,6 +295,16 @@ describe("2FA session lifecycle and lockout prevention", () => {
     });
     expect(result?.serverError).toBeUndefined();
     expect(result?.data).toEqual({ success: true });
+
+    await expect(rsc.requireOrganization()).rejects.toThrow(
+      new RedirectSignal("/auth/login/2fa"),
+    );
+    const pendingApiRes = await callApiWithCurrentCookie();
+    expect(pendingApiRes.status).toBe(401);
+
+    await expect(
+      authActions.verifyTotpAction({ code: totpFor(twoFactorSecret ?? "") }),
+    ).rejects.toThrow(new RedirectSignal("/dashboard"));
 
     await assertAllGatesAllow(organization.id);
   });

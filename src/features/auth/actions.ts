@@ -63,6 +63,7 @@ import {
   ActionError,
   authActionClient,
   publicActionClient,
+  sessionActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -94,7 +95,7 @@ export const loginAction = publicActionClient
     return redirect(homeRouteFor(existingUser));
   });
 
-export const logoutAction = publicActionClient.action(async () => {
+export const logoutAction = sessionActionClient.action(async () => {
   const authed = await getCurrentSession();
   if (!authed) {
     return {
@@ -278,9 +279,7 @@ export const changePasswordAction = publicActionClient
       await handleActivateAccountEvent(user);
     }
 
-    await startSession(verificationToken.userId, {
-      twoFactorVerified: true,
-    });
+    await startSession(verificationToken.userId);
 
     return {
       success: true,
