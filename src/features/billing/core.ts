@@ -218,32 +218,44 @@ export function prepareInvoiceData(
     );
   }
 
-  const invoiceData: DraftInvoiceParams = {
+  return {
     customer: organization.stripeCustomerId,
     currency: organization.currency,
     collection_method: "send_invoice",
     due_date: calculateDueDate(organization.paymentTermDays),
-    description: `${quantity} x ${productName}`,
     automatic_tax: {
       enabled: true,
     },
+    ...orderInvoiceSettings(
+      organization,
+      [{ quantity, productName }],
+      reference,
+    ),
+  };
+}
+
+/**
+ * The invoice settings a direct order sets, which a quote cannot carry. An
+ * accepted quote's generated draft gets them too, so both invoices match.
+ */
+export function orderInvoiceSettings(
+  organization: Pick<Organization, "currency">,
+  lines: { quantity: number; productName: string }[],
+  reference?: string,
+) {
+  return {
+    description: lines
+      .map((line) => `${line.quantity} x ${line.productName}`)
+      .join(", "),
     payment_settings: {
       payment_method_types: [
         ...config.stripe.paymentMethodsByCurrency[organization.currency],
       ],
     },
-  };
-
-  if (reference) {
-    invoiceData.custom_fields = [
-      {
-        name: "Reference",
-        value: reference,
-      },
-    ];
-  }
-
-  return invoiceData;
+    ...(reference && {
+      custom_fields: [{ name: "Reference", value: reference }],
+    }),
+  } satisfies Stripe.InvoiceUpdateParams & DraftInvoiceParams;
 }
 
 /**
