@@ -21,7 +21,6 @@ let replSet: MongoMemoryReplSet;
 let fake: FakeServices;
 let db: PrismaClient;
 let eventsCore: typeof import("@/features/events/core");
-let eventsDb: typeof import("@/features/events/db");
 let logger: typeof import("@/lib/helpers/logger").logger;
 
 beforeAll(async () => {
@@ -43,7 +42,6 @@ beforeAll(async () => {
   vi.resetModules();
   db = (await import("@/lib/db")).default;
   eventsCore = await import("@/features/events/core");
-  eventsDb = await import("@/features/events/db");
   ({ logger } = await import("@/lib/helpers/logger"));
 }, 120_000);
 
@@ -70,8 +68,7 @@ afterEach(() => {
 const objectId = () => randomBytes(12).toString("hex");
 
 describe("Event collection indexes", () => {
-  it("has a sparse unique index on dedupeKey and a descending index on createdAt", async () => {
-    await eventsDb.ensureEventDedupeIndex();
+  it("has a unique index on dedupeKey and a descending index on createdAt", async () => {
     const response = (await db.$runCommandRaw({
       listIndexes: "events",
     })) as {
@@ -87,9 +84,8 @@ describe("Event collection indexes", () => {
     const indexes = response.cursor?.firstBatch ?? [];
     expect(indexes).toContainEqual(
       expect.objectContaining({
-        key: { dedupeKey: 1 },
+        key: { organizationId: 1, dedupeKey: 1 },
         unique: true,
-        sparse: true,
       }),
     );
     expect(indexes).toContainEqual(
@@ -132,7 +128,7 @@ describe("recordEvent against MongoDB", () => {
       type: "order_placed",
       organizationId,
       actorUserId: null,
-      dedupeKey: null,
+      dedupeKey: expect.any(String),
       payload: {
         type: "order_placed",
         organizationName: "Acme Corp",
@@ -280,6 +276,30 @@ describe("recordEvent against MongoDB", () => {
     expect(nextSink).toHaveBeenCalledTimes(1);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("teams webhook 500"),
+    );
+  });
+
+  it("returns the result and runs the next sink when a sink throws synchronously", async () => {
+    const errorSpy = spyLoggerError();
+    const throwingSink = vi.fn(() => {
+      throw new Error("sync sink boom");
+    });
+    const nextSink = vi.fn().mockResolvedValue(undefined);
+    const organizationId = objectId();
+
+    const result = await eventsCore.recordEvent(
+      {
+        organizationId,
+        payload: { type: "account_created", organizationName: "Acme" },
+      },
+      { sinks: { teams: throwingSink, feed: nextSink } },
+    );
+
+    expect(result.status).toBe("recorded");
+    expect(await db.event.count({ where: { organizationId } })).toBe(1);
+    expect(nextSink).toHaveBeenCalledTimes(1);
+    expect(errorSpy).toHaveBeenCalledWith(
+      expect.stringContaining("sync sink boom"),
     );
   });
 
