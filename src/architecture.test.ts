@@ -55,7 +55,7 @@ const NON_ADMIN_ORG_CLIENTS = new Set([
   "activeOrganizationActionClient",
 ]);
 
-function rootIdentifierOfChain(expr: ts.Expression): string | null {
+function rootOfChain(expr: ts.Expression): ts.Expression {
   let current: ts.Expression = expr;
   while (
     ts.isCallExpression(current) ||
@@ -63,7 +63,7 @@ function rootIdentifierOfChain(expr: ts.Expression): string | null {
   ) {
     current = current.expression;
   }
-  return ts.isIdentifier(current) ? current.text : null;
+  return current;
 }
 
 const toPosix = (filePath: string) => filePath.split(path.sep).join("/");
@@ -600,15 +600,18 @@ describe("repository architecture boundaries", () => {
       string,
       { rel: string; line: number; name: string; client: string }
     >();
+    const errors: string[] = [];
+    const ADMIN_FIX =
+      "If it changes money or access, switch to `organizationAdminActionClient` or `activeOrganizationAdminActionClient` from '@/lib/safe-action'. Otherwise, opt out explicitly in MEMBER_ORGANIZATION_ACTIONS in src/architecture.test.ts.";
 
     for (const filePath of SOURCE_FILES) {
       const rel = toRelative(filePath);
-      if (!/^src\/features\/[^/]+\/actions(?:\.ts|\/[^/]+\.ts)$/.test(rel)) {
-        continue;
-      }
+      if (rel === "src/lib/safe-action.ts") continue;
 
       const sourceFile = PARSED_FILES.get(filePath);
       if (!sourceFile) continue;
+
+      const declaredRoots = new Set<ts.Node>();
 
       for (const stmt of sourceFile.statements) {
         if (!ts.isVariableStatement(stmt)) continue;
@@ -626,29 +629,47 @@ describe("repository architecture boundaries", () => {
           const method = decl.initializer.expression.name.text;
           if (method !== "action" && method !== "stateAction") continue;
 
-          const client = rootIdentifierOfChain(decl.initializer);
-          if (!client || !NON_ADMIN_ORG_CLIENTS.has(client)) continue;
+          const root = rootOfChain(decl.initializer);
+          if (!ts.isIdentifier(root) || !NON_ADMIN_ORG_CLIENTS.has(root.text)) {
+            continue;
+          }
 
+          declaredRoots.add(root);
           const { line } = sourceFile.getLineAndCharacterOfPosition(
             decl.getStart(sourceFile),
           );
-          const key = `${rel}#${decl.name.text}`;
-          foundMemberActions.set(key, {
+          foundMemberActions.set(`${rel}#${decl.name.text}`, {
             rel,
             line: line + 1,
             name: decl.name.text,
-            client,
+            client: root.text,
           });
         }
       }
-    }
 
-    const errors: string[] = [];
+      const visit = (node: ts.Node) => {
+        if (ts.isImportDeclaration(node)) return;
+        if (
+          ts.isIdentifier(node) &&
+          NON_ADMIN_ORG_CLIENTS.has(node.text) &&
+          !declaredRoots.has(node)
+        ) {
+          const { line } = sourceFile.getLineAndCharacterOfPosition(
+            node.getStart(sourceFile),
+          );
+          errors.push(
+            `${rel}:${line + 1}: \`${node.text}\` allows non-admin members, so build each action from it directly in a top-level \`export const <name> = ${node.text}...action(...)\`. ${ADMIN_FIX}`,
+          );
+        }
+        ts.forEachChild(node, visit);
+      };
+      visit(sourceFile);
+    }
 
     for (const [key, info] of foundMemberActions) {
       if (!(key in MEMBER_ORGANIZATION_ACTIONS)) {
         errors.push(
-          `${info.rel}:${info.line}: Action \`${info.name}\` uses \`${info.client}\`, which allows non-admin members. If it changes money or access, switch to \`organizationAdminActionClient\` or \`activeOrganizationAdminActionClient\` from '@/lib/safe-action'. Otherwise, opt out explicitly in MEMBER_ORGANIZATION_ACTIONS in src/architecture.test.ts.`,
+          `${info.rel}:${info.line}: Action \`${info.name}\` uses \`${info.client}\`, which allows non-admin members. ${ADMIN_FIX}`,
         );
       }
     }

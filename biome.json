@@ -5,7 +5,6 @@
     "./lint/no-raw-session-in-app-routes.grit",
     "./lint/no-bare-action-client.grit",
     "./lint/no-auth-action-org-lookup.grit",
-    "./lint/require-org-admin-action-client.grit",
     "./lint/no-raw-db-import.grit",
     "./lint/no-raw-stripe-import.grit",
     "./lint/no-surface-imports-in-core.grit",
