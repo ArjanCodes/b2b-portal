@@ -1,17 +1,11 @@
 import { Currency } from "@prisma/client";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type Stripe from "stripe";
+import { describe, expect, test, vi } from "vitest";
+import { db, fake } from "../../tests/helpers/unit";
 import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-  vi,
-} from "vitest";
-import { FakeServices } from "../../tests/fakes/fake-services";
-import { pricesFromStripe } from "./sync-prices-from-stripe";
+  pricesFromStripe,
+  syncPricesFromStripe,
+} from "./sync-prices-from-stripe";
 
 vi.mock("@/lib/helpers/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn() },
@@ -75,38 +69,6 @@ describe("pricesFromStripe", () => {
 });
 
 describe("syncPricesFromStripe", () => {
-  let mongo: MongoMemoryReplSet;
-  let fake: FakeServices;
-  let db: typeof import("@/lib/db").default;
-  let syncPricesFromStripe: typeof import("./sync-prices-from-stripe").syncPricesFromStripe;
-
-  beforeAll(async () => {
-    [mongo, fake] = await Promise.all([
-      MongoMemoryReplSet.create({ replSet: { count: 1 } }),
-      new FakeServices().start(),
-    ]);
-    process.env.STRIPE_SECRET_KEY = "sk_test_fake";
-    process.env.STRIPE_API_BASE_URL = fake.stripeUrl;
-    process.env.DATABASE_URL = mongo.getUri("sync_prices");
-    delete (globalThis as { prisma?: unknown }).prisma;
-    vi.resetModules();
-    db = (await import("@/lib/db")).default;
-    ({ syncPricesFromStripe } = await import("./sync-prices-from-stripe"));
-  }, 60_000);
-
-  afterAll(async () => {
-    try {
-      await db?.$disconnect();
-    } finally {
-      await Promise.allSettled([mongo?.stop(), fake?.stop()]);
-    }
-  });
-
-  beforeEach(async () => {
-    fake.reset();
-    await db.course.deleteMany();
-  });
-
   const createCourse = (
     stripeProductId: string,
     prices: { stripePriceId: string; amount: number; currency: Currency }[],
