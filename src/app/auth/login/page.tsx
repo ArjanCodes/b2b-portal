@@ -7,7 +7,7 @@ export default async function Page() {
   await redirectIfAuthenticated();
 
   return (
-    <div className="mx-auto grid w-[360px] gap-6 xl:w-[450px]">
+    <div className="mx-auto grid w-full max-w-[360px] gap-6 xl:max-w-[450px]">
       <div className="grid gap-2">
         <h1 className="text-center text-3xl font-bold">Login</h1>
         <p className="text-muted-foreground xl:text-center">

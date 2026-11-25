@@ -14,7 +14,7 @@ export default async function Page() {
   }
 
   return (
-    <div className="mx-auto grid w-[350px] place-items-center gap-6 xl:w-[410px]">
+    <div className="mx-auto grid w-full max-w-[350px] place-items-center gap-6 xl:max-w-[410px]">
       <div className="grid gap-2">
         <h1 className="text-center text-3xl font-bold">Verify Your Email</h1>
         <p className="text-sm text-muted-foreground">

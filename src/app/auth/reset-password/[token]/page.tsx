@@ -27,7 +27,7 @@ export default async function Page(props: Props) {
     !isWithinExpirationDate(verificationToken.expiresAt)
   ) {
     return (
-      <div className="mx-auto grid w-[350px] gap-6 xl:w-[420px]">
+      <div className="mx-auto grid w-full max-w-[350px] gap-6 xl:max-w-[420px]">
         <div className="grid gap-2">
           <h1 className="text-center text-3xl font-bold">
             Invalid or expired token
@@ -43,7 +43,7 @@ export default async function Page(props: Props) {
   }
 
   return (
-    <div className="mx-auto grid w-[350px] gap-6 xl:w-[420px]">
+    <div className="mx-auto grid w-full max-w-[350px] gap-6 xl:max-w-[420px]">
       <div className="grid gap-2">
         <h1 className="text-center text-3xl font-bold">Reset your password</h1>
         <p className="text-muted-foreground">
