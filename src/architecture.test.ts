@@ -8,6 +8,7 @@ const SRC_ROOT = path.join(REPO_ROOT, "src");
 const FEATURES_ROOT = path.join(SRC_ROOT, "features");
 const LIB_DB_PATH = path.join(SRC_ROOT, "lib", "db.ts");
 const LIB_STRIPE_PATH = path.join(SRC_ROOT, "lib", "integrations", "stripe.ts");
+const LIB_TEAMS_PATH = path.join(SRC_ROOT, "lib", "integrations", "teams.ts");
 
 const MODEL_OWNERS: Record<string, string> = {
   user: "auth",
@@ -21,6 +22,7 @@ const MODEL_OWNERS: Record<string, string> = {
   seat: "seats",
   invoiceFulfillment: "billing",
   invoiceLineFulfillment: "billing",
+  event: "events",
 };
 
 const toPosix = (filePath: string) => filePath.split(path.sep).join("/");
@@ -412,6 +414,24 @@ describe("repository architecture boundaries", () => {
       if (imports.some((imp) => imp.resolved === LIB_STRIPE_PATH)) {
         violations.push(
           `${rel}: Do not import @/lib/integrations/stripe directly. Add a wrapper in src/features/<domain>/stripe.ts and import it from @/features/<domain>/stripe.`,
+        );
+      }
+    }
+
+    expect(violations).toEqual([]);
+  });
+
+  it("imports @/lib/integrations/teams only in src/features/events/core.ts", () => {
+    const violations: string[] = [];
+
+    for (const filePath of SOURCE_FILES) {
+      const rel = toRelative(filePath);
+      if (rel === "src/features/events/core.ts") continue;
+
+      const imports = FILE_IMPORTS.get(filePath) ?? [];
+      if (imports.some((imp) => imp.resolved === LIB_TEAMS_PATH)) {
+        violations.push(
+          `${rel}: Do not import @/lib/integrations/teams directly. Record an event with recordEvent() from @/features/events/core.`,
         );
       }
     }

@@ -264,3 +264,28 @@ model InvoiceLineFulfillment {
   @@unique([organizationId, stripeInvoiceId, lineKey])
   @@map("invoice_line_fulfillments")
 }
+
+enum EventType {
+  account_created
+  account_activated
+  order_placed
+  quote_requested
+}
+
+/// Business events recorded once and fanned out to sinks.
+///
+/// `dedupeKey` is intentionally not `@unique` here because Prisma creates a
+/// non-sparse MongoDB unique index that collides when the field is absent.
+/// `src/features/events/db.ts` ensures the sparse unique index directly.
+model Event {
+  id             String    @id @default(auto()) @map("_id") @db.ObjectId
+  type           EventType
+  organizationId String    @db.ObjectId
+  actorUserId    String?   @db.ObjectId
+  dedupeKey      String?
+  payload        Json
+  createdAt      DateTime  @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@map("events")
+}
