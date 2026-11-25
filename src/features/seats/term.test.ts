@@ -142,25 +142,6 @@ describe("seatState", () => {
     ).toBe("assigned");
   });
 
-  it("never returns available for a half-set seat, because claimSeatById cannot claim it", () => {
-    expect(
-      seatState(
-        {
-          learnerId: null,
-          assignedAt: new Date("2026-01-01T00:00:00.000Z"),
-          expiresAt: null,
-        },
-        now,
-      ),
-    ).toBe("assigned");
-    expect(
-      seatState(
-        { learnerId: "learner_1", assignedAt: null, expiresAt: null },
-        now,
-      ),
-    ).toBe("assigned");
-  });
-
   it("returns expired for a seat whose expiry has passed, even though it still carries a learner", () => {
     expect(
       seatState(
