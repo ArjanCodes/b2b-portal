@@ -1,7 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { deleteUserById, getUsersByOrganization } from "@/features/auth/db";
+import {
+  deleteUserWithSessions,
+  getUsersByOrganization,
+} from "@/features/auth/db";
 import { findCurrencySwitchBlocker } from "@/features/organizations/core";
 import {
   deleteInvitationById,
@@ -65,7 +68,7 @@ export const removeOrganizationMemberAction = organizationActionClient
       }
 
       // Remove member since we only support one organization per user
-      const deletedUser = await deleteUserById(memberUserId);
+      const deletedUser = await deleteUserWithSessions(memberUserId);
 
       logger.info(
         `User ${memberUserId} removed from organization ${organization.id}`,
