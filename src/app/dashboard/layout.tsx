@@ -30,11 +30,11 @@ const Layout = async (props: Props) => {
       <div className="hidden border-r bg-muted/40 md:block">
         <DashboardSidebar />
       </div>
-      <div className="flex w-full flex-col overflow-y-auto">
+      <div className="flex w-full min-w-0 flex-col overflow-y-auto">
         <Header />
         <ImpersonationBanner />
         {StatusAlert ? <StatusAlert /> : null}
-        <div className="flex-1">{children}</div>
+        <div className="min-w-0 flex-1">{children}</div>
       </div>
     </div>
   );

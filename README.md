@@ -146,7 +146,7 @@ The user can register with an email and password and an organization name. This 
 
 The user can log in with their email and password. The email needs to be verified before the user can log in. The user will receive an email with a code to verify their email address.
 
-If the user has two-factor authentication enabled, they will need to enter a code from their authenticator app after they enter their password.
+If the user has two-factor authentication enabled, they will need to enter a code from their authenticator app after they enter their password. After 5 wrong codes in 15 minutes, the code step refuses further tries for that user, from any IP or session, until the window ends.
 
 ### Password Reset
 
