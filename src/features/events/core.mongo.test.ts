@@ -147,8 +147,8 @@ describe("recordEvent against MongoDB", () => {
     expect(fake.teams.cards()).toHaveLength(1);
     expect(fake.teams.lastCard()).toMatchObject({
       version: "1.4",
-      title: "New order placed for Acme Corp (Approval Needed)",
-      text: "Organization Acme Corp has placed an order for 5 seats of Pro Course (total: €1,125.00).",
+      title: "New order placed for Acme Corp \\(Approval Needed\\)",
+      text: "Organization Acme Corp has placed an order for 5 seats of Pro Course \\(total: €1,125.00\\).",
       facts: [
         { title: "Organization", value: "Acme Corp" },
         { title: "Product", value: "Pro Course" },

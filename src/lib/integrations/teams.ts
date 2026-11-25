@@ -57,18 +57,24 @@ export type TeamsWebhookPayload = {
   ];
 };
 
+const WEBHOOK_TIMEOUT_MS = 5_000;
+
+export function escapeMarkdown(text: string): string {
+  return text.replace(/[\\`*_~[\]()#>!|<-]/g, "\\$&");
+}
+
 export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
   const body: AdaptiveCardBodyElement[] = [
     {
       type: "TextBlock",
-      text: input.title,
+      text: escapeMarkdown(input.title),
       weight: "Bolder",
       size: "Medium",
       wrap: true,
     },
     {
       type: "TextBlock",
-      text: input.text,
+      text: escapeMarkdown(input.text),
       wrap: true,
     },
   ];
@@ -77,8 +83,8 @@ export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
     body.push({
       type: "FactSet",
       facts: input.facts.map((fact) => ({
-        title: fact.label,
-        value: fact.value,
+        title: escapeMarkdown(fact.label),
+        value: escapeMarkdown(fact.value),
       })),
     });
   }
@@ -123,9 +129,25 @@ async function logTeamsError(message: string): Promise<void> {
   }
 }
 
+function describeFetchError(error: unknown): string {
+  if (!(error instanceof Error)) {
+    return "unknown error";
+  }
+  const code =
+    error.cause instanceof Error && "code" in error.cause
+      ? String(error.cause.code)
+      : undefined;
+  return code ? `${error.message} (${code})` : error.message;
+}
+
 export async function sendTeamsCard(input: TeamsCardInput): Promise<void> {
   const webhookUrl = process.env.TEAMS_WEBHOOK_URL?.trim();
   if (!webhookUrl) {
+    return;
+  }
+
+  if (!URL.canParse(webhookUrl)) {
+    await logTeamsError("Teams webhook request skipped: invalid webhook URL");
     return;
   }
 
@@ -136,6 +158,7 @@ export async function sendTeamsCard(input: TeamsCardInput): Promise<void> {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify(payload),
+      signal: AbortSignal.timeout(WEBHOOK_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -145,7 +168,7 @@ export async function sendTeamsCard(input: TeamsCardInput): Promise<void> {
     }
   } catch (error) {
     await logTeamsError(
-      `Teams webhook request failed: ${error instanceof Error ? error.message : String(error)}`,
+      `Teams webhook request failed: ${describeFetchError(error)}`,
     );
   }
 }

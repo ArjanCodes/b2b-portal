@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { sha256 } from "@oslojs/crypto/sha2";
 import { encodeHexLowerCase } from "@oslojs/encoding";
 import type { InvoiceFinalizationPolicy } from "@prisma/client";
+import { escapeMarkdown } from "@/lib/integrations/teams";
 import type { FakeServices } from "../fakes/fake-services";
 import { TEAMS_ROUTES } from "../fakes/routes";
 import {
@@ -67,7 +68,7 @@ async function seedOrderableScenario(
   };
 }
 
-test("placing an order posts one Adaptive Card and invoice fulfillment or redelivery posts no duplicate", async ({
+test("placing an order posts one Adaptive Card and fulfilling the invoice posts no further card", async ({
   context,
   fake,
   page,
@@ -90,10 +91,15 @@ test("placing an order posts one Adaptive Card and invoice fulfillment or redeli
   expect(cards).toHaveLength(1);
   expect(cards[0]).toMatchObject({
     version: "1.4",
-    title: `New order placed for ${seeded.organization.name} (Approval Needed)`,
+    title: escapeMarkdown(
+      `New order placed for ${seeded.organization.name} (Approval Needed)`,
+    ),
     facts: [
-      { title: "Organization", value: seeded.organization.name },
-      { title: "Product", value: seeded.course.name },
+      {
+        title: "Organization",
+        value: escapeMarkdown(seeded.organization.name),
+      },
+      { title: "Product", value: escapeMarkdown(seeded.course.name) },
       { title: "Seats", value: "5" },
       { title: "Total", value: "€1,125.00" },
     ],
@@ -147,10 +153,13 @@ test("placing an order for an automatic-finalization organization posts a View i
   expect(fake.teams.cards()).toHaveLength(1);
   expect(fake.teams.lastCard()).toMatchObject({
     version: "1.4",
-    title: `New order placed for ${seeded.organization.name}`,
+    title: escapeMarkdown(`New order placed for ${seeded.organization.name}`),
     facts: [
-      { title: "Organization", value: seeded.organization.name },
-      { title: "Product", value: seeded.course.name },
+      {
+        title: "Organization",
+        value: escapeMarkdown(seeded.organization.name),
+      },
+      { title: "Product", value: escapeMarkdown(seeded.course.name) },
       { title: "Seats", value: "2" },
       { title: "Total", value: "€500.00" },
     ],
@@ -228,7 +237,12 @@ test("signing up posts an account-created Adaptive Card", async ({
   expect(fake.teams.lastCard()).toMatchObject({
     version: "1.4",
     title: "New account created",
-    facts: [{ title: "Organization", value: details.organizationName }],
+    facts: [
+      {
+        title: "Organization",
+        value: escapeMarkdown(details.organizationName),
+      },
+    ],
     action: null,
     actionUrl: null,
   });
@@ -268,8 +282,11 @@ test("activating an account by setting a first password posts an account-activat
     version: "1.4",
     title: "Account activated",
     facts: [
-      { title: "Organization", value: seeded.organization.name },
-      { title: "User", value: seeded.admin.email },
+      {
+        title: "Organization",
+        value: escapeMarkdown(seeded.organization.name),
+      },
+      { title: "User", value: escapeMarkdown(seeded.admin.email) },
     ],
     action: null,
     actionUrl: null,
