@@ -4,9 +4,12 @@ import { revalidatePath } from "next/cache";
 import { updateOrganizationById } from "@/features/organizations/db";
 import { generateApiKey } from "@/lib/auth/api-key";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, activeOrganizationActionClient } from "@/lib/safe-action";
+import {
+  ActionError,
+  activeOrganizationAdminActionClient,
+} from "@/lib/safe-action";
 
-export const generateApiKeyAction = activeOrganizationActionClient.action(
+export const generateApiKeyAction = activeOrganizationAdminActionClient.action(
   async ({ ctx: { organization } }) => {
     if (!organization.appId) {
       throw new ActionError("App ID not found");
@@ -27,23 +30,24 @@ export const generateApiKeyAction = activeOrganizationActionClient.action(
   },
 );
 
-export const regenerateApiKeyAction = activeOrganizationActionClient.action(
-  async ({ ctx: { organization } }) => {
-    if (!organization.apiKey) {
-      throw new ActionError("Organization not found");
-    }
+export const regenerateApiKeyAction =
+  activeOrganizationAdminActionClient.action(
+    async ({ ctx: { organization } }) => {
+      if (!organization.apiKey) {
+        throw new ActionError("Organization not found");
+      }
 
-    logger.info(`Regenerating API key for organization ${organization.id}`);
-    const apiKey = await generateApiKey(organization.id);
+      logger.info(`Regenerating API key for organization ${organization.id}`);
+      const apiKey = await generateApiKey(organization.id);
 
-    return {
-      appId: organization.appId,
-      apiKey,
-    };
-  },
-);
+      return {
+        appId: organization.appId,
+        apiKey,
+      };
+    },
+  );
 
-export const deleteApiKeyAction = activeOrganizationActionClient.action(
+export const deleteApiKeyAction = activeOrganizationAdminActionClient.action(
   async ({ ctx: { organization } }) => {
     if (!organization.apiKey) {
       throw new ActionError("Organization not found");

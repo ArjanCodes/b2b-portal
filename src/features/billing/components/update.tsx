@@ -26,10 +26,11 @@ import { StatusIcon } from "./status-icon";
 type Props = {
   organization: Organization;
   taxIdVerificationStatus?: TaxIdVerificationStatus | null;
+  readOnly?: boolean;
 };
 
 export const UpdateBillingForm = (props: Props) => {
-  const { organization, taxIdVerificationStatus } = props;
+  const { organization, taxIdVerificationStatus, readOnly = false } = props;
 
   const [taxIdVerified, setTaxIdVerified] = useState(
     taxIdVerificationStatus || null,
@@ -85,7 +86,11 @@ export const UpdateBillingForm = (props: Props) => {
                 <FormItem>
                   <FormLabel>Business name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Business name" {...field} />
+                    <Input
+                      placeholder="Business name"
+                      disabled={readOnly}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -98,7 +103,11 @@ export const UpdateBillingForm = (props: Props) => {
                 <FormItem>
                   <FormLabel>Billing email</FormLabel>
                   <FormControl>
-                    <Input placeholder="info@example.com" {...field} />
+                    <Input
+                      placeholder="info@example.com"
+                      disabled={readOnly}
+                      {...field}
+                    />
                   </FormControl>
                   <FormMessage />
                   <FormDescription>
@@ -116,7 +125,11 @@ export const UpdateBillingForm = (props: Props) => {
                 <FormLabel>Tax ID</FormLabel>
                 <FormControl>
                   <div className="relative">
-                    <Input placeholder="Tax ID" {...field} />
+                    <Input
+                      placeholder="Tax ID"
+                      disabled={readOnly}
+                      {...field}
+                    />
                     <StatusIcon status={taxIdVerified} />
                   </div>
                 </FormControl>
@@ -154,7 +167,11 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Address Line 1</FormLabel>
                 <FormControl>
-                  <Input placeholder="Address line 1" {...field} />
+                  <Input
+                    placeholder="Address line 1"
+                    disabled={readOnly}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -167,7 +184,11 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Address Line 2</FormLabel>
                 <FormControl>
-                  <Input placeholder="Address line 2" {...field} />
+                  <Input
+                    placeholder="Address line 2"
+                    disabled={readOnly}
+                    {...field}
+                  />
                 </FormControl>
 
                 <FormMessage />
@@ -181,7 +202,7 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem>
                 <FormLabel>City</FormLabel>
                 <FormControl>
-                  <Input placeholder="City" {...field} />
+                  <Input placeholder="City" disabled={readOnly} {...field} />
                 </FormControl>
 
                 <FormMessage />
@@ -195,7 +216,7 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem>
                 <FormLabel>State</FormLabel>
                 <FormControl>
-                  <Input placeholder="State" {...field} />
+                  <Input placeholder="State" disabled={readOnly} {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -208,7 +229,11 @@ export const UpdateBillingForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Postal Code</FormLabel>
                 <FormControl>
-                  <Input placeholder="Postal code" {...field} />
+                  <Input
+                    placeholder="Postal code"
+                    disabled={readOnly}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -225,6 +250,7 @@ export const UpdateBillingForm = (props: Props) => {
                     <CountryDropdown
                       value={field.value}
                       onChange={field.onChange}
+                      disabled={readOnly}
                     />
                   </FormControl>
                   <FormMessage />
@@ -233,17 +259,19 @@ export const UpdateBillingForm = (props: Props) => {
             }}
           />
         </div>
-        <Button
-          type="submit"
-          disabled={isExecuting || !form.formState.isDirty}
-          className="w-fit"
-          id="billing-step5"
-        >
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Save changes
-        </Button>
+        {!readOnly ? (
+          <Button
+            type="submit"
+            disabled={isExecuting || !form.formState.isDirty}
+            className="w-fit"
+            id="billing-step5"
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            Save changes
+          </Button>
+        ) : null}
       </form>
     </Form>
   );

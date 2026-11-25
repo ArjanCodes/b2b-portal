@@ -1,34 +1,24 @@
-import type { Course, Seat } from "@prisma/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCourses } from "@/features/courses/db";
+import type { Course, Learner, Organization, Seat } from "@prisma/client";
+import { beforeEach, describe, expect, it } from "vitest";
 import {
   getAvailableCoursesForLearner,
   releaseSeatsForLearnerDeletion,
   toLearnerSeatSummary,
   toLearnerTableRows,
 } from "@/features/learners/core";
-import { unassignSeat } from "@/features/seats/core";
-import {
-  getSeatsByOrganization,
-  getSeatsForLearner,
-} from "@/features/seats/db";
+import { upsertLearner } from "@/features/learners/db";
+import { claimAndGrantSeat } from "@/features/seats/core";
 import { classifySeat } from "@/features/seats/term";
+import { DomainError } from "@/lib/errors";
+import {
+  db,
+  kajabiOffersOf,
+  seedEmptySeats,
+  seedGrantableCourse,
+  seedOrganization,
+} from "../../../tests/helpers/unit";
 
-vi.mock("@/features/courses/db", () => ({ getCourses: vi.fn() }));
-vi.mock("@/features/learners/db", () => ({ createLearner: vi.fn() }));
-vi.mock("@/features/seats/core", () => ({
-  assignSeatsToCourse: vi.fn(),
-  unassignSeat: vi.fn(),
-}));
-vi.mock("@/features/seats/db", () => ({
-  getSeatsByOrganization: vi.fn(),
-  getSeatsForLearner: vi.fn(),
-}));
-
-const mockGetCourses = vi.mocked(getCourses);
-const mockUnassignSeat = vi.mocked(unassignSeat);
-const mockGetSeatsByOrganization = vi.mocked(getSeatsByOrganization);
-const mockGetSeatsForLearner = vi.mocked(getSeatsForLearner);
+const HOUR = 60 * 60 * 1000;
 
 function makeSeat(overrides: Partial<Seat> = {}) {
   return classifySeat({
@@ -59,11 +49,6 @@ function makeCourse(overrides: Partial<Course> = {}): Course {
     ...overrides,
   };
 }
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockGetCourses.mockResolvedValue([]);
-});
 
 describe("toLearnerTableRows", () => {
   it("excludes courses from expired seats", () => {
@@ -105,38 +90,87 @@ describe("toLearnerTableRows", () => {
 });
 
 describe("releaseSeatsForLearnerDeletion", () => {
-  it("ignores expired seats: does not block deletion and does not unassign them", async () => {
-    mockGetSeatsForLearner.mockResolvedValue([
-      makeSeat({
-        id: "expired",
-        assignedAt: new Date(Date.now() - 30 * 24 * 60 * 60 * 1000),
-        expiresAt: new Date(Date.now() - 1000),
-      }),
-    ]);
+  let organization: Organization;
+  let course: Course;
+  let offerId: string;
+  let learner: Learner;
 
-    await releaseSeatsForLearnerDeletion("learner_1", "org_1");
-
-    expect(mockUnassignSeat).not.toHaveBeenCalled();
+  beforeEach(async () => {
+    organization = await seedOrganization();
+    ({ course, offerId } = await seedGrantableCourse());
+    learner = await upsertLearner({
+      name: "John Doe",
+      email: "john@example.com",
+      organizationId: organization.id,
+    });
   });
 
-  it("unassigns only the non-expired seats when a learner has both", async () => {
-    mockGetSeatsForLearner.mockResolvedValue([
-      makeSeat({ id: "active" }),
-      makeSeat({
-        id: "expired",
-        expiresAt: new Date(Date.now() - 1000),
-      }),
-    ]);
-    mockUnassignSeat.mockResolvedValue({} as never);
+  const grantSeat = async (seat: Seat) => {
+    expect(await claimAndGrantSeat({ seatId: seat.id, learner, course })).toBe(
+      "granted",
+    );
+  };
 
-    await releaseSeatsForLearnerDeletion("learner_1", "org_1");
+  const age = (seat: Seat, data: Partial<Seat>) =>
+    db.seat.update({ where: { id: seat.id }, data });
 
-    expect(mockUnassignSeat).toHaveBeenCalledTimes(1);
-    expect(mockUnassignSeat).toHaveBeenCalledWith({
-      organizationId: "org_1",
-      courseId: "course_1",
-      seatId: "active",
+  const learnerSeats = () =>
+    db.seat.findMany({
+      where: { learnerId: learner.id },
+      orderBy: { id: "asc" },
     });
+
+  it("releases a seat inside the grace period and revokes its Kajabi grant", async () => {
+    const [seat] = await seedEmptySeats(organization.id, course.id, 1);
+    await grantSeat(seat);
+
+    await releaseSeatsForLearnerDeletion(learner.id, organization.id);
+
+    expect(await learnerSeats()).toEqual([]);
+    expect(kajabiOffersOf(learner.email)).toEqual([]);
+  });
+
+  it("refuses when a seat is past the grace period and changes no seat", async () => {
+    const [recent, old] = await seedEmptySeats(organization.id, course.id, 2);
+    await grantSeat(recent);
+    await grantSeat(old);
+    await age(old, { assignedAt: new Date(Date.now() - 25 * HOUR) });
+    const before = await learnerSeats();
+
+    await expect(
+      releaseSeatsForLearnerDeletion(learner.id, organization.id),
+    ).rejects.toThrow(DomainError);
+
+    expect(await learnerSeats()).toEqual(before);
+    expect(kajabiOffersOf(learner.email)).toEqual([offerId]);
+  });
+
+  it("ignores expired seats: does not block deletion and does not release them", async () => {
+    const [expired] = await seedEmptySeats(organization.id, course.id, 1);
+    await grantSeat(expired);
+    await age(expired, {
+      assignedAt: new Date(Date.now() - 30 * 24 * HOUR),
+      expiresAt: new Date(Date.now() - 1000),
+    });
+
+    await releaseSeatsForLearnerDeletion(learner.id, organization.id);
+
+    expect(await learnerSeats()).toMatchObject([{ id: expired.id }]);
+  });
+
+  it("releases only the non-expired seats when a learner has both", async () => {
+    const [active, expired] = await seedEmptySeats(
+      organization.id,
+      course.id,
+      2,
+    );
+    await grantSeat(active);
+    await grantSeat(expired);
+    await age(expired, { expiresAt: new Date(Date.now() - 1000) });
+
+    await releaseSeatsForLearnerDeletion(learner.id, organization.id);
+
+    expect(await learnerSeats()).toMatchObject([{ id: expired.id }]);
   });
 });
 
@@ -196,36 +230,39 @@ describe("toLearnerSeatSummary", () => {
 
 describe("getAvailableCoursesForLearner", () => {
   it("counts only available seats and excludes assigned and expired seats", async () => {
-    mockGetCourses.mockResolvedValue([
-      makeCourse({ id: "course_1", name: "Course 1" }),
-      makeCourse({ id: "course_2", name: "Course 2" }),
-    ]);
-    mockGetSeatsByOrganization.mockResolvedValue([
-      makeSeat({
-        id: "free_1",
-        courseId: "course_1",
-        learnerId: null,
-        assignedAt: null,
-      }),
-      makeSeat({
-        id: "active_1",
-        courseId: "course_1",
-        learnerId: "learner_1",
-      }),
-      makeSeat({
-        id: "expired_1",
-        courseId: "course_2",
-        learnerId: "learner_1",
+    const organization = await seedOrganization();
+    const { course: first } = await seedGrantableCourse();
+    const { course: second } = await seedGrantableCourse();
+    await db.course.update({
+      where: { id: second.id },
+      data: { name: "Course 2" },
+    });
+    const learner = await upsertLearner({
+      name: "John Doe",
+      email: "john@example.com",
+      organizationId: organization.id,
+    });
+    const [, active] = await seedEmptySeats(organization.id, first.id, 2);
+    const [expired] = await seedEmptySeats(organization.id, second.id, 1);
+    await db.seat.update({
+      where: { id: active.id },
+      data: { learnerId: learner.id, assignedAt: new Date() },
+    });
+    await db.seat.update({
+      where: { id: expired.id },
+      data: {
+        learnerId: learner.id,
+        assignedAt: new Date(Date.now() - 48 * HOUR),
         expiresAt: new Date(Date.now() - 1000),
-      }),
-    ]);
+      },
+    });
 
-    const available = await getAvailableCoursesForLearner("org_1", []);
+    const available = await getAvailableCoursesForLearner(organization.id, []);
 
     expect(available).toEqual([
       {
-        id: "course_1",
-        name: "Course 1",
+        id: first.id,
+        name: first.name,
         availableSeats: 1,
         learnerAlreadyHasSeat: false,
       },

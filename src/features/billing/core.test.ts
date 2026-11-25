@@ -1,4 +1,4 @@
-import type { Course, Organization, Price, Prisma } from "@prisma/client";
+import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -9,89 +9,26 @@ import {
   prepareInvoiceData,
   toInvoiceView,
 } from "@/features/billing/core";
+import { claimInvoiceLine } from "@/features/billing/db";
 import {
-  claimInvoiceFulfilledMarker,
-  claimInvoiceLine,
-  ensureInvoiceFulfillment,
-  fulfillClaimedInvoiceLine,
-} from "@/features/billing/db";
-import {
-  addInvoiceLine,
-  createCoupon,
-  createInvoice,
-  markInvoiceFulfilled,
+  INVOICE_FULFILLED_METADATA_KEY,
   retrieveCoupon,
+  retrieveInvoice,
 } from "@/features/billing/stripe";
-import { getCourseByStripeId } from "@/features/courses/db";
-import { retrieveProduct } from "@/features/courses/stripe";
-import { createMissingSeatsForCourse } from "@/features/seats/db";
+import { STRIPE_ROUTES } from "../../../tests/fakes/routes";
+import {
+  db,
+  fake,
+  seedOrganization,
+  seedPricedCourse,
+  seedUser,
+} from "../../../tests/helpers/unit";
 
-vi.mock("@/features/billing/stripe", () => ({
-  retrieveCoupon: vi.fn(),
-  createCoupon: vi.fn(),
-  createInvoice: vi.fn(),
-  addInvoiceLine: vi.fn(),
-  finalizeAndSendInvoice: vi.fn(),
-  markInvoiceFulfilled: vi.fn(),
-}));
-
-vi.mock("@/features/billing/db", () => ({
-  ensureInvoiceFulfillment: vi.fn(),
-  claimInvoiceLine: vi.fn(),
-  fulfillClaimedInvoiceLine: vi.fn(),
-  releaseInvoiceLine: vi.fn(),
-  claimInvoiceFulfilledMarker: vi.fn(),
-  releaseInvoiceFulfilledMarker: vi.fn(),
-}));
-
-vi.mock("@/features/courses/db", () => ({
-  getCourseByStripeId: vi.fn(),
-}));
-
-vi.mock("@/features/courses/stripe", () => ({
-  retrieveProduct: vi.fn(),
-}));
-
-vi.mock("@/features/seats/db", () => ({
-  createMissingSeatsForCourse: vi.fn(),
-}));
-
-vi.mock("@/features/auth/db", () => ({
-  getUsersByOrganization: vi
-    .fn()
-    .mockResolvedValue([{ role: "ADMIN", email: "admin@example.com" }]),
-}));
-
-vi.mock("@/lib/integrations/scaleway", () => ({
-  sendMail: vi.fn(),
-}));
-
-// core.ts imports the teams integration at module load; stub it so nothing
-// reaches the real MS Teams webhook.
-vi.mock("@/lib/integrations/teams", () => ({
-  handleOrderPlacedEvent: vi.fn(),
-}));
-
-// The seats-available email touches react-email's renderer and a component
-// that imports global CSS; neither is relevant to fulfillment logic.
-vi.mock("@/emails/seats-available", () => ({
-  default: vi.fn(),
-}));
-vi.mock("react-email", () => ({
-  render: vi.fn().mockResolvedValue("<html></html>"),
-}));
-
-const mockRetrieveCoupon = vi.mocked(retrieveCoupon);
-const mockCreateCoupon = vi.mocked(createCoupon);
-const mockCreateInvoice = vi.mocked(createInvoice);
-const mockAddInvoiceLine = vi.mocked(addInvoiceLine);
-const mockEnsureInvoiceFulfillment = vi.mocked(ensureInvoiceFulfillment);
-const mockClaimInvoiceLine = vi.mocked(claimInvoiceLine);
-const mockFulfillClaimedInvoiceLine = vi.mocked(fulfillClaimedInvoiceLine);
-const mockClaimInvoiceFulfilledMarker = vi.mocked(claimInvoiceFulfilledMarker);
-const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
-const mockCreateMissingSeatsForCourse = vi.mocked(createMissingSeatsForCourse);
-const mockRetrieveProduct = vi.mocked(retrieveProduct);
+vi.mock("@/features/billing/stripe", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/billing/stripe")>();
+  return { ...actual, retrieveCoupon: vi.fn(actual.retrieveCoupon) };
+});
 
 function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   return {
@@ -104,89 +41,21 @@ function makeOrganization(overrides: Partial<Organization> = {}): Organization {
   } as Organization;
 }
 
-function makeCoupon(
-  id: string,
-  percentOff: number,
-): Stripe.Response<Stripe.Coupon> {
-  return {
-    id,
-    percent_off: percentOff,
-  } as unknown as Stripe.Response<Stripe.Coupon>;
-}
-
-function makeInvoice(id: string): Stripe.Response<Stripe.Invoice> {
-  return { id } as unknown as Stripe.Response<Stripe.Invoice>;
-}
-
 const course = { name: "Pro Course" };
-const eurPrice: Price = {
-  stripePriceId: "price_eur",
-  amount: 50_000,
-  currency: "eur",
-};
-const usdPrice: Price = {
-  stripePriceId: "price_usd",
-  amount: 55_000,
-  currency: "usd",
-};
-
-function makeCourse(overrides: Partial<Course> = {}): Course {
-  return {
-    id: "course_1",
-    stripeProductId: "prod_1",
-    ...overrides,
-  } as Course;
-}
-
-function makeFulfillableInvoice(options: {
-  invoiceId: string;
-  lineId: string;
-  productId: string;
-  quantity: number;
-}): Stripe.Invoice {
-  return {
-    id: options.invoiceId,
-    metadata: {},
-    lines: {
-      data: [
-        {
-          id: options.lineId,
-          quantity: options.quantity,
-          pricing: { price_details: { product: options.productId } },
-        },
-      ],
-    },
-  } as unknown as Stripe.Invoice;
-}
-
-const transaction = {} as Prisma.TransactionClient;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockEnsureInvoiceFulfillment.mockResolvedValue(undefined);
-  mockClaimInvoiceLine.mockResolvedValue({
-    status: "claimed",
-    claimedAt: new Date(),
-  });
-  mockFulfillClaimedInvoiceLine.mockImplementation(
-    (_key, _lineKey, _claimedAt, createSeats) => createSeats(transaction),
-  );
-  mockClaimInvoiceFulfilledMarker.mockResolvedValue(null);
-  mockGetCourseByStripeId.mockResolvedValue(makeCourse());
-  mockCreateMissingSeatsForCourse.mockResolvedValue(0);
-});
 
 describe("findApplicableCoupon", () => {
+  const createdCoupons = () =>
+    fake.requests(STRIPE_ROUTES.createCoupon).filter((r) => r.status === 200);
+
   it("returns undefined when no discount applies", async () => {
     const result = await findApplicableCoupon(makeOrganization(), 1, 0);
 
     expect(result).toBeUndefined();
-    expect(mockRetrieveCoupon).not.toHaveBeenCalled();
-    expect(mockCreateCoupon).not.toHaveBeenCalled();
+    expect(fake.requests()).toEqual([]);
   });
 
   it("returns an existing coupon without creating one", async () => {
-    mockRetrieveCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
+    fake.stripe.seedCoupon({ id: "org-discount-20", percentOff: 20 });
 
     const result = await findApplicableCoupon(
       makeOrganization({ discountPercentage: 20 }),
@@ -194,46 +63,47 @@ describe("findApplicableCoupon", () => {
       0,
     );
 
-    expect(result?.id).toBe("org-discount-20");
-    expect(mockCreateCoupon).not.toHaveBeenCalled();
+    expect(result).toMatchObject({ id: "org-discount-20", percent_off: 20 });
+    expect(createdCoupons()).toEqual([]);
   });
 
-  it("derives a deterministic dotted-percentage coupon id", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-12-5", 12.5));
-
-    await findApplicableCoupon(
+  it("creates a deterministic dotted-percentage coupon", async () => {
+    const result = await findApplicableCoupon(
       makeOrganization({ discountPercentage: 12.5 }),
       1,
       0,
     );
 
-    expect(mockCreateCoupon).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "org-discount-12-5", percent_off: 12.5 }),
+    expect(result?.id).toBe("org-discount-12-5");
+    expect(fake.stripe.getCoupon("org-discount-12-5")).toMatchObject({
+      percent_off: 12.5,
+      duration: "forever",
+    });
+  });
+
+  it.each([
+    ["the volume discount over a smaller organization discount", 10, 25, 0, 20],
+    ["the promo discount when it is the highest", 10, 25, 25, 25],
+    ["the volume discount over a smaller promo", 0, 25, 5, 20],
+    ["a promo discount when org and volume give none", 0, 1, 15, 15],
+  ])("picks %s", async (_, orgDiscount, quantity, promo, expected) => {
+    const result = await findApplicableCoupon(
+      makeOrganization({ discountPercentage: orgDiscount }),
+      quantity,
+      promo,
+    );
+
+    expect(result?.percent_off).toBe(expected);
+    expect(fake.stripe.getCoupon(`org-discount-${expected}`)?.percent_off).toBe(
+      expected,
     );
   });
 
-  it("picks the larger of the organization and volume discounts", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
-
-    // org discount 10 vs volume discount 20 (at quantity 25) -> 20 wins.
-    await findApplicableCoupon(
-      makeOrganization({ discountPercentage: 10 }),
-      25,
-      0,
-    );
-
-    expect(mockCreateCoupon).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "org-discount-20", percent_off: 20 }),
-    );
-  });
-
-  it("recovers the raced coupon when the create loses a concurrent race", async () => {
-    mockRetrieveCoupon
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce(makeCoupon("org-discount-15", 15));
-    mockCreateCoupon.mockRejectedValue(new Error("coupon already exists"));
+  it("recovers the coupon another invoice created after the lookup missed", async () => {
+    vi.mocked(retrieveCoupon).mockImplementationOnce(async (id) => {
+      fake.stripe.seedCoupon({ id, percentOff: 15, duration: "forever" });
+      return null;
+    });
 
     const result = await findApplicableCoupon(
       makeOrganization({ discountPercentage: 15 }),
@@ -241,56 +111,92 @@ describe("findApplicableCoupon", () => {
       0,
     );
 
-    expect(result?.id).toBe("org-discount-15");
-    expect(mockRetrieveCoupon).toHaveBeenCalledTimes(2);
-  });
-
-  it("lets the promo discount win when it is the highest", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-25", 25));
-
-    // org 10 vs volume 20 (quantity 25) vs promo 25 -> promo wins.
-    await findApplicableCoupon(
-      makeOrganization({ discountPercentage: 10 }),
-      25,
-      25,
-    );
-
-    expect(mockCreateCoupon).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "org-discount-25", percent_off: 25 }),
-    );
-  });
-
-  it("ignores the promo discount when org or volume is higher", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
-
-    // volume 20 (quantity 25) beats promo 5.
-    await findApplicableCoupon(makeOrganization(), 25, 5);
-
-    expect(mockCreateCoupon).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "org-discount-20", percent_off: 20 }),
-    );
-  });
-
-  it("applies a promo discount even when org and volume give none", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockResolvedValue(makeCoupon("org-discount-15", 15));
-
-    await findApplicableCoupon(makeOrganization(), 1, 15);
-
-    expect(mockCreateCoupon).toHaveBeenCalledWith(
-      expect.objectContaining({ id: "org-discount-15", percent_off: 15 }),
-    );
+    expect(result).toMatchObject({ id: "org-discount-15", percent_off: 15 });
+    expect(
+      fake.requests(STRIPE_ROUTES.createCoupon).map((r) => r.status),
+    ).toEqual([400]);
   });
 
   it("rethrows when the create fails and no raced coupon appears", async () => {
-    mockRetrieveCoupon.mockResolvedValue(null);
-    mockCreateCoupon.mockRejectedValue(new Error("stripe down"));
+    fake.failNext(STRIPE_ROUTES.createCoupon, 1, 500, "stripe down");
 
     await expect(
       findApplicableCoupon(makeOrganization({ discountPercentage: 15 }), 1, 0),
     ).rejects.toThrow("stripe down");
+    expect(fake.stripe.getCoupon("org-discount-15")).toBeUndefined();
+  });
+});
+
+describe("constructInvoice", () => {
+  let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
+  let customerId: string;
+
+  beforeEach(async () => {
+    ({ prices } = await seedPricedCourse());
+    customerId = fake.stripe.seedCustomer({ name: "Acme Corp" });
+  });
+
+  const price = (currency: "eur" | "usd") => ({
+    stripePriceId: prices[currency],
+    amount: currency === "eur" ? 129_900 : 139_900,
+    currency,
+  });
+
+  it("creates a draft with the coupon and one line of the ordered quantity", async () => {
+    const invoice = await constructInvoice({
+      organization: makeOrganization({
+        stripeCustomerId: customerId,
+        discountPercentage: 20,
+      }),
+      course,
+      price: price("eur"),
+      quantity: 25,
+      promoDiscountPct: 0,
+    });
+
+    expect(fake.stripe.getInvoice(invoice.id)).toMatchObject({
+      customer: customerId,
+      status: "draft",
+      auto_advance: false,
+      currency: "eur",
+      coupon: "org-discount-20",
+      lines: [{ price: prices.eur, quantity: 25 }],
+    });
+  });
+
+  it("adds the USD price to a USD organization's USD invoice", async () => {
+    const invoice = await constructInvoice({
+      organization: makeOrganization({
+        stripeCustomerId: customerId,
+        currency: "usd",
+      }),
+      course,
+      price: price("usd"),
+      quantity: 4,
+      promoDiscountPct: 0,
+    });
+
+    expect(fake.stripe.getInvoice(invoice.id)).toMatchObject({
+      currency: "usd",
+      coupon: null,
+      lines: [{ price: prices.usd, quantity: 4, amount: 4 * 139_900 }],
+    });
+  });
+
+  it("creates an invoice without discounts when none apply", async () => {
+    const invoice = await constructInvoice({
+      organization: makeOrganization({ stripeCustomerId: customerId }),
+      course,
+      price: price("eur"),
+      quantity: 1,
+      promoDiscountPct: 0,
+    });
+
+    expect(fake.stripe.getInvoice(invoice.id)).toMatchObject({
+      coupon: null,
+      lines: [{ price: prices.eur, quantity: 1 }],
+    });
+    expect(fake.requests(STRIPE_ROUTES.getCoupon)).toEqual([]);
   });
 });
 
@@ -379,70 +285,6 @@ describe("prepareInvoiceData", () => {
         3,
       ),
     ).toThrow(/no Stripe customer ID/);
-  });
-});
-
-describe("constructInvoice", () => {
-  it("wires the coupon into discounts and adds the line item", async () => {
-    mockRetrieveCoupon.mockResolvedValue(makeCoupon("org-discount-20", 20));
-    mockCreateInvoice.mockResolvedValue(makeInvoice("in_123"));
-    mockAddInvoiceLine.mockResolvedValue(
-      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
-    );
-
-    const invoice = await constructInvoice({
-      organization: makeOrganization({ discountPercentage: 20 }),
-      course,
-      price: eurPrice,
-      quantity: 25,
-      promoDiscountPct: 0,
-    });
-
-    expect(invoice.id).toBe("in_123");
-    expect(mockCreateInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ discounts: [{ coupon: "org-discount-20" }] }),
-    );
-    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_123", "price_eur", 25);
-  });
-
-  it("adds the USD price to a USD organization's USD invoice", async () => {
-    mockCreateInvoice.mockResolvedValue(makeInvoice("in_usd"));
-    mockAddInvoiceLine.mockResolvedValue(
-      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
-    );
-
-    await constructInvoice({
-      organization: makeOrganization({ currency: "usd" }),
-      course,
-      price: usdPrice,
-      quantity: 4,
-      promoDiscountPct: 0,
-    });
-
-    expect(mockCreateInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ currency: "usd" }),
-    );
-    expect(mockAddInvoiceLine).toHaveBeenCalledWith("in_usd", "price_usd", 4);
-  });
-
-  it("creates an invoice without discounts when none apply", async () => {
-    mockCreateInvoice.mockResolvedValue(makeInvoice("in_456"));
-    mockAddInvoiceLine.mockResolvedValue(
-      {} as Awaited<ReturnType<typeof addInvoiceLine>>,
-    );
-
-    await constructInvoice({
-      organization: makeOrganization(),
-      course,
-      price: eurPrice,
-      quantity: 1,
-      promoDiscountPct: 0,
-    });
-
-    expect(mockCreateInvoice).toHaveBeenCalledWith(
-      expect.not.objectContaining({ discounts: expect.anything() }),
-    );
-    expect(mockRetrieveCoupon).not.toHaveBeenCalled();
   });
 });
 
@@ -576,138 +418,119 @@ describe("toInvoiceView", () => {
 });
 
 describe("fulfillInvoiceSeats", () => {
-  const organization = makeOrganization();
+  let organization: Organization;
+  let admin: { email: string };
 
-  it("passes the product's duration_days to seat creation", async () => {
-    mockRetrieveProduct.mockResolvedValue({
-      id: "prod_1",
-      metadata: { duration_days: "365" },
-    } as unknown as Stripe.Response<Stripe.Product>);
-
-    const invoice = makeFulfillableInvoice({
-      invoiceId: "in_1",
-      lineId: "il_1",
-      productId: "prod_1",
-      quantity: 3,
+  beforeEach(async () => {
+    organization = await seedOrganization({
+      stripeCustomerId: fake.stripe.seedCustomer({ name: "Acme Corp" }),
     });
+    admin = await seedUser({ organizationId: organization.id, role: "ADMIN" });
+  });
+
+  const paidInvoiceFor = async (
+    metadata: Record<string, string>,
+    quantities: number[],
+    currency: "eur" | "usd" = "eur",
+  ) => {
+    const { course, prices } = await seedPricedCourse(
+      ["eur", "usd"],
+      {},
+      metadata,
+    );
+    const invoiceId = fake.stripe.seedInvoice(
+      organization.stripeCustomerId ?? "",
+      quantities.map((quantity) => ({ priceId: prices[currency], quantity })),
+      { status: "paid" },
+    );
+
+    return { course, invoice: await retrieveInvoice(invoiceId) };
+  };
+
+  const seatsFor = (invoice: Stripe.Invoice) =>
+    db.seat.findMany({ where: { stripeInvoiceId: invoice.id } });
+
+  const markedFulfilled = (invoice: Stripe.Invoice) =>
+    fake.stripe.getInvoice(invoice.id)?.metadata[
+      INVOICE_FULFILLED_METADATA_KEY
+    ];
+
+  it.each([
+    ["365", 365],
+    ["-1", null],
+  ])("creates empty seats with duration_days %s", async (raw, durationDays) => {
+    const { course, invoice } = await paidInvoiceFor(
+      { duration_days: raw },
+      [3],
+    );
 
     await fulfillInvoiceSeats(invoice, organization);
 
-    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
-      "course_1",
-      "org_1",
-      3,
-      "in_1",
-      365,
-      transaction,
+    const seats = await seatsFor(invoice);
+    expect(seats).toHaveLength(3);
+    expect(seats).toEqual(
+      Array(3).fill(
+        expect.objectContaining({
+          organizationId: organization.id,
+          courseId: course.id,
+          durationDays,
+          learnerId: null,
+          assignedAt: null,
+          expiresAt: null,
+        }),
+      ),
     );
+    expect(markedFulfilled(invoice)).toBe("true");
+    expect(fake.scaleway.emailsTo(admin.email)).toHaveLength(1);
   });
 
   it("treats missing duration_days metadata as infinite", async () => {
-    mockRetrieveProduct.mockResolvedValue({
-      id: "prod_1",
-      metadata: {},
-    } as unknown as Stripe.Response<Stripe.Product>);
-
-    const invoice = makeFulfillableInvoice({
-      invoiceId: "in_2",
-      lineId: "il_2",
-      productId: "prod_1",
-      quantity: 1,
-    });
+    const { invoice } = await paidInvoiceFor({}, [1]);
 
     await fulfillInvoiceSeats(invoice, organization);
 
-    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
-      "course_1",
-      "org_1",
-      1,
-      "in_2",
-      null,
-      transaction,
-    );
+    expect(await seatsFor(invoice)).toMatchObject([{ durationDays: null }]);
   });
 
   it("grants seats for a USD invoice like a EUR one", async () => {
-    mockRetrieveProduct.mockResolvedValue({
-      id: "prod_1",
-      metadata: { duration_days: "365" },
-    } as unknown as Stripe.Response<Stripe.Product>);
-
-    const invoice = {
-      ...makeFulfillableInvoice({
-        invoiceId: "in_usd",
-        lineId: "il_usd",
-        productId: "prod_1",
-        quantity: 5,
-      }),
-      currency: "usd",
-    } as Stripe.Invoice;
-
-    await fulfillInvoiceSeats(invoice, makeOrganization({ currency: "usd" }));
-
-    expect(mockGetCourseByStripeId).toHaveBeenCalledWith("prod_1");
-    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
-      "course_1",
-      "org_1",
-      5,
-      "in_usd",
-      365,
-      transaction,
+    await db.organization.update({
+      where: { id: organization.id },
+      data: { currency: "usd" },
+    });
+    const { invoice } = await paidInvoiceFor(
+      { duration_days: "365" },
+      [5],
+      "usd",
     );
+
+    await fulfillInvoiceSeats(invoice, { ...organization, currency: "usd" });
+
+    expect(await seatsFor(invoice)).toHaveLength(5);
   });
 
-  it("treats duration_days -1 as infinite", async () => {
-    mockRetrieveProduct.mockResolvedValue({
-      id: "prod_1",
-      metadata: { duration_days: "-1" },
-    } as unknown as Stripe.Response<Stripe.Product>);
-
-    const invoice = makeFulfillableInvoice({
-      invoiceId: "in_3",
-      lineId: "il_3",
-      productId: "prod_1",
-      quantity: 1,
-    });
+  it("creates no extra seats when the same invoice is delivered again", async () => {
+    const { invoice } = await paidInvoiceFor({}, [2]);
 
     await fulfillInvoiceSeats(invoice, organization);
+    await fulfillInvoiceSeats(invoice, organization);
 
-    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledWith(
-      "course_1",
-      "org_1",
-      1,
-      "in_3",
-      null,
-      transaction,
-    );
+    expect(await seatsFor(invoice)).toHaveLength(2);
+    expect(fake.scaleway.emailsTo(admin.email)).toHaveLength(1);
   });
 
   it("works the other lines, then fails the delivery when a line is held elsewhere", async () => {
-    mockRetrieveProduct.mockResolvedValue({
-      id: "prod_1",
-      metadata: {},
-    } as unknown as Stripe.Response<Stripe.Product>);
-    mockClaimInvoiceLine
-      .mockResolvedValueOnce({ status: "held" })
-      .mockResolvedValueOnce({ status: "claimed", claimedAt: new Date() });
-
-    const invoice = makeFulfillableInvoice({
-      invoiceId: "in_held",
-      lineId: "il_held",
-      productId: "prod_1",
-      quantity: 2,
-    });
-    invoice.lines.data.push({
-      ...invoice.lines.data[0],
-      id: "il_free",
-    });
-
-    await expect(fulfillInvoiceSeats(invoice, organization)).rejects.toThrow(
-      "il_held",
+    const { invoice } = await paidInvoiceFor({}, [2, 3]);
+    const [held, free] = invoice.lines.data;
+    await claimInvoiceLine(
+      { organizationId: organization.id, stripeInvoiceId: invoice.id },
+      held.id,
     );
 
-    expect(mockCreateMissingSeatsForCourse).toHaveBeenCalledTimes(1);
-    expect(mockClaimInvoiceFulfilledMarker).not.toHaveBeenCalled();
-    expect(markInvoiceFulfilled).not.toHaveBeenCalled();
+    await expect(fulfillInvoiceSeats(invoice, organization)).rejects.toThrow(
+      held.id,
+    );
+
+    expect(await seatsFor(invoice)).toHaveLength(free.quantity ?? 0);
+    expect(markedFulfilled(invoice)).toBeUndefined();
   });
 });

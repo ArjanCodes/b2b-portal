@@ -1,126 +1,165 @@
-import type { Organization, OrganizationStatus } from "@prisma/client";
+import type { Course, OrganizationStatus, Seat } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getOrganizationById } from "@/features/organizations/db";
 import {
+  adminAssignSeatAction,
   assignSeatAction,
   bulkSeatAssignmentAction,
+  createEmptySeatsAction,
+  deleteSeatsAction,
+  revokeSeatAction,
+  revokeSeatsAction,
   unassignSeatAction,
 } from "@/features/seats/actions";
-import { assignSeatsToCourse } from "@/features/seats/core";
-import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
-import type { AuthedSession } from "@/lib/auth/session";
-import { getCurrentSession } from "@/lib/auth/session";
+import {
+  db,
+  fake,
+  seedGrantableCourse,
+  signInAsMember,
+} from "../../../tests/helpers/unit";
 
-vi.mock("next/headers", () => ({ headers: vi.fn() }));
+vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/lib/auth/session", () => ({ getCurrentSession: vi.fn() }));
-vi.mock("@/features/organizations/db", () => ({
-  getOrganizationById: vi.fn(),
-}));
-vi.mock("@/features/courses/db", () => ({ getCourseById: vi.fn() }));
-vi.mock("@/features/learners/db", () => ({
-  createLearner: vi.fn(),
-  getLearnerByEmail: vi.fn(),
-  getLearnerById: vi.fn(),
-}));
-vi.mock("@/features/seats/core", () => ({
-  assignSeatsToCourse: vi.fn(),
-  claimAndGrantSeat: vi.fn(),
-}));
-vi.mock("@/features/seats/db", () => ({
-  createSeats: vi.fn(),
-  deleteSeatsByIds: vi.fn(),
-  getSeatById: vi.fn(),
-  getSeatsByIds: vi.fn(),
-  releasedSeatData: {},
-  updateSeatById: vi.fn(),
-}));
-vi.mock("@/features/seats/offer-fulfillment", () => ({
-  revokeStripeOffer: vi.fn(),
-}));
-vi.mock("@/features/seats/undo-assignment", () => ({
-  undoSeatAssignment: vi.fn(),
-}));
-vi.mock("@/lib/helpers/file-parsers", () => ({
-  parseUploadedFile: vi.fn(),
-}));
-vi.mock("@/lib/integrations/stripe", () => ({ default: {} }));
-vi.mock("@/lib/helpers/logger", () => ({
-  logger: { error: vi.fn(), warning: vi.fn(), info: vi.fn() },
-}));
 
-const mockGetCurrentSession = vi.mocked(getCurrentSession);
-const mockGetOrganizationById = vi.mocked(getOrganizationById);
-const mockAssignSeatsToCourse = vi.mocked(assignSeatsToCourse);
-const mockUndoSeatAssignment = vi.mocked(undoSeatAssignment);
+let course: Course;
+let freeSeat: Seat;
+let assignedSeat: Seat;
+let organizationId: string;
 
-const authedSession = {
-  user: {
-    id: "user_1",
-    emailVerified: true,
-    isSysAdmin: false,
-    organizationId: "org_1",
-  },
-  session: { id: "session_1", impersonatedBy: null },
-} as unknown as AuthedSession;
+const signInWith = async (status: OrganizationStatus) => {
+  ({
+    organization: { id: organizationId },
+  } = await signInAsMember({ status }));
+  const learner = await db.learner.create({
+    data: { name: "Grace", email: "grace@example.com", organizationId },
+  });
+  freeSeat = await db.seat.create({
+    data: {
+      organizationId,
+      courseId: course.id,
+      learnerId: null,
+      assignedAt: null,
+      expiresAt: null,
+    },
+  });
+  assignedSeat = await db.seat.create({
+    data: {
+      organizationId,
+      courseId: course.id,
+      learnerId: learner.id,
+      assignedAt: new Date(),
+      expiresAt: null,
+    },
+  });
+};
 
-const makeOrg = (status: OrganizationStatus): Organization =>
-  ({ id: "org_1", status }) as unknown as Organization;
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockGetCurrentSession.mockResolvedValue(authedSession);
+const snapshot = async () => ({
+  seats: await db.seat.findMany({ orderBy: { id: "asc" } }),
+  learners: await db.learner.findMany({ orderBy: { id: "asc" } }),
 });
 
-describe("dashboard seat actions require an active organization", () => {
-  it.each<OrganizationStatus>([
-    "PENDING",
-    "DISABLED",
-  ])("blocks assignSeatAction for a %s organization", async (status) => {
-    mockGetOrganizationById.mockResolvedValue(makeOrg(status));
+const kajabiWrites = () =>
+  fake.requests().filter((request) => request.method !== "GET");
 
-    const result = await assignSeatAction({
-      courseId: "course_1",
-      seats: [{ name: "Ada Lovelace", email: "ada@example.com" }],
-    });
+beforeEach(async () => {
+  ({ course } = await seedGrantableCourse());
+});
+
+describe("seat actions refuse callers without access and change nothing", () => {
+  const dashboardActions = [
+    [
+      "assignSeatAction",
+      () =>
+        assignSeatAction({
+          courseId: course.id,
+          seats: [{ name: "Ada Lovelace", email: "ada@example.com" }],
+        }),
+    ],
+    [
+      "bulkSeatAssignmentAction",
+      () => {
+        const form = new FormData();
+        form.append("courseId", course.id);
+        form.append(
+          "bulkUpload",
+          new File(["name,email\nAda,ada@example.com\n"], "learners.csv", {
+            type: "text/csv",
+          }),
+        );
+        return bulkSeatAssignmentAction(form);
+      },
+    ],
+    [
+      "unassignSeatAction",
+      () =>
+        unassignSeatAction({ courseId: course.id, seatId: assignedSeat.id }),
+    ],
+  ] as const;
+
+  const adminActions = [
+    [
+      "createEmptySeatsAction",
+      () =>
+        createEmptySeatsAction({
+          organizationId,
+          courseId: course.id,
+          seats: 5,
+        }),
+    ],
+    [
+      "deleteSeatsAction",
+      () =>
+        deleteSeatsAction({
+          organizationId,
+          seats: [{ id: freeSeat.id, courseId: course.id }],
+        }),
+    ],
+    ["revokeSeatAction", () => revokeSeatAction({ seatId: assignedSeat.id })],
+    [
+      "revokeSeatsAction",
+      () =>
+        revokeSeatsAction({
+          organizationId,
+          seats: [{ id: assignedSeat.id, courseId: course.id }],
+        }),
+    ],
+    [
+      "adminAssignSeatAction",
+      () =>
+        adminAssignSeatAction({
+          seatId: freeSeat.id,
+          courseId: course.id,
+          name: "Ada Lovelace",
+          email: "ada@example.com",
+        }),
+    ],
+  ] as const;
+
+  const statuses: OrganizationStatus[] = ["PENDING", "DISABLED"];
+
+  it.each(
+    dashboardActions.flatMap(([name, run]) =>
+      statuses.map((status) => [name, status, run] as const),
+    ),
+  )("%s blocks a %s organization", async (_name, status, run) => {
+    await signInWith(status);
+    const before = await snapshot();
+
+    const result = await run();
 
     expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    expect(mockAssignSeatsToCourse).not.toHaveBeenCalled();
+    expect(await snapshot()).toEqual(before);
+    expect(kajabiWrites()).toEqual([]);
   });
 
-  it.each<OrganizationStatus>([
-    "PENDING",
-    "DISABLED",
-  ])("blocks bulkSeatAssignmentAction for a %s organization", async (status) => {
-    mockGetOrganizationById.mockResolvedValue(makeOrg(status));
-    const form = new FormData();
-    form.append("courseId", "course_1");
-    form.append(
-      "bulkUpload",
-      new File(["name,email\nAda,ada@example.com\n"], "learners.csv", {
-        type: "text/csv",
-      }),
-    );
+  it.each(adminActions)("%s refuses a customer admin", async (_name, run) => {
+    await signInWith("ACTIVE");
+    const before = await snapshot();
 
-    const result = await bulkSeatAssignmentAction(form);
+    const result = await run();
 
-    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    expect(mockAssignSeatsToCourse).not.toHaveBeenCalled();
-  });
-
-  it.each<OrganizationStatus>([
-    "PENDING",
-    "DISABLED",
-  ])("blocks unassignSeatAction for a %s organization", async (status) => {
-    mockGetOrganizationById.mockResolvedValue(makeOrg(status));
-
-    const result = await unassignSeatAction({
-      courseId: "course_1",
-      seatId: "seat_1",
-    });
-
-    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    expect(mockUndoSeatAssignment).not.toHaveBeenCalled();
+    expect(result?.serverError).toBe("Unauthorized");
+    expect(await snapshot()).toEqual(before);
+    expect(kajabiWrites()).toEqual([]);
   });
 });

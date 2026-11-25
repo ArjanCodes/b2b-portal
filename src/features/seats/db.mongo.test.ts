@@ -1,28 +1,7 @@
 import { randomBytes } from "node:crypto";
-import type { PrismaClient } from "@prisma/client";
-import { MongoMemoryReplSet } from "mongodb-memory-server";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-
-let replSet: MongoMemoryReplSet;
-let db: PrismaClient;
-let seats: typeof import("@/features/seats/db");
-
-beforeAll(async () => {
-  replSet = await MongoMemoryReplSet.create({
-    replSet: { count: 1, dbName: "seats_db_test" },
-  });
-  process.env.DATABASE_URL = replSet.getUri("seats_db_test");
-  db = (await import("@/lib/db")).default;
-  seats = await import("@/features/seats/db");
-}, 120_000);
-
-afterAll(async () => {
-  try {
-    await db?.$disconnect();
-  } finally {
-    await replSet?.stop();
-  }
-});
+import { describe, expect, it } from "vitest";
+import * as seats from "@/features/seats/db";
+import { db } from "../../../tests/helpers/unit";
 
 const objectId = () => randomBytes(12).toString("hex");
 

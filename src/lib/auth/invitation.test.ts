@@ -1,88 +1,71 @@
-import type { Invitation } from "@prisma/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
-import {
-  createInvitation,
-  deleteInvitationById,
-  getInvitationByEmail,
-} from "@/features/organizations/db";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { generateInvitation } from "@/lib/auth/invitation";
+import { db, seedOrganization } from "../../../tests/helpers/unit";
 
-vi.mock("@/features/organizations/db", () => ({
-  createInvitation: vi.fn(),
-  deleteInvitationById: vi.fn(),
-  getInvitationByEmail: vi.fn(),
-}));
+const TTL_MS = 7 * 24 * 60 * 60 * 1000;
 
-const mockGet = vi.mocked(getInvitationByEmail);
-const mockCreate = vi.mocked(createInvitation);
-const mockDelete = vi.mocked(deleteInvitationById);
-
-const args = {
-  name: "John Doe",
-  email: "john@example.com",
-  role: "USER" as const,
-  organizationId: "org_1",
+let args: {
+  name: string;
+  email: string;
+  role: "USER";
+  organizationId: string;
 };
 
-function makeInvitation(overrides: Partial<Invitation> = {}): Invitation {
-  return {
-    id: "inv_1",
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
+  const organization = await seedOrganization();
+  args = {
     name: "John Doe",
     email: "john@example.com",
-    organizationId: "org_1",
-    code: "ABCD2345",
     role: "USER",
-    status: "PENDING",
-    expiresAt: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
-    ...overrides,
-  } as Invitation;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockCreate.mockImplementation(async (input) =>
-    makeInvitation({ code: input.code }),
-  );
+    organizationId: organization.id,
+  };
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const stored = () => db.invitation.findMany();
+
 describe("generateInvitation", () => {
-  it("reuses an existing invitation that is still within its expiry window", async () => {
-    const existing = makeInvitation({ id: "existing" });
-    mockGet.mockResolvedValue(existing);
+  it("creates a pending invitation that expires after the TTL", async () => {
+    const invitation = await generateInvitation(args);
 
-    const result = await generateInvitation(args);
-
-    expect(result).toBe(existing);
-    expect(mockDelete).not.toHaveBeenCalled();
-    expect(mockCreate).not.toHaveBeenCalled();
-  });
-
-  it("deletes an expired invitation and issues a fresh one", async () => {
-    mockGet.mockResolvedValue(
-      makeInvitation({ id: "stale", expiresAt: new Date(Date.now() - 1000) }),
-    );
-
-    const result = await generateInvitation(args);
-
-    expect(mockDelete).toHaveBeenCalledWith("stale");
-    expect(mockCreate).toHaveBeenCalledTimes(1);
-    expect(result.code).toHaveLength(8);
-  });
-
-  it("creates a new invitation when none exists", async () => {
-    mockGet.mockResolvedValue(null);
-
-    const result = await generateInvitation(args);
-
-    expect(mockDelete).not.toHaveBeenCalled();
-    expect(mockCreate).toHaveBeenCalledWith(
+    expect(invitation.code).toHaveLength(8);
+    expect(await stored()).toEqual([
       expect.objectContaining({
         email: "john@example.com",
-        organizationId: "org_1",
+        name: "John Doe",
+        organizationId: args.organizationId,
         role: "USER",
         status: "PENDING",
+        code: invitation.code,
+        expiresAt: new Date(Date.now() + TTL_MS),
       }),
-    );
-    expect(result.code).toHaveLength(8);
+    ]);
+  });
+
+  it("reuses the invitation until its TTL runs out", async () => {
+    const first = await generateInvitation(args);
+    vi.setSystemTime(Date.now() + TTL_MS - 1000);
+
+    const again = await generateInvitation(args);
+
+    expect(again.code).toBe(first.code);
+    expect(await stored()).toHaveLength(1);
+  });
+
+  it("replaces the invitation once its TTL has run out", async () => {
+    const first = await generateInvitation(args);
+    vi.setSystemTime(Date.now() + TTL_MS + 1000);
+
+    const fresh = await generateInvitation(args);
+
+    expect(fresh.code).not.toBe(first.code);
+    expect((await stored()).map((invitation) => invitation.code)).toEqual([
+      fresh.code,
+    ]);
   });
 });

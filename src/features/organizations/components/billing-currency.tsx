@@ -31,9 +31,14 @@ const LOCK_NOTES = {
 type Props = {
   currency: Currency;
   lockKind: CurrencyLock["kind"] | null;
+  readOnly?: boolean;
 };
 
-export const BillingCurrency = ({ currency, lockKind }: Props) => {
+export const BillingCurrency = ({
+  currency,
+  lockKind,
+  readOnly = false,
+}: Props) => {
   const router = useRouter();
   const [requested, setRequested] = useState<Currency | null>(null);
   const [isRefreshing, startRefresh] = useTransition();
@@ -65,14 +70,14 @@ export const BillingCurrency = ({ currency, lockKind }: Props) => {
     <div className="space-y-2">
       <div className="flex items-center gap-1.5">
         <Label htmlFor="billing-currency">Billing currency</Label>
-        {lockKind ? (
+        {lockKind || readOnly ? (
           <LockIcon className="size-3.5 text-muted-foreground" />
         ) : null}
       </div>
       <Select
         value={requested ?? currency}
         onValueChange={(next: Currency) => select(next)}
-        disabled={!!lockKind || isExecuting || isRefreshing}
+        disabled={readOnly || !!lockKind || isExecuting || isRefreshing}
       >
         <SelectTrigger id="billing-currency" className="rounded-lg">
           <SelectValue />
@@ -86,9 +91,11 @@ export const BillingCurrency = ({ currency, lockKind }: Props) => {
         </SelectContent>
       </Select>
       <p className="text-[0.8rem] text-muted-foreground">
-        {lockKind
-          ? LOCK_NOTES[lockKind]
-          : "Used for prices, quotes, and invoices."}
+        {readOnly
+          ? "Only organization admins can change the billing currency."
+          : lockKind
+            ? LOCK_NOTES[lockKind]
+            : "Used for prices, quotes, and invoices."}
       </p>
     </div>
   );

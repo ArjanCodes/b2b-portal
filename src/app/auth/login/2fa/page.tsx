@@ -1,7 +1,9 @@
 import { redirect } from "next/navigation";
+import { TwoFactorLogoutButton } from "@/features/auth/components/two-factor-logout-button";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
 import {
   afterLoginRoute,
+  isTwoFactorPending,
   safeReturnPath,
   withReturnPath,
 } from "@/lib/auth/policy";
@@ -19,15 +21,12 @@ export default async function Page(props: Props) {
     redirect(withReturnPath("/auth/login", next));
   }
 
-  const pendingTwoFactor =
-    authed.user.twoFactorEnabled && !authed.session.twoFactorVerified;
-
-  if (!pendingTwoFactor) {
+  if (!isTwoFactorPending(authed.user, authed.session)) {
     redirect(afterLoginRoute(authed.user, next));
   }
 
   return (
-    <div className="mx-auto grid w-[350px] place-content-center gap-6 xl:w-[400px]">
+    <div className="mx-auto grid w-full max-w-[350px] place-content-center gap-6 xl:max-w-[400px]">
       <div className="grid gap-2">
         <h1 className="text-center text-2xl font-bold">
           Two-factor Authentication
@@ -37,6 +36,7 @@ export default async function Page(props: Props) {
         </p>
       </div>
       <VerifyTotpForm next={next} />
+      <TwoFactorLogoutButton />
     </div>
   );
 }

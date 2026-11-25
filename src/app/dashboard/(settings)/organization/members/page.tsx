@@ -23,10 +23,12 @@ import {
   type TableMember,
 } from "@/features/organizations/components/members-table";
 import { getUnacceptedInvitationsByOrganization } from "@/features/organizations/db";
+import { isOrganizationAdmin } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
-  const { organization } = await requireOrganization();
+  const { user, organization } = await requireOrganization();
+  const isAdmin = isOrganizationAdmin(user);
 
   const members = await getUsersByOrganization(organization.id);
 
@@ -74,23 +76,26 @@ export default async function Page() {
           <CardHeader>
             <CardTitle>Organization members</CardTitle>
             <CardDescription>
-              View and manage organization members. You can add a new member by
-              clicking the button below.
+              {isAdmin
+                ? "View and manage organization members. You can add a new member by clicking the button below."
+                : "View organization members. Only organization admins can invite or manage members."}
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <MemberTable data={tableData} />
+            <MemberTable data={tableData} canManage={isAdmin} />
           </CardContent>
-          <CardFooter>
-            <div>
-              <Button asChild>
-                <Link href="/dashboard/organization/members/add">
-                  <UserRoundPlusIcon className="mr-2 size-4" />
-                  Add member
-                </Link>
-              </Button>
-            </div>
-          </CardFooter>
+          {isAdmin ? (
+            <CardFooter>
+              <div>
+                <Button asChild>
+                  <Link href="/dashboard/organization/members/add">
+                    <UserRoundPlusIcon className="mr-2 size-4" />
+                    Add member
+                  </Link>
+                </Button>
+              </div>
+            </CardFooter>
+          ) : null}
         </Card>
       </div>
     </main>
