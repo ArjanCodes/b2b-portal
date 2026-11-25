@@ -191,18 +191,19 @@ export function serializeInvoice(
   store: StripeStore,
   invoice: InvoiceRecord,
 ): Record<string, unknown> {
-  const subtotal = invoice.lines.reduce((sum, line) => sum + line.amount, 0);
+  const amounts = invoice.lines.map((line) => line.amount);
+  const subtotal = amounts.reduce((sum, amount) => sum + amount, 0);
   const discount = couponDiscount(store, invoice.coupon, subtotal);
-  const tax = computeTax(
-    store,
-    store.customers.get(invoice.customer),
-    invoice.currency,
-    allocateDiscount(
-      invoice.lines.map((line) => line.amount),
-      discount,
-    ),
-    invoice.automatic_tax,
-  );
+  const taxOn = (lineAmounts: number[]) =>
+    computeTax(
+      store,
+      store.customers.get(invoice.customer),
+      invoice.currency,
+      lineAmounts,
+      invoice.automatic_tax,
+    );
+  const tax = taxOn(allocateDiscount(amounts, discount));
+  const taxBeforeDiscount = discount > 0 ? taxOn(amounts) : tax;
   const total = subtotal - discount + tax.exclusiveTax;
   const totalExcludingTax = subtotal - discount - tax.inclusiveTax;
 
@@ -232,7 +233,7 @@ export function serializeInvoice(
       ? [{ amount: discount, discount: `di_${invoice.id}` }]
       : [],
     subtotal,
-    subtotal_excluding_tax: subtotal - tax.inclusiveTax,
+    subtotal_excluding_tax: subtotal - taxBeforeDiscount.inclusiveTax,
     total_taxes: tax.totalTaxes,
     total,
     total_excluding_tax: totalExcludingTax,
