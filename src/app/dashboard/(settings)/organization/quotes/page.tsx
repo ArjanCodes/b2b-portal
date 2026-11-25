@@ -15,11 +15,17 @@ import {
 } from "@/components/ui/card";
 import { CustomerQuotesTable } from "@/features/quotes/components/customer-quotes-table";
 import { toQuoteView } from "@/features/quotes/core";
+import { parseQuoteDecisionLink } from "@/features/quotes/decision-link";
 import { listQuotes } from "@/features/quotes/stripe";
 import { requireOrganization } from "@/lib/auth/rsc";
 
-const Page = async () => {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+const Page = async (props: Props) => {
   const { organization } = await requireOrganization();
+  const decisionLink = parseQuoteDecisionLink(await props.searchParams);
 
   const quotes = organization.stripeCustomerId
     ? (await listQuotes({ customerId: organization.stripeCustomerId })).map(
@@ -49,11 +55,11 @@ const Page = async () => {
           <CardTitle>Quotes</CardTitle>
           <CardDescription>
             Quotes your organization has created. Download a quote as a PDF to
-            raise a purchase order.
+            raise a purchase order, then accept or decline it here.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <CustomerQuotesTable quotes={quotes} />
+          <CustomerQuotesTable quotes={quotes} decisionLink={decisionLink} />
         </CardContent>
       </Card>
     </main>

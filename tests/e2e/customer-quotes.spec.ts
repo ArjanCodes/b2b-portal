@@ -1,3 +1,4 @@
+import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   disconnectTestDb,
   prisma,
@@ -72,4 +73,115 @@ test("the Quotes page lists only the organization's own quotes", async ({
   await expect(
     page.getByText(fake.stripe.getQuote(otherId)?.number ?? ""),
   ).toHaveCount(0);
+});
+
+test("a link opens the Accept confirmation, and only confirming accepts the quote", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, organization, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number ?? "";
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/organization/quotes?accept=${quoteId}`);
+
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(`Accept quote ${number}`);
+  expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  expect(fake.requestCount(STRIPE_ROUTES.acceptQuote)).toBe(0);
+
+  await dialog.getByRole("button", { name: "Accept quote" }).click();
+
+  await expect(page.getByText("Quote accepted")).toBeVisible();
+  await expect(page).toHaveURL("/dashboard/organization/quotes");
+  const row = page.getByRole("row").filter({ hasText: number });
+  await expect(row.getByText("Accepted").filter({ visible: true })).toBeVisible();
+  await expect(row.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  expect(fake.stripe.getQuote(quoteId)?.status).toBe("accepted");
+
+  await context.clearCookies();
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: number.toUpperCase() })
+      .getByText("Accepted", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a link opens the Decline confirmation, cancel keeps the quote, and Decline cancels it", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, organization, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number ?? "";
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/organization/quotes?decline=${quoteId}`);
+
+  const dialog = page.getByRole("alertdialog");
+  await expect(dialog).toContainText(`Decline quote ${number}`);
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(page).toHaveURL("/dashboard/organization/quotes");
+  expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  expect(fake.requestCount(STRIPE_ROUTES.cancelQuote)).toBe(0);
+
+  const row = page.getByRole("row").filter({ hasText: number });
+  await row.getByRole("button", { name: "Decline" }).click();
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Decline quote" })
+    .click();
+
+  await expect(page.getByText("Quote declined")).toBeVisible();
+  await expect(row.getByText("Canceled").filter({ visible: true })).toBeVisible();
+  expect(fake.stripe.getQuote(quoteId)?.status).toBe("canceled");
+
+  await context.clearCookies();
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+  await expect(
+    page
+      .getByRole("listitem")
+      .filter({ hasText: number.toUpperCase() })
+      .getByText("Canceled", { exact: true }),
+  ).toBeVisible();
+});
+
+test("a link to another organization's quote opens nothing", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, priceId } = await seedQuoteScenario(fake);
+  const otherCustomerId = fake.stripe.seedCustomer();
+  await seedOrganization({ stripeCustomerId: otherCustomerId });
+  const otherId = fake.stripe.seedQuote({
+    customerId: otherCustomerId,
+    lines: [{ priceId, quantity: 4 }],
+    status: "open",
+  });
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto(`/dashboard/organization/quotes?accept=${otherId}`);
+
+  await expect(page.getByRole("heading", { name: "Quotes" })).toBeVisible();
+  await expect(page.getByRole("alertdialog")).toHaveCount(0);
+  expect(fake.stripe.getQuote(otherId)?.status).toBe("open");
 });

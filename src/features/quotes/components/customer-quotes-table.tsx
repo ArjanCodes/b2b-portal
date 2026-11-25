@@ -12,7 +12,9 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { useQuotePdfDownload } from "@/features/quotes/components/download-quote-pdf";
+import { QuoteDecision } from "@/features/quotes/components/quote-decision";
 import type { QuoteStatusLabel, QuoteView } from "@/features/quotes/core";
+import type { QuoteDecisionLink } from "@/features/quotes/decision-link";
 import { formatUnixDateShort } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
@@ -49,8 +51,11 @@ const DownloadButton = (props: { quote: QuoteView }) => {
   );
 };
 
-export const CustomerQuotesTable = (props: { quotes: QuoteView[] }) => {
-  const { quotes } = props;
+export const CustomerQuotesTable = (props: {
+  quotes: QuoteView[];
+  decisionLink: QuoteDecisionLink | null;
+}) => {
+  const { quotes, decisionLink } = props;
 
   return (
     <Table>
@@ -61,7 +66,7 @@ export const CustomerQuotesTable = (props: { quotes: QuoteView[] }) => {
           <TableHead className="hidden md:table-cell">Expires</TableHead>
           <TableHead className="text-right">Total</TableHead>
           <TableHead>
-            <span className="sr-only">Download</span>
+            <span className="sr-only">Actions</span>
           </TableHead>
         </TableRow>
       </TableHeader>
@@ -101,8 +106,20 @@ export const CustomerQuotesTable = (props: { quotes: QuoteView[] }) => {
               <TableCell className="whitespace-nowrap text-right tabular-nums">
                 {formatCurrencyFromCents(quote.amountTotal, quote.currency)}
               </TableCell>
-              <TableCell className="text-right">
-                {quote.hasPdf ? <DownloadButton quote={quote} /> : null}
+              <TableCell>
+                <div className="flex flex-col items-end gap-2 sm:flex-row sm:justify-end">
+                  {quote.statusLabel === "Open" ? (
+                    <QuoteDecision
+                      quote={quote}
+                      openOnLoad={
+                        decisionLink?.quoteId === quote.id
+                          ? decisionLink.kind
+                          : null
+                      }
+                    />
+                  ) : null}
+                  {quote.hasPdf ? <DownloadButton quote={quote} /> : null}
+                </div>
               </TableCell>
             </TableRow>
           ))
