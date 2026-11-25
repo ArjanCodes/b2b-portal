@@ -1,6 +1,11 @@
 import { Currency, type Price } from "@prisma/client";
 import { describe, expect, test } from "vitest";
-import { isOrderableIn, priceInCurrency, productIdPricedIn } from "./core";
+import {
+  isListedCourse,
+  isOrderableIn,
+  priceInCurrency,
+  productIdPricedIn,
+} from "./core";
 
 const eurPrice: Price = {
   stripePriceId: "price_eur",
@@ -70,5 +75,40 @@ describe("productIdPricedIn", () => {
     expect(productIdPricedIn([architecture], Currency.usd, "prod_arch")).toBe(
       "",
     );
+  });
+});
+
+describe("isListedCourse", () => {
+  const courses = [
+    { id: "live", archived: false, prices: [eurPrice] },
+    { id: "archived", archived: true, prices: [eurPrice] },
+    { id: "unpriced", archived: false, prices: [usdPrice] },
+  ];
+  const listed = (ownedCourseIds: Set<string>, onlyOwned: boolean) =>
+    courses
+      .filter((course) =>
+        isListedCourse(course, {
+          ownedCourseIds,
+          currency: Currency.eur,
+          onlyOwned,
+        }),
+      )
+      .map((course) => course.id);
+
+  test("lists only owned courses when filtered to owned", () => {
+    expect(listed(new Set(["archived"]), true)).toEqual(["archived"]);
+  });
+
+  test("lists the live catalog when nothing is owned", () => {
+    expect(listed(new Set(), false)).toEqual(["live"]);
+  });
+
+  test("keeps every owned course in Show all, even archived or unpriced ones", () => {
+    const owned = new Set(["archived", "unpriced"]);
+
+    expect(listed(owned, false)).toEqual(
+      expect.arrayContaining(listed(owned, true)),
+    );
+    expect(listed(owned, false)).toEqual(["live", "archived", "unpriced"]);
   });
 });
