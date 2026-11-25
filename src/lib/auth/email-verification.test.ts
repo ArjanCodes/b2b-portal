@@ -1,113 +1,98 @@
 import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { config } from "@/config";
-import {
-  createEmailVerificationCode,
-  deleteEmailVerificationCodeById,
-  deleteEmailVerificationCodesByUserId,
-  findEmailVerificationCodeByUserId,
-} from "@/features/auth/db";
 import type { User } from "@/lib/auth/core";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
   verifyEmailVerificationCode,
 } from "@/lib/auth/email-verification";
+import { db, seedOrganization, seedUser } from "../../../tests/helpers/unit";
 
-vi.mock("@/features/auth/db", () => ({
-  createEmailVerificationCode: vi.fn(),
-  deleteEmailVerificationCodeById: vi.fn(),
-  deleteEmailVerificationCodesByUserId: vi.fn(),
-  findEmailVerificationCodeByUserId: vi.fn(),
-}));
+const TTL_MS = 15 * 60 * 1000;
 
-const mockCreate = vi.mocked(createEmailVerificationCode);
-const mockDeleteById = vi.mocked(deleteEmailVerificationCodeById);
-const mockDeleteByUserId = vi.mocked(deleteEmailVerificationCodesByUserId);
-const mockFind = vi.mocked(findEmailVerificationCodeByUserId);
+let user: User;
 
-const user = { id: "user_1", email: "john@example.com" } as unknown as User;
-
-function makeDbCode(
-  overrides: Partial<{
-    id: string;
-    code: string;
-    email: string;
-    expiresAt: Date;
-  }> = {},
-) {
-  return {
-    id: "code_1",
-    userId: "user_1",
-    code: "123456",
+beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ["Date"] });
+  vi.setSystemTime(new Date("2026-03-01T12:00:00.000Z"));
+  const organization = await seedOrganization();
+  const { id, email } = await seedUser({
+    organizationId: organization.id,
     email: "john@example.com",
-    expiresAt: new Date(Date.now() + 15 * 60 * 1000),
-    ...overrides,
-  } as Awaited<ReturnType<typeof findEmailVerificationCodeByUserId>>;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
+  });
+  user = { id, email } as User;
 });
 
+afterEach(() => {
+  vi.useRealTimers();
+});
+
+const codes = () => db.emailVerificationCode.findMany();
+
 describe("generateEmailVerificationCode", () => {
-  it("clears prior codes, then persists and returns a 6-digit code", async () => {
-    const code = await generateEmailVerificationCode(
-      "user_1",
-      "john@example.com",
-    );
+  it("replaces prior codes with one 6-digit code that expires after 15 minutes", async () => {
+    await generateEmailVerificationCode(user.id, user.email);
+
+    const code = await generateEmailVerificationCode(user.id, user.email);
 
     expect(code).toMatch(/^\d{6}$/);
-    expect(mockDeleteByUserId).toHaveBeenCalledWith("user_1");
-    expect(mockCreate).toHaveBeenCalledWith(
+    expect(await codes()).toEqual([
       expect.objectContaining({
-        userId: "user_1",
-        email: "john@example.com",
+        userId: user.id,
+        email: user.email,
         code,
+        expiresAt: new Date(Date.now() + TTL_MS),
       }),
-    );
+    ]);
   });
 });
 
 describe("verifyEmailVerificationCode", () => {
   it("returns false when no code exists for the user", async () => {
-    mockFind.mockResolvedValue(null);
-
     expect(await verifyEmailVerificationCode(user, "123456")).toBe(false);
-    expect(mockDeleteById).not.toHaveBeenCalled();
   });
 
-  it("returns false when the submitted code does not match", async () => {
-    mockFind.mockResolvedValue(makeDbCode({ code: "654321" }));
+  it("returns false for a wrong code and keeps the issued one", async () => {
+    const code = await generateEmailVerificationCode(user.id, user.email);
+    const wrong = code === "000000" ? "111111" : "000000";
 
-    expect(await verifyEmailVerificationCode(user, "123456")).toBe(false);
-    expect(mockDeleteById).not.toHaveBeenCalled();
+    expect(await verifyEmailVerificationCode(user, wrong)).toBe(false);
+    expect(await codes()).toHaveLength(1);
   });
 
-  it("consumes and rejects an expired code", async () => {
-    mockFind.mockResolvedValue(
-      makeDbCode({ expiresAt: new Date(Date.now() - 1000) }),
+  it("accepts a fresh code until just before it expires", async () => {
+    const code = await generateEmailVerificationCode(user.id, user.email);
+    vi.setSystemTime(Date.now() + TTL_MS - 1000);
+
+    expect(await verifyEmailVerificationCode(user, code)).toBe(true);
+  });
+
+  it("consumes and rejects a code once it has expired", async () => {
+    const code = await generateEmailVerificationCode(user.id, user.email);
+    vi.setSystemTime(Date.now() + TTL_MS + 1000);
+
+    expect(await verifyEmailVerificationCode(user, code)).toBe(false);
+    expect(await codes()).toEqual([]);
+  });
+
+  it("consumes and rejects a code issued for a different email", async () => {
+    const code = await generateEmailVerificationCode(
+      user.id,
+      "someone-else@example.com",
     );
 
-    expect(await verifyEmailVerificationCode(user, "123456")).toBe(false);
-    expect(mockDeleteById).toHaveBeenCalledWith("code_1");
+    expect(await verifyEmailVerificationCode(user, code)).toBe(false);
+    expect(await codes()).toEqual([]);
   });
 
-  it("returns false when the code was issued for a different email", async () => {
-    mockFind.mockResolvedValue(
-      makeDbCode({ email: "someone-else@example.com" }),
-    );
+  it("accepts a valid code once and consumes it", async () => {
+    const code = await generateEmailVerificationCode(user.id, user.email);
 
-    expect(await verifyEmailVerificationCode(user, "123456")).toBe(false);
-    expect(mockDeleteById).toHaveBeenCalledWith("code_1");
-  });
-
-  it("returns true and consumes a valid, matching, in-date code", async () => {
-    mockFind.mockResolvedValue(makeDbCode());
-
-    expect(await verifyEmailVerificationCode(user, "123456")).toBe(true);
-    expect(mockDeleteById).toHaveBeenCalledWith("code_1");
+    expect(await verifyEmailVerificationCode(user, code)).toBe(true);
+    expect(await verifyEmailVerificationCode(user, code)).toBe(false);
+    expect(await codes()).toEqual([]);
   });
 });
 

@@ -7,5 +7,5 @@ or {
   `$_.readSessionCookie($args)`
 } as $call where {
   $filename <: r".*src/app/(?:dashboard|admin)/.*",
-  register_diagnostic(span=$call, message="Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization, or requireSysAdmin from '@/lib/auth/rsc'.", severity="error")
+  register_diagnostic(span=$call, message="Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization, requireOrganizationAdmin, or requireSysAdmin from '@/lib/auth/rsc'.", severity="error")
 }

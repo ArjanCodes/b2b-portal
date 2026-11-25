@@ -1,7 +1,6 @@
-import type { Course, Learner, Seat } from "@prisma/client";
+import type { Course, Learner, Organization, Seat } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { getCourseById } from "@/features/courses/db";
-import { getLearnerById, upsertLearner } from "@/features/learners/db";
+import { upsertLearner } from "@/features/learners/db";
 import {
   assignSeats,
   assignSeatsToCourse,
@@ -10,220 +9,207 @@ import {
   SeatUnassignmentError,
   unassignSeat,
 } from "@/features/seats/core";
+import { claimSeatById, updateSeatDetailById } from "@/features/seats/db";
+import { KAJABI_ROUTES, STRIPE_ROUTES } from "../../../tests/fakes/routes";
 import {
-  claimSeatById,
-  getSeat,
-  getSeatsForCourse,
-  getSeatWithLearnerById,
-  releasedSeatData,
-  updateSeatById,
-  updateSeatDetailById,
-} from "@/features/seats/db";
-import {
-  grantStripeOffer,
-  revokeStripeOffer,
-} from "@/features/seats/offer-fulfillment";
-import { classifySeat } from "@/features/seats/term";
+  db,
+  fake,
+  kajabiOffersOf,
+  seedEmptySeats,
+  seedGrantableCourse,
+  seedOrganization,
+} from "../../../tests/helpers/unit";
 
-vi.mock("@/features/courses/db", () => ({ getCourseById: vi.fn() }));
-vi.mock("@/features/learners/db", () => ({
-  getLearnerById: vi.fn(),
-  upsertLearner: vi.fn(),
-}));
-vi.mock("@/features/seats/db", () => ({
-  claimSeatById: vi.fn(),
-  getSeat: vi.fn(),
-  getSeatsForCourse: vi.fn(),
-  getSeatWithLearnerById: vi.fn(),
-  releasedSeatData: { learnerId: null, assignedAt: null, expiresAt: null },
-  updateSeatById: vi.fn(),
-  updateSeatDetailById: vi.fn(),
-}));
-vi.mock("@/features/seats/offer-fulfillment", () => ({
-  grantStripeOffer: vi.fn(),
-  revokeStripeOffer: vi.fn(),
-}));
-
-const mockGetCourseById = vi.mocked(getCourseById);
-const mockGetLearnerById = vi.mocked(getLearnerById);
-const mockUpsertLearner = vi.mocked(upsertLearner);
-const mockClaimSeatById = vi.mocked(claimSeatById);
-const mockGetSeat = vi.mocked(getSeat);
-const mockGetSeatsForCourse = vi.mocked(getSeatsForCourse);
-const mockGetSeatWithLearnerById = vi.mocked(getSeatWithLearnerById);
-const mockUpdateSeatById = vi.mocked(updateSeatById);
-const mockUpdateSeatDetailById = vi.mocked(updateSeatDetailById);
-const mockGrantStripeOffer = vi.mocked(grantStripeOffer);
-const mockRevokeStripeOffer = vi.mocked(revokeStripeOffer);
-
-const course = {
-  id: "course_1",
-  stripeProductId: "prod_1",
-} as Course;
-
-function makeSeat(overrides: Partial<Seat> = {}) {
-  return classifySeat({
-    id: "seat_1",
-    organizationId: "org_1",
-    courseId: "course_1",
-    learnerId: null,
-    assignedAt: null,
-    durationDays: null,
-    expiresAt: null,
-    ...overrides,
-  } as Seat);
-}
-
-function makeLearner(overrides: Partial<Learner> = {}): Learner {
+vi.mock("@/features/seats/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/seats/db")>();
   return {
-    id: "learner_1",
-    name: "John Doe",
-    email: "john@example.com",
-    organizationId: "org_1",
-    ...overrides,
-  } as Learner;
-}
-
-beforeEach(() => {
-  vi.clearAllMocks();
+    ...actual,
+    updateSeatDetailById: vi.fn(actual.updateSeatDetailById),
+  };
 });
 
-describe("assignSeatsToCourse validation", () => {
-  const baseArgs = {
-    organizationId: "org_1",
-    courseId: "course_1",
-    learners: [{ name: "John Doe", email: "john@example.com" }],
-  };
+const HOUR = 60 * 60 * 1000;
+
+let organization: Organization;
+let course: Course;
+let offerId: string;
+
+const seedLearner = (email = "john@example.com", name = "John Doe") =>
+  upsertLearner({ name, email, organizationId: organization.id });
+
+const seat = (id: string) => db.seat.findUniqueOrThrow({ where: { id } });
+
+const holdSeat = (id: string, learner: Learner, assignedAt = new Date()) =>
+  db.seat.update({
+    where: { id },
+    data: { learnerId: learner.id, assignedAt },
+  });
+
+const free = { learnerId: null, assignedAt: null, expiresAt: null };
+
+beforeEach(async () => {
+  organization = await seedOrganization();
+  ({ course, offerId } = await seedGrantableCourse());
+});
+
+describe("assignSeatsToCourse", () => {
+  const assign = (
+    learners = [{ name: "John Doe", email: "john@example.com" }],
+  ) =>
+    assignSeatsToCourse({
+      organizationId: organization.id,
+      courseId: course.id,
+      learners,
+    });
+
+  const errorOf = (promise: Promise<unknown>) =>
+    promise.then(
+      () => null,
+      (error: unknown) => error as SeatAssignmentError,
+    );
 
   it("throws course_not_found (404) when the course is missing", async () => {
-    mockGetCourseById.mockResolvedValue(null);
+    const error = await errorOf(
+      assignSeatsToCourse({
+        organizationId: organization.id,
+        courseId: "000000000000000000000000",
+        learners: [{ name: "John Doe", email: "john@example.com" }],
+      }),
+    );
 
-    const error = await assignSeatsToCourse(baseArgs).catch((e) => e);
     expect(error).toBeInstanceOf(SeatAssignmentError);
-    expect(error.reason).toBe("course_not_found");
-    expect(error.status).toBe(404);
+    expect(error).toMatchObject({ reason: "course_not_found", status: 404 });
   });
 
   it("throws no_available_seats (400) when no seats are free", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([
-      makeSeat({ learnerId: "other", assignedAt: new Date() }),
-    ]);
+    const [taken] = await seedEmptySeats(organization.id, course.id, 1);
+    await holdSeat(taken.id, await seedLearner("other@example.com"));
 
-    const error = await assignSeatsToCourse(baseArgs).catch((e) => e);
-    expect(error).toBeInstanceOf(SeatAssignmentError);
-    expect(error.reason).toBe("no_available_seats");
-    expect(error.status).toBe(400);
+    const error = await errorOf(assign());
+
+    expect(error).toMatchObject({ reason: "no_available_seats", status: 400 });
+    expect(kajabiOffersOf("john@example.com")).toEqual([]);
   });
 
   it("throws all_already_assigned when the learner already holds a seat", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([
-      makeSeat({ id: "free" }),
-      makeSeat({ id: "taken", learnerId: "learner_1", assignedAt: new Date() }),
-    ]);
-    mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
+    const [taken] = await seedEmptySeats(organization.id, course.id, 2);
+    await holdSeat(taken.id, await seedLearner());
 
-    const error = await assignSeatsToCourse(baseArgs).catch((e) => e);
-    expect(error).toBeInstanceOf(SeatAssignmentError);
-    expect(error.reason).toBe("all_already_assigned");
-  });
+    const error = await errorOf(assign());
 
-  it("does not block re-assigning a learner whose seat in this course has expired", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([
-      makeSeat({ id: "free" }),
-      makeSeat({
-        id: "expired",
-        learnerId: "learner_1",
-        assignedAt: new Date(Date.now() - 10 * 24 * 60 * 60 * 1000),
-        expiresAt: new Date(Date.now() - 1000),
-      }),
-    ]);
-    mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer.mockResolvedValue({ success: true });
-    mockGetSeatWithLearnerById.mockResolvedValue({
-      id: "free",
-      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
-      assignedAt: new Date(),
-    });
-
-    const { outcomes } = await assignSeatsToCourse(baseArgs);
-
-    expect(outcomes).toEqual([
-      {
-        status: "assigned",
-        seat: expect.objectContaining({ id: "free" }),
-      },
-    ]);
-  });
-
-  it("throws not_enough_seats when learners outnumber free seats", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
-    mockUpsertLearner
-      .mockResolvedValueOnce(makeLearner({ id: "learner_1" }))
-      .mockResolvedValueOnce(makeLearner({ id: "learner_2" }));
-
-    const error = await assignSeatsToCourse({
-      ...baseArgs,
-      learners: [
-        { name: "John", email: "john@example.com" },
-        { name: "Jane", email: "jane@example.com" },
-      ],
-    }).catch((e) => e);
-    expect(error).toBeInstanceOf(SeatAssignmentError);
-    expect(error.reason).toBe("not_enough_seats");
-  });
-
-  it("claims a seat before granting the offer on the happy path", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
-    mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer.mockResolvedValue({ success: true });
-    mockGetSeatWithLearnerById.mockResolvedValue({
-      id: "free",
-      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
-      assignedAt: new Date(),
-    });
-
-    const { outcomes, learners } = await assignSeatsToCourse(baseArgs);
-
-    expect(outcomes).toEqual([
-      {
-        status: "assigned",
-        seat: expect.objectContaining({ id: "free" }),
-      },
-    ]);
-    expect(learners).toHaveLength(1);
-    expect(mockClaimSeatById.mock.invocationCallOrder[0]).toBeLessThan(
-      mockGrantStripeOffer.mock.invocationCallOrder[0],
+    expect(error).toMatchObject({ reason: "all_already_assigned" });
+    expect(await db.seat.count({ where: { learnerId: { not: null } } })).toBe(
+      1,
     );
   });
 
-  it("throws no_available_seats when every claim is lost to another request", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeatsForCourse.mockResolvedValue([makeSeat({ id: "free" })]);
-    mockUpsertLearner.mockResolvedValue(makeLearner({ id: "learner_1" }));
-    mockClaimSeatById.mockResolvedValue(false);
+  it("re-assigns a learner whose seat in this course has expired", async () => {
+    const [expired, freeSeat] = await seedEmptySeats(
+      organization.id,
+      course.id,
+      2,
+    );
+    const learner = await seedLearner();
+    await db.seat.update({
+      where: { id: expired.id },
+      data: {
+        learnerId: learner.id,
+        assignedAt: new Date(Date.now() - 240 * HOUR),
+        expiresAt: new Date(Date.now() - 1000),
+      },
+    });
 
-    const error = await assignSeatsToCourse(baseArgs).catch((e) => e);
-    expect(error).toBeInstanceOf(SeatAssignmentError);
-    expect(error.reason).toBe("no_available_seats");
-    expect(mockGrantStripeOffer).not.toHaveBeenCalled();
+    const { outcomes } = await assign();
+
+    expect(outcomes).toEqual([
+      {
+        status: "assigned",
+        seat: expect.objectContaining({ id: freeSeat.id }),
+      },
+    ]);
+    expect((await seat(freeSeat.id)).learnerId).toBe(learner.id);
+  });
+
+  it("throws not_enough_seats when learners outnumber free seats", async () => {
+    await seedEmptySeats(organization.id, course.id, 1);
+
+    const error = await errorOf(
+      assign([
+        { name: "John", email: "john@example.com" },
+        { name: "Jane", email: "jane@example.com" },
+      ]),
+    );
+
+    expect(error).toMatchObject({ reason: "not_enough_seats" });
+    expect(await db.seat.count({ where: { learnerId: { not: null } } })).toBe(
+      0,
+    );
+  });
+
+  it("assigns the free seat and grants the course in Kajabi", async () => {
+    const [freeSeat] = await seedEmptySeats(organization.id, course.id, 1, 365);
+
+    const { outcomes, learners } = await assign();
+
+    expect(outcomes).toEqual([
+      {
+        status: "assigned",
+        seat: expect.objectContaining({ id: freeSeat.id }),
+      },
+    ]);
+    const stored = await seat(freeSeat.id);
+    expect(stored.learnerId).toBe(learners[0].id);
+    expect(stored.assignedAt).not.toBeNull();
+    expect(stored.expiresAt?.getTime()).toBe(
+      (stored.assignedAt?.getTime() ?? 0) + 365 * 24 * HOUR,
+    );
+    expect(kajabiOffersOf("john@example.com")).toEqual([offerId]);
+  });
+
+  it("gives the last seat to exactly one of two racing requests", async () => {
+    const [last] = await seedEmptySeats(organization.id, course.id, 1);
+
+    const results = await Promise.allSettled([
+      assign([{ name: "John", email: "john@example.com" }]),
+      assign([{ name: "Jane", email: "jane@example.com" }]),
+    ]);
+
+    const fulfilled = results.filter((r) => r.status === "fulfilled");
+    const rejected = results.flatMap((r) =>
+      r.status === "rejected" ? [r.reason] : [],
+    );
+    expect(fulfilled).toHaveLength(1);
+    expect(rejected).toEqual([
+      expect.objectContaining({ reason: "no_available_seats" }),
+    ]);
+    const winner = await db.learner.findUniqueOrThrow({
+      where: { id: (await seat(last.id)).learnerId ?? "" },
+    });
+    expect(kajabiOffersOf(winner.email)).toEqual([offerId]);
+    expect(
+      kajabiOffersOf(
+        winner.email === "john@example.com"
+          ? "jane@example.com"
+          : "john@example.com",
+      ),
+    ).toEqual([]);
   });
 });
 
 describe("assignSeats", () => {
+  let seats: Seat[];
+
+  beforeEach(async () => {
+    seats = await seedEmptySeats(organization.id, course.id, 2);
+  });
+
   it("releases the claimed seat and reports the learner as failed when the grant fails", async () => {
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer.mockResolvedValue({ success: false });
+    const learner = await seedLearner();
+    fake.failNext(KAJABI_ROUTES.grantOffer);
 
     const outcomes = await assignSeats({
-      learners: [makeLearner({ id: "learner_1" })],
-      availableSeats: [makeSeat({ id: "seat_1" })],
+      learners: [learner],
+      availableSeats: [seats[0]],
       course,
     });
 
@@ -231,7 +217,7 @@ describe("assignSeats", () => {
       {
         status: "failed",
         learner: {
-          id: "learner_1",
+          id: learner.id,
           name: "John Doe",
           email: "john@example.com",
         },
@@ -239,26 +225,17 @@ describe("assignSeats", () => {
         message: expect.any(String),
       },
     ]);
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", releasedSeatData);
+    expect(await seat(seats[0].id)).toMatchObject(free);
   });
 
   it("keeps the learners whose grant succeeded when another one fails", async () => {
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer
-      .mockResolvedValueOnce({ success: true })
-      .mockResolvedValueOnce({ success: false });
-    mockGetSeatWithLearnerById.mockResolvedValue({
-      id: "seat_1",
-      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
-      assignedAt: new Date(),
-    });
+    const john = await seedLearner();
+    const jane = await seedLearner("jane@example.com", "Jane");
+    fake.failNth(KAJABI_ROUTES.grantOffer, 2);
 
     const outcomes = await assignSeats({
-      learners: [
-        makeLearner({ id: "learner_1" }),
-        makeLearner({ id: "learner_2", email: "jane@example.com" }),
-      ],
-      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
+      learners: [john, jane],
+      availableSeats: seats,
       course,
     });
 
@@ -266,223 +243,217 @@ describe("assignSeats", () => {
       "assigned",
       "failed",
     ]);
-    // Only the failed learner's seat is released.
-    expect(mockUpdateSeatById).toHaveBeenCalledTimes(1);
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_2", releasedSeatData);
+    expect((await seat(seats[0].id)).learnerId).toBe(john.id);
+    expect(await seat(seats[1].id)).toMatchObject(free);
+    expect(kajabiOffersOf(john.email)).toEqual([offerId]);
+    expect(kajabiOffersOf(jane.email)).toEqual([]);
   });
 
-  it("tries another seat without granting when one is claimed concurrently", async () => {
-    mockClaimSeatById.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-    mockGrantStripeOffer.mockResolvedValue({ success: true });
-    mockGetSeatWithLearnerById.mockResolvedValue({
-      id: "seat_2",
-      learner: { id: "learner_1", name: "John Doe", email: "john@example.com" },
-      assignedAt: new Date(),
-    });
+  it("tries another seat when the first was taken since it was read", async () => {
+    const other = await seedLearner("other@example.com");
+    await holdSeat(seats[0].id, other);
+    const learner = await seedLearner();
 
     const outcomes = await assignSeats({
-      learners: [makeLearner({ id: "learner_1" })],
-      availableSeats: [makeSeat({ id: "seat_1" }), makeSeat({ id: "seat_2" })],
+      learners: [learner],
+      availableSeats: seats,
       course,
     });
 
     expect(outcomes).toEqual([
-      { status: "assigned", seat: expect.objectContaining({ id: "seat_2" }) },
+      {
+        status: "assigned",
+        seat: expect.objectContaining({ id: seats[1].id }),
+      },
     ]);
-    expect(mockGrantStripeOffer).toHaveBeenCalledTimes(1);
-    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+    expect((await seat(seats[0].id)).learnerId).toBe(other.id);
+    expect((await seat(seats[1].id)).learnerId).toBe(learner.id);
   });
 
   it("reports the learner as failed when every candidate seat is gone", async () => {
-    mockClaimSeatById.mockResolvedValue(false);
+    const other = await seedLearner("other@example.com");
+    await holdSeat(seats[0].id, other);
+    const learner = await seedLearner();
 
     const outcomes = await assignSeats({
-      learners: [makeLearner({ id: "learner_1" })],
-      availableSeats: [makeSeat({ id: "seat_1" })],
+      learners: [learner],
+      availableSeats: [seats[0]],
       course,
     });
 
     expect(outcomes).toEqual([
-      expect.objectContaining({
-        status: "failed",
-        reason: "seat_unavailable",
-      }),
+      expect.objectContaining({ status: "failed", reason: "seat_unavailable" }),
     ]);
-    expect(mockGrantStripeOffer).not.toHaveBeenCalled();
-    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+    expect((await seat(seats[0].id)).learnerId).toBe(other.id);
+    expect(kajabiOffersOf(learner.email)).toEqual([]);
   });
 });
 
 describe("claimAndGrantSeat", () => {
-  const learner = {
-    id: "learner_1",
-    name: "John Doe",
-    email: "john@example.com",
-  };
+  let seatId: string;
+  let learner: Learner;
 
-  it("reports seat_taken without granting when the claim is lost", async () => {
-    mockClaimSeatById.mockResolvedValue(false);
+  beforeEach(async () => {
+    [{ id: seatId }] = await seedEmptySeats(organization.id, course.id, 1);
+    learner = await seedLearner();
+  });
 
-    const result = await claimAndGrantSeat({
-      seatId: "seat_1",
-      learner,
-      course,
-    });
+  it("reports seat_taken and keeps the holder when the seat is already claimed", async () => {
+    const holder = await seedLearner("holder@example.com");
+    expect(await claimSeatById(seatId, holder.id)).toBe(true);
+
+    const result = await claimAndGrantSeat({ seatId, learner, course });
 
     expect(result).toBe("seat_taken");
-    expect(mockGrantStripeOffer).not.toHaveBeenCalled();
-    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+    expect((await seat(seatId)).learnerId).toBe(holder.id);
+    expect(kajabiOffersOf(learner.email)).toEqual([]);
   });
 
   it("releases the claimed seat when the grant throws", async () => {
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer.mockRejectedValue(new Error("kajabi down"));
+    const { course: noOffer } = await seedGrantableCourse({ offer_id: "" });
+    const [{ id }] = await seedEmptySeats(organization.id, noOffer.id, 1);
 
     const result = await claimAndGrantSeat({
-      seatId: "seat_1",
+      seatId: id,
       learner,
-      course,
+      course: noOffer,
     });
 
     expect(result).toBe("grant_failed");
-    expect(mockUpdateSeatById).toHaveBeenCalledWith("seat_1", releasedSeatData);
+    expect(await seat(id)).toMatchObject(free);
   });
 
-  it("claims before granting and keeps the seat on success", async () => {
-    mockClaimSeatById.mockResolvedValue(true);
-    mockGrantStripeOffer.mockResolvedValue({ success: true });
-
-    const result = await claimAndGrantSeat({
-      seatId: "seat_1",
-      learner,
-      course,
-    });
+  it("keeps the seat and grants the course on success", async () => {
+    const result = await claimAndGrantSeat({ seatId, learner, course });
 
     expect(result).toBe("granted");
-    expect(mockClaimSeatById.mock.invocationCallOrder[0]).toBeLessThan(
-      mockGrantStripeOffer.mock.invocationCallOrder[0],
-    );
-    expect(mockUpdateSeatById).not.toHaveBeenCalled();
+    expect((await seat(seatId)).learnerId).toBe(learner.id);
+    expect(kajabiOffersOf(learner.email)).toEqual([offerId]);
   });
 });
 
 describe("unassignSeat", () => {
-  const baseArgs = {
-    organizationId: "org_1",
-    courseId: "course_1",
-    seatId: "seat_1",
-  };
+  let seatId: string;
+  let learner: Learner;
+
+  beforeEach(async () => {
+    [{ id: seatId }] = await seedEmptySeats(organization.id, course.id, 1);
+    learner = await seedLearner();
+  });
+
+  const unassign = (args: Partial<Parameters<typeof unassignSeat>[0]> = {}) =>
+    unassignSeat({
+      organizationId: organization.id,
+      courseId: course.id,
+      seatId,
+      ...args,
+    }).catch((error: unknown) => error as SeatUnassignmentError);
 
   it("throws course_not_found (404) when the course is missing", async () => {
-    mockGetCourseById.mockResolvedValue(null);
+    const error = await unassign({ courseId: "000000000000000000000000" });
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
     expect(error).toBeInstanceOf(SeatUnassignmentError);
-    expect(error.reason).toBe("course_not_found");
-    expect(error.status).toBe(404);
+    expect(error).toMatchObject({ reason: "course_not_found", status: 404 });
   });
 
   it("throws seat_not_found (404) when the seat is missing", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(null);
+    const error = await unassign({ seatId: "000000000000000000000000" });
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
-    expect(error.reason).toBe("seat_not_found");
-    expect(error.status).toBe(404);
+    expect(error).toMatchObject({ reason: "seat_not_found", status: 404 });
+  });
+
+  it("throws seat_not_found (404) for another organization's seat", async () => {
+    await holdSeat(seatId, learner);
+    const other = await seedOrganization();
+
+    const error = await unassign({ organizationId: other.id });
+
+    expect(error).toMatchObject({ reason: "seat_not_found", status: 404 });
+    expect((await seat(seatId)).learnerId).toBe(learner.id);
   });
 
   it("throws not_assigned (400) when the seat has no learner", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({ learnerId: null, assignedAt: null }),
-    );
+    const error = await unassign();
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
-    expect(error.reason).toBe("not_assigned");
-    expect(error.status).toBe(400);
+    expect(error).toMatchObject({ reason: "not_assigned", status: 400 });
   });
 
-  it("throws grace_period_expired (400) past the 24h window", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({
-        learnerId: "learner_1",
-        assignedAt: new Date(Date.now() - 25 * 60 * 60 * 1000),
-      }),
-    );
+  it("throws grace_period_expired (400) past the 24h window and keeps the seat", async () => {
+    await holdSeat(seatId, learner, new Date(Date.now() - 25 * HOUR));
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
-    expect(error.reason).toBe("grace_period_expired");
-    expect(error.status).toBe(400);
+    const error = await unassign();
+
+    expect(error).toMatchObject({
+      reason: "grace_period_expired",
+      status: 400,
+    });
+    expect((await seat(seatId)).learnerId).toBe(learner.id);
   });
 
   it("throws expired (400) when the seat has expired", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({
-        learnerId: "learner_1",
+    await db.seat.update({
+      where: { id: seatId },
+      data: {
+        learnerId: learner.id,
         assignedAt: new Date(),
         expiresAt: new Date(Date.now() - 1000),
-      }),
-    );
+      },
+    });
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
+    const error = await unassign();
+
     expect(error).toBeInstanceOf(SeatUnassignmentError);
-    expect(error.reason).toBe("expired");
-    expect(error.status).toBe(400);
+    expect(error).toMatchObject({ reason: "expired", status: 400 });
   });
 
   it("throws learner_not_found (404) when the learner row is gone", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({ learnerId: "learner_1", assignedAt: new Date() }),
-    );
-    mockGetLearnerById.mockResolvedValue(null);
+    await holdSeat(seatId, learner);
+    await db.$runCommandRaw({
+      delete: "learners",
+      deletes: [{ q: { email: learner.email }, limit: 0 }],
+    });
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
-    expect(error.reason).toBe("learner_not_found");
-    expect(error.status).toBe(404);
+    const error = await unassign();
+
+    expect(error).toMatchObject({ reason: "learner_not_found", status: 404 });
   });
 
   it("throws failed (500) when the seat update returns nothing", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({ learnerId: "learner_1", assignedAt: new Date() }),
-    );
-    mockGetLearnerById.mockResolvedValue(makeLearner());
-    mockRevokeStripeOffer.mockResolvedValue();
-    mockUpdateSeatDetailById.mockResolvedValue(null as never);
+    await holdSeat(seatId, learner);
+    vi.mocked(updateSeatDetailById).mockResolvedValueOnce(null as never);
 
-    const error = await unassignSeat(baseArgs).catch((e) => e);
-    expect(error.reason).toBe("failed");
-    expect(error.status).toBe(500);
+    const error = await unassign();
+
+    expect(error).toMatchObject({ reason: "failed", status: 500 });
   });
 
-  it("revokes the Kajabi grant before freeing the seat on the happy path", async () => {
-    mockGetCourseById.mockResolvedValue(course);
-    mockGetSeat.mockResolvedValue(
-      makeSeat({ learnerId: "learner_1", assignedAt: new Date() }),
+  it("revokes the Kajabi grant and frees the seat inside the grace period", async () => {
+    expect(await claimAndGrantSeat({ seatId, learner, course })).toBe(
+      "granted",
     );
-    mockGetLearnerById.mockResolvedValue(makeLearner());
-    mockRevokeStripeOffer.mockResolvedValue();
-    const freedSeat = {
-      id: "seat_1",
-      metadata: {},
+
+    const result = await unassign();
+
+    expect(result).toMatchObject({
+      id: seatId,
       learner: null,
-      course: { id: "course_1", name: "Course 1" },
       assignedAt: null,
-    };
-    mockUpdateSeatDetailById.mockResolvedValue(freedSeat);
+    });
+    expect(await seat(seatId)).toMatchObject(free);
+    expect(kajabiOffersOf(learner.email)).toEqual([]);
+  });
 
-    const result = await unassignSeat(baseArgs);
+  it("keeps the seat and the Kajabi grant when the offer lookup fails", async () => {
+    expect(await claimAndGrantSeat({ seatId, learner, course })).toBe(
+      "granted",
+    );
+    fake.failNext(STRIPE_ROUTES.getProduct, 1, 500);
 
-    expect(result).toEqual(freedSeat);
-    expect(mockRevokeStripeOffer.mock.invocationCallOrder[0]).toBeLessThan(
-      mockUpdateSeatDetailById.mock.invocationCallOrder[0],
-    );
-    expect(mockUpdateSeatDetailById).toHaveBeenCalledWith(
-      "seat_1",
-      releasedSeatData,
-    );
+    const error = await unassign();
+
+    expect(error).not.toBeInstanceOf(SeatUnassignmentError);
+    expect(error).toBeInstanceOf(Error);
+    expect((await seat(seatId)).learnerId).toBe(learner.id);
+    expect(kajabiOffersOf(learner.email)).toEqual([offerId]);
   });
 });
