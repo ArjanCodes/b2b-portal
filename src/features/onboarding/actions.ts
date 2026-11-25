@@ -8,9 +8,8 @@ import {
   onboardingSettingsSchema,
   restartOnboardingSchema,
 } from "@/features/onboarding/schema";
-import { getCurrentSession } from "@/lib/auth/session";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, authActionClient } from "@/lib/safe-action";
+import { authActionClient } from "@/lib/safe-action";
 
 export const restartOnboardingAction = authActionClient
   .inputSchema(restartOnboardingSchema)
@@ -71,14 +70,8 @@ export const updateOnboardingSettingsAction = authActionClient
   .action(
     async ({
       parsedInput: { isOnboardingEnabled, completedOnboardingTours },
+      ctx: { user },
     }) => {
-      const authed = await getCurrentSession();
-      if (!authed) {
-        throw new ActionError("Unauthorized");
-      }
-
-      const { user } = authed;
-
       const data: Prisma.XOR<
         Prisma.UserUpdateInput,
         Prisma.UserUncheckedUpdateInput

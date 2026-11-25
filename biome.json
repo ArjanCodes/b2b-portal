@@ -1,6 +1,9 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
   "plugins": [
+    "./lint/no-raw-session-in-app-routes.grit",
+    "./lint/no-bare-action-client.grit",
+    "./lint/no-auth-action-org-lookup.grit",
     "./lint/no-raw-db-import.grit",
     "./lint/no-raw-stripe-import.grit",
     "./lint/no-surface-imports-in-core.grit",
@@ -77,6 +80,24 @@
           "suspicious": {
             "noArrayIndexKey": "off",
             "noDocumentCookie": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/app/dashboard/**", "src/app/admin/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/lib/auth/session": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc.",
+                  "@/lib/auth/core": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc."
+                }
+              }
+            }
           }
         }
       }
