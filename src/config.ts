@@ -39,7 +39,6 @@ const featureFlags = {
   automaticallyFinalizeInvoice: true,
   onboardingEnabled: true,
   promoCodeEnabled: false,
-  quoteRequestEnabled: false,
 };
 
 const paymentMethodsByCurrency: Record<Currency, readonly PaymentMethodType[]> =

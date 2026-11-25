@@ -21,9 +21,9 @@ import {
   updateOrganizationSchema,
 } from "@/features/organizations/schema";
 import { logger } from "@/lib/helpers/logger";
-import { ActionError, organizationActionClient } from "@/lib/safe-action";
+import { ActionError, organizationAdminActionClient } from "@/lib/safe-action";
 
-export const inviteMemberAction = organizationActionClient
+export const inviteMemberAction = organizationAdminActionClient
   .inputSchema(inviteMemberSchema)
   .action(async ({ parsedInput, ctx: { organization } }) => {
     const { email, name, role } = parsedInput;
@@ -41,7 +41,7 @@ export const inviteMemberAction = organizationActionClient
     return { invitation };
   });
 
-export const removeOrganizationMemberAction = organizationActionClient
+export const removeOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(removeOrganizationMemberSchema)
   .action(
     async ({ parsedInput: { memberUserId }, ctx: { user, organization } }) => {
@@ -80,7 +80,7 @@ export const removeOrganizationMemberAction = organizationActionClient
     },
   );
 
-export const uninviteOrganizationMemberAction = organizationActionClient
+export const uninviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(uninviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
     // If member is not in the organization, don't uninvite
@@ -118,7 +118,7 @@ export const uninviteOrganizationMemberAction = organizationActionClient
     return { deletedInvitation };
   });
 
-export const reinviteOrganizationMemberAction = organizationActionClient
+export const reinviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(reinviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
     // If member is not in the organization, don't reinvite
@@ -153,7 +153,7 @@ export const reinviteOrganizationMemberAction = organizationActionClient
     return { newInvitation };
   });
 
-export const updateOrganizationAction = organizationActionClient
+export const updateOrganizationAction = organizationAdminActionClient
   .inputSchema(updateOrganizationSchema)
   .action(
     async ({ parsedInput: { organizationName }, ctx: { organization } }) => {
@@ -175,7 +175,7 @@ export const updateOrganizationAction = organizationActionClient
     },
   );
 
-export const setOrganizationCurrencyAction = organizationActionClient
+export const setOrganizationCurrencyAction = organizationAdminActionClient
   .inputSchema(setOrganizationCurrencySchema)
   .action(async ({ parsedInput: { currency }, ctx: { organization } }) => {
     if (organization.stripeCustomerId) {

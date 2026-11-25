@@ -1,33 +1,8 @@
-import {
-  afterAll,
-  beforeAll,
-  beforeEach,
-  describe,
-  expect,
-  test,
-} from "vitest";
-import { FakeServices } from "../../../tests/fakes/fake-services";
-
-let fake: FakeServices;
-let loadOrganizationOpenItems: typeof import("@/features/inbox/load").loadOrganizationOpenItems;
+import { describe, expect, test } from "vitest";
+import { loadOrganizationOpenItems } from "@/features/inbox/load";
+import { fake } from "../../../tests/helpers/unit-fake";
 
 const nowInSeconds = () => Math.floor(Date.now() / 1000);
-
-beforeAll(async () => {
-  fake = await new FakeServices().start();
-  process.env.STRIPE_SECRET_KEY = "sk_test_fake";
-  process.env.STRIPE_API_BASE_URL = fake.stripeUrl;
-  process.env.STRIPE_ACCOUNT_ID = "acct_test";
-  ({ loadOrganizationOpenItems } = await import("@/features/inbox/load"));
-});
-
-afterAll(async () => {
-  await fake.stop();
-});
-
-beforeEach(() => {
-  fake.reset();
-});
 
 const seedCustomerWithOpenItems = (name: string) => {
   const customerId = fake.stripe.seedCustomer({ name });

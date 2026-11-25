@@ -1,97 +1,49 @@
 import { Currency, type Organization } from "@prisma/client";
-import { revalidatePath } from "next/cache";
-import type Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { listCurrencyLocks } from "@/features/billing/stripe";
-import { setOrganizationCurrencyAction } from "@/features/organizations/actions/members";
-import { updateOrganizationById } from "@/features/organizations/db";
+import {
+  inviteMemberAction,
+  reinviteOrganizationMemberAction,
+  removeOrganizationMemberAction,
+  setOrganizationCurrencyAction,
+  uninviteOrganizationMemberAction,
+  updateOrganizationAction,
+} from "@/features/organizations/actions/members";
+import {
+  db,
+  fake,
+  seedOrganization,
+  seedPricedCourse,
+  seedUser,
+  signInAs,
+  signInAsMember,
+} from "../../../../tests/helpers/unit";
 
-const { activeOrganization } = vi.hoisted(() => ({
-  activeOrganization: { current: undefined as unknown },
-}));
-
-vi.mock("@/lib/safe-action", async () => {
-  const { DomainError } =
-    await vi.importActual<typeof import("@/lib/errors")>("@/lib/errors");
-
-  class ActionError extends DomainError {}
-
-  type Handler = (args: {
-    parsedInput: unknown;
-    ctx: Record<string, unknown>;
-  }) => Promise<unknown>;
-
-  const makeClient = (ctx: () => Record<string, unknown>) => ({
-    inputSchema: (schema: { parse: (value: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        const parsedInput = schema.parse(input);
-        try {
-          return { data: await handler({ parsedInput, ctx: ctx() }) };
-        } catch (error) {
-          if (error instanceof DomainError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  });
-
-  const organizationContext = () => ({
-    user: { id: "user_1" },
-    organization: activeOrganization.current,
-  });
-
-  return {
-    ActionError,
-    organizationActionClient: makeClient(organizationContext),
-    activeOrganizationActionClient: makeClient(organizationContext),
-  };
-});
-
+vi.mock("next/headers", () => import("../../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
-vi.mock("@/features/auth/db", () => ({}));
-vi.mock("@/features/organizations/db", () => ({
-  updateOrganizationById: vi.fn(),
-}));
-vi.mock("@/features/organizations/invitations", () => ({}));
-vi.mock("@/features/billing/stripe", () => ({ listCurrencyLocks: vi.fn() }));
-vi.mock("@/lib/integrations/scaleway", () => ({}));
 
-const mockListCurrencyLocks = vi.mocked(listCurrencyLocks);
-const mockUpdateOrganizationById = vi.mocked(updateOrganizationById);
-
-const noLocks = { quotes: [], invoices: [], invoiceItems: [] };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  activeOrganization.current = {
-    id: "org_1",
-    currency: Currency.eur,
-    stripeCustomerId: "cus_1",
-  } as Organization;
-  mockListCurrencyLocks.mockResolvedValue(noLocks);
-});
+const storedCurrency = async (organization: Organization) =>
+  (await db.organization.findUniqueOrThrow({ where: { id: organization.id } }))
+    .currency;
 
 describe("setOrganizationCurrencyAction", () => {
   it("switches the currency when nothing blocks it", async () => {
+    const { organization } = await signInAsMember();
+
     const result = await setOrganizationCurrencyAction({
       currency: Currency.usd,
     });
 
     expect(result).toEqual({ data: { currency: Currency.usd } });
-    expect(mockListCurrencyLocks).toHaveBeenCalledWith("cus_1");
-    expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
-      currency: Currency.usd,
-    });
-    expect(revalidatePath).toHaveBeenCalledWith("/dashboard", "layout");
+    expect(await storedCurrency(organization)).toBe(Currency.usd);
   });
 
-  it("refuses the switch and names the blocker", async () => {
-    mockListCurrencyLocks.mockResolvedValue({
-      ...noLocks,
-      invoiceItems: [{ id: "ii_1", invoice: null } as Stripe.InvoiceItem],
-    });
+  it("refuses the switch and names the blocker while a EUR item is pending", async () => {
+    const { organization } = await signInAsMember();
+    const { prices } = await seedPricedCourse();
+    fake.stripe.seedInvoiceItem(
+      organization.stripeCustomerId ?? "",
+      prices.eur,
+    );
 
     const result = await setOrganizationCurrencyAction({
       currency: Currency.usd,
@@ -101,13 +53,102 @@ describe("setOrganizationCurrencyAction", () => {
       serverError:
         "A pending invoice item in EUR blocks the switch. Remove it before switching to USD.",
     });
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+    expect(await storedCurrency(organization)).toBe(Currency.eur);
   });
 
   it("rejects an unknown currency", async () => {
-    await expect(
-      setOrganizationCurrencyAction({ currency: "gbp" as Currency }),
-    ).rejects.toThrow();
-    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
+    const { organization } = await signInAsMember();
+
+    const result = await setOrganizationCurrencyAction({
+      currency: "gbp" as Currency,
+    });
+
+    expect(result.validationErrors).toBeDefined();
+    expect(await storedCurrency(organization)).toBe(Currency.eur);
+  });
+
+  it("refuses a user whose email is not verified", async () => {
+    const organization = await seedOrganization();
+    await signInAs(
+      await seedUser({ organizationId: organization.id, emailVerified: false }),
+    );
+
+    const result = await setOrganizationCurrencyAction({
+      currency: Currency.usd,
+    });
+
+    expect(result.serverError).toBe("Email not verified");
+    expect(await storedCurrency(organization)).toBe(Currency.eur);
+  });
+});
+
+describe("signed-out callers", () => {
+  let organization: Organization;
+  const invitedEmail = "invited@example.com";
+
+  beforeEach(async () => {
+    organization = await seedOrganization();
+    await seedUser({ organizationId: organization.id });
+    await seedUser({ organizationId: organization.id });
+    await db.invitation.create({
+      data: {
+        email: invitedEmail,
+        role: "ADMIN",
+        organizationId: organization.id,
+        code: "invite-code",
+        expiresAt: new Date(Date.now() + 60 * 60 * 1000),
+      },
+    });
+  });
+
+  const snapshot = async () => ({
+    organization: await db.organization.findUniqueOrThrow({
+      where: { id: organization.id },
+    }),
+    users: await db.user.findMany({ orderBy: { id: "asc" } }),
+    invitations: await db.invitation.findMany({ orderBy: { id: "asc" } }),
+  });
+
+  it.each([
+    [
+      "inviteMemberAction",
+      () =>
+        inviteMemberAction({
+          email: "new@example.com",
+          name: "New",
+          role: "ADMIN",
+        }),
+    ],
+    [
+      "removeOrganizationMemberAction",
+      async () => {
+        const [member] = await db.user.findMany();
+        return removeOrganizationMemberAction({ memberUserId: member.id });
+      },
+    ],
+    [
+      "uninviteOrganizationMemberAction",
+      () => uninviteOrganizationMemberAction({ email: invitedEmail }),
+    ],
+    [
+      "reinviteOrganizationMemberAction",
+      () => reinviteOrganizationMemberAction({ email: invitedEmail }),
+    ],
+    [
+      "updateOrganizationAction",
+      () => updateOrganizationAction({ organizationName: "Hijacked" }),
+    ],
+    [
+      "setOrganizationCurrencyAction",
+      () => setOrganizationCurrencyAction({ currency: Currency.usd }),
+    ],
+  ])("%s is refused and changes nothing", async (_name, run) => {
+    const before = await snapshot();
+
+    const result = await run();
+
+    expect(result.serverError).toBe("Unauthorized");
+    expect(await snapshot()).toEqual(before);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 });

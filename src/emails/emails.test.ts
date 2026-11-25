@@ -4,6 +4,7 @@ import AccountActivatedMail from "@/emails/account-activated";
 import AccountInReviewMail from "@/emails/account-in-review";
 import ExistingCustomerInviteMail from "@/emails/existing-customer-invite";
 import OrganizationInviteMail from "@/emails/organization-invite";
+import QuoteCreatedMail from "@/emails/quote-created";
 import RequestEmailChangeMail from "@/emails/request-email-change";
 import ResetPasswordMail from "@/emails/reset-password";
 import SeatsAvailableMail from "@/emails/seats-available";
@@ -31,6 +32,7 @@ const TEMPLATES = [
       invitationUrl: URL,
     }),
   ],
+  ["quote-created", QuoteCreatedMail(QuoteCreatedMail.PreviewProps)],
   [
     "request-email-change",
     RequestEmailChangeMail({

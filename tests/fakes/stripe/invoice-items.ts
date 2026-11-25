@@ -63,6 +63,33 @@ function serializeInvoiceItem(
   };
 }
 
+export function seedInvoiceItem(
+  store: StripeStore,
+  customerId: string,
+  priceId: string,
+  quantity = 1,
+): string {
+  const price = store.prices.get(priceId);
+
+  if (!price) {
+    throw new Error(`No such price: ${priceId}`);
+  }
+
+  const item: InvoiceItemRecord = {
+    id: store.nextId("ii"),
+    customer: customerId,
+    price: price.id,
+    quantity,
+    currency: price.currency,
+    invoice: null,
+    created: nowInSeconds(),
+  };
+  store.invoiceItems.set(item.id, item);
+  adoptCurrency(store, customerId, price.currency);
+
+  return item.id;
+}
+
 export function invoiceItemRoutes(store: StripeStore): InvoiceItemRoutes {
   return {
     [STRIPE_ROUTES.listInvoiceItems]: (request) => {

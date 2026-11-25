@@ -17,13 +17,13 @@ import { verifyTotpAction } from "@/features/auth/actions";
 import { verifyTotpSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
-export const VerifyTotpForm = () => {
+export const VerifyTotpForm = (props: { next?: string }) => {
   const { form, onSubmit, isExecuting } = useActionForm(
     verifyTotpSchema,
     verifyTotpAction,
     {
       mode: "onChange",
-      defaultValues: { code: "" },
+      defaultValues: { code: "", next: props.next },
       errorMessage: "Failed to verify code",
     },
   );
@@ -43,12 +43,30 @@ export const VerifyTotpForm = () => {
               <FormControl>
                 <InputOTP maxLength={6} {...field}>
                   <InputOTPGroup>
-                    <InputOTPSlot index={0} className="size-16 text-xl" />
-                    <InputOTPSlot index={1} className="size-16 text-xl" />
-                    <InputOTPSlot index={2} className="size-16 text-xl" />
-                    <InputOTPSlot index={3} className="size-16 text-xl" />
-                    <InputOTPSlot index={4} className="size-16 text-xl" />
-                    <InputOTPSlot index={5} className="size-16 text-xl" />
+                    <InputOTPSlot
+                      index={0}
+                      className="size-12 text-xl sm:size-16"
+                    />
+                    <InputOTPSlot
+                      index={1}
+                      className="size-12 text-xl sm:size-16"
+                    />
+                    <InputOTPSlot
+                      index={2}
+                      className="size-12 text-xl sm:size-16"
+                    />
+                    <InputOTPSlot
+                      index={3}
+                      className="size-12 text-xl sm:size-16"
+                    />
+                    <InputOTPSlot
+                      index={4}
+                      className="size-12 text-xl sm:size-16"
+                    />
+                    <InputOTPSlot
+                      index={5}
+                      className="size-12 text-xl sm:size-16"
+                    />
                   </InputOTPGroup>
                 </InputOTP>
               </FormControl>

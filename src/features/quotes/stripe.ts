@@ -1,4 +1,4 @@
-import type Stripe from "stripe";
+import Stripe from "stripe";
 import stripe from "@/lib/integrations/stripe";
 import {
   collectPages,
@@ -14,7 +14,9 @@ export const finalizeQuote = async (quoteId: string) => {
 };
 
 export const acceptQuote = async (quoteId: string) => {
-  return await stripe.quotes.accept(quoteId, { expand: ["invoice"] });
+  return await stripe.quotes.accept(quoteId, {
+    expand: ["invoice", "line_items"],
+  });
 };
 
 export const cancelQuote = async (quoteId: string) => {
@@ -39,6 +41,18 @@ export const downloadQuotePdf = async (quoteId: string) => {
   return await stripe.quotes.pdf(quoteId);
 };
 
-export const retrieveQuote = async (quoteId: string) => {
-  return await stripe.quotes.retrieve(quoteId);
+export const retrieveQuote = async (
+  quoteId: string,
+): Promise<Stripe.Quote | null> => {
+  try {
+    return await stripe.quotes.retrieve(quoteId);
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      error.code === "resource_missing"
+    ) {
+      return null;
+    }
+    throw error;
+  }
 };

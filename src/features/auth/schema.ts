@@ -66,6 +66,7 @@ export const loginSchema = z.object({
     .max(255, {
       error: "Password must be less than 255 characters long",
     }),
+  next: z.string().optional(),
 });
 
 export const requestResetPasswordSchema = z.object({
@@ -150,6 +151,7 @@ export const verifyTotpSchema = z.object({
   code: z.string().length(6, {
     error: "Code must be 6 characters long",
   }),
+  next: z.string().optional(),
 });
 
 export const impersonateUserSchema = z.object({

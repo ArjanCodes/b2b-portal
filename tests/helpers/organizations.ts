@@ -75,6 +75,9 @@ export type SeedOrganizationOptions = {
    * seeded session can act immediately; pass `false` for verification journeys.
    */
   emailVerified?: boolean;
+  twoFactorEnabled?: boolean;
+  twoFactorSecret?: string | null;
+  twoFactorVerified?: boolean;
   /** Admin role. Defaults to `ADMIN`. */
   role?: Role;
   /**
@@ -135,12 +138,15 @@ export type SeededSession = {
 };
 
 /** Seeds an active session for an existing user, as a successful login would. */
-export async function seedSession(userId: string): Promise<SeededSession> {
+export async function seedSession(
+  userId: string,
+  options?: { twoFactorVerified?: boolean },
+): Promise<SeededSession> {
   const session = await prisma.session.create({
     data: {
       userId,
       expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-      twoFactorVerified: false,
+      twoFactorVerified: options?.twoFactorVerified ?? false,
     },
   });
 
@@ -189,6 +195,9 @@ export async function seedOrganization(
     adminName = "Test Admin",
     password = DEFAULT_ADMIN_PASSWORD,
     emailVerified = true,
+    twoFactorEnabled = false,
+    twoFactorSecret = null,
+    twoFactorVerified = false,
     role = "ADMIN",
     seatAccessPolicy = "INVOICE_FINALIZED",
     stripeCustomerId = mintStripeCustomerId(),
@@ -223,13 +232,15 @@ export async function seedOrganization(
       name: adminName,
       email,
       emailVerified,
+      twoFactorEnabled,
+      twoFactorSecret,
       role,
       passwordHash,
       organizationId: organization.id,
     },
   });
 
-  const session = await seedSession(admin.id);
+  const session = await seedSession(admin.id, { twoFactorVerified });
 
   return {
     organization,

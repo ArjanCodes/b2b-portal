@@ -16,10 +16,11 @@ import { useActionForm } from "@/hooks/use-action-form";
 
 type Props = {
   name: string;
+  readOnly?: boolean;
 };
 
 export const UpdateOrganizationForm = (props: Props) => {
-  const { name } = props;
+  const { name, readOnly = false } = props;
 
   const { form, onSubmit, isExecuting } = useActionForm(
     updateOrganizationSchema,
@@ -45,24 +46,30 @@ export const UpdateOrganizationForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Organization name</FormLabel>
                 <FormControl>
-                  <Input placeholder="Acme Inc" {...field} />
+                  <Input
+                    placeholder="Acme Inc"
+                    disabled={readOnly}
+                    {...field}
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-        <Button
-          type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
-        >
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Save changes
-        </Button>
+        {!readOnly ? (
+          <Button
+            type="submit"
+            disabled={
+              isExecuting || !form.formState.isDirty || !form.formState.isValid
+            }
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            Save changes
+          </Button>
+        ) : null}
       </form>
     </Form>
   );

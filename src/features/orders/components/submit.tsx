@@ -8,13 +8,12 @@ import { orderStepId } from "@/features/orders/components/step-id";
 
 export const SubmitButton = () => {
   const params = useParams();
-  const { submitStatus } = useOrderForm();
+  const { submitStatus, isCreatingQuote } = useOrderForm();
 
   return (
     <Button
-      className="ml-auto"
       type="submit"
-      disabled={submitStatus === "submitting"}
+      disabled={submitStatus === "submitting" || isCreatingQuote}
       form="create-order-form"
       id={orderStepId(String(params.courseId), 7, "submit")}
     >
