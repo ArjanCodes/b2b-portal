@@ -16,22 +16,18 @@ export const useAutosizeTextArea = ({
   maxHeight = Number.MAX_SAFE_INTEGER,
   minHeight = 0,
 }: UseAutosizeTextAreaProps) => {
-  // biome-ignore lint/correctness/useExhaustiveDependencies: triggerAutoSize is intentionally a re-run trigger — the effect re-measures the live DOM rather than reading the string, so it must re-run whenever the content changes.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: triggerAutoSize triggers DOM re-measurement when content changes
   React.useEffect(() => {
-    // We need to reset the height momentarily to get the correct scrollHeight for the textarea
     const offsetBorder = 6;
     const textAreaElement = textAreaRef.current;
     if (textAreaElement) {
-      // Applying the min/max constraints is idempotent, so we can do it on
-      // every run instead of gating it behind a one-time `init` flag.
       textAreaElement.style.minHeight = `${minHeight + offsetBorder}px`;
       if (maxHeight > minHeight) {
         textAreaElement.style.maxHeight = `${maxHeight}px`;
       }
+      // Reset height first so scrollHeight reflects shrunk content.
       textAreaElement.style.height = `${minHeight + offsetBorder}px`;
       const scrollHeight = textAreaElement.scrollHeight;
-      // We then set the height directly, outside of the render loop
-      // Trying to set this with state or a ref will product an incorrect value.
       if (scrollHeight > maxHeight) {
         textAreaElement.style.height = `${maxHeight}px`;
       } else {
@@ -70,8 +66,6 @@ export const AutosizeTextarea = React.forwardRef<
     const textAreaRef = React.useRef<HTMLTextAreaElement | null>(null);
     const [triggerAutoSize, setTriggerAutoSize] = React.useState("");
 
-    // Fold the controlled `value` into the trigger so external updates resize
-    // the textarea without mirroring the prop into state via an effect.
     useAutosizeTextArea({
       textAreaRef,
       triggerAutoSize: `${triggerAutoSize}${value ?? ""}`,

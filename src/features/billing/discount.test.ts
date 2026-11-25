@@ -73,7 +73,6 @@ describe("getEffectiveDiscountWithPromo", () => {
   });
 
   it("breaks promo-vs-organization ties in favor of promo", () => {
-    // discount.ts:43-50 checks promo first, so it wins an exact tie.
     expect(getEffectiveDiscountWithPromo(0, 30, 30)).toEqual({
       discountPercentage: 30,
       discountType: "promo",
@@ -81,8 +80,6 @@ describe("getEffectiveDiscountWithPromo", () => {
   });
 
   it("breaks organization-vs-volume ties in favor of organization", () => {
-    // At quantity 10 the volume discount is 15; an equal org discount wins
-    // because organization is checked before volume.
     expect(getEffectiveDiscountWithPromo(10, 15, 0)).toEqual({
       discountPercentage: 15,
       discountType: "organization",

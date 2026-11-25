@@ -7,26 +7,15 @@ import {
 } from "@/features/billing/core";
 import { DomainError } from "@/lib/errors";
 
-/**
- * Surface-agnostic quote logic. Must not call `revalidatePath`, `cookies()`,
- * or the raw `stripe.*` client, and throws `DomainError` (not `ActionError`).
- * Calling `findApplicableCoupon` (which goes through `billing/stripe.ts`
- * wrappers) is fine; that matches the `billing/core.ts` convention.
- */
-
 const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_EXPIRES_IN_DAYS = 30;
 
 export type BuildQuoteParamsInput = {
   organization: Organization;
-  /** The course's Stripe price in the organization's currency. */
   priceId: string;
   quantity: number;
-  /** Customer PO reference; carried on the quote PDF and its metadata. */
   reference?: string;
-  /** Already-resolved promo discount percentage; defaults to 0. */
   promoDiscountPct?: number;
-  /** Days until the quote expires; defaults to 30. */
   expiresInDays?: number;
 };
 
@@ -37,11 +26,6 @@ export type QuoteStatusLabel =
   | "Canceled"
   | "Expired";
 
-/**
- * Plain serializable row for the admin quotes table. Amounts stay in cents;
- * timestamps stay in unix seconds as Stripe returns them, matching the
- * invoices tab and `formatUnixDateLong`.
- */
 export type QuoteView = {
   id: string;
   number: string;
@@ -52,7 +36,6 @@ export type QuoteView = {
   createdAt: number;
   lineSummary: string;
   customerId: string | null;
-  /** True once the quote left draft; only then does Stripe have a PDF. */
   hasPdf: boolean;
 };
 
@@ -135,11 +118,6 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
   };
 }
 
-/**
- * The invoice Stripe generated when the quote was accepted. Throws
- * `DomainError` when the quote has no usable invoice (missing, deleted, or
- * not expanded).
- */
 export function generatedInvoiceOf(quote: Stripe.Quote): Stripe.Invoice {
   const { invoice } = quote;
 

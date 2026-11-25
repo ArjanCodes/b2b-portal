@@ -24,12 +24,6 @@ import { logger } from "@/lib/helpers/logger";
 import { notifyQuoteRequested } from "@/lib/integrations/teams";
 import { ActionError } from "@/lib/safe-action";
 
-/**
- * No existing action-test prior art; this file establishes the pattern: mock
- * `@/lib/safe-action` with pass-through clients (auth is the client's own
- * concern, covered by the api specs) and mock `@/config` to control flags.
- */
-
 const { flags, requestingOrganization } = vi.hoisted(() => ({
   flags: { quoteRequestEnabled: false },
   requestingOrganization: {
@@ -37,8 +31,6 @@ const { flags, requestingOrganization } = vi.hoisted(() => ({
   },
 }));
 
-// Based on the real module: the unmocked slice of @/features/orders/stripe
-// transitively loads the logger, which needs the `environment` export.
 vi.mock("@/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config")>();
 

@@ -25,7 +25,6 @@ export function AcceptInvitationForm() {
     {
       defaultValues: {
         code: searchParams.get("code") || "",
-        // Url encoded searchParams.get("email")
         email: searchParams.get("email") || "",
       },
       errorMessage: "Something went wrong, please try again.",

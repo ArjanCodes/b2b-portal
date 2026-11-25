@@ -24,21 +24,10 @@ type Props = {
   confirmLabel?: string;
   confirmVariant?: ButtonProps["variant"];
   confirmDisabled?: boolean;
-  /** Rendered as the dialog trigger. Omit when opening the dialog externally. */
   trigger?: ReactNode;
-  /**
-   * Stops click propagation on the trigger and content. Needed when the dialog
-   * lives inside a clickable table row that would otherwise navigate away.
-   */
   stopPropagation?: boolean;
 };
 
-/**
- * The shared shell for "are you sure?" confirmations: a trigger, a title +
- * description, and a Cancel / Confirm footer with an in-button spinner. The
- * dialog is controlled so the caller's action hook can keep it open while the
- * action runs and close it from `onSuccess`.
- */
 export function ConfirmActionDialog({
   open,
   onOpenChange,

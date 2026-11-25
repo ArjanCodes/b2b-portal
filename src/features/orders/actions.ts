@@ -48,8 +48,6 @@ export const createOrderAction = activeOrganizationActionClient
       );
     }
 
-    // Resolve the promo code server-side; the client's percentage is never
-    // trusted.
     const promoDiscountPct = await resolvePromoDiscountPct(
       promoCode,
       stripeCustomerId,
@@ -59,7 +57,6 @@ export const createOrderAction = activeOrganizationActionClient
       `Creating order for ${quantity} x ${course.name} for organization ${organization.id}`,
     );
 
-    // Create the invoice with all necessary data
     const invoice = await constructInvoice({
       organization,
       course,
@@ -77,7 +74,6 @@ export const createOrderAction = activeOrganizationActionClient
       `Order created for ${quantity} x ${course.name} for organization ${organization.id}`,
     );
 
-    // Send Teams notification
     await notifyOrderPlaced(
       organization.name,
       organization.invoiceFinalizationPolicy,
@@ -86,7 +82,6 @@ export const createOrderAction = activeOrganizationActionClient
       course.name,
     );
 
-    // Finalize and send invoice if automatic finalization is enabled
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 
     revalidatePath("/dashboard");
@@ -116,7 +111,6 @@ export const validatePromoCodeAction = organizationActionClient
         throw error;
       }
 
-      // Handle Stripe errors
       throw new ActionError("Failed to validate promotion code");
     }
   });

@@ -11,7 +11,6 @@ export function getVolumeDiscount(quantity: number): number | null {
     return null;
   }
 
-  // Find the first tier where quantity meets the minimum requirement
   const tier = VOLUME_DISCOUNT_TIERS.find(
     (tier) => quantity >= tier.minQuantity,
   );
@@ -29,14 +28,12 @@ export function getEffectiveDiscountWithPromo(
 } {
   const volumeDiscount = getVolumeDiscount(quantity) || 0;
 
-  // Find the maximum discount
   const maxDiscount = Math.max(
     organizationDiscount,
     volumeDiscount,
     promoCodeDiscount,
   );
 
-  // Determine which discount type is being applied
   let type: DiscountType = "none";
 
   if (maxDiscount > 0) {

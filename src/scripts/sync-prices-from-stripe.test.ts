@@ -1,21 +1,17 @@
-import { type Course, Currency } from "@prisma/client";
+import { Currency } from "@prisma/client";
+import { MongoMemoryReplSet } from "mongodb-memory-server";
 import type Stripe from "stripe";
-import { beforeEach, describe, expect, test, vi } from "vitest";
-import { getCourses, updateCourseById } from "@/features/courses/db";
-import stripe from "@/lib/integrations/stripe";
 import {
-  pricesFromStripe,
-  syncPricesFromStripe,
-} from "./sync-prices-from-stripe";
-
-vi.mock("@/lib/integrations/stripe", () => ({
-  default: { prices: { list: vi.fn() } },
-}));
-
-vi.mock("@/features/courses/db", () => ({
-  getCourses: vi.fn(),
-  updateCourseById: vi.fn(),
-}));
+  afterAll,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
+import { FakeServices } from "../../tests/fakes/fake-services";
+import { pricesFromStripe } from "./sync-prices-from-stripe";
 
 vi.mock("@/lib/helpers/logger", () => ({
   logger: { info: vi.fn(), error: vi.fn() },
@@ -79,80 +75,136 @@ describe("pricesFromStripe", () => {
 });
 
 describe("syncPricesFromStripe", () => {
-  const course = {
-    id: "course_1",
-    name: "Course",
-    stripeProductId: "prod_1",
-    prices: [
-      {
-        stripePriceId: "price_archived",
-        amount: 99900,
-        currency: Currency.eur,
-      },
-    ],
-  } as Course;
-  const placeholder = {
-    id: "course_2",
-    name: "Pending",
-    stripeProductId: "pending:123",
-    prices: [],
-  } as unknown as Course;
+  let mongo: MongoMemoryReplSet;
+  let fake: FakeServices;
+  let db: typeof import("@/lib/db").default;
+  let syncPricesFromStripe: typeof import("./sync-prices-from-stripe").syncPricesFromStripe;
 
-  beforeEach(() => {
-    vi.clearAllMocks();
-    vi.mocked(getCourses).mockResolvedValue([course, placeholder]);
-    vi.mocked(stripe.prices.list).mockResolvedValue({
-      data: [eur, usd],
-      has_more: false,
-    } as never);
+  beforeAll(async () => {
+    [mongo, fake] = await Promise.all([
+      MongoMemoryReplSet.create({ replSet: { count: 1 } }),
+      new FakeServices().start(),
+    ]);
+    process.env.STRIPE_SECRET_KEY = "sk_test_fake";
+    process.env.STRIPE_API_BASE_URL = fake.stripeUrl;
+    process.env.DATABASE_URL = mongo.getUri("sync_prices");
+    delete (globalThis as { prisma?: unknown }).prisma;
+    vi.resetModules();
+    db = (await import("@/lib/db")).default;
+    ({ syncPricesFromStripe } = await import("./sync-prices-from-stripe"));
+  }, 60_000);
+
+  afterAll(async () => {
+    try {
+      await db?.$disconnect();
+    } finally {
+      await Promise.allSettled([mongo?.stop(), fake?.stop()]);
+    }
   });
 
-  test("dry run writes nothing", async () => {
+  beforeEach(async () => {
+    fake.reset();
+    await db.course.deleteMany();
+  });
+
+  const createCourse = (
+    stripeProductId: string,
+    prices: { stripePriceId: string; amount: number; currency: Currency }[],
+  ) =>
+    db.course.create({
+      data: {
+        slug: stripeProductId,
+        name: stripeProductId,
+        stripeProductId,
+        prices,
+      },
+    });
+
+  const storedPrices = async (id: string) =>
+    (await db.course.findUniqueOrThrow({ where: { id } })).prices;
+
+  const archived = {
+    stripePriceId: "price_archived",
+    amount: 99900,
+    currency: Currency.eur,
+  };
+
+  const seedEurAndUsdProduct = () => {
+    const { productId, priceId, extraPriceIds } = fake.stripe.seedProduct({
+      currency: "eur",
+      unitAmount: 129900,
+      prices: [
+        { currency: "usd", unitAmount: 139900 },
+        { currency: "eur", unitAmount: 1, active: false },
+      ],
+    });
+
+    return { productId, eurPriceId: priceId, usdPriceId: extraPriceIds[0] };
+  };
+
+  test("dry run reports the change and writes nothing", async () => {
+    const { productId } = seedEurAndUsdProduct();
+    const course = await createCourse(productId, [archived]);
+
     expect(await syncPricesFromStripe()).toEqual({
       synced: 1,
       skipped: 0,
       unchanged: 0,
     });
-    expect(updateCourseById).not.toHaveBeenCalled();
+    expect(await storedPrices(course.id)).toEqual([archived]);
   });
 
-  test("a real run replaces prices for real Stripe products only", async () => {
-    await syncPricesFromStripe(false);
+  test("a real run stores the product's active prices and leaves placeholders alone", async () => {
+    const { productId, eurPriceId, usdPriceId } = seedEurAndUsdProduct();
+    const course = await createCourse(productId, [archived]);
+    const placeholder = await createCourse("pending:123", []);
 
-    expect(stripe.prices.list).toHaveBeenCalledTimes(1);
-    expect(stripe.prices.list).toHaveBeenCalledWith(
-      expect.objectContaining({ product: "prod_1", active: true }),
-    );
-    expect(updateCourseById).toHaveBeenCalledExactlyOnceWith("course_1", {
-      prices: [
-        { stripePriceId: "price_eur", amount: 129900, currency: Currency.eur },
-        { stripePriceId: "price_usd", amount: 139900, currency: Currency.usd },
-      ],
+    expect(await syncPricesFromStripe(false)).toEqual({
+      synced: 1,
+      skipped: 0,
+      unchanged: 0,
+    });
+    expect(await storedPrices(course.id)).toEqual([
+      { stripePriceId: eurPriceId, amount: 129900, currency: Currency.eur },
+      { stripePriceId: usdPriceId, amount: 139900, currency: Currency.usd },
+    ]);
+    expect(await storedPrices(placeholder.id)).toEqual([]);
+  });
+
+  test("reports a course whose prices already match as unchanged", async () => {
+    const { productId, eurPriceId, usdPriceId } = seedEurAndUsdProduct();
+    await createCourse(productId, [
+      { stripePriceId: usdPriceId, amount: 139900, currency: Currency.usd },
+      { stripePriceId: eurPriceId, amount: 129900, currency: Currency.eur },
+    ]);
+
+    expect(await syncPricesFromStripe(false)).toEqual({
+      synced: 0,
+      skipped: 0,
+      unchanged: 1,
     });
   });
 
-  test("writes an empty list when the product has no active prices", async () => {
-    vi.mocked(stripe.prices.list).mockResolvedValue({
-      data: [],
-      has_more: false,
-    } as never);
+  test("clears the prices when the product has no active prices", async () => {
+    const course = await createCourse("prod_without_prices", [archived]);
 
     await syncPricesFromStripe(false);
 
-    expect(updateCourseById).toHaveBeenCalledWith("course_1", { prices: [] });
+    expect(await storedPrices(course.id)).toEqual([]);
   });
 
-  test("skips a course with duplicate currencies without writing", async () => {
-    vi.mocked(stripe.prices.list).mockResolvedValue({
-      data: [eur, stripePrice({ id: "price_eur_2" })],
-      has_more: false,
-    } as never);
+  test("skips a course with two prices in one currency and keeps its prices", async () => {
+    const { productId } = fake.stripe.seedProduct({
+      currency: "eur",
+      prices: [{ currency: "eur", unitAmount: 1 }],
+    });
+    const course = await createCourse(productId, [archived]);
 
     expect(await syncPricesFromStripe(false)).toEqual({
       synced: 0,
       skipped: 1,
       unchanged: 0,
     });
-    expect(updateCourseById).not.toHaveBeenCalled();
+    expect(await storedPrices(course.id)).toEqual([archived]);
   });
 });

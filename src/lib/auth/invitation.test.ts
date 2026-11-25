@@ -40,7 +40,6 @@ function makeInvitation(overrides: Partial<Invitation> = {}): Invitation {
 
 beforeEach(() => {
   vi.clearAllMocks();
-  // Echo the generated code back so tests can assert on it.
   mockCreate.mockImplementation(async (input) =>
     makeInvitation({ code: input.code }),
   );

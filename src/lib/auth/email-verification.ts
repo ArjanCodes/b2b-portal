@@ -15,12 +15,6 @@ import { alphabet } from "@/lib/helpers/random";
 import type { User } from "./core";
 import { random } from "./crypto";
 
-/**
- * The single source of truth for the email-verification link. The verification
- * page lives at `/auth/email-verification`; building the URL anywhere by hand
- * has dropped the `/auth` prefix before (404s), so every caller must go through
- * here.
- */
 export const emailVerificationUrl = (code: string): string =>
   `${config.url}/auth/email-verification?code=${code}`;
 

@@ -2,12 +2,6 @@ import type { OpenAPIHono } from "@hono/zod-openapi";
 import type { Env } from "@/api/types";
 import { config } from "@/config";
 
-/**
- * The static base of the generated OpenAPI document — everything that is not
- * derived from a route definition (info, servers, tags, the global security
- * default). Ported verbatim from the old hand-written `spec.ts` so the produced
- * document stays comparable field-for-field.
- */
 export const openApiDocument = {
   openapi: "3.1.0",
   info: {
@@ -55,11 +49,6 @@ export const openApiDocument = {
   ],
 };
 
-/**
- * Registers the two header API-key security schemes (`appId`, `apiKey`) on the
- * given app's OpenAPI registry. These are the credentials documented in the old
- * spec's `components.securitySchemes`.
- */
 export function registerSecuritySchemes(app: OpenAPIHono<Env>) {
   app.openAPIRegistry.registerComponent("securitySchemes", "appId", {
     type: "apiKey",

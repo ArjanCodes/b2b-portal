@@ -5,12 +5,6 @@ import {
   STRIPE_PAGE_SIZE,
 } from "@/lib/integrations/stripe-pagination";
 
-/**
- * Thin wrappers over the Stripe quotes API, so feature code and tests depend
- * on this module instead of the raw SDK (same reason `billing/stripe.ts`
- * exists).
- */
-
 export const createQuote = async (params: Stripe.QuoteCreateParams) => {
   return await stripe.quotes.create(params);
 };
@@ -19,8 +13,6 @@ export const finalizeQuote = async (quoteId: string) => {
   return await stripe.quotes.finalizeQuote(quoteId);
 };
 
-// Expands the generated invoice: the accept action finalizes it immediately,
-// so it needs the invoice object, not just its id.
 export const acceptQuote = async (quoteId: string) => {
   return await stripe.quotes.accept(quoteId, { expand: ["invoice"] });
 };
