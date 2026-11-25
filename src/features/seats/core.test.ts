@@ -10,7 +10,7 @@ import {
   unassignSeat,
 } from "@/features/seats/core";
 import { claimSeatById, updateSeatDetailById } from "@/features/seats/db";
-import { KAJABI_ROUTES } from "../../../tests/fakes/routes";
+import { KAJABI_ROUTES, STRIPE_ROUTES } from "../../../tests/fakes/routes";
 import {
   db,
   fake,
@@ -441,5 +441,19 @@ describe("unassignSeat", () => {
     });
     expect(await seat(seatId)).toMatchObject(free);
     expect(kajabiOffersOf(learner.email)).toEqual([]);
+  });
+
+  it("keeps the seat and the Kajabi grant when the offer lookup fails", async () => {
+    expect(await claimAndGrantSeat({ seatId, learner, course })).toBe(
+      "granted",
+    );
+    fake.failNext(STRIPE_ROUTES.getProduct, 1, 500);
+
+    const error = await unassign();
+
+    expect(error).not.toBeInstanceOf(SeatUnassignmentError);
+    expect(error).toBeInstanceOf(Error);
+    expect((await seat(seatId)).learnerId).toBe(learner.id);
+    expect(kajabiOffersOf(learner.email)).toEqual([offerId]);
   });
 });
