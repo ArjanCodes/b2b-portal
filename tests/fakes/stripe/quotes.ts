@@ -25,7 +25,12 @@ import {
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
-import { allocateDiscount, computeTax, serializeAutomaticTax } from "./tax";
+import {
+  allocateDiscount,
+  computeTax,
+  serializeAutomaticTax,
+  type TaxLine,
+} from "./tax";
 
 /**
  * Quotes. Record shape and seed helper are the contract the specs assert
@@ -182,15 +187,23 @@ function appendLine(
 function serializeLineItem(
   store: StripeStore,
   line: QuoteLineRecord,
+  discounted: number,
+  taxes: TaxLine[],
 ): Record<string, unknown> {
   const price = store.prices.get(line.price);
   const product = price ? store.products.get(price.product) : undefined;
+  const amountTax = taxes.reduce((sum, tax) => sum + tax.amount, 0);
+  const exclusiveTax = taxes
+    .filter((tax) => tax.tax_behavior === "exclusive")
+    .reduce((sum, tax) => sum + tax.amount, 0);
 
   return {
     id: line.id,
     object: "item",
     amount_subtotal: line.amount,
-    amount_total: line.amount,
+    amount_discount: line.amount - discounted,
+    amount_tax: amountTax,
+    amount_total: discounted + exclusiveTax,
     currency: line.currency,
     description: product ? product.name : line.price,
     quantity: line.quantity,
@@ -210,14 +223,15 @@ function serializeQuote(
 ): Record<string, unknown> {
   const subtotal = quote.lines.reduce((sum, line) => sum + line.amount, 0);
   const discount = couponDiscount(store, quote.coupon, subtotal);
+  const discounted = allocateDiscount(
+    quote.lines.map((line) => line.amount),
+    discount,
+  );
   const tax = computeTax(
     store,
     store.customers.get(quote.customer),
     quote.currency,
-    allocateDiscount(
-      quote.lines.map((line) => line.amount),
-      discount,
-    ),
+    discounted,
     quote.automatic_tax,
   );
   const amountTax = tax.totalTaxes.reduce(
@@ -265,7 +279,14 @@ function serializeQuote(
     },
     ...(options.expandLineItems && {
       line_items: list(
-        quote.lines.map((line) => serializeLineItem(store, line)),
+        quote.lines.map((line, index) =>
+          serializeLineItem(
+            store,
+            line,
+            discounted[index],
+            tax.lineTaxes[index],
+          ),
+        ),
         `/v1/quotes/${quote.id}/line_items`,
       ),
     }),

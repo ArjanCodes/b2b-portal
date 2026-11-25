@@ -244,6 +244,24 @@ describe("stripe tax under other registrations", () => {
     });
   });
 
+  it("keeps the subtotal excluding tax before the discount when tax is inclusive", async () => {
+    fake.stripe.configureTax({ defaultTaxBehavior: "inclusive" });
+    const coupon = fake.stripe.seedCoupon({ percentOff: 50 });
+
+    const invoice = await draftInvoice({ country: "NL" }, { coupon });
+    expect({
+      subtotal: invoice.subtotal,
+      subtotalExcludingTax: invoice.subtotal_excluding_tax,
+      totalExcludingTax: invoice.total_excluding_tax,
+      total: invoice.total,
+    }).toEqual({
+      subtotal: 10000,
+      subtotalExcludingTax: 8264,
+      totalExcludingTax: 4132,
+      total: 5000,
+    });
+  });
+
   it("restores the default registrations on reset", async () => {
     fake.stripe.configureTax(NL_ONLY);
     fake.reset();
@@ -274,6 +292,36 @@ describe("stripe tax on quotes", () => {
 
     expect(invoice.automatic_tax.enabled).toBe(true);
     expect(invoice.total).toBe(24200);
+  });
+
+  it("splits discount and tax over the line items in step with the quote totals", async () => {
+    const customer = fake.stripe.seedCustomer({ address: { country: "NL" } });
+    const { priceId } = fake.stripe.seedProduct({
+      currency: "eur",
+      unitAmount: 10000,
+    });
+    const coupon = fake.stripe.seedCoupon({ percentOff: 10 });
+    const { id } = await stripe.quotes.create({
+      customer,
+      line_items: [{ price: priceId, quantity: 2 }],
+      discounts: [{ coupon }],
+      automatic_tax: { enabled: true },
+    });
+
+    const quote = await stripe.quotes.retrieve(id, { expand: ["line_items"] });
+    const [line] = quote.line_items?.data ?? [];
+    expect({
+      amount_subtotal: line?.amount_subtotal,
+      amount_discount: line?.amount_discount,
+      amount_tax: line?.amount_tax,
+      amount_total: line?.amount_total,
+    }).toEqual({
+      amount_subtotal: quote.amount_subtotal,
+      amount_discount: quote.total_details.amount_discount,
+      amount_tax: quote.total_details.amount_tax,
+      amount_total: quote.amount_total,
+    });
+    expect(quote.amount_total).toBe(21780);
   });
 });
 
