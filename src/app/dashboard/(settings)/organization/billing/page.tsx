@@ -20,10 +20,12 @@ import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { BillingCurrency } from "@/features/organizations/components/billing-currency";
 import { findCurrencyLock, otherCurrency } from "@/features/organizations/core";
+import { isOrganizationAdmin } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
   const { user, organization, session } = await requireOrganization();
+  const isAdmin = isOrganizationAdmin(user);
 
   if (!organization.stripeCustomerId) {
     redirect("/auth/login");
@@ -38,7 +40,7 @@ export default async function Page() {
     ),
   ]);
 
-  const showOnboarding = shouldShowTour(user, session, "BILLING");
+  const showOnboarding = isAdmin && shouldShowTour(user, session, "BILLING");
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -62,20 +64,23 @@ export default async function Page() {
           <CardHeader id="billing-step1">
             <CardTitle>Billing information</CardTitle>
             <CardDescription>
-              Manage your organization&apos;s billing information. This will be
-              used when generating invoices.
+              {isAdmin
+                ? "Manage your organization's billing information. This will be used when generating invoices."
+                : "View your organization's billing information. Only organization admins can edit billing settings."}
             </CardDescription>
           </CardHeader>
           <CardContent className="grid gap-8">
             <BillingCurrency
               currency={organization.currency}
               lockKind={currencyLock?.kind ?? null}
+              readOnly={!isAdmin}
             />
             <UpdateBillingForm
               organization={organization}
               taxIdVerificationStatus={
                 customer.tax_ids?.data[0]?.verification?.status || null
               }
+              readOnly={!isAdmin}
             />
           </CardContent>
         </Card>

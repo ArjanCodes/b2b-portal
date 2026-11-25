@@ -1,4 +1,4 @@
-import type { Organization, OrganizationStatus } from "@prisma/client";
+import type { Organization, OrganizationStatus, Role } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
   deleteApiKeyAction,
@@ -10,7 +10,10 @@ import {
   updateOrganizationById,
 } from "@/features/organizations/db";
 import { generateApiKey } from "@/lib/auth/api-key";
-import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
+import {
+  ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
+  ORGANIZATION_NOT_ACTIVE_MESSAGE,
+} from "@/lib/auth/policy";
 import type { AuthedSession } from "@/lib/auth/session";
 import { getCurrentSession } from "@/lib/auth/session";
 
@@ -31,15 +34,17 @@ const mockGetOrganizationById = vi.mocked(getOrganizationById);
 const mockUpdateOrganizationById = vi.mocked(updateOrganizationById);
 const mockGenerateApiKey = vi.mocked(generateApiKey);
 
-const authedSession = {
-  user: {
-    id: "user_1",
-    emailVerified: true,
-    isSysAdmin: false,
-    organizationId: "org_1",
-  },
-  session: { id: "session_1", impersonatedBy: null },
-} as unknown as AuthedSession;
+const sessionWithRole = (role: Role) =>
+  ({
+    user: {
+      id: "user_1",
+      emailVerified: true,
+      isSysAdmin: false,
+      role,
+      organizationId: "org_1",
+    },
+    session: { id: "session_1", impersonatedBy: null },
+  }) as unknown as AuthedSession;
 
 const makeOrg = (
   status: OrganizationStatus,
@@ -54,7 +59,7 @@ const makeOrg = (
 
 beforeEach(() => {
   vi.clearAllMocks();
-  mockGetCurrentSession.mockResolvedValue(authedSession);
+  mockGetCurrentSession.mockResolvedValue(sessionWithRole("ADMIN"));
   mockGenerateApiKey.mockResolvedValue("secret_api_key");
 });
 
@@ -122,5 +127,22 @@ describe("API key actions require an active organization", () => {
     expect(mockUpdateOrganizationById).toHaveBeenCalledWith("org_1", {
       apiKey: null,
     });
+  });
+
+  it("blocks every API key action for a user-role member", async () => {
+    mockGetCurrentSession.mockResolvedValue(sessionWithRole("USER"));
+    mockGetOrganizationById.mockResolvedValue(makeOrg("ACTIVE", "hashed_key"));
+
+    expect((await generateApiKeyAction())?.serverError).toBe(
+      ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
+    );
+    expect((await regenerateApiKeyAction())?.serverError).toBe(
+      ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
+    );
+    expect((await deleteApiKeyAction())?.serverError).toBe(
+      ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
+    );
+    expect(mockGenerateApiKey).not.toHaveBeenCalled();
+    expect(mockUpdateOrganizationById).not.toHaveBeenCalled();
   });
 });

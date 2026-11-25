@@ -1,6 +1,6 @@
 import { decodeHex } from "@oslojs/encoding";
 import { createTOTPKeyURI } from "@oslojs/otp";
-import type { OnboardingTour } from "@prisma/client";
+import type { OnboardingTour, Role } from "@prisma/client";
 import { environment } from "@/config";
 import { Authenticator, DatabaseAdapter } from "./auth";
 import db from "./db";
@@ -34,6 +34,7 @@ export const auth = new Authenticator(adapter, {
       name: attributes.name,
       email: attributes.email,
       emailVerified: attributes.emailVerified,
+      role: attributes.role,
       twoFactorEnabled: attributes.twoFactorEnabled,
       organizationId: attributes.organizationId,
       appId: attributes.appId,
@@ -58,6 +59,7 @@ interface DatabaseUserAttributes {
   name: string;
   email: string;
   emailVerified: boolean;
+  role: Role;
   twoFactorEnabled: boolean;
   twoFactorSecret: string;
   organizationId: string;
