@@ -81,7 +81,7 @@ describe("Event collection indexes", () => {
     const indexes = response.cursor?.firstBatch ?? [];
     expect(indexes).toContainEqual(
       expect.objectContaining({
-        key: { dedupeKey: 1 },
+        key: { organizationId: 1, dedupeKey: 1 },
         unique: true,
       }),
     );

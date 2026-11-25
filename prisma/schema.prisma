@@ -279,10 +279,11 @@ model Event {
   type           EventType
   organizationId String    @db.ObjectId
   actorUserId    String?   @db.ObjectId
-  dedupeKey      String    @unique @default(uuid())
+  dedupeKey      String    @default(uuid())
   payload        Json
   createdAt      DateTime  @default(now())
 
+  @@unique([organizationId, dedupeKey])
   @@index([createdAt(sort: Desc)])
   @@map("events")
 }
