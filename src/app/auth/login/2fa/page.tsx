@@ -1,24 +1,32 @@
 import { redirect } from "next/navigation";
+import { TwoFactorLogoutButton } from "@/features/auth/components/two-factor-logout-button";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
-import { homeRouteFor } from "@/lib/auth/policy";
+import {
+  afterLoginRoute,
+  isTwoFactorPending,
+  safeReturnPath,
+  withReturnPath,
+} from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function Page(props: Props) {
+  const next = safeReturnPath((await props.searchParams).next) ?? undefined;
   const authed = await getCurrentSession();
 
   if (!authed) {
-    redirect("/auth/login");
+    redirect(withReturnPath("/auth/login", next));
   }
 
-  const pendingTwoFactor =
-    authed.user.twoFactorEnabled && !authed.session.twoFactorVerified;
-
-  if (!pendingTwoFactor) {
-    redirect(homeRouteFor(authed.user));
+  if (!isTwoFactorPending(authed.user, authed.session)) {
+    redirect(afterLoginRoute(authed.user, next));
   }
 
   return (
-    <div className="mx-auto grid w-[350px] place-content-center gap-6 xl:w-[400px]">
+    <div className="mx-auto grid w-full max-w-[350px] place-content-center gap-6 xl:max-w-[400px]">
       <div className="grid gap-2">
         <h1 className="text-center text-2xl font-bold">
           Two-factor Authentication
@@ -27,7 +35,8 @@ export default async function Page() {
           Enter the 6-digit code from your authenticator app.
         </p>
       </div>
-      <VerifyTotpForm />
+      <VerifyTotpForm next={next} />
+      <TwoFactorLogoutButton />
     </div>
   );
 }

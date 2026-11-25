@@ -40,6 +40,7 @@ import { cn } from "@/lib/utils";
 declare module "@tanstack/react-table" {
   interface ColumnMeta<TData extends RowData, TValue> {
     width?: string;
+    className?: string;
   }
 }
 
@@ -115,6 +116,7 @@ export function DataTable<TData, TValue>({
                 {headerGroup.headers.map((header) => (
                   <TableHead
                     key={header.id}
+                    className={header.column.columnDef.meta?.className}
                     style={
                       header.column.columnDef.meta?.width
                         ? { width: header.column.columnDef.meta.width }
@@ -156,7 +158,10 @@ export function DataTable<TData, TValue>({
                     );
 
                     return (
-                      <TableCell key={cell.id}>
+                      <TableCell
+                        key={cell.id}
+                        className={cell.column.columnDef.meta?.className}
+                      >
                         {getRowHref && index === 0 ? (
                           <Link
                             href={getRowHref(row.original)}

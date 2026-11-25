@@ -101,7 +101,7 @@ export function describe(event: {
           { label: "Seats", value: String(payload.quantity) },
         ],
         href: stripeDashboardUrl("quotes", payload.quoteId),
-        actionLabel: "Review draft quote",
+        actionLabel: "View quote",
       };
     }
     case "organization_approved":

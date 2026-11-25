@@ -1,167 +1,82 @@
-import type { Course, Organization } from "@prisma/client";
-import type Stripe from "stripe";
+import type { Organization } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
-  constructInvoice,
-  finalizeAndSendInvoiceIfNeeded,
-  notifyOrderPlaced,
-} from "@/features/billing/core";
-import { getCourseByStripeId } from "@/features/courses/db";
-import { createOrderAction } from "@/features/orders/actions";
-import { resolvePromoDiscountPct } from "@/features/orders/stripe";
+  createOrderAction,
+  validatePromoCodeAction,
+} from "@/features/orders/actions";
+import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
+import {
+  db,
+  fake,
+  seedOrganization,
+  seedPricedCourse,
+  signInAsMember,
+} from "../../../tests/helpers/unit";
 
-const { requestingOrganization } = vi.hoisted(() => ({
-  requestingOrganization: { current: undefined as unknown },
-}));
-
-vi.mock("@/lib/safe-action", async () => {
-  const { DomainError } =
-    await vi.importActual<typeof import("@/lib/errors")>("@/lib/errors");
-
-  class ActionError extends DomainError {}
-
-  type Handler = (args: {
-    parsedInput: unknown;
-    ctx: Record<string, unknown>;
-  }) => Promise<unknown>;
-
-  const makeClient = (ctx: () => Record<string, unknown>) => ({
-    inputSchema: (schema: { parse: (value: unknown) => unknown }) => ({
-      action: (handler: Handler) => async (input: unknown) => {
-        const parsedInput = schema.parse(input);
-        try {
-          return { data: await handler({ parsedInput, ctx: ctx() }) };
-        } catch (error) {
-          if (error instanceof DomainError) {
-            return { serverError: error.message };
-          }
-          throw error;
-        }
-      },
-    }),
-  });
-
-  return {
-    ActionError,
-    activeOrganizationActionClient: makeClient(() => ({
-      user: { id: "user_1" },
-      organization: requestingOrganization.current,
-    })),
-    organizationActionClient: makeClient(() => ({
-      user: { id: "user_1" },
-      organization: requestingOrganization.current,
-    })),
-  };
-});
-
+vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
-vi.mock("@/features/billing/core", () => ({
-  constructInvoice: vi.fn(),
-  finalizeAndSendInvoiceIfNeeded: vi.fn(),
-  notifyOrderPlaced: vi.fn(),
-}));
+let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
+let input: { stripeProductId: string; quantity: number; reference: string };
 
-vi.mock("@/features/courses/db", () => ({
-  getCourseByStripeId: vi.fn(),
-}));
+const invoicesOf = (organization: Organization) =>
+  fake.stripe.listInvoices(organization.stripeCustomerId ?? undefined);
 
-vi.mock("@/features/orders/stripe", () => ({
-  resolvePromoCode: vi.fn(),
-  resolvePromoDiscountPct: vi.fn(),
-}));
-
-const mockConstructInvoice = vi.mocked(constructInvoice);
-const mockGetCourseByStripeId = vi.mocked(getCourseByStripeId);
-const mockResolvePromoDiscountPct = vi.mocked(resolvePromoDiscountPct);
-
-function makeOrganization(overrides: Partial<Organization> = {}): Organization {
-  return {
-    id: "org_1",
-    name: "Acme Corp",
-    stripeCustomerId: "cus_123",
-    discountPercentage: 0,
-    paymentTermDays: null,
-    invoiceFinalizationPolicy: "AUTOMATIC",
-    currency: "eur",
-    ...overrides,
-  } as Organization;
-}
-
-function makeCourse(overrides: Partial<Course> = {}): Course {
-  return {
-    id: "course_1",
-    name: "Test Course",
-    stripeProductId: "prod_1",
-    archived: false,
-    prices: [
-      { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
-      { stripePriceId: "price_usd", amount: 139_900, currency: "usd" },
-    ],
-    ...overrides,
-  } as Course;
-}
-
-const input = { stripeProductId: "prod_1", quantity: 3, reference: "" };
-
-beforeEach(() => {
-  vi.clearAllMocks();
-  requestingOrganization.current = makeOrganization();
-  mockResolvePromoDiscountPct.mockResolvedValue(0);
-  mockConstructInvoice.mockResolvedValue({ id: "in_1" } as Stripe.Invoice);
+beforeEach(async () => {
+  const course = await seedPricedCourse();
+  prices = course.prices;
+  input = { stripeProductId: course.productId, quantity: 3, reference: "" };
 });
 
 describe("createOrderAction", () => {
-  it("invoices a USD organization with the course's USD price", async () => {
-    requestingOrganization.current = makeOrganization({ currency: "usd" });
-    mockGetCourseByStripeId.mockResolvedValue(makeCourse());
+  it("invoices a USD organization with the course's USD price and the ordered quantity", async () => {
+    const { organization } = await signInAsMember({ currency: "usd" });
 
     const result = await createOrderAction(input);
 
-    expect(result.data?.invoice.id).toBe("in_1");
-    expect(mockConstructInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({
-        price: {
-          stripePriceId: "price_usd",
-          amount: 139_900,
-          currency: "usd",
-        },
-        quantity: 3,
-      }),
-    );
+    expect(result.serverError).toBeUndefined();
+    expect(invoicesOf(organization)).toMatchObject([
+      {
+        id: result.data?.invoice.id,
+        currency: "usd",
+        status: "draft",
+        lines: [{ price: prices.usd, quantity: 3 }],
+      },
+    ]);
   });
 
   it("refuses a course without a price in the organization currency before any Stripe call", async () => {
-    requestingOrganization.current = makeOrganization({ currency: "usd" });
-    mockGetCourseByStripeId.mockResolvedValue(
-      makeCourse({
+    await db.course.updateMany({
+      data: {
         prices: [
-          { stripePriceId: "price_eur", amount: 129_900, currency: "eur" },
+          { stripePriceId: prices.eur, amount: 129_900, currency: "eur" },
         ],
-      }),
-    );
+      },
+    });
+    await signInAsMember({ currency: "usd" });
+    const before = fake.requests().length;
 
-    const result = await createOrderAction(input);
+    const result = await createOrderAction({ ...input, promoCode: "SAVE15" });
 
     expect(result.serverError).toBe("This course is not available in USD");
-    expect(mockResolvePromoDiscountPct).not.toHaveBeenCalled();
-    expect(mockConstructInvoice).not.toHaveBeenCalled();
-    expect(vi.mocked(notifyOrderPlaced)).not.toHaveBeenCalled();
-    expect(vi.mocked(finalizeAndSendInvoiceIfNeeded)).not.toHaveBeenCalled();
+    expect(fake.requests()).toHaveLength(before);
   });
 
   it("refuses an unknown course", async () => {
-    mockGetCourseByStripeId.mockResolvedValue(null);
+    const { organization } = await signInAsMember();
 
-    const result = await createOrderAction(input);
+    const result = await createOrderAction({
+      ...input,
+      stripeProductId: "prod_unknown",
+    });
 
     expect(result.serverError).toBe("Course not found");
-    expect(mockConstructInvoice).not.toHaveBeenCalled();
+    expect(invoicesOf(organization)).toEqual([]);
   });
 
-  it("resolves promoDiscountPct server-side and ignores any client-supplied discount percentage", async () => {
-    mockGetCourseByStripeId.mockResolvedValue(makeCourse());
-    mockResolvePromoDiscountPct.mockResolvedValue(15);
+  it("resolves the promo discount server-side and ignores any client-supplied percentage", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE15", percentOff: 15 });
+    const { organization } = await signInAsMember();
 
     await createOrderAction({
       ...input,
@@ -172,12 +87,45 @@ describe("createOrderAction", () => {
       >),
     });
 
-    expect(mockResolvePromoDiscountPct).toHaveBeenCalledWith(
-      "SAVE15",
-      "cus_123",
-    );
-    expect(mockConstructInvoice).toHaveBeenCalledWith(
-      expect.objectContaining({ promoDiscountPct: 15 }),
-    );
+    const [invoice] = invoicesOf(organization);
+    expect(fake.stripe.getCoupon(invoice.coupon ?? "")?.percent_off).toBe(15);
+  });
+
+  it("refuses a pending organization and creates no invoice", async () => {
+    await signInAsMember({ status: "PENDING" });
+
+    const result = await createOrderAction(input);
+
+    expect(result.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+    expect(fake.stripe.listInvoices()).toEqual([]);
+  });
+
+  it("refuses a signed-out caller and creates no invoice", async () => {
+    await seedOrganization({ stripeCustomerId: fake.stripe.seedCustomer() });
+
+    const result = await createOrderAction(input);
+
+    expect(result.serverError).toBe("Unauthorized");
+    expect(fake.stripe.listInvoices()).toEqual([]);
+  });
+});
+
+describe("validatePromoCodeAction", () => {
+  it("resolves a code for a pending organization", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE15", percentOff: 15 });
+    await signInAsMember({ status: "PENDING" });
+
+    const result = await validatePromoCodeAction({ promoCode: "SAVE15" });
+
+    expect(result.data).toEqual({ discountPercentage: 15, code: "SAVE15" });
+  });
+
+  it("refuses a signed-out caller before asking Stripe", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE15", percentOff: 15 });
+
+    const result = await validatePromoCodeAction({ promoCode: "SAVE15" });
+
+    expect(result.serverError).toBe("Unauthorized");
+    expect(fake.requests()).toEqual([]);
   });
 });

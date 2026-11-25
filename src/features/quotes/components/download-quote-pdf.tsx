@@ -5,11 +5,6 @@ import { useState } from "react";
 import { toast } from "sonner";
 import { RowAction } from "@/components/admin/row-action";
 
-type Props = {
-  quoteId: string;
-  number: string;
-};
-
 const FALLBACK_ERROR = "An error occurred while downloading the quote PDF";
 
 const saveFile = (blob: Blob, filename: string) => {
@@ -21,14 +16,13 @@ const saveFile = (blob: Blob, filename: string) => {
   URL.revokeObjectURL(url);
 };
 
-export const DownloadQuotePdf = (props: Props) => {
-  const { quoteId, number } = props;
+export const useQuotePdfDownload = (href: string, filename: string) => {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const download = async () => {
     setIsDownloading(true);
     try {
-      const response = await fetch(`/admin/quotes/${quoteId}/pdf`);
+      const response = await fetch(href);
       const isPdf = response.headers
         .get("content-type")
         ?.startsWith("application/pdf");
@@ -38,13 +32,28 @@ export const DownloadQuotePdf = (props: Props) => {
         return;
       }
 
-      saveFile(await response.blob(), `${number || quoteId}.pdf`);
+      saveFile(await response.blob(), `${filename}.pdf`);
     } catch {
       toast.error(FALLBACK_ERROR);
     } finally {
       setIsDownloading(false);
     }
   };
+
+  return { download, isDownloading };
+};
+
+type Props = {
+  quoteId: string;
+  number: string;
+};
+
+export const DownloadQuotePdf = (props: Props) => {
+  const { quoteId, number } = props;
+  const { download, isDownloading } = useQuotePdfDownload(
+    `/admin/quotes/${quoteId}/pdf`,
+    number || quoteId,
+  );
 
   return (
     <RowAction

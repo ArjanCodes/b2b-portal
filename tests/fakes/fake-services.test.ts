@@ -202,6 +202,26 @@ describe("stripe invoices", () => {
     expect(retrieved.hosted_invoice_url).toBeTruthy();
   });
 
+  it("sets auto_advance when finalize passes it, and keeps it when it does not", async () => {
+    const customer = await stripe.customers.create({ name: "Acme BV" });
+    const first = await stripe.invoices.create({
+      customer: customer.id,
+      auto_advance: false,
+    });
+    const second = await stripe.invoices.create({
+      customer: customer.id,
+      auto_advance: false,
+    });
+
+    const advanced = await stripe.invoices.finalizeInvoice(first.id, {
+      auto_advance: true,
+    });
+    const untouched = await stripe.invoices.finalizeInvoice(second.id);
+
+    expect(advanced.auto_advance).toBe(true);
+    expect(untouched.auto_advance).toBe(false);
+  });
+
   it("lists invoices for a customer only", async () => {
     const acme = await stripe.customers.create({ name: "Acme BV" });
     const other = await stripe.customers.create({ name: "Other BV" });

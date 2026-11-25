@@ -4,6 +4,7 @@ import { cookies } from "next/headers";
 import { cache } from "react";
 import { getOrganizationByAppId } from "@/features/organizations/db";
 import type { Session, User } from "@/lib/auth/core";
+import type { RegisteredDatabaseSessionAttributes } from "@/lib/auth/index";
 import { auth } from "@/lib/authenticator";
 import { logger } from "@/lib/helpers/logger";
 import { verifyApiKey } from "./api-key";
@@ -30,7 +31,7 @@ export async function clearSessionCookie() {
 
 export async function startSession(
   userId: string,
-  attributes: Record<string, unknown> = {},
+  attributes: RegisteredDatabaseSessionAttributes = {},
 ) {
   const session = await auth.createSession(userId, attributes, {
     sessionId: new ObjectId().toString(),

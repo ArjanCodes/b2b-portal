@@ -180,3 +180,29 @@ export const updateSessionById = async (
 
   return session;
 };
+
+export const createTwoFactorAttempt = async (userId: string) =>
+  db.twoFactorAttempt.create({ data: { userId } });
+
+export const countTwoFactorAttemptsSince = async (
+  userId: string,
+  since: Date,
+) =>
+  db.twoFactorAttempt.count({ where: { userId, attemptedAt: { gte: since } } });
+
+export const deleteTwoFactorAttempt = async (id: string) => {
+  await db.twoFactorAttempt.delete({ where: { id } });
+};
+
+export const deleteTwoFactorAttemptsBefore = async (
+  userId: string,
+  before: Date,
+) => {
+  await db.twoFactorAttempt.deleteMany({
+    where: { userId, attemptedAt: { lt: before } },
+  });
+};
+
+export const deleteTwoFactorAttemptsByUserId = async (userId: string) => {
+  await db.twoFactorAttempt.deleteMany({ where: { userId } });
+};

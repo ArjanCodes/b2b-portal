@@ -16,13 +16,13 @@ import { loginAction } from "@/features/auth/actions";
 import { loginSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
-export const LoginForm = () => {
+export const LoginForm = (props: { next?: string }) => {
   const { form, onSubmit, isExecuting } = useActionForm(
     loginSchema,
     loginAction,
     {
       mode: "onSubmit",
-      defaultValues: { email: "", password: "" },
+      defaultValues: { email: "", password: "", next: props.next },
       successMessage: "Login successful",
       errorMessage: "Failed to login",
     },
