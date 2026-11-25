@@ -10,6 +10,7 @@ import {
   createQuoteAction,
   declineCustomerQuoteAction,
 } from "@/features/quotes/actions";
+import { config } from "@/config";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import { logger } from "@/lib/helpers/logger";
 import { STRIPE_ROUTES } from "../../../tests/fakes/routes";
@@ -18,6 +19,7 @@ import {
   fake,
   seedOrganization,
   seedPricedCourse,
+  seedUser,
   signInAsMember,
   signInAsSysAdmin,
 } from "../../../tests/helpers/unit";
@@ -48,6 +50,23 @@ const retrieveGate = vi.hoisted(() => {
         parties = 0;
         for (const release of waiting) release();
       }),
+  };
+});
+
+const userLookup = vi.hoisted(() => ({ failNext: false }));
+
+vi.mock("@/features/auth/db", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("@/features/auth/db")>();
+
+  return {
+    ...actual,
+    getUsersByOrganization: async (organizationId: string) => {
+      if (userLookup.failNext) {
+        userLookup.failNext = false;
+        throw new Error("Database unavailable");
+      }
+      return actual.getUsersByOrganization(organizationId);
+    },
   };
 });
 
@@ -253,6 +272,50 @@ describe("createQuoteAction", () => {
     expect(quotesOf(organization)).toMatchObject([{ status: "draft" }]);
     expect(error).toHaveBeenCalledWith(
       expect.stringContaining("Cancel rejected"),
+    );
+    error.mockRestore();
+  });
+
+  it("emails only the organization's admins, with the main address in CC", async () => {
+    const admin = await seedUser({
+      organizationId: organization.id,
+      role: "ADMIN",
+    });
+    await seedUser({ organizationId: organization.id, role: "USER" });
+    await db.invitation.create({
+      data: {
+        email: "invited-admin@example.com",
+        role: "ADMIN",
+        organizationId: organization.id,
+        code: "invite-code",
+        expiresAt: new Date(Date.now() + 86_400_000),
+      },
+    });
+    const other = await seedCustomerOrganization();
+    await seedUser({ organizationId: other.id, role: "ADMIN" });
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(fake.scaleway.emails().map(({ to, cc }) => ({ to, cc }))).toEqual([
+      { to: [admin.email], cc: [config.email.main] },
+    ]);
+  });
+
+  it("still returns the quote when the email step throws", async () => {
+    await seedUser({ organizationId: organization.id, role: "ADMIN" });
+    userLookup.failNext = true;
+    const error = vi.spyOn(logger, "error").mockImplementation(() => {});
+
+    const result = await createQuoteAction(input);
+
+    expect(result?.serverError).toBeUndefined();
+    expect(quotesOf(organization)).toMatchObject([
+      { id: result?.data?.quoteId, status: "open" },
+    ]);
+    expect(fake.scaleway.emails()).toEqual([]);
+    expect(error).toHaveBeenCalledWith(
+      expect.stringContaining("Database unavailable"),
     );
     error.mockRestore();
   });
