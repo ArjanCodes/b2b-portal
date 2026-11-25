@@ -1,15 +1,6 @@
 import { Ban } from "lucide-react";
 import { config } from "@/config";
 
-/**
- * Shown at the top of every dashboard page while an organization has been
- * disabled by a sys admin. Ordering courses and assigning seats stay locked,
- * same as the pending state, but there is no promise of an email: the org
- * admin has to reach out.
- *
- * Theme-native surface (the dark card, not a grey slab) defined by a subtle
- * brand-mint border, matching `PendingApprovalAlert`.
- */
 export const DisabledAccountAlert = () => (
   <div
     role="status"

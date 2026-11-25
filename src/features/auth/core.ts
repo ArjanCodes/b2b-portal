@@ -6,14 +6,6 @@ import {
 import { hashPassword } from "@/lib/auth/password";
 import { DomainError } from "@/lib/errors";
 
-/**
- * Redeem an invitation: validate it, then create the invited user.
- *
- * The user is created *before* the invitation is deleted. The reverse order
- * (delete-then-create, as this once was) permanently locks the invitee out if
- * `createUser` fails — the invitation is already gone, so there is nothing left
- * to retry against. Returns the new user; the caller starts the session.
- */
 export async function acceptInvitation(input: {
   email: string;
   password: string;

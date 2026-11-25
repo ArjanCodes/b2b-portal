@@ -51,7 +51,6 @@ export class DatabaseAdapter implements Adapter {
         },
       });
     } catch {
-      // ignore if session id is invalid
       logger.warning("Could not delete session");
     }
   }
@@ -150,8 +149,6 @@ function transformIntoDatabaseSession({
     id,
     userId,
     expiresAt,
-    // The Prisma row is the source; bridge its column shape (e.g. `null`) onto
-    // the registered attribute type (`undefined`) the auth layer expects.
     attributes: attributes as RegisteredDatabaseSessionAttributes,
   };
 }
@@ -161,8 +158,6 @@ function transformIntoDatabaseUser({
 }: PrismaUser): DatabaseUser {
   return {
     id,
-    // The registered attribute type carries fields not present as columns on
-    // the User row (e.g. `appId`), so bridge through `unknown`.
     attributes: attributes as unknown as RegisteredDatabaseUserAttributes,
   };
 }

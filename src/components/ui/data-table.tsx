@@ -46,35 +46,20 @@ declare module "@tanstack/react-table" {
 interface DataTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[];
   data: TData[];
-  /** Bespoke toolbar (filters, column-visibility, selection actions); receives the table instance. */
   toolbar?: (table: TableInstance<TData>) => React.ReactNode;
-  /** Rendered inside the card above the header row, e.g. a bulk-action bar. */
   banner?: (table: TableInstance<TData>) => React.ReactNode;
-  /** Rendered in place of the rows when there are none. Defaults to "No results." */
   emptyState?: React.ReactNode;
   initialSorting?: SortingState;
   initialColumnVisibility?: VisibilityState;
-  /** Stable row id (enables selection that survives re-sorts/filters). */
   getRowId?: (row: TData) => string;
-  /** Rows that return false cannot be selected, individually or via select-all. */
   enableRowSelection?: (row: TData) => boolean;
   onRowClick?: (row: TData) => void;
-  /** Turns each row into a link: one focus stop per row, middle-click opens a new tab. */
   getRowHref?: (row: TData) => string;
-  /** Extra classes for each body row (e.g. "h-12", "cursor-pointer"). */
   rowClassName?: string;
-  /** Noun for the row count in the footer, e.g. "organizations". */
   countLabel?: string;
-  /** Extra classes for the table element, e.g. "table-fixed". */
   tableClassName?: string;
 }
 
-/**
- * The shared tanstack-table skeleton: state wiring, header/body rendering, and
- * pagination. Per-table differences (filters, column toggles, selection actions,
- * row navigation) are passed in rather than re-implemented, so every table reads
- * as `columns + data + the bits that actually differ`.
- */
 export function DataTable<TData, TValue>({
   columns,
   data,
@@ -207,7 +192,6 @@ export function DataTable<TData, TValue>({
   );
 }
 
-/** Global free-text filter input — the recurring "Filter by ..." search box. */
 export function DataTableSearch<TData>({
   table,
   placeholder = "Filter...",
@@ -232,7 +216,6 @@ export function DataTableSearch<TData>({
   );
 }
 
-/** Column-visibility dropdown ("Columns ▾" with a checkbox per hideable column). */
 export function DataTableViewOptions<TData>({
   table,
 }: {

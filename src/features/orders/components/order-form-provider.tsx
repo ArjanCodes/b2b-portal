@@ -22,12 +22,13 @@ import {
   buildOrderPricing,
   clampQuantity,
   type OrderPricing,
+  type PromoCodeStatus,
+  submittablePromoCode,
 } from "@/features/orders/pricing";
 import { createOrderActionSchema } from "@/features/orders/schema";
 
 export type OrderFormValues = z.output<typeof createOrderActionSchema>;
 export type OrderFormStatus = "idle" | "submitting" | "error";
-export type PromoCodeStatus = "idle" | "validating" | "valid" | "invalid";
 
 type PromoState = {
   status: PromoCodeStatus;
@@ -175,11 +176,9 @@ export function OrderFormProvider(props: Props) {
       orgDiscountPct,
       submitStatus,
       submit: async (values) => {
-        // The invoice must never apply a promo discount the preview did not show.
         await executeCreateOrder({
           ...values,
-          promoCode:
-            promoState.status === "valid" ? values.promoCode : undefined,
+          promoCode: submittablePromoCode(promoState.status, values.promoCode),
         });
       },
       promo: {
