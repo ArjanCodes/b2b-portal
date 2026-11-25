@@ -1,5 +1,11 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/stripe-invoice-wrapper.grit",
+    "./lint/no-stripe-in-client.grit",
+    "./lint/stripe-list-pagination.grit",
+    "./lint/no-next-public-env.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -64,6 +70,23 @@
           "suspicious": {
             "noArrayIndexKey": "off",
             "noDocumentCookie": "off"
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/scripts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/env": "Do not load env with @next/env in scripts. It never overrides exported shell variables, so a script can hit production. Use src/scripts/runner.ts with --env <file>."
+                }
+              }
+            }
           }
         }
       }
