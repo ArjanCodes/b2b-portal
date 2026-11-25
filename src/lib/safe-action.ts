@@ -68,6 +68,8 @@ export const publicActionClient = actionClient.use(async ({ next }) => {
   return next();
 });
 
+export const sessionActionClient = actionClient;
+
 const authenticate = createMiddleware().define(async ({ next }) => {
   const authed = await getCurrentSession();
 
