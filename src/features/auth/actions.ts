@@ -9,7 +9,10 @@ import { render } from "react-email";
 import { config } from "@/config";
 import AccountInReviewMail from "@/emails/account-in-review";
 import VerifyMail from "@/emails/verify-email";
-import { acceptInvitation } from "@/features/auth/core";
+import {
+  acceptInvitation,
+  verifyTwoFactorCodeWithinLimit,
+} from "@/features/auth/core";
 import {
   deleteEmailVerificationCodesByUserId,
   deletePasswordResetToken,
@@ -33,7 +36,6 @@ import {
 } from "@/features/auth/schema";
 import { provisionOrganization } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
-import { verifyTwoFactorCode } from "@/lib/auth/2fa";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
@@ -408,11 +410,7 @@ export const verifyTotpAction = publicActionClient
       throw new ActionError("Unauthorized");
     }
 
-    const verified = await verifyTwoFactorCode(user, code);
-
-    if (!verified) {
-      throw new ActionError("Invalid or expired code. Please try again.");
-    }
+    await verifyTwoFactorCodeWithinLimit(user, code);
 
     await updateSessionById(session.id, { twoFactorVerified: true });
     logger.info("Two-factor code verified successfully");

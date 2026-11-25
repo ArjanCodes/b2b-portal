@@ -14,6 +14,7 @@ const MODEL_OWNERS: Record<string, string> = {
   session: "auth",
   emailVerificationCode: "auth",
   passwordResetToken: "auth",
+  twoFactorAttempt: "auth",
   invitation: "organizations",
   organization: "organizations",
   course: "courses",
