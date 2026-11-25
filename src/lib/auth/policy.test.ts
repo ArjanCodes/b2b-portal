@@ -4,6 +4,7 @@ import type { Session, User } from "@/lib/auth/core";
 import {
   homeRouteFor,
   isActiveOrg,
+  isOrganizationAdmin,
   isTwoFactorPending,
   isVerifiedOrImpersonating,
 } from "@/lib/auth/policy";
@@ -108,5 +109,15 @@ describe("homeRouteFor", () => {
     expect(homeRouteFor({ isSysAdmin: false } as unknown as User)).toBe(
       "/dashboard",
     );
+  });
+});
+
+describe("isOrganizationAdmin", () => {
+  it("is true for an ADMIN role user", () => {
+    expect(isOrganizationAdmin({ role: "ADMIN" })).toBe(true);
+  });
+
+  it("is false for a USER role user", () => {
+    expect(isOrganizationAdmin({ role: "USER" })).toBe(false);
   });
 });

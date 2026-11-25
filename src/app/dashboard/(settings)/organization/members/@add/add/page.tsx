@@ -1,8 +1,8 @@
-import { requireUser } from "@/lib/auth/rsc";
+import { requireOrganizationAdmin } from "@/lib/auth/rsc";
 import { InviteMemberModal } from "./modal";
 
 export default async function Page() {
-  await requireUser();
+  await requireOrganizationAdmin("/dashboard/organization/members");
 
   return <InviteMemberModal />;
 }

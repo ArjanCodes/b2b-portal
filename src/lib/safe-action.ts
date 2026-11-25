@@ -1,3 +1,4 @@
+import type { Organization } from "@prisma/client";
 import { headers } from "next/headers";
 import {
   createMiddleware,
@@ -5,14 +6,17 @@ import {
   DEFAULT_SERVER_ERROR_MESSAGE,
 } from "next-safe-action";
 import { getOrganizationById } from "@/features/organizations/db";
+import type { Session, User } from "@/lib/auth/core";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import { toDomainError } from "@/lib/integrations/stripe-errors";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 import {
   isActiveOrg,
+  isOrganizationAdmin,
   isTwoFactorPending,
   isVerifiedOrImpersonating,
+  ORGANIZATION_ADMIN_REQUIRED_MESSAGE,
   ORGANIZATION_NOT_ACTIVE_MESSAGE,
   ORGANIZATION_NOT_FOUND_MESSAGE,
   TWO_FACTOR_REQUIRED_MESSAGE,
@@ -124,20 +128,49 @@ export const organizationActionClient = authActionClient.use(
   },
 );
 
+type OrganizationContext = {
+  user: User;
+  session: Session;
+  organization: Organization;
+};
+
+const requireActiveOrg = createMiddleware<{
+  ctx: OrganizationContext;
+}>().define(async ({ ctx, next }) => {
+  if (!isActiveOrg(ctx.organization)) {
+    logger.warning(
+      `User ${ctx.user.id} attempted action with inactive organization ${ctx.organization.id}`,
+    );
+    throw new ActionError(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+  }
+
+  return next({ ctx });
+});
+
+const requireOrganizationAdmin = createMiddleware<{
+  ctx: OrganizationContext;
+}>().define(async ({ ctx, next }) => {
+  if (!isOrganizationAdmin(ctx.user)) {
+    logger.warning(
+      `User ${ctx.user.id} attempted an organization admin action without admin role`,
+    );
+    throw new ActionError(ORGANIZATION_ADMIN_REQUIRED_MESSAGE);
+  }
+
+  return next({ ctx });
+});
+
 // Additionally requires the organization to be active (approved). For actions
 // that should be blocked until an account is approved.
-export const activeOrganizationActionClient = organizationActionClient.use(
-  async ({ ctx, next }) => {
-    if (!isActiveOrg(ctx.organization)) {
-      logger.warning(
-        `User ${ctx.user.id} attempted action with inactive organization ${ctx.organization.id}`,
-      );
-      throw new ActionError(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    }
+export const activeOrganizationActionClient =
+  organizationActionClient.use(requireActiveOrg);
 
-    return next({ ctx });
-  },
+export const organizationAdminActionClient = organizationActionClient.use(
+  requireOrganizationAdmin,
 );
+
+export const activeOrganizationAdminActionClient =
+  organizationAdminActionClient.use(requireActiveOrg);
 
 export const sysAdminActionClient = sysAdminBaseClient
   .use(authenticate)

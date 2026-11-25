@@ -6,6 +6,7 @@ import type { Session, User } from "@/lib/auth/core";
 import {
   homeRouteFor,
   isActiveOrg,
+  isOrganizationAdmin,
   isTwoFactorPending,
   isVerifiedOrImpersonating,
 } from "@/lib/auth/policy";
@@ -51,6 +52,18 @@ export const requireActiveOrganization = cache(
     const context = await requireOrganization();
 
     if (!isActiveOrg(context.organization)) {
+      redirect(redirectTo);
+    }
+
+    return context;
+  },
+);
+
+export const requireOrganizationAdmin = cache(
+  async (redirectTo = "/dashboard"): Promise<OrganizationContext> => {
+    const context = await requireOrganization();
+
+    if (!isOrganizationAdmin(context.user)) {
       redirect(redirectTo);
     }
 
