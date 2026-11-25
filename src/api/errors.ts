@@ -3,11 +3,6 @@ import { HTTPException } from "hono/http-exception";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { DomainError } from "@/lib/errors";
 
-/**
- * The `Error` component: every non-validation failure renders to this shape.
- * Kept byte-identical to the old hand-written `spec.ts` component so the
- * generated document stays comparable.
- */
 export const ErrorSchema = z
   .object({
     message: z.string().openapi({
@@ -16,11 +11,6 @@ export const ErrorSchema = z
   })
   .openapi("Error");
 
-/**
- * The `ValidationError` component: the shape produced by the global
- * `defaultHook` for any failed request validation. `fields` is a free-form
- * map of `path` → human message.
- */
 export const ValidationErrorSchema = z
   .object({
     message: z.string().openapi({
@@ -43,24 +33,11 @@ export const ValidationErrorSchema = z
 
 export type ValidationErrorBody = z.infer<typeof ValidationErrorSchema>;
 
-/**
- * The shared `401` response every authenticated route declares. The auth
- * middleware short-circuits before a handler runs, so the response never flows
- * through a route handler — but it is part of the documented surface, so each
- * authed route lists it. Kept as a single constant so the shape stays uniform.
- */
 export const unauthorizedResponse = {
   description: "Unauthorized - User is not authenticated",
   content: { "application/json": { schema: ErrorSchema } },
 } as const;
 
-/**
- * Turns a Zod validation failure into the public `{ message, fields }` shape.
- * Pure and target-aware: a bad path param reads as a parameter error, a bad
- * body as a body error. This is the single formatter the global `defaultHook`
- * delegates to, replacing the `issues.reduce` block that was copy-pasted into
- * every handler's inline validator.
- */
 export function formatValidationError(
   error: z.ZodError,
   target?: string,
@@ -84,17 +61,6 @@ export function formatValidationError(
   };
 }
 
-/**
- * Maps a thrown error to its HTTP status and `{ message }` body. Centralizes
- * what used to be per-handler try/catch ladders:
- *   - `DomainError` subclasses are *expected* and safe to surface; if they
- *     carry a numeric `status` (the seat-assignment errors do) it is honored,
- *     otherwise they fall back to 400.
- *   - `HTTPException` carries its own status (handlers throw it for
- *     not-found / conflict cases).
- *   - anything else is unexpected and collapses to a generic 500 so internals
- *     never leak.
- */
 export function errorToResponse(err: unknown): {
   status: ContentfulStatusCode;
   body: { message: string };

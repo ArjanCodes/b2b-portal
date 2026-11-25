@@ -75,8 +75,6 @@ const TourCard: React.FC = () => {
   );
 };
 
-// Arrow that points from the card back to the highlighted element. The card
-// owns it now since it's the only thing that needs the active step's side.
 const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
   return (
     <svg
@@ -91,7 +89,6 @@ const CardArrow: React.FC<{ side?: Side }> = ({ side }) => {
   );
 };
 
-// Arrow rotation/offset by the card's side, mirroring `cardStyle` in Tour.tsx.
 const arrowStyle: Record<Side, React.CSSProperties> = {
   bottom: {
     transform: "translate(-50%, 0) rotate(270deg)",

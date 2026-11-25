@@ -1,10 +1,6 @@
 import { Prisma } from "@prisma/client";
 import db from "@/lib/db";
 
-/**
- * The course shape the public API's `CourseSchema` documents; the strict
- * schema turns any divergence into a compile error.
- */
 export const courseApiSelect = Prisma.validator<Prisma.CourseSelect>()({
   id: true,
   name: true,
@@ -34,7 +30,6 @@ export const getCourses = async () => {
   });
 };
 
-/** Fetches the given courses, most-seated first. */
 export const getCoursesByIds = async (ids: string[]) => {
   return db.course.findMany({
     where: { id: { in: ids } },
@@ -55,10 +50,6 @@ export const getCourseForApi = async (id: string) => {
   });
 };
 
-/**
- * All courses with the organization's unassigned seats pre-filtered into
- * `seats`, so `seats.length` is the org's remaining seat count per course.
- */
 export const getCoursesWithAvailableSeats = async (organizationId: string) => {
   return db.course.findMany({
     select: {

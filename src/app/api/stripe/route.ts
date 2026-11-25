@@ -58,7 +58,6 @@ export const POST = async (request: Request) => {
     });
   }
 
-  // Type assertion based on the event type
   const eventType = event.type as keyof EventHandlerMap;
   const handler = eventHandlers[eventType];
 

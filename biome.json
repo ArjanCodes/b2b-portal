@@ -14,6 +14,10 @@
     "ignoreUnknown": true,
     "includes": ["**", "!node_modules", "!.next", "!dist", "!build"]
   },
+  "plugins": [
+    "./lint/no-prefetched-api-link.grit",
+    "./lint/no-raw-response-in-private-routes.grit"
+  ],
   "formatter": {
     "enabled": true,
     "indentStyle": "space",

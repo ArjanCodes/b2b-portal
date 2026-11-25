@@ -1,10 +1,6 @@
 import { logger } from "@/lib/helpers/logger";
 import { listCourses, listProducts } from "@/lib/integrations/kajabi";
 
-/**
- * Lists every Kajabi course and product on the site, with the offer ids
- * attached to each course.
- */
 export const listKajabiCourses = async () => {
   const courses = await listCourses();
 

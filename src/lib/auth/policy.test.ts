@@ -7,8 +7,6 @@ import {
   isVerifiedOrImpersonating,
 } from "@/lib/auth/policy";
 
-// The predicates read only a couple of fields, so the fixtures fill just those
-// and cast — no cookies, Prisma, or React internals are mocked.
 const makeUser = (emailVerified: boolean): User =>
   ({ id: "user_1", emailVerified }) as unknown as User;
 
