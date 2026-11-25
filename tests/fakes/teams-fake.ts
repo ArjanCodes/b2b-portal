@@ -31,25 +31,6 @@ export interface RecordedTeamsCard {
   at: number;
 }
 
-function errorCodeForStatus(status: number): string {
-  if (status >= 500) return "InternalServerError";
-  if (status === 429) return "TooManyRequests";
-  if (status === 404) return "WorkflowNotFound";
-  return "InvalidRequestContent";
-}
-
-function teamsError(status: number, message: string): FakeReply {
-  return {
-    status,
-    body: {
-      error: {
-        code: errorCodeForStatus(status),
-        message,
-      },
-    },
-  };
-}
-
 function readFacts(body: unknown[]): RecordedTeamsFact[] {
   const facts: RecordedTeamsFact[] = [];
 
@@ -133,8 +114,9 @@ export class TeamsFake implements FakeService {
     return null;
   }
 
+  // Fake-only, used for fault injection. The real trigger answers 202 for any JSON body and reports flow failures out of band.
   errorEnvelope(status: number, message: string): FakeReply {
-    return teamsError(status, message);
+    return { status, body: { message } };
   }
 
   cards(): RecordedTeamsCard[] {
@@ -151,17 +133,15 @@ export class TeamsFake implements FakeService {
 
   private receiveWebhook(request: FakeRequest): FakeReply {
     const json = request.json;
+    const accepted = (id: string): FakeReply => ({
+      status: 202,
+      bytes: new Uint8Array(),
+      headers: { "x-ms-workflow-run-id": id },
+    });
+    const id = randomUUID();
 
-    if (!isRecord(json)) {
-      return teamsError(400, "Expected a JSON object body.");
-    }
-
-    if (json.type !== "message") {
-      return teamsError(400, 'Expected envelope type "message".');
-    }
-
-    if (!Array.isArray(json.attachments) || json.attachments.length === 0) {
-      return teamsError(400, "Expected a non-empty attachments array.");
+    if (!isRecord(json) || !Array.isArray(json.attachments)) {
+      return accepted(id);
     }
 
     const attachment = json.attachments[0];
@@ -170,10 +150,7 @@ export class TeamsFake implements FakeService {
       attachment.contentType !== ADAPTIVE_CARD_CONTENT_TYPE ||
       !isRecord(attachment.content)
     ) {
-      return teamsError(
-        400,
-        `Expected an attachment with contentType "${ADAPTIVE_CARD_CONTENT_TYPE}" and an AdaptiveCard content object.`,
-      );
+      return accepted(id);
     }
 
     const card = attachment.content;
@@ -182,16 +159,12 @@ export class TeamsFake implements FakeService {
       typeof card.version !== "string" ||
       !Array.isArray(card.body)
     ) {
-      return teamsError(
-        400,
-        'Expected AdaptiveCard content with type "AdaptiveCard", string version, and body array.',
-      );
+      return accepted(id);
     }
 
     const textBlocks = readTextBlocks(card.body);
     const facts = readFacts(card.body);
     const action = readOpenUrlAction(card.actions);
-    const id = randomUUID();
 
     this.cardLog.push({
       id,
@@ -204,10 +177,6 @@ export class TeamsFake implements FakeService {
       at: Date.now(),
     });
 
-    return {
-      status: 202,
-      bytes: new Uint8Array(),
-      headers: { "x-ms-workflow-run-id": id },
-    };
+    return accepted(id);
   }
 }

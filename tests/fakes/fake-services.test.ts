@@ -781,7 +781,7 @@ describe("unmatched paths", () => {
     const teamsMiss = await fetch(`${fake.url}/teams/unknown`);
     expect(teamsMiss.status).toBe(404);
     expect(await teamsMiss.json()).toMatchObject({
-      error: { code: "WorkflowNotFound" },
+      message: expect.any(String),
     });
   });
 
@@ -979,17 +979,14 @@ describe("teams", () => {
     expect(fake.requestCount("POST /teams/webhook")).toBe(1);
   });
 
-  it("rejects malformed envelopes with 400 and does not record them", async () => {
+  it("answers 202 for any JSON body like the real trigger and records nothing for non-card JSON", async () => {
     const response = await fetch(fake.teamsUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ type: "message", attachments: [] }),
     });
 
-    expect(response.status).toBe(400);
-    expect(await response.json()).toMatchObject({
-      error: { code: "InvalidRequestContent" },
-    });
+    expect(response.status).toBe(202);
     expect(fake.teams.cards()).toEqual([]);
   });
 
@@ -1002,9 +999,6 @@ describe("teams", () => {
       body: JSON.stringify(validCardEnvelope),
     });
     expect(failed.status).toBe(503);
-    expect(await failed.json()).toMatchObject({
-      error: { code: "InternalServerError" },
-    });
     expect(fake.teams.cardCount).toBe(0);
 
     const ok = await fetch(fake.teamsUrl, {
