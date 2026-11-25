@@ -214,8 +214,8 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   expect(invoice.coupon).toBe("org-discount-10");
   expect(fake.stripe.getCoupon("org-discount-10")?.percent_off).toBe(10);
 
-  // 4. The confirmation is the invoice, rendered. The fake does not compute
-  // VAT (`tax: 0`), so its total is the discounted subtotal the preview showed.
+  // 4. The confirmation is the invoice, rendered, with the Dutch VAT Stripe Tax
+  // adds on top of the discounted subtotal the preview showed.
   await expect(page).toHaveURL(
     `${seeded.orderUrl}/confirmation/${invoice.id.replace("in_", "")}`,
   );
@@ -247,11 +247,14 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   const discountRow = items.locator("li").filter({ hasText: "Discount" });
   await expect(discountRow.locator("span").last()).toHaveText("- €125.00");
 
+  const taxRow = items.locator("li").filter({ hasText: "Tax" });
+  await expect(taxRow.locator("span").last()).toHaveText("€236.25");
+
   await expect(
     page
       .getByText("Total:", { exact: true })
       .locator("xpath=following-sibling::span"),
-  ).toHaveText("€1,125.00");
+  ).toHaveText("€1,361.25");
 
   // 5. Seats exist only once Stripe reports the invoice finalized, which is
   // this organization's seat access policy.
