@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { createUser } from "@/features/auth/db";
 import {
   listCurrencyLocks,
+  updateCustomer,
   updateTaxIdForCustomer,
 } from "@/features/billing/stripe";
 import {
@@ -19,15 +20,12 @@ import {
 import { currencyForCountry } from "@/features/organizations/currency";
 import { createOrganization } from "@/features/organizations/db";
 import { DomainError } from "@/lib/errors";
-import stripe from "@/lib/integrations/stripe";
 
-vi.mock("@/lib/integrations/stripe", () => ({
-  default: { customers: { update: vi.fn() } },
-}));
 vi.mock("@/features/billing/stripe", () => ({
   createCustomer: vi.fn(),
   deleteCustomer: vi.fn(),
   listCurrencyLocks: vi.fn(),
+  updateCustomer: vi.fn(),
   updateTaxIdForCustomer: vi.fn(),
 }));
 vi.mock("@/lib/integrations/scaleway", () => ({ sendMail: vi.fn() }));
@@ -40,7 +38,7 @@ vi.mock("./db", () => ({
   deleteOrganization: vi.fn(),
 }));
 
-const mockCustomerUpdate = vi.mocked(stripe.customers.update);
+const mockCustomerUpdate = vi.mocked(updateCustomer);
 const mockUpdateTaxIdForCustomer = vi.mocked(updateTaxIdForCustomer);
 
 const baseInput = {

@@ -1,13 +1,21 @@
+import type { Organization, OrganizationStatus } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { getOrganizationById } from "@/features/organizations/db";
+import {
+  ORGANIZATION_NOT_ACTIVE_MESSAGE,
+  ORGANIZATION_NOT_FOUND_MESSAGE,
+} from "@/lib/auth/policy";
 import type { AuthedSession } from "@/lib/auth/session";
 import { getCurrentSession } from "@/lib/auth/session";
 import { logger } from "@/lib/helpers/logger";
 import { CURRENCY_LOCKED_MESSAGE } from "@/lib/integrations/stripe-errors";
 import {
   ActionError,
+  activeOrganizationActionClient,
   authActionClient,
+  organizationActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -24,12 +32,21 @@ vi.mock("@/lib/helpers/logger", () => ({
 }));
 
 const mockGetCurrentSession = vi.mocked(getCurrentSession);
+const mockGetOrganizationById = vi.mocked(getOrganizationById);
 
 const sessionFor = (isSysAdmin: boolean) =>
   ({
-    user: { id: "user_1", emailVerified: true, isSysAdmin },
+    user: {
+      id: "user_1",
+      emailVerified: true,
+      isSysAdmin,
+      organizationId: "org_1",
+    },
     session: { id: "session_1", impersonatedBy: null },
   }) as unknown as AuthedSession;
+
+const organizationWith = (status: OrganizationStatus) =>
+  ({ id: "org_1", status }) as unknown as Organization;
 
 const stripeError = (message: string) =>
   new Stripe.errors.StripeInvalidRequestError({
@@ -128,5 +145,70 @@ describe("customer-facing clients", () => {
     const result = await action();
 
     expect(result?.serverError).toBe("Seat limit reached");
+  });
+});
+
+describe("organizationActionClient", () => {
+  beforeEach(() => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false));
+  });
+
+  it("rejects when the user's organization does not exist", async () => {
+    mockGetOrganizationById.mockResolvedValue(null);
+    const handler = vi.fn();
+
+    const result = await organizationActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_NOT_FOUND_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("allows a pending organization and attaches it to ctx", async () => {
+    const org = organizationWith("PENDING");
+    mockGetOrganizationById.mockResolvedValue(org);
+
+    const result = await organizationActionClient.action(async ({ ctx }) => ({
+      orgId: ctx.organization.id,
+    }))();
+
+    expect(result?.data).toEqual({ orgId: "org_1" });
+  });
+});
+
+describe("activeOrganizationActionClient", () => {
+  beforeEach(() => {
+    mockGetCurrentSession.mockResolvedValue(sessionFor(false));
+  });
+
+  it("rejects a pending organization", async () => {
+    mockGetOrganizationById.mockResolvedValue(organizationWith("PENDING"));
+    const handler = vi.fn();
+
+    const result = await activeOrganizationActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("rejects a disabled organization", async () => {
+    mockGetOrganizationById.mockResolvedValue(organizationWith("DISABLED"));
+    const handler = vi.fn();
+
+    const result = await activeOrganizationActionClient.action(handler)();
+
+    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+    expect(handler).not.toHaveBeenCalled();
+  });
+
+  it("allows an active organization", async () => {
+    mockGetOrganizationById.mockResolvedValue(organizationWith("ACTIVE"));
+
+    const result = await activeOrganizationActionClient.action(
+      async ({ ctx }) => ({
+        orgId: ctx.organization.id,
+      }),
+    )();
+
+    expect(result?.data).toEqual({ orgId: "org_1" });
   });
 });

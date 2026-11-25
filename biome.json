@@ -1,5 +1,27 @@
 {
   "$schema": "https://biomejs.dev/schemas/2.4.16/schema.json",
+  "plugins": [
+    "./lint/no-raw-session-in-app-routes.grit",
+    "./lint/no-bare-action-client.grit",
+    "./lint/no-auth-action-org-lookup.grit",
+    "./lint/no-raw-db-import.grit",
+    "./lint/no-raw-stripe-import.grit",
+    "./lint/no-surface-imports-in-core.grit",
+    "./lint/no-raw-user-delete.grit",
+    "./lint/stripe-invoice-wrapper.grit",
+    "./lint/no-stripe-in-client.grit",
+    "./lint/stripe-list-pagination.grit",
+    "./lint/no-next-public-env.grit",
+    "./lint/single-source-stripe-dashboard-url.grit",
+    "./lint/single-source-email-verification-url.grit",
+    "./lint/single-source-currency-format.grit",
+    "./lint/single-source-date-format.grit",
+    "./lint/single-source-stripe-metadata-key.grit",
+    "./lint/no-raw-zod-email.grit",
+    "./lint/prisma-nullable-date-range.grit",
+    "./lint/prisma-claim-row-creation.grit",
+    "./lint/no-swallowed-errors.grit"
+  ],
   "vcs": {
     "enabled": true,
     "clientKind": "git",
@@ -60,6 +82,41 @@
           }
         }
       }
+    },
+    {
+      "includes": ["src/app/dashboard/**", "src/app/admin/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@/lib/auth/session": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc.",
+                  "@/lib/auth/core": "Do not read the session directly in dashboard or admin routes. Use requireUser, requireOrganization, requireActiveOrganization or requireSysAdmin from @/lib/auth/rsc."
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    {
+      "includes": ["src/scripts/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "@next/env": "Do not load env with @next/env in scripts. It never overrides exported shell variables, so a script can hit production. Use src/scripts/runner.ts with --env <file>."
+                }
+              }
+            }
+          }
+        }
+      }
     }
   ],
   "css": {
@@ -74,6 +131,5 @@
         "organizeImports": "on"
       }
     }
-  },
-  "plugins": ["./lint/no-swallowed-errors.grit"]
+  }
 }

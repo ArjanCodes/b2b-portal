@@ -15,14 +15,14 @@ import {
 } from "@/components/ui/card";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
 import { toInvoiceView } from "@/features/billing/core";
-import { getInvoicesByCustomerId } from "@/features/billing/stripe";
+import { listInvoices } from "@/features/billing/stripe";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 const Page = async () => {
   const { organization } = await requireOrganization();
 
   const invoices = organization.stripeCustomerId
-    ? (await getInvoicesByCustomerId(organization.stripeCustomerId)).data.map(
+    ? (await listInvoices({ customerId: organization.stripeCustomerId })).map(
         toInvoiceView,
       )
     : [];

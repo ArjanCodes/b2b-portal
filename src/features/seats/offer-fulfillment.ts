@@ -1,3 +1,4 @@
+import { retrieveProduct } from "@/features/courses/stripe";
 import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import {
@@ -6,14 +7,13 @@ import {
   grantOffer,
   revokeOffer,
 } from "@/lib/integrations/kajabi";
-import stripe from "@/lib/integrations/stripe";
 
 /**
  * Resolves the Kajabi `offer_id` stored on a Stripe product's metadata.
  * Throws if the product or its offer mapping is missing.
  */
 async function resolveOfferId(stripeProductId: string): Promise<string> {
-  const stripeProduct = await stripe.products.retrieve(stripeProductId);
+  const stripeProduct = await retrieveProduct(stripeProductId);
   if (!stripeProduct) {
     throw new Error(`Stripe product not found for ${stripeProductId}`);
   }
