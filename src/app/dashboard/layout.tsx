@@ -27,9 +27,12 @@ const Layout = async (props: Props) => {
 
   return (
     <div className="flex h-screen w-full">
-      <div className="hidden border-r bg-muted/40 md:block">
+      <aside
+        aria-label="Sidebar"
+        className="hidden border-r bg-muted/40 md:block"
+      >
         <DashboardSidebar />
-      </div>
+      </aside>
       <div className="flex w-full min-w-0 flex-col overflow-y-auto">
         <Header />
         <ImpersonationBanner />

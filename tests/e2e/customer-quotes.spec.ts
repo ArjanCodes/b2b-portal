@@ -279,6 +279,40 @@ test("a link opens the Decline confirmation, cancel keeps the quote, and Decline
   ).toBeVisible();
 });
 
+test("a decision on a quote closed meanwhile shows why and refreshes the row", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, priceId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number ?? "";
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto("/dashboard/organization/quotes");
+  const row = page.getByRole("row").filter({ hasText: number });
+  await row.getByRole("button", { name: "Accept" }).click();
+
+  const quote = fake.stripe.getQuote(quoteId);
+  if (quote) quote.status = "canceled";
+
+  await page
+    .getByRole("alertdialog")
+    .getByRole("button", { name: "Accept quote" })
+    .click();
+
+  await expect(page.getByText("This quote is no longer open")).toBeVisible();
+  await expect(
+    row.getByText("Canceled").filter({ visible: true }),
+  ).toBeVisible();
+  await expect(row.getByRole("button", { name: "Accept" })).toHaveCount(0);
+  expect(fake.requestCount(STRIPE_ROUTES.acceptQuote)).toBe(0);
+});
+
 test("a link to another organization's quote opens nothing", async ({
   context,
   fake,
