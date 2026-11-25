@@ -103,4 +103,25 @@ test.describe("login", () => {
     const verifiedApiResponse = await page.request.get("/api/v0/learners");
     expect(verifiedApiResponse.status()).toBe(200);
   });
+
+  test("logs out from the 2FA page before the code is entered", async ({
+    page,
+  }) => {
+    const { admin, password } = await seedOrganization({
+      twoFactorEnabled: true,
+      twoFactorSecret: encodeHexLowerCase(randomBytes(20)),
+    });
+
+    await page.goto("/auth/login");
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Login" }).click();
+    await expect(page).toHaveURL(/\/auth\/login\/2fa$/);
+
+    await page.getByRole("button", { name: "Log out" }).click();
+    await expect(page).toHaveURL(/\/auth\/login$/);
+
+    await page.goto("/auth/login/2fa");
+    await expect(page).toHaveURL(/\/auth\/login$/);
+  });
 });
