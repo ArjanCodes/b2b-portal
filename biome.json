@@ -3,7 +3,8 @@
   "plugins": [
     "./lint/stripe-invoice-wrapper.grit",
     "./lint/no-stripe-in-client.grit",
-    "./lint/stripe-list-pagination.grit"
+    "./lint/stripe-list-pagination.grit",
+    "./lint/no-next-public-env.grit"
   ],
   "vcs": {
     "enabled": true,
@@ -38,7 +39,6 @@
       "react": "recommended"
     }
   },
-  "plugins": ["./lint/no-next-public-env.grit"],
   "overrides": [
     {
       "includes": ["src/lib/auth/core.ts", "src/lib/auth/index.ts"],
