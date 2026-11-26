@@ -13,7 +13,8 @@ export const FAKE_PORT = portFromEnv("SANDBOX_FAKE_PORT", e2e.FAKE_PORT + 100);
 export const MONGO_REPLICA_SET = e2e.MONGO_REPLICA_SET;
 export const MONGO_DB_NAME = "b2b_portal_sandbox";
 
-export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
+export const APP_HOST = "127.0.0.1";
+export const BASE_URL = `http://${APP_HOST}:${APP_PORT}`;
 export const LOGIN_URL = `${BASE_URL}/auth/login`;
 export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
 export const DATABASE_URL = `mongodb://127.0.0.1:${MONGO_PORT}/${MONGO_DB_NAME}?replicaSet=${MONGO_REPLICA_SET}`;
