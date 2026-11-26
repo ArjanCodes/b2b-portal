@@ -45,13 +45,15 @@ export const PriceBreakdown = (props: Props) => {
         </span>
         <span>{formatCurrencyFromCents(lineItem, currency)}</span>
       </li>
-      <li className="flex items-center justify-between">
-        <span className="text-muted-foreground">
-          {getDiscountLabel(discount.type, discount.pct)}{" "}
-          {discount.pct > 0 ? `(${discount.pct}%)` : ""}
-        </span>
-        <span>-{formatCurrencyFromCents(discount.amount, currency)}</span>
-      </li>
+      {discount.amount > 0 ? (
+        <li className="flex items-center justify-between">
+          <span className="text-muted-foreground">
+            {getDiscountLabel(discount.type, discount.pct)}{" "}
+            {discount.pct > 0 ? `(${discount.pct}%)` : ""}
+          </span>
+          <span>-{formatCurrencyFromCents(discount.amount, currency)}</span>
+        </li>
+      ) : null}
       <Separator />
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>

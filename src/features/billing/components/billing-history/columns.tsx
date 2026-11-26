@@ -3,7 +3,8 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { InvoiceView } from "@/features/billing/core";
-import { formatUnixDateShort } from "@/lib/helpers/date";
+import { customerOrderStatus } from "@/features/billing/status";
+import { formatUnixDate } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 export const columns: ColumnDef<InvoiceView>[] = [
@@ -62,7 +63,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
     cell: ({ row }) => {
       const { createdAt } = row.original;
       if (!createdAt) return null;
-      return <div className="capitalize">{formatUnixDateShort(createdAt)}</div>;
+      return <div>{formatUnixDate(createdAt)}</div>;
     },
   },
   {
@@ -81,12 +82,10 @@ export const columns: ColumnDef<InvoiceView>[] = [
     cell: ({ row }) => {
       const invoice = row.original;
 
-      return invoice.status === "open" ? (
-        invoice.dueDate && (
-          <span>Due on {formatUnixDateShort(invoice.dueDate)}</span>
-        )
+      return invoice.status === "open" && invoice.dueDate ? (
+        <span>Due on {formatUnixDate(invoice.dueDate)}</span>
       ) : (
-        <div className="capitalize">{invoice.status}</div>
+        <div>{customerOrderStatus(invoice.status)}</div>
       );
     },
   },

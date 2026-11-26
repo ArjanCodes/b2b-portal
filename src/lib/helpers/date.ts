@@ -45,22 +45,6 @@ export function createDate(timeSpan: TimeSpan): Date {
   return new Date(Date.now() + timeSpan.milliseconds());
 }
 
-export function formatUnixDateLong(timestamp: number): string {
-  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
-    year: "numeric",
-    month: "long",
-    day: "numeric",
-  });
-}
-
-export function formatUnixDateShort(timestamp: number): string {
-  return new Date(timestamp * 1000).toLocaleDateString("en-US", {
-    day: "numeric",
-    month: "short",
-    year: "numeric",
-  });
-}
-
 const shortDateParts = (date: Date, withTime: boolean) =>
   Object.fromEntries(
     new Intl.DateTimeFormat("en-US", {

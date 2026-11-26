@@ -15,7 +15,7 @@ import { useQuotePdfDownload } from "@/features/quotes/components/download-quote
 import { QuoteDecision } from "@/features/quotes/components/quote-decision";
 import type { QuoteStatusLabel, QuoteView } from "@/features/quotes/core";
 import type { QuoteDecisionLink } from "@/features/quotes/decision-link";
-import { formatUnixDateShort } from "@/lib/helpers/date";
+import { formatUnixDate } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 const STATUS_VARIANTS: Record<QuoteStatusLabel, BadgeProps["variant"]> = {
@@ -90,7 +90,7 @@ export const CustomerQuotesTable = (props: {
                   <Badge variant={STATUS_VARIANTS[quote.statusLabel]}>
                     {quote.statusLabel}
                   </Badge>
-                  <span>Expires {formatUnixDateShort(quote.expiresAt)}</span>
+                  <span>Expires {formatUnixDate(quote.expiresAt)}</span>
                 </div>
               </TableCell>
               <TableCell className="hidden md:table-cell">
@@ -99,7 +99,7 @@ export const CustomerQuotesTable = (props: {
                 </Badge>
               </TableCell>
               <TableCell className="hidden md:table-cell">
-                {formatUnixDateShort(quote.expiresAt)}
+                {formatUnixDate(quote.expiresAt)}
               </TableCell>
               <TableCell className="whitespace-nowrap text-right tabular-nums">
                 {formatCurrencyFromCents(quote.amountTotal, quote.currency)}

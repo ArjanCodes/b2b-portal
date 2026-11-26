@@ -189,9 +189,11 @@ export function DataTable<TData, TValue>({
             )}
           </TableBody>
         </Table>
-        <div className="border-t px-4 py-2.5">
-          <DataTablePagination table={table} countLabel={countLabel} />
-        </div>
+        {table.getFilteredRowModel().rows.length > 0 ? (
+          <div className="border-t px-4 py-2.5">
+            <DataTablePagination table={table} countLabel={countLabel} />
+          </div>
+        ) : null}
       </div>
     </div>
   );

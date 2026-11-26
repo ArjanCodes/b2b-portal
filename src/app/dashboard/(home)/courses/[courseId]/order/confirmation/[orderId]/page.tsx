@@ -1,4 +1,5 @@
 import { CheckCircle } from "lucide-react";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -9,6 +10,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -22,7 +24,7 @@ import { getCourseById } from "@/features/courses/db";
 import { toOrderConfirmation } from "@/features/orders/core";
 import { getInvoiceById } from "@/features/orders/stripe";
 import { requireActiveOrganization } from "@/lib/auth/rsc";
-import { formatUnixDateLong } from "@/lib/helpers/date";
+import { formatUnixDate } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 type Props = {
@@ -47,6 +49,7 @@ export default async function Page(props: Props) {
   }
 
   const order = toOrderConfirmation(invoice);
+  const heading = order.inReview ? "Order received" : "Order confirmed";
 
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
@@ -63,7 +66,7 @@ export default async function Page(props: Props) {
             <BreadcrumbSeparator />
             <BreadcrumbItem>{course ? course.name : "Course"}</BreadcrumbItem>
             <BreadcrumbSeparator />
-            <BreadcrumbPage>Order Confirmed</BreadcrumbPage>
+            <BreadcrumbPage>{heading}</BreadcrumbPage>
           </BreadcrumbList>
         </Breadcrumb>
       </div>
@@ -71,29 +74,25 @@ export default async function Page(props: Props) {
         <Card className="mx-auto max-w-4xl">
           <CardHeader className="text-center">
             <CheckCircle className="mx-auto mb-4 h-16 w-16 text-primary" />
-            <CardTitle className="text-2xl font-bold">
-              Order Confirmed
-            </CardTitle>
+            <CardTitle className="text-2xl font-bold">{heading}</CardTitle>
           </CardHeader>
 
           <CardContent className="space-y-4">
             <p className="text-center text-muted-foreground">
-              Thank you for your order. Your order has been confirmed. Our team
-              will reach out to you after reviewing your order.
+              {order.inReview
+                ? "Thank you for your order. Our team reviews it now. You do not need to do anything."
+                : "Thank you for your order. You can find the invoice in your billing history."}
             </p>
             <Separator />
-            <div className="flex items-center justify-between">
-              <span className="font-semibold">Order number:</span>
-              {/* Stripe leaves invoice.number null on drafts until finalized. */}
-              <span
-                className={order.number ? undefined : "text-muted-foreground"}
-              >
-                {order.number ?? "Pending"}
-              </span>
-            </div>
+            {order.number ? (
+              <div className="flex items-center justify-between">
+                <span className="font-semibold">Order number:</span>
+                <span>{order.number}</span>
+              </div>
+            ) : null}
             <div className="flex items-center justify-between">
               <span className="font-semibold">Date:</span>
-              <span>{formatUnixDateLong(order.createdAt)}</span>
+              <span>{formatUnixDate(order.createdAt)}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="font-semibold">Status:</span>
@@ -146,11 +145,17 @@ export default async function Page(props: Props) {
               </span>
             </div>
           </CardContent>
-          <CardFooter className="flex justify-center">
+          <CardFooter className="flex flex-col items-center gap-4">
+            <Button asChild>
+              <Link href="/dashboard/organization/billing-history">
+                View billing history
+              </Link>
+            </Button>
             <p className="mx-auto max-w-xl text-center text-sm text-muted-foreground">
-              Once your order has been finalized, you will receive an email with
-              the payment instructions. If you have any questions, please
-              contact{" "}
+              {order.inReview
+                ? "Once your order has been finalized, you will receive an email with the payment instructions. "
+                : null}
+              If you have any questions, please contact{" "}
               <a
                 href={`mailto:${config.email.support}`}
                 className="text-primary"
