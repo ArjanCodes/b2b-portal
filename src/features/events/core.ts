@@ -255,6 +255,10 @@ export function teamsCard(event: RecordedEvent): TeamsCardInput | null {
         ],
       };
     }
+    case "organization_approved":
+    case "quote_accepted":
+    case "invoice_finalized":
+      return null;
   }
 }
 

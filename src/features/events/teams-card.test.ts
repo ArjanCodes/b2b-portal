@@ -38,6 +38,26 @@ const samples: { [K in EventType]: Extract<EventPayload, { type: K }> } = {
     quantity: 1,
     quoteId: "qt_456",
   },
+  organization_approved: {
+    type: "organization_approved",
+    organizationName: "Acme Corp",
+  },
+  quote_accepted: {
+    type: "quote_accepted",
+    organizationName: "Acme Corp",
+    quoteId: "qt_456",
+    quoteNumber: "QT-0001",
+    amountTotal: 50_000,
+    currency: "eur",
+  },
+  invoice_finalized: {
+    type: "invoice_finalized",
+    organizationName: "Acme Corp",
+    invoiceId: "in_123",
+    invoiceNumber: "INV-0001",
+    invoiceTotal: 50_000,
+    currency: "eur",
+  },
 };
 
 function render(payload: EventPayload) {
@@ -166,6 +186,16 @@ describe("teamsCard", () => {
     );
     expect(json).not.toContain("[Approve now](");
     expect(render(samples.order_placed).json).not.toMatch(/\\\\[().-]/);
+  });
+
+  it("posts no Teams card for feed-only events", () => {
+    for (const type of Object.keys(EVENT_ROUTES) as EventType[]) {
+      const card = teamsCard({
+        organizationId: ORGANIZATION_ID,
+        payload: samples[type],
+      });
+      expect(card === null).toBe(!EVENT_ROUTES[type].includes("teams"));
+    }
   });
 
   describe.each(
