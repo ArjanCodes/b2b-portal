@@ -1,7 +1,6 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { isNavigationError } from "next-safe-action";
 import type { HookSafeActionFn } from "next-safe-action/hooks";
 import { useAction } from "next-safe-action/hooks";
 import {
@@ -12,8 +11,8 @@ import {
   type UseFormReturn,
   useForm,
 } from "react-hook-form";
-import { toast } from "sonner";
 import type { z } from "zod";
+import { runWithFeedback } from "./run-with-feedback";
 
 type FormValues<S extends z.ZodType> =
   z.output<S> extends FieldValues ? z.output<S> : FieldValues;
@@ -60,48 +59,23 @@ export function useActionForm<
 
   const { executeAsync: run, isExecuting } = useAction(action);
 
-  const fail = (serverError?: ServerError) => {
-    if (options.toastOnError !== false) {
-      const message =
-        (typeof serverError === "string" && serverError) ||
-        options.errorMessage ||
-        "Something went wrong";
-      toast.error(
-        message,
-        options.persistErrorToast
-          ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
-          : undefined,
-      );
-    }
-    options.onError?.({ serverError, form });
-  };
-
-  // The action's revalidation can unmount this form together with the
-  // result, so feedback must not wait for a post-render effect.
-  const executeAsync = async (...args: Parameters<typeof run>) => {
-    const input = args[0] as z.input<S>;
-    try {
-      const result = await run(...args);
-      if (
-        result?.serverError === undefined &&
-        result?.validationErrors === undefined
-      ) {
-        if (options.successMessage) toast.success(options.successMessage);
-        options.onSuccess?.({ data: result?.data, input, form });
-      } else {
-        fail(result.serverError);
-      }
-      options.onSettled?.({ input, form });
-      return result;
-    } catch (error) {
-      if (!isNavigationError(error)) fail();
-      options.onSettled?.({ input, form });
-      throw error;
-    }
+  const executeAsync = (actionInput: Parameters<typeof run>[0]) => {
+    const input = actionInput as z.input<S>;
+    return runWithFeedback(() => run(actionInput), {
+      successMessage: options.successMessage,
+      errorMessage: options.errorMessage,
+      toastOnError: options.toastOnError,
+      errorToast: options.persistErrorToast
+        ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
+        : undefined,
+      onSuccess: (data) => options.onSuccess?.({ data, input, form }),
+      onError: (serverError) => options.onError?.({ serverError, form }),
+      onSettled: () => options.onSettled?.({ input, form }),
+    });
   };
 
   const onSubmit = form.handleSubmit((values) =>
-    executeAsync(...([values] as Parameters<typeof run>)),
+    executeAsync(values as Parameters<typeof run>[0]),
   );
 
   return { form, onSubmit, executeAsync, isExecuting };
