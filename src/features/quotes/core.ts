@@ -5,7 +5,13 @@ import {
   paymentTermDaysFor,
   summarizeLines,
 } from "@/features/billing/core";
+import {
+  cancelQuote,
+  createQuote,
+  finalizeQuote,
+} from "@/features/quotes/stripe";
 import { DomainError } from "@/lib/errors";
+import { bestEffort } from "@/lib/helpers/best-effort";
 
 const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_EXPIRES_IN_DAYS = 30;
@@ -86,6 +92,23 @@ export async function buildQuoteParams(
   return params;
 }
 
+export async function createFinalizedQuote(
+  params: Stripe.QuoteCreateParams,
+): Promise<Stripe.Quote> {
+  const quote = await createQuote(params);
+
+  try {
+    return await finalizeQuote(quote.id);
+  } catch (error) {
+    // A leftover draft locks the Stripe customer's currency.
+    await bestEffort(
+      `cancel draft quote ${quote.id} after finalize failed`,
+      () => cancelQuote(quote.id),
+    );
+    throw error;
+  }
+}
+
 const STATUS_LABELS: Record<Stripe.Quote.Status, QuoteStatusLabel> = {
   draft: "Draft",
   open: "Open",
@@ -94,7 +117,8 @@ const STATUS_LABELS: Record<Stripe.Quote.Status, QuoteStatusLabel> = {
 };
 
 export function toQuoteView(quote: Stripe.Quote): QuoteView {
-  const { customer, currency } = quote;
+  const { currency } = quote;
+  const lines = quote.line_items?.data ?? [];
 
   if (!currency) {
     throw new DomainError(`Quote ${quote.id} has no currency`);
@@ -111,11 +135,16 @@ export function toQuoteView(quote: Stripe.Quote): QuoteView {
     currency,
     expiresAt: quote.expires_at,
     createdAt: quote.created,
-    lineSummary: summarizeLines(quote.line_items?.data ?? []),
-    customerId:
-      typeof customer === "string" ? customer : (customer?.id ?? null),
+    lineSummary: summarizeLines(lines),
+    customerId: customerIdOf(quote),
     hasPdf: quote.status_transitions.finalized_at !== null,
   };
+}
+
+export function customerIdOf(quote: Stripe.Quote): string | null {
+  const { customer } = quote;
+
+  return typeof customer === "string" ? customer : (customer?.id ?? null);
 }
 
 export function generatedInvoiceOf(quote: Stripe.Quote): Stripe.Invoice {

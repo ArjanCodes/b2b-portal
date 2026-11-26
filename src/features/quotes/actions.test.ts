@@ -1,10 +1,12 @@
 import type { Organization } from "@prisma/client";
+import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { loadInboxCount } from "@/features/inbox/load";
 import {
   acceptQuoteAction,
   cancelQuoteAction,
+  createCustomerQuoteAction,
   createQuoteAction,
-  requestQuoteAction,
 } from "@/features/quotes/actions";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import { logger } from "@/lib/helpers/logger";
@@ -18,21 +20,10 @@ import {
   signInAsSysAdmin,
 } from "../../../tests/helpers/unit";
 
-const { flags } = vi.hoisted(() => ({
-  flags: { quoteRequestEnabled: false } as Record<string, boolean>,
-}));
-
 vi.mock("@/config", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/config")>();
 
-  return {
-    ...actual,
-    environment: "production",
-    config: {
-      ...actual.config,
-      featureFlags: Object.assign(flags, actual.config.featureFlags, flags),
-    },
-  };
+  return { ...actual, environment: "production" };
 });
 
 vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
@@ -55,7 +46,6 @@ const quotesOf = (organization: Organization) =>
   fake.stripe.listQuotes(organization.stripeCustomerId ?? undefined);
 
 beforeEach(async () => {
-  flags.quoteRequestEnabled = false;
   ({ prices, productId } = await seedPricedCourse());
 });
 
@@ -352,66 +342,107 @@ describe("cancelQuoteAction", () => {
   });
 });
 
-describe("requestQuoteAction", () => {
-  const input = () => ({ stripeProductId: productId, quantity: 5 });
-
-  it("is rejected while the feature flag is off", async () => {
-    await signInAsMember();
-
-    const result = await requestQuoteAction(input());
-
-    expect(result?.serverError).toBe("Quote requests are not available.");
-    expect(fake.stripe.listQuotes()).toEqual([]);
-    expect(fake.scaleway.emails()).toEqual([]);
+describe("createCustomerQuoteAction", () => {
+  const input = () => ({
+    stripeProductId: productId,
+    quantity: 10,
+    reference: "PO-7",
   });
 
-  it("creates an unpriced draft quote and notifies Teams when the flag is on", async () => {
-    flags.quoteRequestEnabled = true;
+  it("creates and finalizes a quote for the caller's organization", async () => {
     const { organization } = await signInAsMember();
 
-    const result = await requestQuoteAction(input());
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBeUndefined();
     expect(quotesOf(organization)).toMatchObject([
       {
         id: result?.data?.quoteId,
-        status: "draft",
-        coupon: null,
-        lines: [{ price: prices.eur, quantity: 5 }],
+        status: "open",
+        currency: "eur",
+        metadata: { reference: "PO-7" },
+        lines: [{ price: prices.eur, quantity: 10 }],
       },
     ]);
+  });
+
+  it("resolves the promo code server-side into the quote's coupon", async () => {
+    fake.stripe.seedPromotionCode({ code: "SAVE25", percentOff: 25 });
+    const { organization } = await signInAsMember();
+
+    await createCustomerQuoteAction({ ...input(), promoCode: "SAVE25" });
+
+    const [quote] = quotesOf(organization);
+    expect(
+      quote.coupon ? fake.stripe.getCoupon(quote.coupon)?.percent_off : null,
+    ).toBe(25);
+  });
+
+  it("notifies sysadmins in Teams with the finalized quote", async () => {
+    await signInAsMember();
+
+    await createCustomerQuoteAction(input());
+
     expect(fake.scaleway.emailsTo(TEAMS_CHANNEL)).toMatchObject([
-      { subject: "Quote requested by Acme Corp" },
+      { subject: "Quote created by Acme Corp" },
     ]);
     expect(JSON.stringify(fake.scaleway.emailsTo(TEAMS_CHANNEL))).toContain(
-      "5 seats of Test Course",
+      "10 seats of Test Course",
     );
   });
 
-  it("fails when the organization has no Stripe customer", async () => {
-    flags.quoteRequestEnabled = true;
-    await signInAsMember({ stripeCustomerId: null });
+  it("refreshes the admin Inbox count so the new open quote shows up", async () => {
+    await signInAsMember();
+    const before = await loadInboxCount();
 
-    const result = await requestQuoteAction(input());
+    await createCustomerQuoteAction(input());
 
-    expect(result?.serverError).toBe("Stripe customer ID not found");
+    expect(await loadInboxCount()).toBe(before + 1);
+  });
+
+  it("refuses an archived course", async () => {
+    await db.course.updateMany({ data: { archived: true } });
+    await signInAsMember();
+
+    const result = await createCustomerQuoteAction(input());
+
+    expect(result?.serverError).toBe("Course not found");
     expect(fake.stripe.listQuotes()).toEqual([]);
   });
 
-  it("requests the USD price for a USD organization", async () => {
-    flags.quoteRequestEnabled = true;
+  it("cancels the draft, hides the Stripe error and sends no Teams message when finalize fails", async () => {
+    const { organization } = await signInAsMember();
+    fake.failNext(STRIPE_ROUTES.finalizeQuote, 1, 400, "Finalize rejected");
+
+    const result = await createCustomerQuoteAction(input());
+
+    expect(result?.serverError).toBe(DEFAULT_SERVER_ERROR_MESSAGE);
+    expect(quotesOf(organization)).toMatchObject([{ status: "canceled" }]);
+    expect(fake.scaleway.emails()).toEqual([]);
+  });
+
+  it("fails when the organization has no Stripe customer", async () => {
+    await signInAsMember({ stripeCustomerId: null });
+
+    const result = await createCustomerQuoteAction(input());
+
+    expect(result?.serverError).toBe("Stripe customer ID not found");
+    expect(fake.stripe.listQuotes()).toEqual([]);
+    expect(fake.scaleway.emails()).toEqual([]);
+  });
+
+  it("quotes the USD price for a USD organization", async () => {
     const { organization } = await signInAsMember({ currency: "usd" });
 
-    const result = await requestQuoteAction(input());
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBeUndefined();
     expect(quotesOf(organization)).toMatchObject([
-      { lines: [{ price: prices.usd, quantity: 5 }] },
+      { currency: "usd", lines: [{ price: prices.usd, quantity: 10 }] },
     ]);
   });
 
   it("refuses a course without a price in the organization's currency", async () => {
-    flags.quoteRequestEnabled = true;
     await db.course.updateMany({
       data: {
         prices: [
@@ -421,18 +452,17 @@ describe("requestQuoteAction", () => {
     });
     await signInAsMember({ currency: "usd" });
 
-    const result = await requestQuoteAction(input());
+    const result = await createCustomerQuoteAction(input());
 
-    expect(result?.serverError).toBe("This course has no price in USD");
+    expect(result?.serverError).toBe("This course is not available in USD");
     expect(fake.stripe.listQuotes()).toEqual([]);
     expect(fake.scaleway.emails()).toEqual([]);
   });
 
   it("refuses a pending organization and creates no quote", async () => {
-    flags.quoteRequestEnabled = true;
     await signInAsMember({ status: "PENDING" });
 
-    const result = await requestQuoteAction(input());
+    const result = await createCustomerQuoteAction(input());
 
     expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
     expect(fake.stripe.listQuotes()).toEqual([]);

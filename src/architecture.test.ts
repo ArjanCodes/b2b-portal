@@ -47,8 +47,8 @@ const MEMBER_ORGANIZATION_ACTIONS: Record<string, string> = {
     "Ordering is open to active organization members until gated separately",
   "src/features/orders/actions.ts#validatePromoCodeAction":
     "Read-only promo code lookup during order entry",
-  "src/features/quotes/actions.ts#requestQuoteAction":
-    "Quote requests create an unpriced draft for sysadmin review",
+  "src/features/quotes/actions.ts#createCustomerQuoteAction":
+    "Quoting is open to active organization members until gated separately, like ordering",
 };
 
 const NON_ADMIN_ORG_CLIENTS = new Set([

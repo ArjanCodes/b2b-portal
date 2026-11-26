@@ -3,9 +3,7 @@
  *
  * A sysadmin authors and manages quotes from the org detail page's Quotes tab;
  * pricing is the direct-order rule, so the listed totals are asserted as
- * literal money strings. The customer-facing "Request a quote" button ships
- * behind a flag that is off by default, so its absence is part of the
- * contract.
+ * literal money strings.
  */
 
 import type { FakeServices } from "../fakes/fake-services";
@@ -333,30 +331,6 @@ test("a one-time discount shows in the quote summary", async ({
   await page.getByLabel("Discount").fill("10");
 
   await expect(page.getByText(/10% one-time discount/)).toBeVisible();
-});
-
-test("the order page shows no request-a-quote button while the flag is off", async ({
-  context,
-  fake,
-  page,
-}) => {
-  const { organization, course } = await seedQuoteScenario(fake);
-
-  await prisma.user.update({
-    where: { id: organization.admin.id },
-    data: { completedOnboardingTours: ["ORDER", "SEAT"] },
-  });
-
-  await context.addCookies([organization.sessionCookie]);
-  await page.goto(`/dashboard/courses/${course.id}/order`);
-
-  // The order page rendered normally...
-  await expect(page.getByRole("button", { name: "Place Order" })).toBeVisible();
-  // ...without any quote entry point: the flag is off by default.
-  await expect(
-    page.getByRole("button", { name: "Request a quote" }),
-  ).toHaveCount(0);
-  await expect(page.getByText("Request a quote")).toHaveCount(0);
 });
 
 test("finalized quotes offer a PDF download and drafts do not", async ({

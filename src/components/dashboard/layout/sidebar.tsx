@@ -1,6 +1,7 @@
 import {
   BookOpenText,
   Building,
+  FileTextIcon,
   GraduationCap,
   Home,
   Package2Icon,
@@ -101,6 +102,12 @@ export const DashboardSidebar = () => {
               <SidebarLink href={`${basePath}/organization/billing-history`}>
                 <Package2Icon className="mr-2 size-4" />
                 Billing history
+              </SidebarLink>
+            </SidebarItem>
+            <SidebarItem>
+              <SidebarLink href={`${basePath}/organization/quotes`}>
+                <FileTextIcon className="mr-2 size-4" />
+                Quotes
               </SidebarLink>
             </SidebarItem>
           </SidebarExpandableItem>

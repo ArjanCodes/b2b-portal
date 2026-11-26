@@ -7,13 +7,9 @@ import {
   finalizeAndSendInvoiceIfNeeded,
   notifyOrderPlaced,
 } from "@/features/billing/core";
-import { priceInCurrency } from "@/features/courses/core";
-import { getCourseByStripeId } from "@/features/courses/db";
+import { resolveOrderLine } from "@/features/orders/line";
 import { createOrderActionSchema } from "@/features/orders/schema";
-import {
-  resolvePromoCode,
-  resolvePromoDiscountPct,
-} from "@/features/orders/stripe";
+import { resolvePromoCode } from "@/features/orders/stripe";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 import {
@@ -26,31 +22,11 @@ export const createOrderAction = activeOrganizationActionClient
   .inputSchema(createOrderActionSchema)
   .action(async ({ parsedInput, ctx }) => {
     const { organization } = ctx;
-    const { stripeCustomerId } = organization;
+    const { quantity, reference } = parsedInput;
 
-    if (!stripeCustomerId) {
-      throw new ActionError("Stripe customer ID not found");
-    }
-
-    const { stripeProductId, quantity, reference, promoCode } = parsedInput;
-
-    const course = await getCourseByStripeId(stripeProductId);
-
-    if (!course) {
-      throw new ActionError("Course not found");
-    }
-
-    const price = priceInCurrency(course, organization.currency);
-
-    if (!price) {
-      throw new DomainError(
-        `This course is not available in ${organization.currency.toUpperCase()}`,
-      );
-    }
-
-    const promoDiscountPct = await resolvePromoDiscountPct(
-      promoCode,
-      stripeCustomerId,
+    const { course, price, promoDiscountPct } = await resolveOrderLine(
+      organization,
+      parsedInput,
     );
 
     logger.info(
