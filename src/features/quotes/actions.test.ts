@@ -554,17 +554,31 @@ describe("createCustomerQuoteAction", () => {
     ).toBe(25);
   });
 
-  it("notifies sysadmins in Teams with the finalized quote", async () => {
-    await signInAsMember();
+  it("records a quote_requested event and notifies sysadmins in Teams", async () => {
+    const { organization } = await signInAsMember();
 
-    await createCustomerQuoteAction(input());
+    const result = await createCustomerQuoteAction(input());
 
-    expect(fake.scaleway.emailsTo(TEAMS_CHANNEL)).toMatchObject([
-      { subject: "Quote created by Acme Corp" },
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([
+      {
+        type: "quote_requested",
+        payload: {
+          type: "quote_requested",
+          organizationName: "Acme Corp",
+          courseName: "Test Course",
+          quantity: 10,
+          quoteId: result?.data?.quoteId,
+        },
+      },
     ]);
-    expect(JSON.stringify(fake.scaleway.emailsTo(TEAMS_CHANNEL))).toContain(
-      "10 seats of Test Course",
-    );
+    expect(fake.scaleway.emailsTo(TEAMS_CHANNEL)).toMatchObject([
+      { subject: "Quote requested by Acme Corp" },
+    ]);
+    const [teams] = fake.scaleway.emailsTo(TEAMS_CHANNEL);
+    expect(JSON.stringify(teams)).toContain("10 seats of Test Course");
+    expect(JSON.stringify(teams)).toContain("View quote");
   });
 
   it("refreshes the admin Inbox count so the new open quote shows up", async () => {

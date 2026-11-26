@@ -58,8 +58,7 @@ vi.mock("next/cache", () => ({
 }));
 
 vi.mock("@/lib/integrations/teams", () => ({
-  handleAccountCreatedEvent: vi.fn(),
-  handleActivateAccountEvent: vi.fn(),
+  sendTeamsMessage: vi.fn(),
 }));
 
 vi.mock("@/lib/integrations/scaleway", () => ({

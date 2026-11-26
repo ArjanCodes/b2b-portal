@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { priceInCurrency } from "@/features/courses/core";
 import { getCourseByStripeId } from "@/features/courses/db";
+import { recordEvent } from "@/features/events/core";
 import { resetInboxCountMemo } from "@/features/inbox/load";
 import { resolveOrderLine } from "@/features/orders/line";
 import { createOrderActionSchema } from "@/features/orders/schema";
@@ -24,7 +25,6 @@ import {
 } from "@/features/quotes/schema";
 import { acceptQuote, cancelQuote } from "@/features/quotes/stripe";
 import { bestEffort } from "@/lib/helpers/best-effort";
-import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -155,7 +155,16 @@ export const createCustomerQuoteAction = activeOrganizationActionClient
       }),
     );
 
-    await notifyQuoteCreated({ organization, course, quantity, quote });
+    await recordEvent({
+      organizationId: organization.id,
+      payload: {
+        type: "quote_requested",
+        organizationName: organization.name,
+        courseName: course.name,
+        quantity,
+        quoteId: quote.id,
+      },
+    });
 
     resetInboxCountMemo();
     revalidatePath("/dashboard/organization/quotes");

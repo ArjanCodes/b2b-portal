@@ -50,13 +50,14 @@ export const createOrderAction = activeOrganizationActionClient
       `Order created for ${quantity} x ${course.name} for organization ${organization.id}`,
     );
 
-    await notifyOrderPlaced(
-      organization.name,
-      organization.invoiceFinalizationPolicy,
-      invoice.id,
+    await notifyOrderPlaced({
+      organizationId: organization.id,
+      organizationName: organization.name,
+      invoiceFinalizationPolicy: organization.invoiceFinalizationPolicy,
+      invoiceId: invoice.id,
       quantity,
-      course.name,
-    );
+      productName: course.name,
+    });
 
     await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 

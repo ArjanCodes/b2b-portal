@@ -6,6 +6,7 @@ import {
   constructInvoice,
   findApplicableCoupon,
   fulfillInvoiceSeats,
+  notifyOrderPlaced,
   prepareInvoiceData,
   toInvoiceView,
 } from "@/features/billing/core";
@@ -532,5 +533,70 @@ describe("fulfillInvoiceSeats", () => {
 
     expect(await seatsFor(invoice)).toHaveLength(free.quantity ?? 0);
     expect(markedFulfilled(invoice)).toBeUndefined();
+  });
+});
+
+describe("notifyOrderPlaced", () => {
+  const seedOrder = async () => {
+    const organization = await seedOrganization({
+      name: "Acme Corp",
+      stripeCustomerId: fake.stripe.seedCustomer({ name: "Acme Corp" }),
+    });
+    const { prices } = await seedPricedCourse();
+    const invoiceId = fake.stripe.seedInvoice(
+      organization.stripeCustomerId ?? "",
+      [{ priceId: prices.eur, quantity: 5 }],
+    );
+
+    return { organization, invoiceId };
+  };
+
+  it("records an order_placed event with the invoice total", async () => {
+    const { organization, invoiceId } = await seedOrder();
+    const invoice = await retrieveInvoice(invoiceId);
+
+    await notifyOrderPlaced({
+      organizationId: organization.id,
+      organizationName: "Acme Corp",
+      invoiceFinalizationPolicy: "MANUAL",
+      invoiceId,
+      quantity: 5,
+      productName: "Pro Course",
+    });
+
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([
+      {
+        type: "order_placed",
+        payload: {
+          type: "order_placed",
+          organizationName: "Acme Corp",
+          invoiceId,
+          productName: "Pro Course",
+          quantity: 5,
+          invoiceTotal: invoice.total,
+          currency: "eur",
+          invoiceFinalizationPolicy: "MANUAL",
+        },
+      },
+    ]);
+  });
+
+  it("does not fail the caller when retrieving the invoice throws", async () => {
+    const { organization, invoiceId } = await seedOrder();
+    fake.failNext(STRIPE_ROUTES.getInvoice, 1, 500, "stripe timeout");
+
+    await expect(
+      notifyOrderPlaced({
+        organizationId: organization.id,
+        organizationName: "Acme Corp",
+        invoiceFinalizationPolicy: "AUTOMATIC",
+        invoiceId,
+        quantity: 5,
+        productName: "Pro Course",
+      }),
+    ).resolves.toBeUndefined();
+    expect(await db.event.count()).toBe(0);
   });
 });
