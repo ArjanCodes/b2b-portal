@@ -202,7 +202,7 @@ export async function invoiceAcceptedQuote(
   return invoice;
 }
 
-export async function retrieveOpenQuoteOf(
+export async function retrieveQuoteOf(
   organization: Organization,
   quoteId: string,
 ): Promise<Stripe.Quote> {
@@ -212,6 +212,15 @@ export async function retrieveOpenQuoteOf(
   if (!quote || customerIdOf(quote) !== stripeCustomerId) {
     throw new DomainError("Quote not found");
   }
+
+  return quote;
+}
+
+export async function retrieveOpenQuoteOf(
+  organization: Organization,
+  quoteId: string,
+): Promise<Stripe.Quote> {
+  const quote = await retrieveQuoteOf(organization, quoteId);
 
   if (!isOpenQuote(quote)) {
     throw new DomainError("This quote is no longer open");

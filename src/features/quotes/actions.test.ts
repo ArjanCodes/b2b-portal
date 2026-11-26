@@ -398,6 +398,22 @@ describe("acceptQuoteAction", () => {
     expect(fake.stripe.getInvoice(quote?.invoice ?? "")?.status).toBe("draft");
   });
 
+  it("refuses a quote of another customer and leaves it open", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const other = await seedCustomerOrganization();
+    const quoteId = seedOpenQuote(other);
+
+    const result = await acceptQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBe("Quote not found");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+    expect(fake.stripe.listInvoices()).toEqual([]);
+  });
+
   it("fails when the organization does not exist and leaves the quote open", async () => {
     await signInAsSysAdmin();
     const organization = await seedCustomerOrganization();
@@ -429,6 +445,25 @@ describe("acceptQuoteAction", () => {
 });
 
 describe("cancelQuoteAction", () => {
+  it("refuses a quote of another customer and leaves it open", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const other = await seedCustomerOrganization();
+    const quoteId = fake.stripe.seedQuote({
+      customerId: other.stripeCustomerId ?? "",
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 3 }],
+    });
+
+    const result = await cancelQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBe("Quote not found");
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  });
+
   it("cancels the quote", async () => {
     await signInAsSysAdmin();
     const organization = await seedCustomerOrganization();
@@ -461,6 +496,25 @@ describe("cancelQuoteAction", () => {
 
     expect(result?.serverError).toBe("Unauthorized");
     expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+  });
+});
+
+describe.each([
+  ["acceptQuoteAction", acceptQuoteAction],
+  ["cancelQuoteAction", cancelQuoteAction],
+] as const)("%s", (_name, action) => {
+  it("refuses an empty quote id before any Stripe call", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const before = fake.requests().length;
+
+    const result = await action({
+      organizationId: organization.id,
+      quoteId: "",
+    });
+
+    expect(result?.validationErrors).toBeDefined();
+    expect(fake.requests()).toHaveLength(before);
   });
 });
 
