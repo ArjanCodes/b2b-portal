@@ -166,36 +166,46 @@ describe("scaleway client", () => {
 describe("teams client", () => {
   it("records an Adaptive Card on the fake when TEAMS_WEBHOOK_URL is set", async () => {
     await sendTeamsCard({
-      title: "Quote requested by Acme BV",
-      text: "Organization Acme BV has requested a quote for 10 seats of Pro Course.",
+      color: "accent",
+      title: "Quote requested",
+      summary: "Acme BV requested a quote for 10 seats of Pro Course.",
       facts: [
-        { label: "Organization", value: "Acme BV" },
-        { label: "Course", value: "Pro Course" },
-        { label: "Seats", value: "10" },
+        { title: "Organization", value: "Acme BV" },
+        { title: "Course", value: "Pro Course" },
+        { title: "Seats", value: "10" },
       ],
-      action: {
-        label: "Review draft quote",
-        url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
-      },
+      buttons: [
+        {
+          label: "View quote",
+          url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
+        },
+      ],
     });
 
     const card = fake.teams.lastCard();
 
     expect(fake.teams.cardCount).toBe(1);
-    expect(card?.version).toBe("1.4");
-    expect(card?.title).toBe("Quote requested by Acme BV");
-    expect(card?.facts).toEqual([
-      { title: "Organization", value: "Acme BV" },
-      { title: "Course", value: "Pro Course" },
-      { title: "Seats", value: "10" },
-    ]);
-    expect(card?.action).toEqual({
-      title: "Review draft quote",
-      url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
+    expect(card).toMatchObject({
+      version: "1.5",
+      style: "accent",
+      texts: [
+        "ⓘ",
+        "Quote requested",
+        "Acme BV requested a quote for 10 seats of Pro Course.",
+      ],
+      facts: [
+        { title: "Organization", value: "Acme BV" },
+        { title: "Course", value: "Pro Course" },
+        { title: "Seats", value: "10" },
+      ],
+      actions: [
+        {
+          title: "View quote",
+          url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
+          style: null,
+        },
+      ],
     });
-    expect(card?.actionUrl).toBe(
-      "https://dashboard.stripe.com/acct_test/quotes/qt_1",
-    );
   });
 
   it("swallows an injected fault on the Teams webhook route", async () => {
@@ -203,8 +213,9 @@ describe("teams client", () => {
 
     await expect(
       sendTeamsCard({
-        title: "Order placed",
-        text: "Should swallow 503",
+        color: "good",
+        title: "New order",
+        summary: "Should swallow 503",
       }),
     ).resolves.toBeUndefined();
 
