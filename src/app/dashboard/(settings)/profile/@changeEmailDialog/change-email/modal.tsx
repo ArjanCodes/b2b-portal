@@ -36,7 +36,7 @@ export const ChangeEmailModal = (props: Props) => {
       toastOnError: false,
       onSuccess: () => {
         setOpen(false);
-        router.back();
+        router.replace("/dashboard/profile");
       },
       onError: ({ serverError, form }) =>
         form.setError("code", {
@@ -48,7 +48,7 @@ export const ChangeEmailModal = (props: Props) => {
 
   const handleOpenChange = async () => {
     setOpen(false);
-    router.back();
+    router.replace("/dashboard/profile");
   };
 
   return (

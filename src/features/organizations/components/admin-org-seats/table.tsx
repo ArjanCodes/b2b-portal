@@ -57,7 +57,7 @@ const Toolbar = (props: { table: Table<SeatRow>; data: SeatRow[] }) => {
         <DataTableSearch
           table={table}
           placeholder="Search learner or email"
-          className="w-[260px] max-w-none"
+          className="w-full max-w-none sm:w-[260px]"
         />
       }
     >
@@ -183,7 +183,7 @@ export function SeatsTable(props: { data: SeatRow[]; organizationId: string }) {
       ]}
       initialColumnVisibility={{ kind: false }}
       rowClassName="h-[52px] hover:bg-muted-foreground/6 data-[state=selected]:bg-primary/6"
-      tableClassName={ADMIN_TABLE}
+      tableClassName={`${ADMIN_TABLE} max-md:[&_th:last-child]:w-[88px]!`}
       emptyState="No seats yet."
       countLabel="seats"
       toolbar={(table) => <Toolbar table={table} data={data} />}

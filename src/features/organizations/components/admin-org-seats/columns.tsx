@@ -14,6 +14,8 @@ import {
 } from "./selection";
 import type { SeatRow } from "./table";
 
+const DESKTOP_ONLY = "hidden md:table-cell";
+
 const checkboxClassName =
   "size-4 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-30";
 
@@ -76,7 +78,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     id: "course",
-    meta: { width: "auto" },
+    meta: { width: "auto", className: DESKTOP_ONLY },
     accessorFn: (seat) => seat.courseName,
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader column={column} label="Course" />,
@@ -95,11 +97,20 @@ export const columns: ColumnDef<SeatRow>[] = [
     cell: ({ row }) => {
       const { learner } = row.original;
 
+      const course = (
+        <p className="truncate text-[13px] text-muted-foreground md:hidden">
+          {row.original.courseName}
+        </p>
+      );
+
       if (!learner) {
         return (
-          <span className="text-sm text-muted-foreground italic">
-            Unassigned
-          </span>
+          <div className="min-w-0">
+            <span className="text-sm text-muted-foreground italic">
+              Unassigned
+            </span>
+            {course}
+          </div>
         );
       }
 
@@ -109,12 +120,14 @@ export const columns: ColumnDef<SeatRow>[] = [
           <p className="truncate text-[13px] text-muted-foreground">
             {learner.email}
           </p>
+          {course}
         </div>
       );
     },
   },
   {
     accessorKey: "assignedAt",
+    meta: { className: DESKTOP_ONLY },
     size: 120,
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader column={column} label="Assigned" />,
@@ -127,6 +140,7 @@ export const columns: ColumnDef<SeatRow>[] = [
   },
   {
     accessorKey: "expiresAt",
+    meta: { className: DESKTOP_ONLY },
     size: 190,
     enableGlobalFilter: false,
     header: ({ column }) => <SortHeader column={column} label="Expires" />,

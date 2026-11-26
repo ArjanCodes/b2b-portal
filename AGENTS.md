@@ -26,6 +26,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 
 ## Conventions and gotchas
 
+- Next.js 16 differs from older versions. Read the guide in `node_modules/next/dist/docs/` before you use a Next API. `agentRules: false` in `next.config.mjs` stops `next dev` from writing this rule into `AGENTS.md`.
 - Mutations use next-safe-action (`src/lib/safe-action.ts`).
 - `.gitignore` ignores `*.js`. Write config and code as `.ts` or `.mjs`.
 - `STRIPE_API_BASE_URL`, `KAJABI_API_BASE_URL` and `SCALEWAY_API_BASE_URL` exist only for the fakes. Keep them unset in real envs. An empty value counts as set.

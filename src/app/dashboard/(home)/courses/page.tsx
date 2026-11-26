@@ -58,7 +58,7 @@ export default async function Page({
       <Suspense
         key={filterOwned ? "filterOwned" : "showAll"}
         fallback={
-          <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
             {["s1", "s2", "s3", "s4", "s5", "s6"].map((key) => (
               <Skeleton className="h-[450px] w-full rounded-xl" key={key} />
             ))}

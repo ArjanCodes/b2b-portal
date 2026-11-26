@@ -39,7 +39,7 @@ export const TwoFactorAuthModal = (props: Props) => {
       successMessage: "Two factor authentication enabled",
       onSuccess: () => {
         setOpen(false);
-        router.back();
+        router.replace("/dashboard/profile");
       },
       onError: ({ serverError, form }) =>
         form.setError("code", {
@@ -51,7 +51,7 @@ export const TwoFactorAuthModal = (props: Props) => {
 
   const handleOpenChange = () => {
     setOpen(false);
-    router.back();
+    router.replace("/dashboard/profile");
   };
 
   return (

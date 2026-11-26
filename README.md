@@ -48,6 +48,8 @@ pnpm sandbox stop             # stop the app, the fakes and the database
 
 The details are in `.sandbox/demo.json`: the app URL, the fake services URL, the database URL and one entry per persona. Each persona has an email, a password, a session cookie and a landing page. The log is in `.sandbox/sandbox.log`.
 
+The app listens on `127.0.0.1` only. The sandbox refuses to start if `next dev` blocks its own assets for the app URL, because pages do not hydrate then.
+
 The app runs on port 3200, the fakes on 3202 and MongoDB on 27022. Set `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` or `SANDBOX_MONGO_PORT` to run a second sandbox from another worktree.
 
 The `default` scenario seeds these personas. All of them use the password `Sandbox-Passw0rd!`.
@@ -55,7 +57,7 @@ The `default` scenario seeds these personas. All of them use the password `Sandb
 | Persona | Email | Organization | Landing |
 |---|---|---|---|
 | sysadmin | sysadmin@sandbox.test | Sandbox Admin | `/admin` |
-| owner | owner@acme.test | Acme Learning (admin, approved, two courses with seats, two learners) | `/dashboard` |
+| owner | owner@acme.test | Acme Learning (admin, approved, two courses with seats, two learners, one paid and one draft invoice, one open quote) | `/dashboard` |
 | member | member@acme.test | Acme Learning (user) | `/dashboard` |
 | pending | pending@newco.test | Newco (admin, awaiting approval) | `/dashboard` |
 

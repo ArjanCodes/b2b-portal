@@ -54,9 +54,13 @@ test("creates a single learner and a cohort from a CSV, rejecting a malformed ro
   await expect(page.getByText("Learners created successfully")).toBeVisible();
 
   await page.reload();
-  await expect(page.getByText(singleEmail)).toBeVisible();
+  await expect(
+    page.getByText(singleEmail).filter({ visible: true }),
+  ).toBeVisible();
   for (const learner of cohort) {
-    await expect(page.getByText(learner.email)).toBeVisible();
+    await expect(
+      page.getByText(learner.email).filter({ visible: true }),
+    ).toBeVisible();
   }
 
   // A row with fewer fields than the header is rejected by the parser, so the

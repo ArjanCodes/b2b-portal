@@ -55,7 +55,7 @@ export {
   seedQuoteScenario,
   UNIT_AMOUNT,
 } from "./quotes";
-export { expectNoSidewaysScroll } from "./scroll";
+export { expectNoSidewaysScroll, findSidewaysOverflow } from "./scroll";
 export {
   assignSeat,
   backdateSeatAssignment,

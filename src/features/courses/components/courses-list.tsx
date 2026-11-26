@@ -43,7 +43,7 @@ export const CoursesList = async (props: Props) => {
   });
 
   return (
-    <div className="grid gap-4 lg:grid-cols-2 xl:grid-cols-3">
+    <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
       {courses.length === 0 && (
         <div>
           <p className="ml-2 text-muted-foreground">

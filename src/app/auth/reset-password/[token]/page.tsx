@@ -1,11 +1,8 @@
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
 import Link from "next/link";
 import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
-import { findPasswordResetToken } from "@/features/auth/db";
+import { isUsablePasswordResetToken } from "@/lib/auth/password-reset";
 import { redirectIfAuthenticated } from "@/lib/auth/rsc";
-import { isWithinExpirationDate } from "@/lib/helpers/date";
 
 type Props = {
   params: Promise<{
@@ -18,14 +15,7 @@ export default async function Page(props: Props) {
 
   await redirectIfAuthenticated();
 
-  const verificationToken = await findPasswordResetToken({
-    tokenHash: encodeHexLowerCase(sha256(new TextEncoder().encode(token))),
-  });
-
-  if (
-    !verificationToken ||
-    !isWithinExpirationDate(verificationToken.expiresAt)
-  ) {
+  if (!(await isUsablePasswordResetToken(token))) {
     return (
       <div className="mx-auto grid w-full max-w-[350px] gap-6 xl:max-w-[420px]">
         <div className="grid gap-2">

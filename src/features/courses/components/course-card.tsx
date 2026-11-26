@@ -64,7 +64,7 @@ export const CourseCard = async (props: Props) => {
 
   return (
     <Card
-      className="flex h-full flex-col"
+      className="flex h-full min-w-0 flex-col"
       id={id === config.onboarding.courseId ? "order-step2" : `card_${id}`}
     >
       <CardContent className="flex flex-col gap-4">
@@ -87,9 +87,11 @@ export const CourseCard = async (props: Props) => {
             </Link>
           </div>
         </div>
-        <div className="flex h-full flex-col gap-6">
-          <div className="space-y-2">
-            <CardTitle className="text-2xl font-bold">{name}</CardTitle>
+        <div className="flex h-full min-w-0 flex-col gap-6">
+          <div className="min-w-0 space-y-2">
+            <CardTitle className="wrap-break-word text-2xl font-bold">
+              {name}
+            </CardTitle>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
               {durationDays === null ? (
                 <InfinityIcon className="size-4" />
@@ -98,7 +100,7 @@ export const CourseCard = async (props: Props) => {
               )}
               {termLabel(durationDays)}
             </p>
-            <CardDescription className="text-base text-muted-foreground">
+            <CardDescription className="wrap-break-word text-base text-muted-foreground">
               {description}
             </CardDescription>
           </div>

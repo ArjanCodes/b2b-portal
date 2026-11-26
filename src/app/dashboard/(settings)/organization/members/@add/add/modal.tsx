@@ -31,14 +31,14 @@ export const InviteMemberModal = () => {
       errorMessage: "Failed to invite member",
       onSuccess: () => {
         setOpen(false);
-        router.back();
+        router.replace("/dashboard/organization/members");
       },
     },
   );
 
   const handleOpenChange = async () => {
     setOpen(false);
-    router.back();
+    router.replace("/dashboard/organization/members");
   };
 
   return (

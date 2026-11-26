@@ -12,7 +12,6 @@ import { Button } from "@/components/ui/button";
 import { FormControl, FormField, FormItem } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import type { AssignSeatActionInput } from "@/features/seats/schema";
-import { cn } from "@/lib/utils";
 import { LearnerComboboxInput } from "./combobox";
 
 type Props = {
@@ -42,59 +41,56 @@ export const AssignLine = (props: Props) => {
 
   return (
     <div
-      className="flex items-end gap-4"
+      className="flex items-end gap-2 sm:gap-4"
       id={index === 0 ? "seat-step4" : undefined}
     >
-      <FormField
-        control={form.control}
-        name={`seats.${index}.name`}
-        disabled={disabled}
-        render={({ field }) => (
-          <FormItem className="w-full">
-            <FormControl>
-              <LearnerComboboxInput
-                {...field}
-                learners={(learners || []).filter(
-                  (learner) =>
-                    !selectedLearners.includes(learner.name) ||
-                    learner.name === field.value,
-                )}
-                className="w-full"
-                placeholder="Name"
-                onCreateNew={() => {
-                  form.setValue(`seats.${index}.email`, "");
-                  ref.current?.focus();
-                }}
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
-      <FormField
-        control={form.control}
-        name={`seats.${index}.email`}
-        disabled={disabled}
-        render={({ field }) => (
-          <FormItem
-            className={cn(
-              "w-full",
-              index === fieldArray.fields.length - 1 ? "" : "mr-24",
-            )}
-          >
-            <FormControl>
-              <Input
-                type="email"
-                placeholder="Email address"
-                required
-                {...field}
-                ref={ref}
-              />
-            </FormControl>
-          </FormItem>
-        )}
-      />
+      <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:gap-4">
+        <FormField
+          control={form.control}
+          name={`seats.${index}.name`}
+          disabled={disabled}
+          render={({ field }) => (
+            <FormItem className="w-full">
+              <FormControl>
+                <LearnerComboboxInput
+                  {...field}
+                  learners={(learners || []).filter(
+                    (learner) =>
+                      !selectedLearners.includes(learner.name) ||
+                      learner.name === field.value,
+                  )}
+                  className="w-full"
+                  placeholder="Name"
+                  onCreateNew={() => {
+                    form.setValue(`seats.${index}.email`, "");
+                    ref.current?.focus();
+                  }}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+        <FormField
+          control={form.control}
+          name={`seats.${index}.email`}
+          disabled={disabled}
+          render={({ field }) => (
+            <FormItem className="w-full">
+              <FormControl>
+                <Input
+                  type="email"
+                  placeholder="Email address"
+                  required
+                  {...field}
+                  ref={ref}
+                />
+              </FormControl>
+            </FormItem>
+          )}
+        />
+      </div>
       {index === fieldArray.fields.length - 1 ? (
-        <div className="flex gap-2">
+        <div className="flex shrink-0 gap-1 sm:gap-2">
           <Button
             size="icon"
             variant="ghost"
@@ -120,7 +116,9 @@ export const AssignLine = (props: Props) => {
             <Trash2Icon className="size-4" />
           </Button>
         </div>
-      ) : null}
+      ) : (
+        <div className="w-[76px] shrink-0 sm:w-[88px]" />
+      )}
     </div>
   );
 };

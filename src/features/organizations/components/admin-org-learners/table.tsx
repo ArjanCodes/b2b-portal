@@ -31,11 +31,11 @@ export function Learners(props: {
       countLabel="learners"
       tableClassName={ADMIN_TABLE}
       toolbar={(table) => (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <DataTableSearch
             table={table}
             placeholder="Search name or email"
-            className="w-[260px]"
+            className="w-full sm:w-[260px]"
           />
           <CourseCombobox table={table} />
         </div>

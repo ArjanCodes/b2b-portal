@@ -107,14 +107,14 @@ export default async function Page(props: Props) {
         </Breadcrumb>
       </div>
       <div
-        className="grid items-center gap-8 p-2 pb-6 xl:grid-cols-2"
+        className="grid grid-cols-1 items-center gap-8 p-2 pb-6 xl:grid-cols-2"
         id="seat-step1"
       >
-        <div className="order-2 space-y-4 xl:order-1">
-          <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+        <div className="order-2 min-w-0 space-y-4 xl:order-1">
+          <h1 className="wrap-break-word text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
             {course.name}
           </h1>
-          <p className="text-base text-muted-foreground md:text-lg">
+          <p className="wrap-break-word text-base text-muted-foreground md:text-lg">
             {course.description}{" "}
             {markdownDescription && (
               <MarkdownDescriptionDialog

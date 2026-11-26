@@ -36,7 +36,7 @@ const TourCard: React.FC = () => {
   }
 
   return (
-    <Card className="max-w-vw w-96 rounded-3xl border-0">
+    <Card className="w-96 max-w-[calc(100vw-2rem)] rounded-3xl border-0">
       <CardHeader>
         <div className="flex w-full items-start justify-between">
           <div>

@@ -58,7 +58,7 @@ export const OverviewActions = (props: Props) => {
   const [deleteOpen, setDeleteOpen] = useState(false);
 
   return (
-    <div className="ml-auto flex flex-wrap items-center gap-2">
+    <div className="ml-auto flex max-w-full flex-wrap items-center gap-2">
       {activate}
       {courses.length > 0 ? (
         <CreateEmptySeats

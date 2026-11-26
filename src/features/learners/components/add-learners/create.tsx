@@ -114,11 +114,11 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
   const renderFormFields = useCallback(() => {
     return fields.map((field, index) => (
       <div
-        className="flex items-center gap-4"
+        className="flex items-center gap-2 sm:gap-4"
         key={field.id}
         id={index === 0 ? "learner-step3" : undefined}
       >
-        <div className="grid grow grid-cols-3 gap-4">
+        <div className="grid min-w-0 grow grid-cols-1 gap-2 sm:grid-cols-3 sm:gap-4">
           <FormField
             control={form.control}
             name={`learners.${index}.name`}
@@ -166,7 +166,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
           />
         </div>
 
-        <div className="ml-2 flex gap-2">
+        <div className="flex gap-1 sm:ml-2 sm:gap-2">
           <Button
             size="icon"
             variant="ghost"
