@@ -175,6 +175,7 @@ async function directOrder(c: Case) {
     lineItem: invoice.subtotal,
     discount,
     subtotal: invoice.total_excluding_tax,
+    tax: invoice.total - (invoice.total_excluding_tax ?? 0),
     automaticTax: invoice.automatic_tax.enabled,
   };
 }
@@ -198,8 +199,9 @@ async function customerQuote(c: Case) {
   return {
     currency: quote.currency,
     lineItem: quote.amount_subtotal,
-    discount: quote.amount_subtotal - quote.amount_total,
-    subtotal: quote.amount_total,
+    discount: quote.total_details.amount_discount,
+    subtotal: quote.amount_total - quote.total_details.amount_tax,
+    tax: quote.total_details.amount_tax,
     automaticTax: quote.automatic_tax.enabled,
   };
 }
@@ -213,5 +215,6 @@ describe("a customer quote costs the same as a direct order", () => {
 
     expect(quote).toEqual(order);
     expect(order.lineItem).toBe(UNIT_PRICE[c.currency] * c.quantity);
+    expect(order.tax).toBeGreaterThan(0);
   });
 });
