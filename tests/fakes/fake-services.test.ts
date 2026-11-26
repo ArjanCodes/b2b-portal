@@ -797,6 +797,12 @@ describe("unmatched paths", () => {
     );
     expect(scalewayMiss.status).toBe(404);
     expect(await scalewayMiss.json()).toMatchObject({ status_code: 404 });
+
+    const teamsMiss = await fetch(`${fake.url}/teams/unknown`);
+    expect(teamsMiss.status).toBe(404);
+    expect(await teamsMiss.json()).toMatchObject({
+      message: expect.any(String),
+    });
   });
 
   it("answers neutrally when no service owns the prefix", async () => {
@@ -917,5 +923,142 @@ describe("kajabi", () => {
     );
 
     expect(failed.status).toBe(502);
+  });
+});
+
+describe("teams", () => {
+  const validCardEnvelope = {
+    type: "message",
+    attachments: [
+      {
+        contentType: "application/vnd.microsoft.card.adaptive",
+        contentUrl: null,
+        content: {
+          $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+          type: "AdaptiveCard",
+          version: "1.5",
+          body: [
+            {
+              type: "Container",
+              style: "warning",
+              bleed: true,
+              spacing: "None",
+              items: [
+                {
+                  type: "ColumnSet",
+                  columns: [
+                    {
+                      type: "Column",
+                      width: "auto",
+                      items: [{ type: "TextBlock", text: "⚠" }],
+                    },
+                    {
+                      type: "Column",
+                      width: "stretch",
+                      items: [
+                        {
+                          type: "TextBlock",
+                          text: "Order needs approval",
+                          wrap: true,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              type: "TextBlock",
+              text: "Acme BV ordered 5 seats of Pro Course.",
+              wrap: true,
+            },
+            {
+              type: "FactSet",
+              facts: [
+                { title: "Organization", value: "Acme BV" },
+                { title: "Seats", value: "5" },
+              ],
+            },
+          ],
+          actions: [
+            {
+              type: "Action.OpenUrl",
+              title: "Finalize invoice",
+              url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+              style: "positive",
+            },
+          ],
+        },
+      },
+    ],
+  };
+
+  it("accepts a valid Adaptive Card envelope with 202 and records nested text, facts and actions", async () => {
+    const response = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+
+    expect(response.status).toBe(202);
+    expect(await response.text()).toBe("");
+    expect(response.headers.get("x-ms-workflow-run-id")).toBeTruthy();
+
+    expect(fake.teams.cardCount).toBe(1);
+    expect(fake.teams.lastCard()).toMatchObject({
+      version: "1.5",
+      style: "warning",
+      texts: [
+        "⚠",
+        "Order needs approval",
+        "Acme BV ordered 5 seats of Pro Course.",
+      ],
+      facts: [
+        { title: "Organization", value: "Acme BV" },
+        { title: "Seats", value: "5" },
+      ],
+      actions: [
+        {
+          title: "Finalize invoice",
+          url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+          style: "positive",
+        },
+      ],
+    });
+    expect(fake.requestCount("POST /teams/webhook")).toBe(1);
+  });
+
+  it("answers 202 for any JSON body like the real trigger and records nothing for non-card JSON", async () => {
+    const response = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ type: "message", attachments: [] }),
+    });
+
+    expect(response.status).toBe(202);
+    expect(fake.teams.cards()).toEqual([]);
+  });
+
+  it("injects faults on the Teams webhook route and clears cards on reset", async () => {
+    fake.failNext("POST /teams/webhook", 1, 503);
+
+    const failed = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+    expect(failed.status).toBe(503);
+    expect(fake.teams.cardCount).toBe(0);
+
+    const ok = await fetch(fake.teamsUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(validCardEnvelope),
+    });
+    expect(ok.status).toBe(202);
+    expect(fake.teams.cardCount).toBe(1);
+
+    fake.reset();
+    expect(fake.teams.cardCount).toBe(0);
   });
 });

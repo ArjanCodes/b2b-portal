@@ -5,7 +5,7 @@ import type { Context } from "hono";
 import { Hono } from "hono";
 import { type FormValue, parseFormEncoded } from "./encoding";
 import { KajabiFake } from "./kajabi-fake";
-import { KAJABI_PREFIX, type RouteKey } from "./routes";
+import { KAJABI_PREFIX, type RouteKey, TEAMS_PREFIX } from "./routes";
 import { ScalewayFake } from "./scaleway-fake";
 import {
   type FakeHandler,
@@ -15,6 +15,7 @@ import {
   splitRouteKey,
 } from "./service";
 import { StripeFake } from "./stripe";
+import { TeamsFake } from "./teams-fake";
 
 export type { FormValue } from "./encoding";
 export type {
@@ -32,6 +33,11 @@ export type {
   StripeProductSeed,
   StripePromotionCodeSeed,
 } from "./stripe";
+export type {
+  RecordedTeamsAction,
+  RecordedTeamsCard,
+  RecordedTeamsFact,
+} from "./teams-fake";
 
 /**
  * One in-process HTTP server emulating Stripe, Kajabi and Scaleway.
@@ -153,11 +159,13 @@ export class FakeServices {
   readonly stripe = new StripeFake();
   readonly kajabi = new KajabiFake();
   readonly scaleway = new ScalewayFake();
+  readonly teams = new TeamsFake();
 
   private readonly services: FakeService[] = [
     this.stripe,
     this.kajabi,
     this.scaleway,
+    this.teams,
   ];
   private readonly knownRoutes = new Set<string>(
     this.services.flatMap((service) => Object.keys(service.routes)),
@@ -317,6 +325,10 @@ export class FakeServices {
    */
   get scalewayUrl(): string {
     return this.url;
+  }
+
+  get teamsUrl(): string {
+    return `${this.url}${TEAMS_PREFIX}/webhook`;
   }
 
   /**

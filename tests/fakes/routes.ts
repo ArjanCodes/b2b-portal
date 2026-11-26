@@ -8,6 +8,7 @@
 
 export const KAJABI_PREFIX = "/kajabi/v1";
 export const SCALEWAY_TEM_PREFIX = "/transactional-email/v1alpha1";
+export const TEAMS_PREFIX = "/teams";
 
 export const STRIPE_ROUTES = {
   createCustomer: "POST /v1/customers",
@@ -59,9 +60,14 @@ export const SCALEWAY_ROUTES = {
   sendEmail: `POST ${SCALEWAY_TEM_PREFIX}/regions/:region/emails`,
 } as const;
 
+export const TEAMS_ROUTES = {
+  webhook: `POST ${TEAMS_PREFIX}/webhook`,
+} as const;
+
 type RouteValues<T> = T[keyof T];
 
 export type RouteKey =
   | RouteValues<typeof STRIPE_ROUTES>
   | RouteValues<typeof KAJABI_ROUTES>
-  | RouteValues<typeof SCALEWAY_ROUTES>;
+  | RouteValues<typeof SCALEWAY_ROUTES>
+  | RouteValues<typeof TEAMS_ROUTES>;

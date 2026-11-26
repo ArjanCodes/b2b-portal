@@ -1,3 +1,5 @@
+const KNOWN_ENVIRONMENTS = ["development", "devserver", "production"];
+
 export async function register() {
   if (process.env.NEXT_RUNTIME !== "nodejs") {
     return;
@@ -12,17 +14,34 @@ export async function register() {
     return;
   }
 
-  const missing = result.error.issues
-    .map((issue) => issue.path.join("."))
-    .join(", ");
-  const message = `Invalid or missing environment variables: ${missing}`;
+  const invalid = [
+    ...new Set(result.error.issues.map((issue) => issue.path.join("."))),
+  ];
+  const message = `Invalid or missing environment variables: ${invalid.join(", ")}`;
 
   try {
-    const { sendTeamsMessage } = await import("@/lib/integrations/teams");
-    await sendTeamsMessage(
-      "B2B portal: missing environment variables",
-      `The application failed to start because of invalid environment variables: <b>${missing}</b>`,
+    const { escapeMarkdown, sendTeamsCard } = await import(
+      "@/lib/integrations/teams"
     );
+    await sendTeamsCard({
+      color: "attention",
+      title: "Portal failed to start",
+      summary:
+        "The portal stopped at startup because environment validation failed. Fix the variables below and deploy again.",
+      facts: [
+        {
+          title: "Environment",
+          value:
+            KNOWN_ENVIRONMENTS.find(
+              (name) => name === process.env.APP_ENV?.trim(),
+            ) ?? "unknown",
+        },
+        {
+          title: "Invalid variables",
+          value: escapeMarkdown(invalid.join(", ")),
+        },
+      ],
+    });
   } catch (error) {
     console.error("Failed to send Teams notification for env error", error);
   }
