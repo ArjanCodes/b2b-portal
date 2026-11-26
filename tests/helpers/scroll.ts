@@ -55,7 +55,42 @@ export async function findSidewaysOverflow(page: Page) {
         break;
       }
     }
-    return [...new Set(offenders)].slice(0, 8);
+    const walker = document.createTreeWalker(
+      document.body,
+      NodeFilter.SHOW_TEXT,
+    );
+    const range = document.createRange();
+    for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+      range.selectNodeContents(node);
+      const rect = range.getBoundingClientRect();
+      if (rect.width === 0 || rect.right <= window.innerWidth + 1) continue;
+      let clipped = false;
+      for (let el = node.parentElement; el; el = el.parentElement) {
+        const style = getComputedStyle(el);
+        if (style.position === "fixed" || clips(style.overflowX)) {
+          clipped = true;
+          break;
+        }
+      }
+      if (clipped) continue;
+      offenders.push(
+        `text "${node.textContent?.trim().slice(0, 40)}" in ${describe(node.parentElement ?? document.body)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
+      );
+    }
+    if (offenders.length > 0) {
+      const wide = [...document.querySelectorAll("body *")].filter(
+        (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1,
+      );
+      const innermost = wide.filter(
+        (el) => !wide.some((other) => other !== el && el.contains(other)),
+      );
+      for (const el of innermost.slice(0, 4)) {
+        offenders.push(
+          `${describe(el)} holds ${el.scrollWidth} in ${el.clientWidth}: "${el.textContent?.trim().slice(0, 40)}"`,
+        );
+      }
+    }
+    return [...new Set(offenders)].slice(0, 12);
   });
 }
 
