@@ -137,6 +137,7 @@ export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
             {
               type: "Column",
               width: "stretch",
+              verticalContentAlignment: "Center",
               items: [
                 {
                   type: "TextBlock",

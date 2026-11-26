@@ -96,6 +96,7 @@ describe("buildTeamsCard", () => {
                       {
                         type: "Column",
                         width: "stretch",
+                        verticalContentAlignment: "Center",
                         items: [
                           {
                             type: "TextBlock",
