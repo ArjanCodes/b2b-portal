@@ -33,15 +33,22 @@ export const SeatsTable = (props: Props) => {
       <TableHeader>
         <TableRow>
           <TableHead>Course</TableHead>
-          <TableHead>Assigned</TableHead>
+          <TableHead className="hidden md:table-cell">Assigned</TableHead>
           <TableHead className="text-right">Access</TableHead>
         </TableRow>
       </TableHeader>
       <TableBody>
         {seats.map((seat) => (
           <TableRow key={seat.id}>
-            <TableCell className="font-medium">{seat.course.name}</TableCell>
-            <TableCell>{formatDateTimeShort(seat.assignedAt)}</TableCell>
+            <TableCell className="font-medium">
+              {seat.course.name}
+              <div className="mt-0.5 font-normal text-muted-foreground text-xs md:hidden">
+                Assigned {formatDateTimeShort(seat.assignedAt)}
+              </div>
+            </TableCell>
+            <TableCell className="hidden md:table-cell">
+              {formatDateTimeShort(seat.assignedAt)}
+            </TableCell>
             <TableCell>
               <SeatAccess
                 seat={seat}

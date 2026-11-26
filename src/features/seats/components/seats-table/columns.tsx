@@ -6,6 +6,8 @@ import { formatDateTimeShort } from "@/lib/helpers/date";
 import type { Seat } from "./table";
 import { UnassignSeat } from "./unassign";
 
+const DESKTOP_ONLY = { className: "hidden md:table-cell" };
+
 export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     accessorKey: "name",
@@ -21,11 +23,20 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
       );
     },
     cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.getValue("name")}</div>
+      <div className="min-w-0 md:ml-4">
+        <div className="capitalize">{row.original.name}</div>
+        <div className="mt-0.5 break-all text-muted-foreground text-xs lowercase md:hidden">
+          {row.original.email}
+        </div>
+        <div className="mt-0.5 text-muted-foreground text-xs md:hidden">
+          Assigned {formatDateTimeShort(row.original.assignedAt)}
+        </div>
+      </div>
     ),
   },
   {
     accessorKey: "email",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button
@@ -41,6 +52,7 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   },
   {
     accessorKey: "assignedAt",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button

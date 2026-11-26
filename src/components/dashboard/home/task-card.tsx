@@ -63,7 +63,7 @@ export const TaskCard = (props: Props) => {
               )}
               onClick={() => !disabled && router.push(href)}
             >
-              <CardHeader className="flex w-full flex-row items-center gap-4">
+              <CardHeader className="flex w-full flex-row items-center gap-4 max-sm:p-4">
                 <DynamicIcon
                   name={icon}
                   className="size-6 shrink-0 text-primary"
@@ -78,7 +78,7 @@ export const TaskCard = (props: Props) => {
                   </CardDescription>
                 </div>
               </CardHeader>
-              <CardFooter className="pt-6">
+              <CardFooter className="pt-6 max-sm:p-4 max-sm:pl-0">
                 <Button
                   variant="secondary"
                   size="icon"

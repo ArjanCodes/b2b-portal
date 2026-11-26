@@ -10,6 +10,8 @@ import {
 import { DeleteLearner } from "./delete";
 import type { Learner } from "./table";
 
+const DESKTOP_ONLY = { className: "hidden md:table-cell" };
+
 export const columns: ColumnDef<Learner>[] = [
   {
     accessorKey: "name",
@@ -24,12 +26,27 @@ export const columns: ColumnDef<Learner>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.getValue("name")}</div>
-    ),
+    cell: ({ row }) => {
+      const { name, email, courses } = row.original;
+
+      return (
+        <div className="min-w-0 md:ml-4">
+          <div className="capitalize">{name}</div>
+          <div className="mt-0.5 break-all text-muted-foreground text-xs lowercase md:hidden">
+            {email}
+          </div>
+          {courses.length > 0 ? (
+            <div className="mt-0.5 text-muted-foreground text-xs md:hidden">
+              {courses.join(", ")}
+            </div>
+          ) : null}
+        </div>
+      );
+    },
   },
   {
     accessorKey: "email",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button
@@ -45,6 +62,7 @@ export const columns: ColumnDef<Learner>[] = [
   },
   {
     accessorKey: "courses",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button

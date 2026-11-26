@@ -5,7 +5,7 @@ const VIEWPORTS = [
   { name: "mobile", width: 375, height: 667 },
 ];
 
-async function findSidewaysOverflow(page: Page) {
+export async function findSidewaysOverflow(page: Page) {
   return page.evaluate(() => {
     const offenders: string[] = [];
     const describe = (el: Element) =>
@@ -16,6 +16,7 @@ async function findSidewaysOverflow(page: Page) {
     }
     const clips = (value: string) => ["hidden", "clip"].includes(value);
     for (const el of document.querySelectorAll("body *")) {
+      if (el instanceof SVGElement && el.ownerSVGElement) continue;
       const style = getComputedStyle(el);
       if (style.display === "none" || style.position === "fixed") continue;
       if (

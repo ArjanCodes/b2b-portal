@@ -23,7 +23,9 @@ import { ImpersonateUser } from "./impersonate";
 import { ReinviteUser } from "./reinvite";
 import { ResetUserPassword } from "./reset-password";
 
-const GRID = "grid-cols-[minmax(0,1fr)_150px_120px_160px_256px]";
+const GRID =
+  "grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 xl:grid-cols-[minmax(0,1fr)_150px_120px_160px_256px]";
+const HEADER = `hidden xl:grid ${GRID}`;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
@@ -72,12 +74,17 @@ const UserRow = (props: {
           </p>
         </div>
       </div>
-      <span className="text-sm">{row.role}</span>
-      <StatusPill tone={STATUS_TONES[row.status]}>{row.status}</StatusPill>
-      <RowDate>
+      <span className="order-3 text-sm xl:order-none">{row.role}</span>
+      <StatusPill
+        tone={STATUS_TONES[row.status]}
+        className="order-2 justify-self-end xl:order-none xl:justify-self-auto"
+      >
+        {row.status}
+      </StatusPill>
+      <RowDate className="order-4 text-right xl:order-none xl:text-left">
         {invited ? "Invited" : "Joined"} {formatDateShort(row.date)}
       </RowDate>
-      <div className="flex justify-end gap-0.5">
+      <div className="order-5 col-span-2 flex justify-end gap-0.5 empty:hidden xl:order-none xl:col-span-1 xl:empty:flex">
         {row.isSysAdmin ? null : (
           <>
             {invited ? (
@@ -181,7 +188,7 @@ export const OrganizationUsers = async (props: Props) => {
         title="Users"
         count={rows.length}
         columns={{
-          className: GRID,
+          className: HEADER,
           headers: ["User", "Role", "Status", "Joined", ""],
         }}
         empty={<EmptyRow>No users yet.</EmptyRow>}

@@ -26,7 +26,7 @@ export const SeatAccess = (props: Props) => {
 
   if (canUndoAssignment(seat.assignedAt)) {
     return (
-      <div className="flex items-center justify-end gap-3">
+      <div className="flex flex-wrap items-center justify-end gap-x-3 gap-y-1">
         <span className="whitespace-nowrap text-sm text-muted-foreground">
           {undoTimeLeftLabel(seat.assignedAt)}
         </span>

@@ -73,7 +73,9 @@ const Group = (props: {
 );
 
 const Pair = (props: { children: React.ReactNode }) => (
-  <div className="grid grid-cols-2 gap-x-4 gap-y-3.5">{props.children}</div>
+  <div className="grid grid-cols-1 gap-x-4 gap-y-3.5 sm:grid-cols-2">
+    {props.children}
+  </div>
 );
 
 const Suffix = (props: { children: React.ReactNode }) => (

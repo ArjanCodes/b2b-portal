@@ -64,7 +64,9 @@ export const CustomerQuotesTable = (props: {
           <TableHead>Quote</TableHead>
           <TableHead className="hidden md:table-cell">Status</TableHead>
           <TableHead className="hidden md:table-cell">Expires</TableHead>
-          <TableHead className="text-right">Total</TableHead>
+          <TableHead className="hidden text-right md:table-cell">
+            Total
+          </TableHead>
           <TableHead>
             <span className="sr-only">Actions</span>
           </TableHead>
@@ -92,6 +94,9 @@ export const CustomerQuotesTable = (props: {
                   </Badge>
                   <span>Expires {formatUnixDateShort(quote.expiresAt)}</span>
                 </div>
+                <div className="mt-1 font-medium tabular-nums md:hidden">
+                  {formatCurrencyFromCents(quote.amountTotal, quote.currency)}
+                </div>
               </TableCell>
               <TableCell className="hidden md:table-cell">
                 <Badge variant={STATUS_VARIANTS[quote.statusLabel]}>
@@ -101,7 +106,7 @@ export const CustomerQuotesTable = (props: {
               <TableCell className="hidden md:table-cell">
                 {formatUnixDateShort(quote.expiresAt)}
               </TableCell>
-              <TableCell className="whitespace-nowrap text-right tabular-nums">
+              <TableCell className="hidden whitespace-nowrap text-right tabular-nums md:table-cell">
                 {formatCurrencyFromCents(quote.amountTotal, quote.currency)}
               </TableCell>
               <TableCell>
