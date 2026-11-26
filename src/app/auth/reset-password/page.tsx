@@ -6,7 +6,7 @@ export default async function Page() {
   await redirectIfAuthenticated();
 
   return (
-    <div className="mx-auto grid w-[350px] gap-6 xl:w-[410px]">
+    <div className="mx-auto grid w-full max-w-[350px] gap-6 xl:max-w-[410px]">
       <div className="grid gap-2">
         <h1 className="text-center text-2xl font-bold">
           Request a password reset
