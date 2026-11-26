@@ -43,6 +43,7 @@ const InvoiceAction = ({ invoice }: { invoice: InvoiceView }) => {
 export const columns: ColumnDef<InvoiceView>[] = [
   {
     accessorKey: "firstLineDescription",
+    meta: { className: "max-md:w-full" },
     header: ({ column }) => {
       return (
         <Button

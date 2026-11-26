@@ -11,6 +11,7 @@ const DESKTOP_ONLY = { className: "hidden md:table-cell" };
 export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     accessorKey: "name",
+    meta: { className: "max-md:w-full" },
     header: ({ column }) => {
       return (
         <Button

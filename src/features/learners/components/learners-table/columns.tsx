@@ -15,6 +15,7 @@ const DESKTOP_ONLY = { className: "hidden md:table-cell" };
 export const columns: ColumnDef<Learner>[] = [
   {
     accessorKey: "name",
+    meta: { className: "max-md:w-full" },
     header: ({ column }) => {
       return (
         <Button

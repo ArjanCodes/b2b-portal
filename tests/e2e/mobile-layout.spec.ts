@@ -150,6 +150,7 @@ test("the 2FA setup dialog fits a 375x667 screen and scrolls inside it", async (
     ratio: 1,
   });
   if (SHOTS) {
+    await page.waitForTimeout(500);
     await page.screenshot({ path: `${SHOTS}/2fa-dialog-mobile.png` });
   }
 
