@@ -1,4 +1,5 @@
 import type { Stripe } from "stripe";
+import { customerOrderStatus } from "@/features/billing/status";
 import { euCountries } from "@/lib/helpers/country";
 
 const NL_VAT_RATE = 0.21;
@@ -39,18 +40,16 @@ export function toOrderConfirmation(invoice: Stripe.Invoice) {
     number: invoice.number,
     createdAt: invoice.created,
     currency: invoice.currency,
-    statusLabel:
-      invoice.status === "open" || invoice.status === "draft"
-        ? "in review"
-        : invoice.status,
+    inReview: invoice.status === "draft" || invoice.status === null,
+    statusLabel: customerOrderStatus(invoice.status),
     lineItems: invoice.lines.data.map((item) => ({
       description: item.description,
       quantity: item.quantity,
       amount: item.amount,
     })),
-    discounts: (invoice.total_discount_amounts ?? []).map((discount) => ({
-      amount: discount.amount,
-    })),
+    discounts: (invoice.total_discount_amounts ?? [])
+      .filter((discount) => discount.amount > 0)
+      .map((discount) => ({ amount: discount.amount })),
     tax: (invoice.total_taxes ?? []).reduce((sum, tax) => sum + tax.amount, 0),
     total: invoice.total,
   };

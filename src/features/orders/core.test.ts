@@ -1,5 +1,6 @@
+import type Stripe from "stripe";
 import { describe, expect, it } from "vitest";
-import { calculateTax } from "@/features/orders/core";
+import { calculateTax, toOrderConfirmation } from "@/features/orders/core";
 
 describe("calculateTax", () => {
   it("applies 21% exclusive VAT for NL", () => {
@@ -39,5 +40,47 @@ describe("calculateTax", () => {
       amountTotal: 10_000,
       tax: { amount: 0, pct: 0, type: "zero-rated" },
     });
+  });
+});
+
+describe("toOrderConfirmation", () => {
+  const invoice = (overrides: Partial<Stripe.Invoice>) =>
+    ({
+      number: null,
+      created: 1_700_000_000,
+      currency: "eur",
+      status: "draft",
+      lines: { data: [] },
+      total_discount_amounts: [],
+      total_taxes: [],
+      total: 0,
+      ...overrides,
+    }) as unknown as Stripe.Invoice;
+
+  it("marks a draft as in review with the customer status name", () => {
+    const order = toOrderConfirmation(invoice({ status: "draft" }));
+
+    expect(order.inReview).toBe(true);
+    expect(order.statusLabel).toBe("In review");
+  });
+
+  it("does not mark a finalized invoice as in review", () => {
+    const order = toOrderConfirmation(invoice({ status: "open" }));
+
+    expect(order.inReview).toBe(false);
+    expect(order.statusLabel).toBe("Awaiting payment");
+  });
+
+  it("leaves out discounts of zero", () => {
+    const order = toOrderConfirmation(
+      invoice({
+        total_discount_amounts: [
+          { amount: 0, discount: "di_zero" },
+          { amount: 12_500, discount: "di_real" },
+        ],
+      }),
+    );
+
+    expect(order.discounts).toEqual([{ amount: 12_500 }]);
   });
 });

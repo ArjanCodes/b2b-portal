@@ -1,4 +1,5 @@
 import type Stripe from "stripe";
+import { getCountry } from "@/config/countries";
 
 type Props = {
   name: string | null | undefined;
@@ -27,7 +28,11 @@ export const OrganizationDetails = (props: Props) => {
           <span>
             {address?.city}, {address?.state} {address?.postal_code}
           </span>
-          <span>{address?.country}</span>
+          <span>
+            {address?.country
+              ? (getCountry(address.country)?.name ?? address.country)
+              : null}
+          </span>
         </address>
       </div>
     </div>

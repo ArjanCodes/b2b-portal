@@ -3,18 +3,17 @@ import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import type { InvoiceView } from "@/features/billing/core";
-import { formatUnixDateShort } from "@/lib/helpers/date";
+import { customerOrderStatus } from "@/features/billing/status";
+import { formatUnixDate } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
 const DESKTOP_ONLY = { className: "hidden md:table-cell" };
 
 const InvoiceStatus = ({ invoice }: { invoice: InvoiceView }) =>
-  invoice.status === "open" ? (
-    invoice.dueDate ? (
-      <span>Due on {formatUnixDateShort(invoice.dueDate)}</span>
-    ) : null
+  invoice.status === "open" && invoice.dueDate ? (
+    <span>Due on {formatUnixDate(invoice.dueDate)}</span>
   ) : (
-    <span className="capitalize">{invoice.status}</span>
+    <span>{customerOrderStatus(invoice.status)}</span>
   );
 
 const InvoiceAction = ({ invoice }: { invoice: InvoiceView }) => {
@@ -64,7 +63,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
             {invoice.firstLineDescription}
           </div>
           <div className="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground text-xs md:hidden">
-            <span>{formatUnixDateShort(invoice.createdAt)}</span>
+            <span>{formatUnixDate(invoice.createdAt)}</span>
             <InvoiceStatus invoice={invoice} />
           </div>
           {invoice.reference ? (
@@ -118,7 +117,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
     cell: ({ row }) => {
       const { createdAt } = row.original;
       if (!createdAt) return null;
-      return <div className="capitalize">{formatUnixDateShort(createdAt)}</div>;
+      return <div>{formatUnixDate(createdAt)}</div>;
     },
   },
   {

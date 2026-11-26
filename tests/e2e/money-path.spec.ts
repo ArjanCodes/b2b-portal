@@ -77,16 +77,8 @@ async function seedOrderableCourse(
   };
 }
 
-const BREAKDOWN_ROW = {
-  lineItem: 1,
-  discount: 2,
-  subtotal: 3,
-  tax: 4,
-  total: 5,
-} as const;
-
-function breakdownRow(page: Page, courseId: string, index: number): Locator {
-  return page.locator(`#purchase_${courseId}_breakdown > li`).nth(index);
+function breakdownRows(page: Page, courseId: string): Locator {
+  return page.locator(`#purchase_${courseId}_breakdown > li`);
 }
 
 async function expectRow(row: Locator, label: string, amount: string) {
@@ -97,8 +89,8 @@ async function expectRow(row: Locator, label: string, amount: string) {
 type BreakdownExpectation = {
   lineItemLabel: string;
   lineItem: string;
-  discountLabel: string;
-  discount: string;
+  /** Left out when no discount applies: the row is then hidden. */
+  discount?: { label: string; amount: string };
   subtotal: string;
   taxLabel: string;
   tax: string;
@@ -110,21 +102,21 @@ async function expectBreakdown(
   courseId: string,
   expected: BreakdownExpectation,
 ) {
-  const row = (index: number) => breakdownRow(page, courseId, index);
+  const rows = breakdownRows(page, courseId);
+  const amounts = [
+    [expected.lineItemLabel, expected.lineItem],
+    ...(expected.discount
+      ? [[expected.discount.label, expected.discount.amount]]
+      : []),
+    ["Subtotal", expected.subtotal],
+    [expected.taxLabel, expected.tax],
+    ["Total", expected.total],
+  ];
 
-  await expectRow(
-    row(BREAKDOWN_ROW.lineItem),
-    expected.lineItemLabel,
-    expected.lineItem,
-  );
-  await expectRow(
-    row(BREAKDOWN_ROW.discount),
-    expected.discountLabel,
-    expected.discount,
-  );
-  await expectRow(row(BREAKDOWN_ROW.subtotal), "Subtotal", expected.subtotal);
-  await expectRow(row(BREAKDOWN_ROW.tax), expected.taxLabel, expected.tax);
-  await expectRow(row(BREAKDOWN_ROW.total), "Total", expected.total);
+  await expect(rows).toHaveCount(amounts.length + 1);
+  for (const [index, [label, amount]] of amounts.entries()) {
+    await expectRow(rows.nth(index + 1), label, amount);
+  }
 }
 
 async function setQuantity(page: Page, quantity: number) {
@@ -185,19 +177,17 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
     `${seeded.orderUrl}/confirmation/${invoice.id.replace("in_", "")}`,
   );
   await expect(
-    page.getByRole("heading", { name: "Order Confirmed" }),
+    page.getByRole("heading", { name: "Order received" }),
   ).toBeVisible();
-  await expect(page.getByText("in review")).toBeVisible();
+  await expect(page.getByText("In review", { exact: true })).toBeVisible();
 
   // The invoice is left as a draft (`invoiceFinalizationPolicy: MANUAL`), so
-  // Stripe has not assigned a number yet: the row says so rather than showing
-  // an empty value.
+  // Stripe has not assigned a number yet: the row is hidden.
   expect(invoice.number).toBeNull();
+  await expect(page.getByText("Order number:", { exact: true })).toHaveCount(0);
   await expect(
-    page
-      .getByText("Order number:", { exact: true })
-      .locator("xpath=following-sibling::span"),
-  ).toHaveText("Pending");
+    page.getByRole("link", { name: "View billing history" }),
+  ).toBeVisible();
 
   // The description is Stripe's, not the app's; only the quantity and the
   // amount are the app's contract here.
@@ -254,8 +244,6 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 4,
     lineItemLabel: ", 4 seats (excl. tax)",
     lineItem: "€1,000.00",
-    discountLabel: "Discount",
-    discount: "-€0.00",
     subtotal: "€1,000.00",
     taxLabel: "Tax (21%)",
     tax: "€210.00",
@@ -265,8 +253,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 5,
     lineItemLabel: ", 5 seats (excl. tax)",
     lineItem: "€1,250.00",
-    discountLabel: "Volume Discount (10%)",
-    discount: "-€125.00",
+    discount: { label: "Volume Discount (10%)", amount: "-€125.00" },
     subtotal: "€1,125.00",
     taxLabel: "Tax (21%)",
     tax: "€236.25",
@@ -276,8 +263,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 9,
     lineItemLabel: ", 9 seats (excl. tax)",
     lineItem: "€2,250.00",
-    discountLabel: "Volume Discount (10%)",
-    discount: "-€225.00",
+    discount: { label: "Volume Discount (10%)", amount: "-€225.00" },
     subtotal: "€2,025.00",
     taxLabel: "Tax (21%)",
     tax: "€425.25",
@@ -287,8 +273,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 10,
     lineItemLabel: ", 10 seats (excl. tax)",
     lineItem: "€2,500.00",
-    discountLabel: "Volume Discount (15%)",
-    discount: "-€375.00",
+    discount: { label: "Volume Discount (15%)", amount: "-€375.00" },
     subtotal: "€2,125.00",
     taxLabel: "Tax (21%)",
     tax: "€446.25",
@@ -298,8 +283,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 24,
     lineItemLabel: ", 24 seats (excl. tax)",
     lineItem: "€6,000.00",
-    discountLabel: "Volume Discount (15%)",
-    discount: "-€900.00",
+    discount: { label: "Volume Discount (15%)", amount: "-€900.00" },
     subtotal: "€5,100.00",
     taxLabel: "Tax (21%)",
     tax: "€1,071.00",
@@ -309,8 +293,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     quantity: 25,
     lineItemLabel: ", 25 seats (excl. tax)",
     lineItem: "€6,250.00",
-    discountLabel: "Volume Discount (20%)",
-    discount: "-€1,250.00",
+    discount: { label: "Volume Discount (20%)", amount: "-€1,250.00" },
     subtotal: "€5,000.00",
     taxLabel: "Tax (21%)",
     tax: "€1,050.00",
@@ -351,6 +334,7 @@ const TAX_REGIME_CASES = [
   {
     name: "NL charges 21% VAT on the discounted subtotal",
     country: "NL",
+    countryName: "Netherlands",
     lineItemSuffix: " (excl. tax)",
     taxLabel: "Tax (21%)",
     tax: "€105.00",
@@ -359,6 +343,7 @@ const TAX_REGIME_CASES = [
   {
     name: "another EU country is reverse-charged at zero",
     country: "DE",
+    countryName: "Germany",
     lineItemSuffix: "",
     taxLabel: "Reverse charge (VAT 0%)",
     tax: "€0.00",
@@ -367,6 +352,7 @@ const TAX_REGIME_CASES = [
   {
     name: "a country outside the EU is zero-rated",
     country: "US",
+    countryName: "United States",
     lineItemSuffix: "",
     taxLabel: "Zero-rated (VAT 0%)",
     tax: "€0.00",
@@ -388,15 +374,15 @@ for (const regime of TAX_REGIME_CASES) {
     await expectBreakdown(page, seeded.course.id, {
       lineItemLabel: `${seeded.course.name}, 2 seats${regime.lineItemSuffix}`,
       lineItem: "€500.00",
-      discountLabel: "Discount",
-      discount: "-€0.00",
       subtotal: "€500.00",
       taxLabel: regime.taxLabel,
       tax: regime.tax,
       total: regime.total,
     });
 
-    await expect(page.getByText(regime.country, { exact: true })).toBeVisible();
+    await expect(
+      page.getByText(regime.countryName, { exact: true }),
+    ).toBeVisible();
   });
 }
 
@@ -440,7 +426,7 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
   await expect(page.getByText("Failed to create order")).toBeVisible();
   await expect(page).toHaveURL(seeded.orderUrl);
   await expect(
-    page.getByRole("heading", { name: "Order Confirmed" }),
+    page.getByRole("heading", { name: /^Order (received|confirmed)$/ }),
   ).toHaveCount(0);
 
   expect(fake.lastRequest(STRIPE_ROUTES.createInvoice)?.injectedFailure).toBe(
@@ -488,8 +474,6 @@ test("a USD organization orders in dollars and gets the seats on fulfillment", a
   await expectBreakdown(page, seeded.course.id, {
     lineItemLabel: `${seeded.course.name}, 2 seats`,
     lineItem: "$600.00",
-    discountLabel: "Discount",
-    discount: "-$0.00",
     subtotal: "$600.00",
     taxLabel: "Zero-rated (VAT 0%)",
     tax: "$0.00",
