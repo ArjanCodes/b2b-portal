@@ -57,6 +57,7 @@ export {
 } from "./quotes";
 export { expectNoSidewaysScroll } from "./scroll";
 export {
+  assignSeat,
   backdateSeatAssignment,
   daysAgo,
   hoursAgo,
