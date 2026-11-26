@@ -1,35 +1,34 @@
 "use client";
-import { Loader2Icon, Trash2Icon } from "lucide-react";
-import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
+import { Trash2Icon } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
 import { deleteApiKeyAction } from "@/features/organizations/actions/api-keys";
+import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 export const DeleteApiKey = () => {
-  const { isExecuting, executeAsync } = useAction(deleteApiKeyAction, {
-    onSuccess: () => {
-      toast.success("API Key deleted");
+  const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
+    deleteApiKeyAction,
+    {
+      successMessage: "API Key deleted",
+      errorMessage: "Failed to delete API Key",
     },
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to delete API Key");
-    },
-  });
+  );
 
   return (
-    <Button
-      variant="destructive"
-      className="w-full"
-      onClick={async () => {
-        await executeAsync();
-      }}
-      disabled={isExecuting}
-    >
-      {isExecuting ? (
-        <Loader2Icon className="mr-2 size-4 animate-spin" />
-      ) : (
-        <Trash2Icon className="mr-2 size-4" />
-      )}
-      Delete API Key
-    </Button>
+    <ConfirmActionDialog
+      open={open}
+      onOpenChange={setOpen}
+      title="Delete the API key?"
+      description="Every integration that uses this key stops working at once. You cannot undo this. You can generate a new key afterwards."
+      confirmLabel="Delete API Key"
+      isExecuting={isExecuting}
+      onConfirm={() => executeAsync()}
+      trigger={
+        <Button variant="destructive" className="w-full" disabled={isExecuting}>
+          <Trash2Icon className="mr-2 size-4" />
+          Delete API Key
+        </Button>
+      }
+    />
   );
 };

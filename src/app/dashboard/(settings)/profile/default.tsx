@@ -1,7 +1,7 @@
-import { notFound } from "next/navigation";
+import { redirect } from "next/navigation";
 
 const DefaultPage = () => {
-  notFound();
+  redirect("/dashboard/profile");
 };
 
 export default DefaultPage;

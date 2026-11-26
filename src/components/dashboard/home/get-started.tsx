@@ -55,18 +55,9 @@ export const GetStarted = (props: Props) => {
       learners.length ? null : (
         <TaskCard
           title="Create first learner"
-          description="To get started, create your first learner. Your account needs to be approved before you can create a learner."
+          description="Add the people who will take your courses. You can do this while your account is in review."
           icon="graduation-cap"
           href="/dashboard/learners"
-          disabled={
-            !completedOnboardingTours.includes("ORDER") ||
-            !isActiveOrg(organization)
-          }
-          disabledMessage={
-            isActiveOrg(organization)
-              ? "Please order a course first."
-              : "Your organization is currently in review."
-          }
         />
       )}
 
