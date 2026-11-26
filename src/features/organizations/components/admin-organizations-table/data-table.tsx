@@ -29,11 +29,11 @@ export function OrganizationsDataTable({
       countLabel="organizations"
       tableClassName={ADMIN_TABLE}
       toolbar={(table) => (
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           <DataTableSearch
             table={table}
             placeholder="Filter by name or admin email"
-            className="w-80"
+            className="w-full sm:w-80"
           />
           {table.getColumn("status") && (
             <DataTableFacetedFilter

@@ -29,6 +29,7 @@ export const HamburgerMenuLink = (props: Props) => {
         active && "bg-muted text-foreground",
       )}
       target={target}
+      aria-current={active ? "page" : undefined}
       prefetch={target !== "_blank"}
       {...rest}
     >

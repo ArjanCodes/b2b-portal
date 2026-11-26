@@ -14,8 +14,12 @@ export const OpenInStripe = (props: { href: string }) => (
   <RowActionLink icon={ExternalLink} label="Open in Stripe" href={props.href} />
 );
 
-export const RowNumber = (props: { children: string; caption?: string }) => (
-  <div className="min-w-0">
+export const RowNumber = (props: {
+  children: string;
+  caption?: string;
+  className?: string;
+}) => (
+  <div className={cn("min-w-0", props.className)}>
     {props.children ? (
       <p className="truncate text-[13px] text-secondary-foreground uppercase tabular-nums">
         {props.children}
@@ -33,11 +37,12 @@ export const RowOrganization = (props: {
   organization: { name: string; href: string } | null;
   customerId?: string | null;
   detail?: string;
+  className?: string;
 }) => {
-  const { organization, customerId, detail } = props;
+  const { organization, customerId, detail, className } = props;
 
   return (
-    <div className="min-w-0">
+    <div className={cn("min-w-0", className)}>
       {organization ? (
         <Link
           href={organization.href}
@@ -62,8 +67,9 @@ export const RowAmount = (props: {
   currency: string;
   caption?: string;
   align?: "left" | "right";
+  className?: string;
 }) => (
-  <div className={cn(props.align === "right" && "text-right")}>
+  <div className={cn(props.align === "right" && "text-right", props.className)}>
     <p className="text-sm tabular-nums">
       {formatCurrencyFromCents(props.amount, props.currency)}
     </p>
@@ -73,8 +79,13 @@ export const RowAmount = (props: {
   </div>
 );
 
-export const RowDate = (props: { children: React.ReactNode }) => (
-  <span className="text-[13px] text-muted-foreground">{props.children}</span>
+export const RowDate = (props: {
+  children: React.ReactNode;
+  className?: string;
+}) => (
+  <span className={cn("text-[13px] text-muted-foreground", props.className)}>
+    {props.children}
+  </span>
 );
 
 const pillTones = {
@@ -162,7 +173,7 @@ export const ListCard = (props: {
         </>
       )}
       {footer ? (
-        <footer className="flex items-center justify-between gap-4 border-t px-4 py-3 text-[13px] text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3 text-[13px] text-muted-foreground">
           {footer}
         </footer>
       ) : null}

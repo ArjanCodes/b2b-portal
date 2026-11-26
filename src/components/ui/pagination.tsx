@@ -42,11 +42,11 @@ export function DataTablePagination<TData>({
   const pageCount = Math.max(table.getPageCount(), 1);
 
   return (
-    <div className="flex flex-wrap items-center justify-between gap-2 sm:gap-4">
+    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
       <div className="text-[13px] text-muted-foreground">
         {countLabel ? rangeLabel(pageIndex, pageSize, total, countLabel) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:gap-4">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
           <p className="text-[13px] text-muted-foreground">Rows per page</p>
           <Select

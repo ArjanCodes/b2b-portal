@@ -2,10 +2,9 @@ import Image from "next/image";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
-type Props = {
+type Props = Omit<React.ComponentProps<typeof Link>, "href" | "children"> & {
   href?: string;
   width?: number;
-  className?: string;
 };
 
 const LOGOS = [
@@ -24,9 +23,10 @@ const LOGOS = [
 ] as const;
 
 export const Brand = (props: Props) => {
-  const { href, width = 180, className } = props;
+  const { href, width = 180, className, ...rest } = props;
   return (
     <Link
+      {...rest}
       href={href || "/dashboard"}
       className={cn("flex items-center gap-1", className)}
     >
