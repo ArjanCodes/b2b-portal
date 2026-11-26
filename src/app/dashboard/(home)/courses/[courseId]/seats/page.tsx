@@ -107,46 +107,40 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div
-        className="grid grid-cols-1 items-center gap-8 p-2 pb-6 xl:grid-cols-2"
-        id="seat-step1"
-      >
-        <div className="order-2 min-w-0 space-y-4 xl:order-1">
-          <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
-            {course.name}
-          </h1>
-          <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
-            {course.description}{" "}
-            {markdownDescription && (
-              <MarkdownDescriptionDialog
-                description={markdownDescription}
-                trigger={
-                  <span className="cursor-pointer font-medium text-primary">
-                    Read more...
-                  </span>
-                }
-              />
-            )}
-          </p>
-
-          <div
-            className="flex items-center gap-2 text-muted-foreground"
-            id="seat-step2"
-          >
-            <UserIcon className="size-5" />
-            <span className="font-medium text-foreground">
-              {assignedSeats.length} of {seats.length} seat
-              {seats.length === 1 ? "" : "s"} assigned
-            </span>
-          </div>
-        </div>
-        <div className="order-1 overflow-hidden rounded-lg xl:order-2 xl:w-[480px]">
+      <div className="flex flex-col gap-4" id="seat-step1">
+        <div className="w-full max-w-xs overflow-hidden rounded-lg">
           <LoadingImage
             src={course.imageUrl ?? ""}
             width={1280}
             height={720}
             alt={course.name}
           />
+        </div>
+        <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
+          {course.name}
+        </h1>
+        <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
+          {course.description}{" "}
+          {markdownDescription && (
+            <MarkdownDescriptionDialog
+              description={markdownDescription}
+              trigger={
+                <span className="cursor-pointer font-medium text-primary">
+                  Read more...
+                </span>
+              }
+            />
+          )}
+        </p>
+        <div
+          className="flex items-center gap-2 text-muted-foreground"
+          id="seat-step2"
+        >
+          <UserIcon className="size-5" />
+          <span className="font-medium text-foreground">
+            {assignedSeats.length} of {seats.length} seat
+            {seats.length === 1 ? "" : "s"} assigned
+          </span>
         </div>
       </div>
       <div className="flex flex-col gap-8" id="assign">
