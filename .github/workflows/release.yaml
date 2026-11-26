@@ -77,3 +77,4 @@ jobs:
             KAJABI_CLIENT_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_ID:latest
             KAJABI_CLIENT_SECRET=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_CLIENT_SECRET:latest
             KAJABI_SITE_ID=projects/${{ env.PROJECT_NUMBER }}/secrets/ACS_KAJABI_SITE_ID:latest
+            TEAMS_WEBHOOK_URL=projects/${{ env.PROJECT_NUMBER }}/secrets/B2B_PORTAL_TEAMS_WEBHOOK_URL:latest
