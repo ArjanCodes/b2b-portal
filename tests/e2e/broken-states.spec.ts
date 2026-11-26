@@ -40,7 +40,7 @@ test("deleting the API key asks for confirmation first", async ({
   expect(await storedKey()).toBeNull();
 });
 
-test("a direct load of a dialog route lands on its parent page", async ({
+test("a direct load of a dialog route shows the dialog over its parent page", async ({
   context,
   page,
 }) => {
@@ -51,16 +51,13 @@ test("a direct load of a dialog route lands on its parent page", async ({
       path: "/dashboard/organization/members/add",
       parent: /\/dashboard\/organization\/members$/,
       text: "Organization members",
-    },
-    {
-      path: "/dashboard/profile/2fa",
-      parent: /\/dashboard\/profile$/,
-      text: "Profile Information",
+      dialog: "Add a member",
     },
     {
       path: "/dashboard/profile/change-email",
       parent: /\/dashboard\/profile$/,
       text: "Profile Information",
+      dialog: "Change Email",
     },
   ];
 
@@ -68,9 +65,40 @@ test("a direct load of a dialog route lands on its parent page", async ({
     const response = await page.goto(route.path);
 
     expect(response?.status(), route.path).toBe(200);
-    await expect(page, route.path).toHaveURL(route.parent);
     await expect(page.getByText(route.text).first(), route.path).toBeVisible();
+    const dialog = page.getByRole("dialog", { name: route.dialog });
+    await expect(dialog, route.path).toBeVisible();
+
+    await dialog.getByRole("button", { name: "Cancel" }).click();
+    await expect(dialog, route.path).toBeHidden();
+    await expect(page, route.path).toHaveURL(route.parent);
   }
+});
+
+test("Enable 2FA opens the setup dialog, and a reload keeps it open", async ({
+  context,
+  page,
+}) => {
+  const org = await seedOrganization();
+  await context.addCookies([org.sessionCookie]);
+  const dialog = page.getByRole("dialog", {
+    name: "Two Factor Authentication Set Up",
+  });
+
+  await page.goto("/dashboard/profile");
+  await page.getByRole("button", { name: "Enable 2FA" }).click();
+  await expect(dialog).toBeVisible();
+  await expect(page).toHaveURL(/\/dashboard\/profile\/2fa$/);
+
+  await page.reload();
+  await expect(dialog).toBeVisible();
+
+  await dialog.getByRole("button", { name: "Cancel" }).click();
+  await expect(dialog).toBeHidden();
+  await expect(page).toHaveURL(/\/dashboard\/profile$/);
+  await expect(
+    page.getByRole("heading", { name: "Profile Information" }),
+  ).toBeVisible();
 });
 
 test("an invalid activation link shows an error, not the password form", async ({
