@@ -6,6 +6,7 @@ import type { InvoiceItemRecord } from "./invoice-items";
 import type { InvoiceRecord } from "./invoices";
 import type { PriceRecord, ProductRecord } from "./products";
 import type { QuoteRecord } from "./quotes";
+import { DEFAULT_TAX_SETTINGS, type TaxSettings } from "./tax";
 
 /**
  * Everything the Stripe fake remembers. The resource modules are stateless
@@ -22,6 +23,8 @@ export interface StripeStore {
   readonly quotes: Map<string, QuoteRecord>;
   readonly coupons: Map<string, CouponRecord>;
   readonly promotionCodes: Map<string, PromotionCodeRecord>;
+  /** The account's Stripe Tax setup. A reset restores the default. */
+  taxSettings: TaxSettings;
   /**
    * Stripe object ids: a prefix, then a long alphanumeric body. The body pairs
    * a per-test counter with a random segment, because the counter restarts with
@@ -50,8 +53,9 @@ export function createStore(): StripeStore {
 
   let count = createCounter();
 
-  return {
+  const store: StripeStore = {
     ...records,
+    taxSettings: DEFAULT_TAX_SETTINGS,
     nextId(prefix) {
       const unique = randomUUID().replace(/-/g, "").slice(0, 16);
       return `${prefix}_test${String(count(prefix)).padStart(4, "0")}${unique}`;
@@ -61,6 +65,9 @@ export function createStore(): StripeStore {
         map.clear();
       }
       count = createCounter();
+      store.taxSettings = DEFAULT_TAX_SETTINGS;
     },
   };
+
+  return store;
 }

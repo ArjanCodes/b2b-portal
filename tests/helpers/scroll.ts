@@ -1,0 +1,95 @@
+import { expect, type Page } from "@playwright/test";
+
+const VIEWPORTS = [
+  { name: "desktop", width: 1440, height: 900 },
+  { name: "mobile", width: 375, height: 667 },
+];
+
+async function findSidewaysOverflow(page: Page) {
+  return page.evaluate(() => {
+    const offenders: string[] = [];
+    const describe = (el: Element) =>
+      `${el.tagName}.${String(el.className).slice(0, 80)}`;
+    const root = document.documentElement;
+    if (root.scrollWidth > window.innerWidth) {
+      offenders.push(`page ${root.scrollWidth} > ${window.innerWidth}`);
+    }
+    const clips = (value: string) => ["hidden", "clip"].includes(value);
+    for (const el of document.querySelectorAll("body *")) {
+      const style = getComputedStyle(el);
+      if (style.display === "none" || style.position === "fixed") continue;
+      if (
+        ["auto", "scroll"].includes(style.overflowX) &&
+        el.scrollWidth > el.clientWidth + 1
+      ) {
+        offenders.push(
+          `${describe(el)} scrolls ${el.scrollWidth} > ${el.clientWidth}`,
+        );
+      }
+      const rect = el.getBoundingClientRect();
+      if (rect.width === 0 && rect.height === 0) continue;
+      if (rect.right > window.innerWidth + 1) {
+        offenders.push(
+          `${describe(el)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
+        );
+      }
+      if (rect.left < -1) {
+        offenders.push(`${describe(el)} left=${Math.round(rect.left)} < 0`);
+      }
+      for (
+        let parent = el.parentElement;
+        parent && parent !== document.body;
+        parent = parent.parentElement
+      ) {
+        const parentStyle = getComputedStyle(parent);
+        if (!clips(parentStyle.overflowX)) continue;
+        const box = parent.getBoundingClientRect();
+        const left = box.left + parent.clientLeft;
+        const right = left + parent.clientWidth;
+        if (rect.right > right + 1 || rect.left < left - 1) {
+          offenders.push(
+            `${describe(el)} [${Math.round(rect.left)}..${Math.round(rect.right)}] clipped by ${describe(parent)} [${Math.round(left)}..${Math.round(right)}]`,
+          );
+        }
+        break;
+      }
+    }
+    return [...new Set(offenders)].slice(0, 8);
+  });
+}
+
+export async function expectNoSidewaysScroll(
+  page: Page,
+  options: {
+    path: string;
+    label: string;
+    heading: string | RegExp;
+    waitUntil?: "load" | "commit";
+    beforeCheck?: (page: Page) => Promise<void>;
+    screenshotsDir?: string;
+  },
+) {
+  for (const viewport of VIEWPORTS) {
+    const where = `${options.label} at ${viewport.name}`;
+    await page.setViewportSize({
+      width: viewport.width,
+      height: viewport.height,
+    });
+    await page.goto(options.path, { waitUntil: options.waitUntil });
+    await expect(page, where).toHaveURL(
+      new RegExp(`${options.path.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`),
+    );
+    await expect(
+      page.getByRole("heading", { level: 1, name: options.heading }),
+      where,
+    ).toBeVisible();
+    await options.beforeCheck?.(page);
+    if (options.screenshotsDir) {
+      await page.screenshot({
+        path: `${options.screenshotsDir}/${options.label}-${viewport.name}.png`,
+        fullPage: true,
+      });
+    }
+    expect(await findSidewaysOverflow(page), where).toEqual([]);
+  }
+}
