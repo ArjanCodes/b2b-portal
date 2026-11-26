@@ -17,13 +17,13 @@ import { verifyTotpAction } from "@/features/auth/actions";
 import { verifyTotpSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
-export const VerifyTotpForm = () => {
+export const VerifyTotpForm = (props: { next?: string }) => {
   const { form, onSubmit, isExecuting } = useActionForm(
     verifyTotpSchema,
     verifyTotpAction,
     {
       mode: "onChange",
-      defaultValues: { code: "" },
+      defaultValues: { code: "", next: props.next },
       errorMessage: "Failed to verify code",
     },
   );

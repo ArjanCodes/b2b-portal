@@ -214,6 +214,56 @@ describe("2FA session lifecycle and lockout prevention", () => {
     await assertAllGatesAllow(organization.id);
   });
 
+  it("carries a same-site return path through login and the 2FA step", async () => {
+    const { user, twoFactorSecret } = await seedUserWithOrg({
+      twoFactorEnabled: true,
+    });
+    const next = "/dashboard/organization/quotes?accept=qt_1";
+
+    await expect(
+      authActions.loginAction({
+        email: user.email,
+        password: TEST_PASSWORD,
+        next,
+      }),
+    ).rejects.toThrow(
+      new RedirectSignal(`/auth/login/2fa?${new URLSearchParams({ next })}`),
+    );
+
+    await expect(rsc.redirectIfAuthenticated(next)).rejects.toThrow(
+      new RedirectSignal(`/auth/login/2fa?${new URLSearchParams({ next })}`),
+    );
+
+    await expect(
+      authActions.verifyTotpAction({
+        code: totpFor(twoFactorSecret ?? ""),
+        next,
+      }),
+    ).rejects.toThrow(new RedirectSignal(next));
+  });
+
+  it("drops an off-site return path at login and at the 2FA step", async () => {
+    const { user, twoFactorSecret } = await seedUserWithOrg({
+      twoFactorEnabled: true,
+    });
+    const next = "//evil.example/dashboard";
+
+    await expect(
+      authActions.loginAction({
+        email: user.email,
+        password: TEST_PASSWORD,
+        next,
+      }),
+    ).rejects.toThrow(new RedirectSignal("/auth/login/2fa"));
+
+    await expect(
+      authActions.verifyTotpAction({
+        code: totpFor(twoFactorSecret ?? ""),
+        next,
+      }),
+    ).rejects.toThrow(new RedirectSignal("/dashboard"));
+  });
+
   it("marks the current session verified when a user turns on 2FA", async () => {
     const { organization, user } = await seedUserWithOrg({
       twoFactorEnabled: false,

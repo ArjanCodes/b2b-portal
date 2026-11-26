@@ -4,6 +4,10 @@ import { generateTOTP } from "@oslojs/otp";
 import { TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/policy";
 import { expect, test } from "../helpers/fixtures";
 import { seedOrganization } from "../helpers/organizations";
+import {
+  callServerAction,
+  findServerActionId,
+} from "../helpers/server-actions";
 import { seedSysAdmin } from "../helpers/sysadmin";
 
 test.describe("login", () => {
@@ -50,6 +54,38 @@ test.describe("login", () => {
     await page.getByRole("button", { name: "Login" }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
+  });
+
+  test.describe("never leaves the site for a next path that collapses to another host", () => {
+    for (const next of ["/.//evil.example", "/dashboard/..//evil.example"]) {
+      test(next, async ({ page, request }) => {
+        const { admin, password } = await seedOrganization();
+        const actionId = await findServerActionId(
+          request,
+          "/auth/login",
+          "",
+          "loginAction",
+        );
+
+        const response = await callServerAction(request, {
+          pagePath: "/auth/login",
+          actionId,
+          cookieHeader: "",
+          input: { email: admin.email, password, next },
+        });
+
+        expect(response.headers()["x-action-redirect"]).toMatch(
+          /^\/dashboard(;|$)/,
+        );
+
+        await page.goto(`/auth/login?next=${encodeURIComponent(next)}`);
+        await page.getByLabel("Email").fill(admin.email);
+        await page.getByLabel("Password").fill(password);
+        await page.getByRole("button", { name: "Login" }).click();
+
+        await expect(page).toHaveURL(/\/dashboard$/);
+      });
+    }
   });
 
   test("sends a user without 2FA away from the code page", async ({ page }) => {

@@ -1,5 +1,9 @@
 import type { Organization } from "@prisma/client";
+import { render } from "react-email";
 import type Stripe from "stripe";
+import { config } from "@/config";
+import QuoteCreatedMail from "@/emails/quote-created";
+import { getUsersByOrganization } from "@/features/auth/db";
 import {
   finalizeAndSendInvoiceIfNeeded,
   findApplicableCoupon,
@@ -9,14 +13,22 @@ import {
 } from "@/features/billing/core";
 import { updateDraftInvoice } from "@/features/billing/stripe";
 import {
+  CUSTOMER_QUOTES_PATH,
+  quoteDecisionPath,
+} from "@/features/quotes/decision-link";
+import {
   acceptQuote,
   cancelQuote,
   createQuote,
   finalizeQuote,
   retrieveQuote,
 } from "@/features/quotes/stripe";
+import { withReturnPath } from "@/lib/auth/policy";
 import { DomainError } from "@/lib/errors";
 import { bestEffort } from "@/lib/helpers/best-effort";
+import { formatUnixDate } from "@/lib/helpers/date";
+import { formatCurrencyFromCents } from "@/lib/helpers/string";
+import { sendMail } from "@/lib/integrations/scaleway";
 
 const DAY_SECONDS = 24 * 60 * 60;
 const DEFAULT_EXPIRES_IN_DAYS = 30;
@@ -206,6 +218,56 @@ export async function retrieveOpenQuoteOf(
   }
 
   return quote;
+}
+
+const portalUrl = (path: string) =>
+  `${config.url}${withReturnPath("/auth/login", path)}`;
+
+export async function emailQuoteToAdmins(
+  organization: Organization,
+  quote: Stripe.Quote,
+  line: { courseName: string; seats: number },
+): Promise<void> {
+  const { currency, number } = quote;
+
+  if (!currency || !number) {
+    throw new DomainError(`Quote ${quote.id} has no currency or number`);
+  }
+
+  const admins = (await getUsersByOrganization(organization.id)).filter(
+    (user) => user.role === "ADMIN",
+  );
+
+  if (admins.length === 0) {
+    return;
+  }
+
+  const html = await render(
+    QuoteCreatedMail({
+      organizationName: organization.name,
+      quoteNumber: number,
+      courseName: line.courseName,
+      seats: line.seats,
+      total: formatCurrencyFromCents(quote.amount_total, currency),
+      expiresOn: formatUnixDate(quote.expires_at),
+      quotesUrl: portalUrl(CUSTOMER_QUOTES_PATH),
+      acceptUrl: portalUrl(
+        quoteDecisionPath({ quoteId: quote.id, kind: "accept" }),
+      ),
+      declineUrl: portalUrl(
+        quoteDecisionPath({ quoteId: quote.id, kind: "decline" }),
+      ),
+    }),
+  );
+
+  for (const admin of admins) {
+    await sendMail({
+      to: admin.email,
+      subject: `Quote ${number} is ready for you to review`,
+      html,
+      cc: [config.email.main],
+    });
+  }
 }
 
 export async function decideOpenQuoteOf(

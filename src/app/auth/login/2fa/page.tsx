@@ -1,18 +1,28 @@
 import { redirect } from "next/navigation";
 import { TwoFactorLogoutButton } from "@/features/auth/components/two-factor-logout-button";
 import { VerifyTotpForm } from "@/features/auth/components/verify-totp-form";
-import { homeRouteFor, isTwoFactorPending } from "@/lib/auth/policy";
+import {
+  afterLoginRoute,
+  isTwoFactorPending,
+  safeReturnPath,
+  withReturnPath,
+} from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
 
-export default async function Page() {
+type Props = {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+};
+
+export default async function Page(props: Props) {
+  const next = safeReturnPath((await props.searchParams).next) ?? undefined;
   const authed = await getCurrentSession();
 
   if (!authed) {
-    redirect("/auth/login");
+    redirect(withReturnPath("/auth/login", next));
   }
 
   if (!isTwoFactorPending(authed.user, authed.session)) {
-    redirect(homeRouteFor(authed.user));
+    redirect(afterLoginRoute(authed.user, next));
   }
 
   return (
@@ -25,7 +35,7 @@ export default async function Page() {
           Enter the 6-digit code from your authenticator app.
         </p>
       </div>
-      <VerifyTotpForm />
+      <VerifyTotpForm next={next} />
       <TwoFactorLogoutButton />
     </div>
   );
