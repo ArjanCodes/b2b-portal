@@ -1,10 +1,7 @@
-/**
- * Sys-admin management of an organization's learners: the list, the course
- * filter, adding a learner and removing one again.
- */
-
 import {
+  assignSeat,
   disconnectTestDb,
+  seedCourse,
   seedLearner,
   seedOrganization,
   seedSysAdmin,
@@ -20,10 +17,19 @@ test("adds, filters, and removes learners of an organization", async ({
 }) => {
   const { organization } = await seedOrganization({ approved: true });
   const sysAdmin = await seedSysAdmin();
-  const seeded = await seedLearner({
+  const unseated = await seedLearner({
     organizationId: organization.id,
     name: "Daan Vos",
   });
+  const seated = await seedLearner({
+    organizationId: organization.id,
+    name: "Sanne Bakker",
+  });
+  const { course, seats } = await seedCourse({
+    organizationId: organization.id,
+    seats: 1,
+  });
+  await assignSeat(seats[0].id, seated.id);
 
   const context = await browser.newContext({ baseURL: BASE_URL });
   await context.addCookies([sysAdmin.sessionCookie]);
@@ -34,14 +40,16 @@ test("adds, filters, and removes learners of an organization", async ({
   await expect(
     page.getByRole("heading", { level: 1, name: "Learners" }),
   ).toBeVisible();
-  const seededRow = page.getByRole("row").filter({ hasText: seeded.email });
-  await expect(seededRow).toContainText("Daan Vos");
-  await expect(seededRow).toContainText("No seat yet");
-
-  // --- add a learner --------------------------------------------------------
+  const unseatedRow = page.getByRole("row").filter({ hasText: unseated.email });
+  const seatedRow = page.getByRole("row").filter({ hasText: seated.email });
+  await expect(unseatedRow).toContainText("Daan Vos");
+  await expect(unseatedRow).toContainText("No seat yet");
+  await expect(seatedRow).toContainText("Sanne Bakker");
+  await expect(seatedRow).toContainText(course.name);
 
   const newName = "Mila Jansen";
   const newEmail = uniqueEmail();
+  const newRow = page.getByRole("row").filter({ hasText: newEmail });
 
   await page.getByRole("button", { name: "Add learner" }).click();
   const dialog = page.getByRole("dialog");
@@ -50,29 +58,38 @@ test("adds, filters, and removes learners of an organization", async ({
   await dialog.getByRole("button", { name: "Add learner" }).click();
 
   await expect(page.getByText("Learner added")).toBeVisible();
-  const newRow = page.getByRole("row").filter({ hasText: newEmail });
   await expect(newRow).toContainText(newName);
 
-  // --- filter by course -----------------------------------------------------
+  await page.reload();
+  await expect(newRow).toContainText(newName);
+  await expect(unseatedRow).toBeVisible();
+  await expect(seatedRow).toBeVisible();
 
   const courseFilter = page.getByRole("button", { name: /Course/ });
   await expect(courseFilter).toContainText("All");
-  await courseFilter.click();
-  const noSeatOption = page.getByRole("option", {
-    name: /^No seat yet\s*2$/,
-  });
-  await expect(noSeatOption).toBeVisible();
-  await noSeatOption.click();
 
+  await courseFilter.click();
+  await page.getByRole("option", { name: /^No seat yet\s*2$/ }).click();
   await expect(courseFilter).toContainText("No seat yet");
-  await expect(seededRow).toBeVisible();
+  await expect(unseatedRow).toBeVisible();
   await expect(newRow).toBeVisible();
+  await expect(seatedRow).toBeHidden();
 
   await courseFilter.click();
-  await page.getByRole("option", { name: /^All courses/ }).click();
-  await expect(courseFilter).toContainText("All");
+  await page
+    .getByRole("option", { name: new RegExp(`^${course.name}\\s*1$`) })
+    .click();
+  await expect(courseFilter).toContainText(course.name);
+  await expect(seatedRow).toBeVisible();
+  await expect(unseatedRow).toBeHidden();
+  await expect(newRow).toBeHidden();
 
-  // --- remove the new learner -----------------------------------------------
+  await courseFilter.click();
+  await page.getByRole("option", { name: /^All courses\s*3$/ }).click();
+  await expect(courseFilter).toContainText("All");
+  await expect(unseatedRow).toBeVisible();
+  await expect(seatedRow).toBeVisible();
+  await expect(newRow).toBeVisible();
 
   await page.getByRole("button", { name: `Remove ${newName}` }).click();
   const confirm = page.getByRole("alertdialog");
@@ -83,5 +100,10 @@ test("adds, filters, and removes learners of an organization", async ({
 
   await expect(page.getByText("Learner removed")).toBeVisible();
   await expect(newRow).toBeHidden();
-  await expect(seededRow).toBeVisible();
+  await expect(unseatedRow).toBeVisible();
+
+  await page.reload();
+  await expect(unseatedRow).toBeVisible();
+  await expect(seatedRow).toBeVisible();
+  await expect(newRow).toHaveCount(0);
 });
