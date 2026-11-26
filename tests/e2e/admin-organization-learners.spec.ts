@@ -77,7 +77,9 @@ test("adds, filters, and removes learners of an organization", async ({
 
   await courseFilter.click();
   await page
-    .getByRole("option", { name: new RegExp(`^${course.name}\\s*1$`) })
+    .getByRole("option", {
+      name: new RegExp(`^${escapeRegExp(course.name)}\\s*1$`),
+    })
     .click();
   await expect(courseFilter).toContainText(course.name);
   await expect(seatedRow).toBeVisible();
@@ -107,3 +109,7 @@ test("adds, filters, and removes learners of an organization", async ({
   await expect(seatedRow).toBeVisible();
   await expect(newRow).toHaveCount(0);
 });
+
+function escapeRegExp(text: string) {
+  return text.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
