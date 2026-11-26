@@ -45,6 +45,7 @@ import {
 } from "./quotes";
 import { stripeError } from "./shared";
 import { createStore } from "./store";
+import type { TaxSettings } from "./tax";
 
 /**
  * Stateful emulation of the slice of the Stripe REST API this app uses,
@@ -62,6 +63,11 @@ export type {
   StripeProductSeed,
 } from "./products";
 export type { QuoteRecord, StripeQuoteSeed } from "./quotes";
+export {
+  DEFAULT_TAX_SETTINGS,
+  type TaxRegistration,
+  type TaxSettings,
+} from "./tax";
 
 type StripeRouteKey = (typeof STRIPE_ROUTES)[keyof typeof STRIPE_ROUTES];
 
@@ -161,6 +167,11 @@ export class StripeFake implements FakeService {
 
   listQuotes(customerId?: string): QuoteRecord[] {
     return quotesFor(this.store, customerId);
+  }
+
+  /** Replaces the account's Stripe Tax setup until the next reset. */
+  configureTax(settings: Partial<TaxSettings>): void {
+    this.store.taxSettings = { ...this.store.taxSettings, ...settings };
   }
 
   getCoupon(id: string): CouponRecord | undefined {
