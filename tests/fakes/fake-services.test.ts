@@ -936,18 +936,40 @@ describe("teams", () => {
         content: {
           $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
           type: "AdaptiveCard",
-          version: "1.4",
+          version: "1.5",
           body: [
             {
-              type: "TextBlock",
-              text: "New order placed for Acme BV",
-              weight: "Bolder",
-              size: "Medium",
-              wrap: true,
+              type: "Container",
+              style: "warning",
+              bleed: true,
+              spacing: "None",
+              items: [
+                {
+                  type: "ColumnSet",
+                  columns: [
+                    {
+                      type: "Column",
+                      width: "auto",
+                      items: [{ type: "TextBlock", text: "⚠" }],
+                    },
+                    {
+                      type: "Column",
+                      width: "stretch",
+                      items: [
+                        {
+                          type: "TextBlock",
+                          text: "Order needs approval",
+                          wrap: true,
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
             },
             {
               type: "TextBlock",
-              text: "Organization Acme BV has placed an order for 5 seats of Pro Course.",
+              text: "Acme BV ordered 5 seats of Pro Course.",
               wrap: true,
             },
             {
@@ -963,6 +985,7 @@ describe("teams", () => {
               type: "Action.OpenUrl",
               title: "Finalize invoice",
               url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+              style: "positive",
             },
           ],
         },
@@ -970,7 +993,7 @@ describe("teams", () => {
     ],
   };
 
-  it("accepts a valid Adaptive Card 1.4 envelope with 202 and records the card", async () => {
+  it("accepts a valid Adaptive Card envelope with 202 and records nested text, facts and actions", async () => {
     const response = await fetch(fake.teamsUrl, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -983,18 +1006,24 @@ describe("teams", () => {
 
     expect(fake.teams.cardCount).toBe(1);
     expect(fake.teams.lastCard()).toMatchObject({
-      version: "1.4",
-      title: "New order placed for Acme BV",
-      text: "Organization Acme BV has placed an order for 5 seats of Pro Course.",
+      version: "1.5",
+      style: "warning",
+      texts: [
+        "⚠",
+        "Order needs approval",
+        "Acme BV ordered 5 seats of Pro Course.",
+      ],
       facts: [
         { title: "Organization", value: "Acme BV" },
         { title: "Seats", value: "5" },
       ],
-      action: {
-        title: "Finalize invoice",
-        url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
-      },
-      actionUrl: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+      actions: [
+        {
+          title: "Finalize invoice",
+          url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+          style: "positive",
+        },
+      ],
     });
     expect(fake.requestCount("POST /teams/webhook")).toBe(1);
   });
