@@ -49,6 +49,10 @@ const MEMBER_ORGANIZATION_ACTIONS: Record<string, string> = {
     "Read-only promo code lookup during order entry",
   "src/features/quotes/actions.ts#createCustomerQuoteAction":
     "Quoting is open to active organization members until gated separately, like ordering",
+  "src/features/quotes/actions.ts#acceptCustomerQuoteAction":
+    "Accepting a quote is open to active organization members until gated separately, like ordering",
+  "src/features/quotes/actions.ts#declineCustomerQuoteAction":
+    "Declining a quote is open to active organization members until gated separately, like ordering",
 };
 
 const NON_ADMIN_ORG_CLIENTS = new Set([

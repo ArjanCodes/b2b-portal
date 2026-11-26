@@ -9,6 +9,7 @@ type Options<Data> = {
   successMessage?: string;
   errorMessage?: string;
   closeOn?: "success" | "settled";
+  initialOpen?: boolean;
   onSuccess?: (data?: Data) => void;
   onError?: () => void;
   onSettled?: () => void;
@@ -23,7 +24,7 @@ export function useConfirmAction<
   action: HookSafeActionFn<ServerError, S, ShapedErrors, Data>,
   options: Options<Data> = {},
 ) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(options.initialOpen ?? false);
   const closeOn = options.closeOn ?? "success";
   const { executeAsync: run, isExecuting } = useAction(action);
 

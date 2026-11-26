@@ -1,12 +1,14 @@
 import type { Organization } from "@prisma/client";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { loadInboxCount } from "@/features/inbox/load";
+import { loadInboxCount, resetInboxCountMemo } from "@/features/inbox/load";
 import {
+  acceptCustomerQuoteAction,
   acceptQuoteAction,
   cancelQuoteAction,
   createCustomerQuoteAction,
   createQuoteAction,
+  declineCustomerQuoteAction,
 } from "@/features/quotes/actions";
 import { ORGANIZATION_NOT_ACTIVE_MESSAGE } from "@/lib/auth/policy";
 import { logger } from "@/lib/helpers/logger";
@@ -29,6 +31,40 @@ vi.mock("@/config", async (importOriginal) => {
 vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 vi.mock("next/cache", () => ({ revalidatePath: vi.fn() }));
 
+const retrieveGate = vi.hoisted(() => {
+  let parties = 0;
+  let waiting: (() => void)[] = [];
+
+  return {
+    holdUntil(count: number) {
+      parties = count;
+      waiting = [];
+    },
+    pass: () =>
+      new Promise<void>((resolve) => {
+        if (parties === 0) return resolve();
+        waiting.push(resolve);
+        if (waiting.length < parties) return;
+        parties = 0;
+        for (const release of waiting) release();
+      }),
+  };
+});
+
+vi.mock("@/features/quotes/stripe", async (importOriginal) => {
+  const actual =
+    await importOriginal<typeof import("@/features/quotes/stripe")>();
+
+  return {
+    ...actual,
+    retrieveQuote: async (quoteId: string) => {
+      const quote = await actual.retrieveQuote(quoteId);
+      await retrieveGate.pass();
+      return quote;
+    },
+  };
+});
+
 const TEAMS_CHANNEL = "46c99415.arjancodes.com@emea.teams.ms";
 
 let prices: Awaited<ReturnType<typeof seedPricedCourse>>["prices"];
@@ -46,6 +82,7 @@ const quotesOf = (organization: Organization) =>
   fake.stripe.listQuotes(organization.stripeCustomerId ?? undefined);
 
 beforeEach(async () => {
+  resetInboxCountMemo();
   ({ prices, productId } = await seedPricedCourse());
 });
 
@@ -263,6 +300,28 @@ describe("acceptQuoteAction", () => {
     ).not.toBeNull();
   });
 
+  it("gives the generated invoice the description, reference and payment methods of a direct order", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization({
+      invoiceFinalizationPolicy: "MANUAL",
+    });
+    const quoteId = fake.stripe.seedQuote({
+      customerId: organization.stripeCustomerId ?? "",
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 3 }],
+      metadata: { reference: "PO-1" },
+    });
+
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
+
+    const quote = fake.stripe.getQuote(quoteId);
+    expect(fake.stripe.getInvoice(quote?.invoice ?? "")).toMatchObject({
+      description: "3 x Test Course",
+      custom_fields: [{ name: "Reference", value: "PO-1" }],
+      payment_method_types: expect.arrayContaining(["sepa_debit"]),
+    });
+  });
+
   it("leaves the generated invoice in draft for a manual organization", async () => {
     await signInAsSysAdmin();
     const organization = await seedCustomerOrganization({
@@ -466,5 +525,150 @@ describe("createCustomerQuoteAction", () => {
 
     expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
     expect(fake.stripe.listQuotes()).toEqual([]);
+  });
+});
+
+describe("customer quote decisions", () => {
+  const seedQuoteFor = (
+    organization: Organization,
+    seed: Partial<Parameters<typeof fake.stripe.seedQuote>[0]> = {},
+  ) =>
+    fake.stripe.seedQuote({
+      customerId: organization.stripeCustomerId ?? "",
+      status: "open",
+      lines: [{ priceId: prices.eur, quantity: 3 }],
+      ...seed,
+    });
+
+  describe.each([
+    ["acceptCustomerQuoteAction", acceptCustomerQuoteAction],
+    ["declineCustomerQuoteAction", declineCustomerQuoteAction],
+  ] as const)("%s refuses", (_name, action) => {
+    it("another organization's quote and leaves it open", async () => {
+      await signInAsMember();
+      const other = await seedCustomerOrganization();
+      const quoteId = seedQuoteFor(other);
+
+      const result = await action({ quoteId });
+
+      expect(result?.serverError).toBe("Quote not found");
+      expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+    });
+
+    it("a quote that does not exist", async () => {
+      await signInAsMember();
+
+      const result = await action({ quoteId: "qt_missing" });
+
+      expect(result?.serverError).toBe("Quote not found");
+    });
+
+    it.each([
+      "draft",
+      "accepted",
+      "canceled",
+    ] as const)("a %s quote", async (status) => {
+      const { organization } = await signInAsMember();
+      const quoteId = seedQuoteFor(organization, { status });
+
+      const result = await action({ quoteId });
+
+      expect(result?.serverError).toBe("This quote is no longer open");
+      expect(fake.stripe.getQuote(quoteId)?.status).toBe(status);
+    });
+
+    it("an expired quote", async () => {
+      const { organization } = await signInAsMember();
+      const quoteId = seedQuoteFor(organization, {
+        expiresAt: Math.floor(Date.now() / 1000) - 86_400,
+      });
+
+      const result = await action({ quoteId });
+
+      expect(result?.serverError).toBe("This quote is no longer open");
+      expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+    });
+
+    it("an organization without a Stripe customer", async () => {
+      await signInAsMember({ stripeCustomerId: null });
+      const before = fake.requests().length;
+
+      const result = await action({ quoteId: "qt_1" });
+
+      expect(result?.serverError).toBe("Quote not found");
+      expect(fake.requests()).toHaveLength(before);
+    });
+  });
+
+  it("accept goes through the sysadmin accept path", async () => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedQuoteFor(organization, {
+      metadata: { reference: "PO-9" },
+    });
+
+    const result = await acceptCustomerQuoteAction({ quoteId });
+
+    expect(result?.serverError).toBeUndefined();
+    const quote = fake.stripe.getQuote(quoteId);
+    expect(quote?.status).toBe("accepted");
+    expect(fake.stripe.getInvoice(quote?.invoice ?? "")).toMatchObject({
+      status: "open",
+      description: "3 x Test Course",
+      custom_fields: [{ name: "Reference", value: "PO-9" }],
+    });
+  });
+
+  it("decline cancels the quote and creates no invoice", async () => {
+    const { organization } = await signInAsMember();
+    const quoteId = seedQuoteFor(organization);
+
+    const result = await declineCustomerQuoteAction({ quoteId });
+
+    expect(result?.serverError).toBeUndefined();
+    expect(fake.stripe.getQuote(quoteId)?.status).toBe("canceled");
+    expect(fake.stripe.listInvoices()).toEqual([]);
+  });
+
+  it.each([
+    ["accept", acceptCustomerQuoteAction],
+    ["decline", declineCustomerQuoteAction],
+  ] as const)("%s removes the quote from the admin Inbox count", async (_name, action) => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedQuoteFor(organization);
+    const before = await loadInboxCount();
+
+    await action({ quoteId });
+
+    expect(await loadInboxCount()).toBe(before - 1);
+  });
+
+  it.each([
+    [
+      "accept and decline",
+      acceptCustomerQuoteAction,
+      declineCustomerQuoteAction,
+    ],
+    ["two accepts", acceptCustomerQuoteAction, acceptCustomerQuoteAction],
+    ["two declines", declineCustomerQuoteAction, declineCustomerQuoteAction],
+  ] as const)("%s at once: one wins and the other is told the quote is no longer open", async (_name, first, second) => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    const quoteId = seedQuoteFor(organization);
+    retrieveGate.holdUntil(2);
+
+    const results = await Promise.all([
+      first({ quoteId }),
+      second({ quoteId }),
+    ]);
+
+    expect(results.map((result) => result?.serverError ?? "ok").sort()).toEqual(
+      ["This quote is no longer open", "ok"],
+    );
+    expect(fake.stripe.listInvoices().length).toBeLessThanOrEqual(1);
   });
 });

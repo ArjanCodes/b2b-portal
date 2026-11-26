@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { finalizeAndSendInvoiceIfNeeded } from "@/features/billing/core";
 import { priceInCurrency } from "@/features/courses/core";
 import { getCourseByStripeId } from "@/features/courses/db";
 import { resetInboxCountMemo } from "@/features/inbox/load";
@@ -10,11 +9,17 @@ import { createOrderActionSchema } from "@/features/orders/schema";
 import { resolvePromoDiscountPct } from "@/features/orders/stripe";
 import { getOrganizationById } from "@/features/organizations/db";
 import {
+  acceptQuoteIntoInvoice,
   buildQuoteParams,
   createFinalizedQuote,
-  generatedInvoiceOf,
+  decideOpenQuoteOf,
+  invoiceAcceptedQuote,
 } from "@/features/quotes/core";
-import { createQuoteSchema, quoteIdSchema } from "@/features/quotes/schema";
+import {
+  createQuoteSchema,
+  customerQuoteIdSchema,
+  quoteIdSchema,
+} from "@/features/quotes/schema";
 import { acceptQuote, cancelQuote } from "@/features/quotes/stripe";
 import { notifyQuoteCreated } from "@/lib/integrations/teams";
 import {
@@ -94,10 +99,7 @@ export const acceptQuoteAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    const quote = await acceptQuote(quoteId);
-    const invoice = generatedInvoiceOf(quote);
-
-    await finalizeAndSendInvoiceIfNeeded(invoice, organization);
+    await acceptQuoteIntoInvoice(quoteId, organization);
 
     resetInboxCountMemo();
     revalidatePath(`/admin/organizations/${organizationId}`);
@@ -142,3 +144,26 @@ export const createCustomerQuoteAction = activeOrganizationActionClient
 
     return { quoteId: quote.id };
   });
+
+export const acceptCustomerQuoteAction = activeOrganizationActionClient
+  .inputSchema(customerQuoteIdSchema)
+  .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
+    const quote = await decideOpenQuoteOf(organization, quoteId, acceptQuote);
+    await invoiceAcceptedQuote(quote, organization);
+
+    revalidateAfterCustomerDecision();
+  });
+
+export const declineCustomerQuoteAction = activeOrganizationActionClient
+  .inputSchema(customerQuoteIdSchema)
+  .action(async ({ parsedInput: { quoteId }, ctx: { organization } }) => {
+    await decideOpenQuoteOf(organization, quoteId, cancelQuote);
+
+    revalidateAfterCustomerDecision();
+  });
+
+function revalidateAfterCustomerDecision() {
+  resetInboxCountMemo();
+  revalidatePath("/dashboard", "layout");
+  revalidatePath("/admin", "layout");
+}

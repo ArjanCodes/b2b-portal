@@ -20,10 +20,12 @@ beforeEach(() => {
 });
 
 describe("acceptQuote", () => {
-  it("expands the generated invoice so callers can finalize it immediately", async () => {
+  it("expands the generated invoice and the lines so callers can complete and finalize it", async () => {
     await acceptQuote("qt_123");
 
-    expect(mockAccept).toHaveBeenCalledWith("qt_123", { expand: ["invoice"] });
+    expect(mockAccept).toHaveBeenCalledWith("qt_123", {
+      expand: ["invoice", "line_items"],
+    });
   });
 });
 

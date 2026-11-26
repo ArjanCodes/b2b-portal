@@ -6,6 +6,7 @@ import {
   asString,
   asStringArray,
   asStringRecord,
+  type FormValue,
 } from "../encoding";
 import { STRIPE_ROUTES } from "../routes";
 import type { FakeReply, RouteHandlers } from "../service";
@@ -46,6 +47,15 @@ export interface InvoiceLineRecord {
 export interface CustomFieldRecord {
   name: string;
   value: string;
+}
+
+function customFieldsFrom(input: FormValue | undefined): CustomFieldRecord[] {
+  return asArray(input).flatMap((field) => {
+    const record = asRecord(field);
+    const name = asString(record.name);
+    const value = asString(record.value);
+    return name && value ? [{ name, value }] : [];
+  });
 }
 
 export interface InvoiceRecord {
@@ -361,14 +371,7 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
           asRecord(request.input.payment_settings).payment_method_types,
         );
         invoice.metadata = asStringRecord(request.input.metadata);
-        invoice.custom_fields = asArray(request.input.custom_fields).flatMap(
-          (field) => {
-            const record = asRecord(field);
-            const name = asString(record.name);
-            const value = asString(record.value);
-            return name && value ? [{ name, value }] : [];
-          },
-        );
+        invoice.custom_fields = customFieldsFrom(request.input.custom_fields);
 
         const discount = asArray(request.input.discounts)
           .map((entry) => asString(asRecord(entry).coupon))
@@ -402,6 +405,16 @@ export function invoiceRoutes(store: StripeStore): InvoiceRoutes {
         const description = asString(request.input.description);
         if (description !== undefined) {
           invoice.description = description;
+        }
+
+        if (request.input.custom_fields !== undefined) {
+          invoice.custom_fields = customFieldsFrom(request.input.custom_fields);
+        }
+
+        if (request.input.payment_settings !== undefined) {
+          invoice.payment_method_types = asStringArray(
+            asRecord(request.input.payment_settings).payment_method_types,
+          );
         }
 
         const dueDate = asNumber(request.input.due_date);
