@@ -19,8 +19,6 @@ import {
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
 import { Separator } from "@/components/ui/separator";
-import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
-import { loadCourseContent } from "@/features/courses/content";
 import { getCourseById } from "@/features/courses/db";
 import {
   getLearnerById,
@@ -86,8 +84,6 @@ export default async function Page(props: Props) {
     !seats.length &&
     isActiveOrg(organization);
 
-  const markdownDescription = await loadCourseContent(course.slug);
-
   return (
     <main className="flex flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-6">
       <div>
@@ -119,19 +115,11 @@ export default async function Page(props: Props) {
         <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
           {course.name}
         </h1>
-        <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
-          {course.description}{" "}
-          {markdownDescription && (
-            <MarkdownDescriptionDialog
-              description={markdownDescription}
-              trigger={
-                <span className="cursor-pointer font-medium text-primary">
-                  Read more...
-                </span>
-              }
-            />
-          )}
-        </p>
+        {course.description ? (
+          <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
+            {course.description}
+          </p>
+        ) : null}
         <div
           className="flex items-center gap-2 text-muted-foreground"
           id="seat-step2"
