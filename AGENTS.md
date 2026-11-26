@@ -9,7 +9,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - Dev: `pnpm dev` (port 3000). Needs a filled `.env` from `.env.example`; `validateEnv()` throws on startup if a value is missing.
 - Typecheck: `pnpm typecheck`
 - Lint: `pnpm lint` (Biome). Format: `pnpm format`.
-- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env needed. `*.mongo.test.ts` files start their own in-memory MongoDB; use one to prove a query against real MongoDB semantics.
+- Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env needed: the run boots one in-memory MongoDB, and each test file gets its own database and its own Stripe, Kajabi and Scaleway fakes. Import `db` and `fake` from `tests/helpers/unit` to assert stored rows and fake state; it resets both before each test.
 - E2E: `pnpm test:e2e` (Playwright). Self-contained, but slow. CI runs the full suite.
 - Models: `pnpm test:models` model-checks seat claims and invoice fulfillment under every interleaving. Run it when you touch seats, Kajabi grants or the Stripe webhook; see `.agents/skills/verify-seat-fulfillment-model`.
 - Build: `pnpm build`. CI sets `DATABASE_URL=test` because the build reads env.

@@ -22,7 +22,7 @@ import {
   seedCoupon,
   seedPromotionCode,
 } from "./discounts";
-import { invoiceItemRoutes } from "./invoice-items";
+import { invoiceItemRoutes, seedInvoiceItem } from "./invoice-items";
 import {
   type InvoiceRecord,
   invoiceRoutes,
@@ -135,6 +135,10 @@ export class StripeFake implements FakeService {
     options: StripeInvoiceSeedOptions = {},
   ): string {
     return seedInvoice(this.store, customerId, lines, options);
+  }
+
+  seedInvoiceItem(customerId: string, priceId: string, quantity = 1): string {
+    return seedInvoiceItem(this.store, customerId, priceId, quantity);
   }
 
   getCustomer(id: string): CustomerRecord | undefined {
