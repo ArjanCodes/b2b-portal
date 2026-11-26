@@ -18,78 +18,85 @@ export interface RecordedTeamsFact {
 export interface RecordedTeamsAction {
   title: string;
   url: string;
+  style: string | null;
 }
 
 export interface RecordedTeamsCard {
   id: string;
   version: string;
-  title: string;
-  text: string;
+  style: string | null;
+  texts: string[];
   facts: RecordedTeamsFact[];
-  action: RecordedTeamsAction | null;
-  actionUrl: string | null;
+  actions: RecordedTeamsAction[];
+  content: Record<string, unknown>;
   at: number;
 }
 
-function readFacts(body: unknown[]): RecordedTeamsFact[] {
-  const facts: RecordedTeamsFact[] = [];
-
-  for (const element of body) {
-    if (
-      !isRecord(element) ||
-      element.type !== "FactSet" ||
-      !Array.isArray(element.facts)
-    ) {
-      continue;
+function walk(
+  elements: unknown[],
+  visit: (element: Record<string, unknown>) => void,
+): void {
+  for (const element of elements) {
+    if (!isRecord(element)) continue;
+    visit(element);
+    for (const key of ["items", "columns"]) {
+      const children = element[key];
+      if (Array.isArray(children)) walk(children, visit);
     }
+  }
+}
 
-    for (const fact of element.facts) {
-      if (
-        isRecord(fact) &&
-        typeof fact.title === "string" &&
-        typeof fact.value === "string"
-      ) {
-        facts.push({ title: fact.title, value: fact.value });
+function readBody(body: unknown[]) {
+  const texts: string[] = [];
+  const facts: RecordedTeamsFact[] = [];
+  let style: string | null = null;
+
+  walk(body, (element) => {
+    if (element.type === "TextBlock" && typeof element.text === "string") {
+      texts.push(element.text);
+    }
+    if (
+      element.type === "Container" &&
+      style === null &&
+      typeof element.style === "string"
+    ) {
+      style = element.style;
+    }
+    if (element.type === "FactSet" && Array.isArray(element.facts)) {
+      for (const fact of element.facts) {
+        if (
+          isRecord(fact) &&
+          typeof fact.title === "string" &&
+          typeof fact.value === "string"
+        ) {
+          facts.push({ title: fact.title, value: fact.value });
+        }
       }
     }
-  }
+  });
 
-  return facts;
+  return { texts, facts, style };
 }
 
-function readTextBlocks(body: unknown[]): string[] {
-  const blocks: string[] = [];
-
-  for (const element of body) {
-    if (
-      isRecord(element) &&
-      element.type === "TextBlock" &&
-      typeof element.text === "string"
-    ) {
-      blocks.push(element.text);
-    }
-  }
-
-  return blocks;
-}
-
-function readOpenUrlAction(actions: unknown): RecordedTeamsAction | null {
+function readOpenUrlActions(actions: unknown): RecordedTeamsAction[] {
   if (!Array.isArray(actions)) {
-    return null;
+    return [];
   }
 
-  for (const action of actions) {
-    if (
-      isRecord(action) &&
-      action.type === "Action.OpenUrl" &&
-      typeof action.title === "string" &&
-      typeof action.url === "string"
-    ) {
-      return { title: action.title, url: action.url };
-    }
-  }
-
-  return null;
+  return actions.flatMap((action) =>
+    isRecord(action) &&
+    action.type === "Action.OpenUrl" &&
+    typeof action.title === "string" &&
+    typeof action.url === "string"
+      ? [
+          {
+            title: action.title,
+            url: action.url,
+            style: typeof action.style === "string" ? action.style : null,
+          },
+        ]
+      : [],
+  );
 }
 
 type TeamsRouteKey = (typeof TEAMS_ROUTES)[keyof typeof TEAMS_ROUTES];
@@ -162,18 +169,12 @@ export class TeamsFake implements FakeService {
       return accepted(id);
     }
 
-    const textBlocks = readTextBlocks(card.body);
-    const facts = readFacts(card.body);
-    const action = readOpenUrlAction(card.actions);
-
     this.cardLog.push({
       id,
       version: card.version,
-      title: textBlocks[0] ?? "",
-      text: textBlocks[1] ?? "",
-      facts,
-      action,
-      actionUrl: action?.url ?? null,
+      ...readBody(card.body),
+      actions: readOpenUrlActions(card.actions),
+      content: card,
       at: Date.now(),
     });
 
