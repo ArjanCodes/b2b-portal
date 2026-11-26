@@ -1,49 +1,73 @@
+export type TeamsCardColor =
+  | "default"
+  | "accent"
+  | "good"
+  | "warning"
+  | "attention";
+
 export type TeamsCardFact = {
-  label: string;
+  title: string;
   value: string;
 };
 
-export type TeamsCardAction = {
+export type TeamsCardButton = {
   label: string;
   url: string;
+  style?: "positive" | "destructive";
 };
 
 export type TeamsCardInput = {
   title: string;
-  text: string;
+  summary: string;
+  color: TeamsCardColor;
   facts?: readonly TeamsCardFact[];
-  action?: TeamsCardAction;
+  buttons?: readonly TeamsCardButton[];
 };
 
-export type AdaptiveCardTextBlock = {
+type TextBlock = {
   type: "TextBlock";
   text: string;
+  wrap?: true;
   weight?: "Bolder";
-  size?: "Medium";
-  wrap: true;
+  size?: "Medium" | "ExtraLarge";
+  color?: TeamsCardColor;
+  spacing?: "None" | "Medium";
 };
 
-export type AdaptiveCardFactSet = {
+type Column = {
+  type: "Column";
+  width: "auto" | "stretch";
+  verticalContentAlignment?: "Center";
+  items: TextBlock[];
+};
+
+type Container = {
+  type: "Container";
+  style: TeamsCardColor;
+  bleed: true;
+  spacing: "None";
+  items: [{ type: "ColumnSet"; columns: Column[] }];
+};
+
+type FactSet = {
   type: "FactSet";
-  facts: { title: string; value: string }[];
+  spacing: "Medium";
+  facts: TeamsCardFact[];
 };
 
-export type AdaptiveCardBodyElement =
-  | AdaptiveCardTextBlock
-  | AdaptiveCardFactSet;
-
-export type AdaptiveCardOpenUrlAction = {
+type OpenUrlAction = {
   type: "Action.OpenUrl";
   title: string;
   url: string;
+  style?: "positive" | "destructive";
 };
 
 export type AdaptiveCard = {
   $schema: "http://adaptivecards.io/schemas/adaptive-card.json";
   type: "AdaptiveCard";
-  version: "1.4";
-  body: AdaptiveCardBodyElement[];
-  actions?: AdaptiveCardOpenUrlAction[];
+  version: "1.5";
+  body: (Container | TextBlock | FactSet)[];
+  actions?: OpenUrlAction[];
 };
 
 export type TeamsWebhookPayload = {
@@ -59,53 +83,103 @@ export type TeamsWebhookPayload = {
 
 const WEBHOOK_TIMEOUT_MS = 5_000;
 
+const HEADER_ICON: Record<TeamsCardColor, string> = {
+  attention: "⚠",
+  warning: "⚠",
+  good: "✓",
+  accent: "ⓘ",
+  default: "ⓘ",
+};
+
+// Backslashes are allowed so an address that was Markdown-escaped first is still caught.
+const EMAIL_PATTERN =
+  /[\w.!#$%&'*+/=?^`{|}~\\-]+@[\w\\-]+(?:\.[\w\\-]+)*\.[A-Za-z]{2,}/g;
+
+export const REDACTED_EMAIL = "[redacted-email]";
+
+export function redactSensitive(text: string): string {
+  return text.replace(EMAIL_PATTERN, REDACTED_EMAIL);
+}
+
 export function escapeMarkdown(text: string): string {
   return text.replace(/[\\`*_~[\]()#>!|<-]/g, "\\$&");
 }
 
 export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
-  const body: AdaptiveCardBodyElement[] = [
+  const { color } = input;
+  const clean = redactSensitive;
+
+  const body: AdaptiveCard["body"] = [
     {
-      type: "TextBlock",
-      text: escapeMarkdown(input.title),
-      weight: "Bolder",
-      size: "Medium",
-      wrap: true,
+      type: "Container",
+      style: color,
+      bleed: true,
+      spacing: "None",
+      items: [
+        {
+          type: "ColumnSet",
+          columns: [
+            {
+              type: "Column",
+              width: "auto",
+              verticalContentAlignment: "Center",
+              items: [
+                {
+                  type: "TextBlock",
+                  text: HEADER_ICON[color],
+                  size: "ExtraLarge",
+                  weight: "Bolder",
+                  color,
+                  spacing: "None",
+                },
+              ],
+            },
+            {
+              type: "Column",
+              width: "stretch",
+              items: [
+                {
+                  type: "TextBlock",
+                  text: clean(input.title),
+                  weight: "Bolder",
+                  size: "Medium",
+                  color,
+                  wrap: true,
+                  spacing: "None",
+                },
+              ],
+            },
+          ],
+        },
+      ],
     },
     {
       type: "TextBlock",
-      text: escapeMarkdown(input.text),
+      text: clean(input.summary),
       wrap: true,
+      spacing: "Medium",
     },
   ];
 
   if (input.facts && input.facts.length > 0) {
     body.push({
       type: "FactSet",
+      spacing: "Medium",
       facts: input.facts.map((fact) => ({
-        title: escapeMarkdown(fact.label),
-        value: escapeMarkdown(fact.value),
+        title: clean(fact.title),
+        value: clean(fact.value),
       })),
     });
   }
 
-  const content: AdaptiveCard = {
-    $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
-    type: "AdaptiveCard",
-    version: "1.4",
-    body,
-    ...(input.action
-      ? {
-          actions: [
-            {
-              type: "Action.OpenUrl",
-              title: input.action.label,
-              url: input.action.url,
-            },
-          ],
-        }
-      : {}),
-  };
+  const actions = input.buttons?.map(
+    (button): OpenUrlAction => ({
+      type: "Action.OpenUrl",
+      title: clean(button.label),
+      url: clean(button.url),
+      ...(button.style ? { style: button.style } : {}),
+    }),
+  );
 
   return {
     type: "message",
@@ -113,7 +187,13 @@ export function buildTeamsCard(input: TeamsCardInput): TeamsWebhookPayload {
       {
         contentType: "application/vnd.microsoft.card.adaptive",
         contentUrl: null,
-        content,
+        content: {
+          $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
+          type: "AdaptiveCard",
+          version: "1.5",
+          body,
+          ...(actions && actions.length > 0 ? { actions } : {}),
+        },
       },
     ],
   };

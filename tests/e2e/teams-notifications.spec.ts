@@ -5,6 +5,7 @@ import type { InvoiceFinalizationPolicy } from "@prisma/client";
 import { escapeMarkdown } from "@/lib/integrations/teams";
 import type { FakeServices } from "../fakes/fake-services";
 import { TEAMS_ROUTES } from "../fakes/routes";
+import type { RecordedTeamsCard } from "../fakes/teams-fake";
 import {
   DEFAULT_ADMIN_PASSWORD,
   deliverStripeWebhook,
@@ -25,6 +26,14 @@ import { expect, test } from "../helpers/fixtures";
 test.afterAll(disconnectTestDb);
 
 const UNIT_PRICE_CENTS = 25_000;
+
+const ADMIN_ORGANIZATION_URL =
+  /^https?:\/\/[^/]+\/admin\/organizations\/[a-f0-9]{24}$/;
+
+function expectNoEmail(card: RecordedTeamsCard | undefined) {
+  expect(card).toBeDefined();
+  expect(JSON.stringify(card?.content)).not.toContain("@");
+}
 
 async function seedOrderableScenario(
   fake: FakeServices,
@@ -69,7 +78,7 @@ async function seedOrderableScenario(
   };
 }
 
-test("placing an order posts one Adaptive Card and fulfilling the invoice posts no further card", async ({
+test("placing an order posts one Teams card and fulfilling the invoice posts no further card", async ({
   context,
   fake,
   page,
@@ -91,10 +100,13 @@ test("placing an order posts one Adaptive Card and fulfilling the invoice posts 
   const cards = fake.teams.cards();
   expect(cards).toHaveLength(1);
   expect(cards[0]).toMatchObject({
-    version: "1.4",
-    title: escapeMarkdown(
-      `New order placed for ${seeded.organization.name} (Approval Needed)`,
-    ),
+    version: "1.5",
+    style: "warning",
+    texts: [
+      "⚠",
+      "Order needs approval",
+      `${escapeMarkdown(seeded.organization.name)} ordered 5 seats of ${escapeMarkdown(seeded.course.name)}. The invoice waits for you to finalize it.`,
+    ],
     facts: [
       {
         title: "Organization",
@@ -104,12 +116,15 @@ test("placing an order posts one Adaptive Card and fulfilling the invoice posts 
       { title: "Seats", value: "5" },
       { title: "Total", value: "€1,361.25" },
     ],
-    action: {
-      title: "Finalize invoice",
-      url: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
-    },
-    actionUrl: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
+    actions: [
+      {
+        title: "Finalize invoice",
+        url: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
+        style: "positive",
+      },
+    ],
   });
+  expectNoEmail(cards[0]);
 
   const event = stripeInvoiceEvent({
     type: "invoice.finalized",
@@ -153,8 +168,13 @@ test("placing an order for an automatic-finalization organization posts a View i
 
   expect(fake.teams.cards()).toHaveLength(1);
   expect(fake.teams.lastCard()).toMatchObject({
-    version: "1.4",
-    title: escapeMarkdown(`New order placed for ${seeded.organization.name}`),
+    version: "1.5",
+    style: "good",
+    texts: [
+      "✓",
+      "New order",
+      `${escapeMarkdown(seeded.organization.name)} ordered 2 seats of ${escapeMarkdown(seeded.course.name)}.`,
+    ],
     facts: [
       {
         title: "Organization",
@@ -164,12 +184,15 @@ test("placing an order for an automatic-finalization organization posts a View i
       { title: "Seats", value: "2" },
       { title: "Total", value: "€605.00" },
     ],
-    action: {
-      title: "View invoice",
-      url: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
-    },
-    actionUrl: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
+    actions: [
+      {
+        title: "View invoice",
+        url: `https://dashboard.stripe.com/acct_sandbox/invoices/${invoice.id}`,
+        style: null,
+      },
+    ],
   });
+  expectNoEmail(fake.teams.lastCard());
 });
 
 test("a failing Teams webhook is swallowed and leaves order placement and fulfillment intact", async ({
@@ -216,7 +239,7 @@ test("a failing Teams webhook is swallowed and leaves order placement and fulfil
   );
 });
 
-test("signing up posts an account-created Adaptive Card", async ({
+test("signing up posts an account-created Teams card", async ({
   fake,
   page,
 }) => {
@@ -236,20 +259,32 @@ test("signing up posts an account-created Adaptive Card", async ({
 
   expect(fake.teams.cards()).toHaveLength(1);
   expect(fake.teams.lastCard()).toMatchObject({
-    version: "1.4",
-    title: "New account created",
+    version: "1.5",
+    style: "warning",
+    texts: [
+      "⚠",
+      "New account waits for approval",
+      `${escapeMarkdown(details.organizationName)} created an account.`,
+    ],
     facts: [
       {
         title: "Organization",
         value: escapeMarkdown(details.organizationName),
       },
     ],
-    action: null,
-    actionUrl: null,
+    actions: [
+      {
+        title: "Review organization",
+        url: expect.stringMatching(ADMIN_ORGANIZATION_URL),
+        style: null,
+      },
+    ],
   });
+  expectNoEmail(fake.teams.lastCard());
+  expect(JSON.stringify(fake.teams.lastCard())).not.toContain(details.name);
 });
 
-test("activating an account by setting a first password posts an account-activated Adaptive Card", async ({
+test("activating an account by setting a first password posts an account-activated Teams card", async ({
   fake,
   page,
 }) => {
@@ -280,21 +315,33 @@ test("activating an account by setting a first password posts an account-activat
 
   expect(fake.teams.cards()).toHaveLength(1);
   expect(fake.teams.lastCard()).toMatchObject({
-    version: "1.4",
-    title: "Account activated",
+    version: "1.5",
+    style: "good",
+    texts: [
+      "✓",
+      "Account activated",
+      `A user of ${escapeMarkdown(seeded.organization.name)} activated their account.`,
+    ],
     facts: [
       {
         title: "Organization",
         value: escapeMarkdown(seeded.organization.name),
       },
-      { title: "User", value: escapeMarkdown(seeded.admin.email) },
     ],
-    action: null,
-    actionUrl: null,
+    actions: [
+      {
+        title: "Open organization",
+        url: expect.stringMatching(
+          new RegExp(`/admin/organizations/${seeded.organization.id}$`),
+        ),
+        style: null,
+      },
+    ],
   });
+  expectNoEmail(fake.teams.lastCard());
 });
 
-test("creating a customer quote posts one quote-requested Adaptive Card", async ({
+test("creating a customer quote posts one quote-requested Teams card", async ({
   context,
   fake,
   page,
@@ -316,10 +363,13 @@ test("creating a customer quote posts one quote-requested Adaptive Card", async 
 
   expect(fake.teams.cards()).toHaveLength(1);
   expect(fake.teams.lastCard()).toMatchObject({
-    version: "1.4",
-    title: escapeMarkdown(
-      `Quote requested by ${organization.organization.name}`,
-    ),
+    version: "1.5",
+    style: "accent",
+    texts: [
+      "ⓘ",
+      "Quote requested",
+      `${escapeMarkdown(organization.organization.name)} requested a quote for 10 seats of ${escapeMarkdown(course.name)}.`,
+    ],
     facts: [
       {
         title: "Organization",
@@ -328,10 +378,13 @@ test("creating a customer quote posts one quote-requested Adaptive Card", async 
       { title: "Course", value: escapeMarkdown(course.name) },
       { title: "Seats", value: "10" },
     ],
-    action: {
-      title: "View quote",
-      url: `https://dashboard.stripe.com/acct_sandbox/quotes/${quote.id}`,
-    },
-    actionUrl: `https://dashboard.stripe.com/acct_sandbox/quotes/${quote.id}`,
+    actions: [
+      {
+        title: "View quote",
+        url: `https://dashboard.stripe.com/acct_sandbox/quotes/${quote.id}`,
+        style: null,
+      },
+    ],
   });
+  expectNoEmail(fake.teams.lastCard());
 });
