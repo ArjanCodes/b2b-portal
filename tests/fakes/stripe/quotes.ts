@@ -25,6 +25,12 @@ import {
   withRecord,
 } from "./shared";
 import type { StripeStore } from "./store";
+import {
+  allocateDiscount,
+  computeTax,
+  serializeAutomaticTax,
+  type TaxLine,
+} from "./tax";
 
 /**
  * Quotes. Record shape and seed helper are the contract the specs assert
@@ -181,15 +187,23 @@ function appendLine(
 function serializeLineItem(
   store: StripeStore,
   line: QuoteLineRecord,
+  discounted: number,
+  taxes: TaxLine[],
 ): Record<string, unknown> {
   const price = store.prices.get(line.price);
   const product = price ? store.products.get(price.product) : undefined;
+  const amountTax = taxes.reduce((sum, tax) => sum + tax.amount, 0);
+  const exclusiveTax = taxes
+    .filter((tax) => tax.tax_behavior === "exclusive")
+    .reduce((sum, tax) => sum + tax.amount, 0);
 
   return {
     id: line.id,
     object: "item",
     amount_subtotal: line.amount,
-    amount_total: line.amount,
+    amount_discount: line.amount - discounted,
+    amount_tax: amountTax,
+    amount_total: discounted + exclusiveTax,
     currency: line.currency,
     description: product ? product.name : line.price,
     quantity: line.quantity,
@@ -208,7 +222,22 @@ function serializeQuote(
   options: QuoteExpansions,
 ): Record<string, unknown> {
   const subtotal = quote.lines.reduce((sum, line) => sum + line.amount, 0);
-  const total = subtotal - couponDiscount(store, quote.coupon, subtotal);
+  const discount = couponDiscount(store, quote.coupon, subtotal);
+  const discounted = allocateDiscount(
+    quote.lines.map((line) => line.amount),
+    discount,
+  );
+  const tax = computeTax(
+    store,
+    store.customers.get(quote.customer),
+    quote.currency,
+    discounted,
+    quote.automatic_tax,
+  );
+  const amountTax = tax.totalTaxes.reduce(
+    (sum, entry) => sum + entry.amount,
+    0,
+  );
 
   const generated = quote.invoice
     ? store.invoices.get(quote.invoice)
@@ -230,12 +259,17 @@ function serializeQuote(
     header: quote.header,
     metadata: quote.metadata,
     collection_method: quote.collection_method,
-    automatic_tax: { enabled: quote.automatic_tax, status: null },
+    automatic_tax: serializeAutomaticTax(quote.automatic_tax, tax.status),
     invoice_settings: { days_until_due: quote.days_until_due },
     expires_at: quote.expires_at,
     invoice,
     amount_subtotal: subtotal,
-    amount_total: total,
+    amount_total: subtotal - discount + tax.exclusiveTax,
+    total_details: {
+      amount_discount: discount,
+      amount_shipping: 0,
+      amount_tax: amountTax,
+    },
     discounts: quote.coupon ? [`di_${quote.id}`] : [],
     livemode: false,
     status_transitions: {
@@ -245,7 +279,14 @@ function serializeQuote(
     },
     ...(options.expandLineItems && {
       line_items: list(
-        quote.lines.map((line) => serializeLineItem(store, line)),
+        quote.lines.map((line, index) =>
+          serializeLineItem(
+            store,
+            line,
+            discounted[index],
+            tax.lineTaxes[index],
+          ),
+        ),
         `/v1/quotes/${quote.id}/line_items`,
       ),
     }),
@@ -441,6 +482,7 @@ export function quoteRoutes(store: StripeStore): QuoteRoutes {
         const invoice = store.invoices.get(invoiceId);
         if (invoice) {
           invoice.coupon = quote.coupon;
+          invoice.automatic_tax = quote.automatic_tax;
           invoice.metadata = { ...quote.metadata };
           invoice.collection_method = quote.collection_method;
           if (quote.days_until_due != null) {
