@@ -573,11 +573,13 @@ describe("createCustomerQuoteAction", () => {
     ]);
     expect(fake.teams.cards()).toMatchObject([
       {
-        title: "Quote requested by Acme Corp",
-        action: {
-          title: "View quote",
-          url: expect.stringContaining(`/quotes/${quoteId}`),
-        },
+        texts: expect.arrayContaining(["Quote requested"]),
+        actions: [
+          {
+            title: "View quote",
+            url: expect.stringContaining(`/quotes/${quoteId}`),
+          },
+        ],
       },
     ]);
   });

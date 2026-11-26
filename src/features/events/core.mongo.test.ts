@@ -104,7 +104,7 @@ const spyLoggerError = () =>
     );
 
 describe("recordEvent against MongoDB", () => {
-  it("stores one row and posts an Adaptive Card to Teams using describe", async () => {
+  it("stores one row and posts an Adaptive Card to Teams as a colored card", async () => {
     const organizationId = objectId();
 
     const result = await eventsCore.recordEvent({
@@ -142,20 +142,26 @@ describe("recordEvent against MongoDB", () => {
     });
     expect(fake.teams.cards()).toHaveLength(1);
     expect(fake.teams.lastCard()).toMatchObject({
-      version: "1.4",
-      title: "New order placed for Acme Corp \\(Approval Needed\\)",
-      text: "Organization Acme Corp has placed an order for 5 seats of Pro Course \\(total: €1,125.00\\).",
+      version: "1.5",
+      style: "warning",
+      texts: [
+        "⚠",
+        "Order needs approval",
+        "Acme Corp ordered 5 seats of Pro Course. The invoice waits for you to finalize it.",
+      ],
       facts: [
         { title: "Organization", value: "Acme Corp" },
         { title: "Product", value: "Pro Course" },
         { title: "Seats", value: "5" },
         { title: "Total", value: "€1,125.00" },
       ],
-      action: {
-        title: "Finalize invoice",
-        url: "https://dashboard.stripe.com/acct_test/invoices/in_123",
-      },
-      actionUrl: "https://dashboard.stripe.com/acct_test/invoices/in_123",
+      actions: [
+        {
+          title: "Finalize invoice",
+          url: "https://dashboard.stripe.com/acct_test/invoices/in_123",
+          style: "positive",
+        },
+      ],
     });
   });
 
@@ -176,19 +182,25 @@ describe("recordEvent against MongoDB", () => {
     expect(result.status).toBe("recorded");
     expect(fake.teams.cards()).toHaveLength(1);
     expect(fake.teams.lastCard()).toMatchObject({
-      version: "1.4",
-      title: "Quote requested by Acme Corp",
-      text: "Organization Acme Corp has requested a quote for 10 seats of Pro Course.",
+      version: "1.5",
+      style: "accent",
+      texts: [
+        "ⓘ",
+        "Quote requested",
+        "Acme Corp requested a quote for 10 seats of Pro Course.",
+      ],
       facts: [
         { title: "Organization", value: "Acme Corp" },
         { title: "Course", value: "Pro Course" },
         { title: "Seats", value: "10" },
       ],
-      action: {
-        title: "View quote",
-        url: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
-      },
-      actionUrl: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+      actions: [
+        {
+          title: "View quote",
+          url: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+          style: null,
+        },
+      ],
     });
   });
 
@@ -279,41 +291,37 @@ describe("recordEvent against MongoDB", () => {
     );
   });
 
-  it("logs a throwing describe without failing the caller after the insert", async () => {
+  it("logs a throwing Teams card without failing the caller after the insert", async () => {
     const errorSpy = spyLoggerError();
-    const teamsSink = vi.fn().mockResolvedValue(undefined);
     const { config } = await import("@/config");
     vi.spyOn(
       config.featureFlags,
       "automaticallyFinalizeInvoice",
       "get",
     ).mockImplementation(() => {
-      throw new Error("describe exploded");
+      throw new Error("card exploded");
     });
     const organizationId = objectId();
 
-    const result = await eventsCore.recordEvent(
-      {
-        organizationId,
-        payload: {
-          type: "order_placed",
-          organizationName: "Acme",
-          invoiceId: "in_1",
-          productName: "Pro Course",
-          quantity: 1,
-          invoiceTotal: 1000,
-          currency: "eur",
-          invoiceFinalizationPolicy: "AUTOMATIC",
-        },
+    const result = await eventsCore.recordEvent({
+      organizationId,
+      payload: {
+        type: "order_placed",
+        organizationName: "Acme",
+        invoiceId: "in_1",
+        productName: "Pro Course",
+        quantity: 1,
+        invoiceTotal: 1000,
+        currency: "eur",
+        invoiceFinalizationPolicy: "AUTOMATIC",
       },
-      { sinks: { teams: teamsSink } },
-    );
+    });
 
     expect(result.status).toBe("recorded");
     expect(await db.event.count({ where: { organizationId } })).toBe(1);
-    expect(teamsSink).not.toHaveBeenCalled();
+    expect(fake.teams.cards()).toEqual([]);
     expect(errorSpy).toHaveBeenCalledWith(
-      expect.stringContaining("describe exploded"),
+      expect.stringContaining("card exploded"),
     );
   });
 

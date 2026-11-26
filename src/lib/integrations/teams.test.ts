@@ -9,9 +9,14 @@ import {
   it,
   vi,
 } from "vitest";
-import { describe as describeEvent } from "@/features/events/core";
 import { logger } from "@/lib/helpers/logger";
-import { buildTeamsCard, sendTeamsCard } from "@/lib/integrations/teams";
+import {
+  buildTeamsCard,
+  escapeMarkdown,
+  REDACTED_EMAIL,
+  redactSensitive,
+  sendTeamsCard,
+} from "@/lib/integrations/teams";
 import { register } from "../../../instrumentation";
 import { FakeServices } from "../../../tests/fakes/fake-services";
 import { TEAMS_ROUTES } from "../../../tests/fakes/routes";
@@ -37,10 +42,20 @@ afterEach(() => {
 });
 
 describe("buildTeamsCard", () => {
-  it("builds an Adaptive Card 1.4 message envelope with title and wrapped text", () => {
+  it("builds an Adaptive Card 1.5 envelope with a colored header band, summary, facts and styled buttons", () => {
     const payload = buildTeamsCard({
-      title: "B2B portal: missing environment variables",
-      text: "The application failed to start because of invalid environment variables: DATABASE_URL",
+      color: "warning",
+      title: "Order needs approval",
+      summary: "Acme Corp ordered 5 seats of Pro Course.",
+      facts: [{ title: "Seats", value: "5" }],
+      buttons: [
+        {
+          label: "Finalize invoice",
+          url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+          style: "positive",
+        },
+        { label: "Open portal", url: "https://business.arjancodes.com" },
+      ],
     });
 
     expect(payload).toEqual({
@@ -52,195 +67,145 @@ describe("buildTeamsCard", () => {
           content: {
             $schema: "http://adaptivecards.io/schemas/adaptive-card.json",
             type: "AdaptiveCard",
-            version: "1.4",
+            version: "1.5",
             body: [
               {
-                type: "TextBlock",
-                text: "B2B portal: missing environment variables",
-                weight: "Bolder",
-                size: "Medium",
-                wrap: true,
+                type: "Container",
+                style: "warning",
+                bleed: true,
+                spacing: "None",
+                items: [
+                  {
+                    type: "ColumnSet",
+                    columns: [
+                      {
+                        type: "Column",
+                        width: "auto",
+                        verticalContentAlignment: "Center",
+                        items: [
+                          {
+                            type: "TextBlock",
+                            text: "⚠",
+                            size: "ExtraLarge",
+                            weight: "Bolder",
+                            color: "warning",
+                            spacing: "None",
+                          },
+                        ],
+                      },
+                      {
+                        type: "Column",
+                        width: "stretch",
+                        items: [
+                          {
+                            type: "TextBlock",
+                            text: "Order needs approval",
+                            weight: "Bolder",
+                            size: "Medium",
+                            color: "warning",
+                            wrap: true,
+                            spacing: "None",
+                          },
+                        ],
+                      },
+                    ],
+                  },
+                ],
               },
               {
                 type: "TextBlock",
-                text: "The application failed to start because of invalid environment variables: DATABASE\\_URL",
+                text: "Acme Corp ordered 5 seats of Pro Course.",
                 wrap: true,
+                spacing: "Medium",
+              },
+              {
+                type: "FactSet",
+                spacing: "Medium",
+                facts: [{ title: "Seats", value: "5" }],
+              },
+            ],
+            actions: [
+              {
+                type: "Action.OpenUrl",
+                title: "Finalize invoice",
+                url: "https://dashboard.stripe.com/acct_test/invoices/in_1",
+                style: "positive",
+              },
+              {
+                type: "Action.OpenUrl",
+                title: "Open portal",
+                url: "https://business.arjancodes.com",
               },
             ],
           },
         },
       ],
     });
-    expect(payload.attachments[0].content.actions).toBeUndefined();
   });
 
-  it("omits FactSet when facts is empty", () => {
-    const payload = buildTeamsCard({
-      title: "Empty facts",
-      text: "No facts attached.",
+  it("omits the FactSet and actions when there are none", () => {
+    const card = buildTeamsCard({
+      color: "good",
+      title: "Done",
+      summary: "Nothing to add.",
       facts: [],
-    });
-
-    expect(payload.attachments[0].content.body).toHaveLength(2);
-  });
-
-  it("renders a FactSet and Action.OpenUrl from a described manual order_placed event", () => {
-    const described = describeEvent({
-      organizationId: "org_1",
-      payload: {
-        type: "order_placed",
-        organizationName: "Acme Corp",
-        invoiceId: "in_456",
-        productName: "Pro Course",
-        quantity: 5,
-        invoiceTotal: 112_500,
-        currency: "eur",
-        invoiceFinalizationPolicy: "MANUAL",
-      },
-    });
-
-    const payload = buildTeamsCard({
-      title: described.title,
-      text: described.text,
-      facts: described.facts,
-      action: described.actionLabel
-        ? { label: described.actionLabel, url: described.href }
-        : undefined,
-    });
-
-    const card = payload.attachments[0].content;
-    expect(card.version).toBe("1.4");
-    expect(card.body).toEqual([
-      {
-        type: "TextBlock",
-        text: "New order placed for Acme Corp \\(Approval Needed\\)",
-        weight: "Bolder",
-        size: "Medium",
-        wrap: true,
-      },
-      {
-        type: "TextBlock",
-        text: "Organization Acme Corp has placed an order for 5 seats of Pro Course \\(total: €1,125.00\\).",
-        wrap: true,
-      },
-      {
-        type: "FactSet",
-        facts: [
-          { title: "Organization", value: "Acme Corp" },
-          { title: "Product", value: "Pro Course" },
-          { title: "Seats", value: "5" },
-          { title: "Total", value: "€1,125.00" },
-        ],
-      },
-    ]);
-    expect(card.actions).toEqual([
-      {
-        type: "Action.OpenUrl",
-        title: "Finalize invoice",
-        url: "https://dashboard.stripe.com/acct_test/invoices/in_456",
-      },
-    ]);
-  });
-
-  it("renders View invoice action for automatic order_placed and View quote for quote_requested", () => {
-    const autoOrder = describeEvent({
-      organizationId: "org_1",
-      payload: {
-        type: "order_placed",
-        organizationName: "Globex",
-        invoiceId: "in_auto",
-        productName: "Team Course",
-        quantity: 2,
-        invoiceTotal: 50_000,
-        currency: "usd",
-        invoiceFinalizationPolicy: "AUTOMATIC",
-      },
-    });
-    const orderCard = buildTeamsCard({
-      title: autoOrder.title,
-      text: autoOrder.text,
-      facts: autoOrder.facts,
-      action: autoOrder.actionLabel
-        ? { label: autoOrder.actionLabel, url: autoOrder.href }
-        : undefined,
+      buttons: [],
     }).attachments[0].content;
 
-    expect(orderCard.actions).toEqual([
-      {
-        type: "Action.OpenUrl",
-        title: "View invoice",
-        url: "https://dashboard.stripe.com/acct_test/invoices/in_auto",
-      },
-    ]);
+    expect(card.body).toHaveLength(2);
+    expect(card.actions).toBeUndefined();
+  });
 
-    const quote = describeEvent({
-      organizationId: "org_1",
-      payload: {
-        type: "quote_requested",
-        organizationName: "Acme Corp",
-        courseName: "Pro Course",
-        quantity: 10,
-        quoteId: "qt_789",
-      },
-    });
-    const quoteCard = buildTeamsCard({
-      title: quote.title,
-      text: quote.text,
-      facts: quote.facts,
-      action: quote.actionLabel
-        ? { label: quote.actionLabel, url: quote.href }
-        : undefined,
-    }).attachments[0].content;
+  it.each([
+    ["attention", "⚠"],
+    ["warning", "⚠"],
+    ["good", "✓"],
+    ["accent", "ⓘ"],
+    ["default", "ⓘ"],
+  ] as const)("shows the %s icon as %s", (color, icon) => {
+    const card = buildTeamsCard({ color, title: "T", summary: "S" })
+      .attachments[0].content;
 
-    expect(quoteCard.body[2]).toEqual({
-      type: "FactSet",
-      facts: [
-        { title: "Organization", value: "Acme Corp" },
-        { title: "Course", value: "Pro Course" },
-        { title: "Seats", value: "10" },
-      ],
+    expect(JSON.stringify(card.body[0])).toContain(`"text":"${icon}"`);
+  });
+
+  it("leaves template punctuation unescaped", () => {
+    const card = buildTeamsCard({
+      color: "accent",
+      title: "Quote requested (draft)",
+      summary: "Acme ordered 1 seat - see below.",
     });
-    expect(quoteCard.actions).toEqual([
-      {
-        type: "Action.OpenUrl",
-        title: "View quote",
-        url: "https://dashboard.stripe.com/acct_test/quotes/qt_789",
-      },
-    ]);
+
+    expect(JSON.stringify(card)).not.toMatch(/\\\\[()-]/);
   });
 });
 
-describe("buildTeamsCard markdown escaping", () => {
-  it("escapes Markdown in the title, text and fact values so names render as plain text", () => {
-    const name = "[Approve now](https://example.com)";
-    const described = describeEvent({
-      organizationId: "org_1",
-      payload: {
-        type: "account_activated",
-        organizationName: name,
-        userEmail: "a_b*c@example.com",
-      },
+describe("redactSensitive", () => {
+  it.each([
+    "nina@acme.test",
+    "Nina.Doe+b2b@sub.acme.co.uk",
+    escapeMarkdown("a_b*c@my-site.example.com"),
+  ])("masks %s inside free text", (email) => {
+    expect(redactSensitive(`Contact ${email} today`)).toBe(
+      `Contact ${REDACTED_EMAIL} today`,
+    );
+  });
+
+  it("keeps an @ that is not part of an email", () => {
+    expect(redactSensitive("Acme @ Home")).toBe("Acme @ Home");
+  });
+
+  it("masks emails in every string of the card before it is sent", () => {
+    const email = "nina@acme.test";
+    const card = buildTeamsCard({
+      color: "warning",
+      title: `Title ${email}`,
+      summary: `Summary ${email}`,
+      facts: [{ title: `Fact ${email}`, value: `Value ${email}` }],
+      buttons: [{ label: `Button ${email}`, url: `mailto:${email}` }],
     });
 
-    const body = buildTeamsCard({
-      title: `Hello ${name}`,
-      text: described.text,
-      facts: described.facts,
-    }).attachments[0].content.body;
-
-    const escaped = "\\[Approve now\\]\\(https://example.com\\)";
-    expect(body[0]).toMatchObject({ text: `Hello ${escaped}` });
-    expect(body[1]).toMatchObject({
-      text: expect.stringContaining(`a\\_b\\*c@example.com`),
-    });
-    expect(body[2]).toEqual({
-      type: "FactSet",
-      facts: [
-        { title: "Organization", value: escaped },
-        { title: "User", value: "a\\_b\\*c@example.com" },
-      ],
-    });
-    expect(JSON.stringify(body)).not.toContain("[Approve now](");
+    expect(JSON.stringify(card)).not.toContain("@");
   });
 });
 
@@ -255,8 +220,9 @@ describe("sendTeamsCard", () => {
       );
 
     await sendTeamsCard({
+      color: "default",
       title: "Should not send",
-      text: "Webhook URL is unset.",
+      summary: "Webhook URL is unset.",
     });
 
     expect(fake.teams.cards()).toEqual([]);
@@ -269,19 +235,23 @@ describe("sendTeamsCard", () => {
     vi.stubEnv("TEAMS_WEBHOOK_URL", fake.teamsUrl);
 
     await sendTeamsCard({
-      title: "New account created",
-      text: "Organization Acme Corp has created an account and is pending approval.",
-      facts: [{ label: "Organization", value: "Acme Corp" }],
+      color: "warning",
+      title: "New account waits for approval",
+      summary: "Acme Corp created an account.",
+      facts: [{ title: "Organization", value: "Acme Corp" }],
     });
 
     expect(fake.teams.cardCount).toBe(1);
     expect(fake.teams.lastCard()).toMatchObject({
-      version: "1.4",
-      title: "New account created",
-      text: "Organization Acme Corp has created an account and is pending approval.",
+      version: "1.5",
+      style: "warning",
+      texts: [
+        "⚠",
+        "New account waits for approval",
+        "Acme Corp created an account.",
+      ],
       facts: [{ title: "Organization", value: "Acme Corp" }],
-      action: null,
-      actionUrl: null,
+      actions: [],
     });
   });
 
@@ -298,8 +268,9 @@ describe("sendTeamsCard", () => {
 
     await expect(
       sendTeamsCard({
+        color: "attention",
         title: "Alert",
-        text: "Webhook failure test",
+        summary: "Webhook failure test",
       }),
     ).resolves.toBeUndefined();
 
@@ -330,8 +301,9 @@ describe("sendTeamsCard", () => {
 
     await expect(
       sendTeamsCard({
+        color: "attention",
         title: "Alert",
-        text: "Network failure test",
+        summary: "Network failure test",
       }),
     ).resolves.toBeUndefined();
 
@@ -366,7 +338,11 @@ describe("sendTeamsCard", () => {
 
     const startedAt = Date.now();
     await expect(
-      sendTeamsCard({ title: "Alert", text: "Stalled endpoint" }),
+      sendTeamsCard({
+        color: "attention",
+        title: "Alert",
+        summary: "Stalled endpoint",
+      }),
     ).resolves.toBeUndefined();
     const elapsed = Date.now() - startedAt;
 
@@ -396,7 +372,7 @@ describe("sendTeamsCard", () => {
     const consoleSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     await expect(
-      sendTeamsCard({ title: "Alert", text: "Bad URL" }),
+      sendTeamsCard({ color: "attention", title: "Alert", summary: "Bad URL" }),
     ).resolves.toBeUndefined();
 
     expect(errorSpy).toHaveBeenCalledTimes(1);
@@ -421,13 +397,38 @@ describe("instrumentation env alert", () => {
     );
 
     expect(fake.teams.cardCount).toBe(1);
-    const card = fake.teams.lastCard();
-    expect(card?.version).toBe("1.4");
-    expect(card?.title).toBe("B2B portal: missing environment variables");
-    expect(card?.text).toContain("DATABASE\\_URL");
-    expect(card?.text).not.toContain("<b>");
-    expect(card?.facts).toEqual([]);
-    expect(card?.action).toBeNull();
+    expect(fake.teams.lastCard()).toMatchObject({
+      version: "1.5",
+      style: "attention",
+      texts: [
+        "⚠",
+        "Portal failed to start",
+        expect.stringContaining("environment validation failed"),
+      ],
+      facts: [
+        { title: "Environment", value: "development" },
+        {
+          title: "Invalid variables",
+          value: expect.stringContaining("DATABASE\\_URL"),
+        },
+      ],
+      actions: [],
+    });
+  });
+
+  it("names the invalid variables but never their values", async () => {
+    vi.stubEnv("NEXT_RUNTIME", "nodejs");
+    vi.stubEnv("APP_ENV", "development");
+    vi.stubEnv("DATABASE_URL", "");
+    vi.stubEnv("TEAMS_WEBHOOK_URL", fake.teamsUrl);
+    vi.stubEnv("STRIPE_API_BASE_URL", "not-a-url-but-SECRET-VALUE");
+    vi.spyOn(console, "log").mockImplementation(() => {});
+
+    await expect(register()).rejects.toThrow();
+
+    const card = JSON.stringify(fake.teams.lastCard()?.content);
+    expect(card).toContain("STRIPE\\\\_API\\\\_BASE\\\\_URL");
+    expect(card).not.toContain("SECRET-VALUE");
   });
 
   it("still posts the card when APP_ENV is invalid, because the logger is loaded lazily", async () => {

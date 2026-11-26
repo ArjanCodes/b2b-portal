@@ -10,7 +10,11 @@ import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
-import { sendTeamsCard } from "@/lib/integrations/teams";
+import {
+  escapeMarkdown,
+  sendTeamsCard,
+  type TeamsCardInput,
+} from "@/lib/integrations/teams";
 
 export type EventSink = "teams" | "feed";
 
@@ -102,17 +106,117 @@ export function describe(event: {
   }
 }
 
-export type EventSinkHandler = (described: DescribedEvent) => Promise<void>;
+export type RecordedEvent = {
+  organizationId: string;
+  payload: EventPayload;
+};
 
-const deliverToTeams: EventSinkHandler = async (described) => {
-  await sendTeamsCard({
-    title: described.title,
-    text: described.text,
-    facts: described.facts,
-    action: described.actionLabel
-      ? { label: described.actionLabel, url: described.href }
-      : undefined,
-  });
+function adminOrganizationUrl(organizationId: string): string {
+  return `${config.url}/admin/organizations/${organizationId}`;
+}
+
+function seats(quantity: number): string {
+  return `${quantity} ${quantity === 1 ? "seat" : "seats"}`;
+}
+
+export function teamsCard(event: RecordedEvent): TeamsCardInput | null {
+  const { organizationId, payload } = event;
+  const organization = escapeMarkdown(payload.organizationName);
+
+  switch (payload.type) {
+    case "account_created":
+      return {
+        color: "warning",
+        title: "New account waits for approval",
+        summary: `${organization} created an account.`,
+        facts: [{ title: "Organization", value: organization }],
+        buttons: [
+          {
+            label: "Review organization",
+            url: adminOrganizationUrl(organizationId),
+          },
+        ],
+      };
+    case "account_activated":
+      return {
+        color: "good",
+        title: "Account activated",
+        summary: `A user of ${organization} activated their account.`,
+        facts: [{ title: "Organization", value: organization }],
+        buttons: [
+          {
+            label: "Open organization",
+            url: adminOrganizationUrl(organizationId),
+          },
+        ],
+      };
+    case "order_placed": {
+      const isAutomatic =
+        config.featureFlags.automaticallyFinalizeInvoice &&
+        payload.invoiceFinalizationPolicy === "AUTOMATIC";
+      const product = escapeMarkdown(payload.productName);
+      const ordered = `${organization} ordered ${seats(payload.quantity)} of ${product}.`;
+      const facts = [
+        { title: "Organization", value: organization },
+        { title: "Product", value: product },
+        { title: "Seats", value: String(payload.quantity) },
+        {
+          title: "Total",
+          value: escapeMarkdown(
+            formatCurrencyFromCents(payload.invoiceTotal, payload.currency),
+          ),
+        },
+      ];
+      const invoiceUrl = stripeDashboardUrl("invoices", payload.invoiceId);
+
+      return isAutomatic
+        ? {
+            color: "good",
+            title: "New order",
+            summary: ordered,
+            facts,
+            buttons: [{ label: "View invoice", url: invoiceUrl }],
+          }
+        : {
+            color: "warning",
+            title: "Order needs approval",
+            summary: `${ordered} The invoice waits for you to finalize it.`,
+            facts,
+            buttons: [
+              { label: "Finalize invoice", url: invoiceUrl, style: "positive" },
+            ],
+          };
+    }
+    case "quote_requested": {
+      const course = escapeMarkdown(payload.courseName);
+
+      return {
+        color: "accent",
+        title: "Quote requested",
+        summary: `${organization} requested a quote for ${seats(payload.quantity)} of ${course}.`,
+        facts: [
+          { title: "Organization", value: organization },
+          { title: "Course", value: course },
+          { title: "Seats", value: String(payload.quantity) },
+        ],
+        buttons: [
+          {
+            label: "View quote",
+            url: stripeDashboardUrl("quotes", payload.quoteId),
+          },
+        ],
+      };
+    }
+  }
+}
+
+export type EventSinkHandler = (event: RecordedEvent) => Promise<void>;
+
+const deliverToTeams: EventSinkHandler = async (event) => {
+  const card = teamsCard(event);
+  if (card) {
+    await sendTeamsCard(card);
+  }
 };
 
 const defaultSinks: Partial<Record<EventSink, EventSinkHandler>> = {
@@ -169,7 +273,7 @@ export async function recordEvent(
     const handler = sinks[sinkName];
     if (!handler) continue;
     await bestEffort(`event sink ${sinkName} for ${payload.type}`, async () =>
-      handler(describe({ organizationId, payload })),
+      handler({ organizationId, payload }),
     );
   }
 
