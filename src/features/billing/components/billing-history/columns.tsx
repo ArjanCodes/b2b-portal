@@ -6,9 +6,44 @@ import type { InvoiceView } from "@/features/billing/core";
 import { formatUnixDateShort } from "@/lib/helpers/date";
 import { formatCurrencyFromCents } from "@/lib/helpers/string";
 
+const DESKTOP_ONLY = { className: "hidden md:table-cell" };
+
+const InvoiceStatus = ({ invoice }: { invoice: InvoiceView }) =>
+  invoice.status === "open" ? (
+    invoice.dueDate ? (
+      <span>Due on {formatUnixDateShort(invoice.dueDate)}</span>
+    ) : null
+  ) : (
+    <span className="capitalize">{invoice.status}</span>
+  );
+
+const InvoiceAction = ({ invoice }: { invoice: InvoiceView }) => {
+  if (invoice.status === "draft") {
+    return null;
+  }
+
+  return invoice.status === "paid" ? (
+    <Button
+      asChild
+      size="sm"
+      variant="outline"
+      onClick={(e) => e.stopPropagation()}
+    >
+      <Link href={invoice.invoicePdf || ""}>Download Invoice</Link>
+    </Button>
+  ) : (
+    <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
+      <Link href={invoice.hostedInvoiceUrl || ""} target="_blank">
+        Pay Invoice
+      </Link>
+    </Button>
+  );
+};
+
 export const columns: ColumnDef<InvoiceView>[] = [
   {
     accessorKey: "firstLineDescription",
+    meta: { className: "max-md:w-full" },
     header: ({ column }) => {
       return (
         <Button
@@ -20,9 +55,29 @@ export const columns: ColumnDef<InvoiceView>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => (
-      <div className="ml-4 capitalize">{row.original.firstLineDescription}</div>
-    ),
+    cell: ({ row }) => {
+      const invoice = row.original;
+
+      return (
+        <div className="min-w-0 md:ml-4">
+          <div className="wrap-anywhere capitalize">
+            {invoice.firstLineDescription}
+          </div>
+          <div className="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground text-xs md:hidden">
+            <span>{formatUnixDateShort(invoice.createdAt)}</span>
+            <InvoiceStatus invoice={invoice} />
+          </div>
+          {invoice.reference ? (
+            <div className="mt-0.5 break-all text-muted-foreground text-xs md:hidden">
+              {invoice.reference}
+            </div>
+          ) : null}
+          <div className="pt-2 empty:hidden md:hidden">
+            <InvoiceAction invoice={invoice} />
+          </div>
+        </div>
+      );
+    },
   },
   {
     accessorKey: "amountDue",
@@ -48,6 +103,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
 
   {
     accessorKey: "createdAt",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button
@@ -67,6 +123,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
   },
   {
     accessorKey: "status",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button
@@ -78,20 +135,11 @@ export const columns: ColumnDef<InvoiceView>[] = [
         </Button>
       );
     },
-    cell: ({ row }) => {
-      const invoice = row.original;
-
-      return invoice.status === "open" ? (
-        invoice.dueDate && (
-          <span>Due on {formatUnixDateShort(invoice.dueDate)}</span>
-        )
-      ) : (
-        <div className="capitalize">{invoice.status}</div>
-      );
-    },
+    cell: ({ row }) => <InvoiceStatus invoice={row.original} />,
   },
   {
     accessorKey: "reference",
+    meta: DESKTOP_ONLY,
     header: ({ column }) => {
       return (
         <Button
@@ -108,33 +156,12 @@ export const columns: ColumnDef<InvoiceView>[] = [
 
   {
     id: "actions",
+    meta: DESKTOP_ONLY,
     enableHiding: false,
-    cell: ({ row }) => {
-      const invoice = row.original;
-
-      if (invoice && invoice.status === "draft") {
-        return;
-      }
-      return (
-        <div className="flex items-center justify-end gap-2">
-          {invoice.status === "paid" ? (
-            <Button
-              asChild
-              size="sm"
-              variant="outline"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <Link href={invoice.invoicePdf || ""}>Download Invoice</Link>
-            </Button>
-          ) : (
-            <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
-              <Link href={invoice.hostedInvoiceUrl || ""} target="_blank">
-                Pay Invoice
-              </Link>
-            </Button>
-          )}
-        </div>
-      );
-    },
+    cell: ({ row }) => (
+      <div className="flex items-center justify-end gap-2">
+        <InvoiceAction invoice={row.original} />
+      </div>
+    ),
   },
 ];

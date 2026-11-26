@@ -91,7 +91,9 @@ test("assigning a seat grants the offer exactly once and updates the seat counts
 
   await page.goto(`/dashboard/courses/${course.id}/seats`);
   await expect(page.getByText("1 of 3 seats assigned")).toBeVisible();
-  await expect(page.getByText(learner.email)).toBeVisible();
+  await expect(
+    page.getByText(learner.email).filter({ visible: true }),
+  ).toBeVisible();
 
   // Still exactly one grant: rendering the course page must not re-grant.
   expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(1);
@@ -190,7 +192,9 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
 
     // On a fresh render the control is gone entirely.
     await page.reload();
-    await expect(page.getByText(learner.email)).toBeVisible();
+    await expect(
+      page.getByText(learner.email).filter({ visible: true }),
+    ).toBeVisible();
     await expect(
       page.getByRole("button", { name: "Undo", exact: true }),
     ).toHaveCount(0);
