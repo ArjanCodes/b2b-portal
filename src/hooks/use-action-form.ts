@@ -1,6 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
+import { isNavigationError } from "next-safe-action";
 import type { HookSafeActionFn } from "next-safe-action/hooks";
 import { useAction } from "next-safe-action/hooks";
 import {
@@ -57,33 +58,50 @@ export function useActionForm<
     mode: options.mode,
   });
 
-  const { executeAsync, isExecuting } = useAction(action, {
-    onSuccess: ({ data, input }) => {
-      if (options.successMessage) toast.success(options.successMessage);
-      options.onSuccess?.({ data, input: input as z.input<S>, form });
-    },
-    onError: ({ error }) => {
-      if (options.toastOnError !== false) {
-        const message =
-          (typeof error.serverError === "string" && error.serverError) ||
-          options.errorMessage ||
-          "Something went wrong";
-        toast.error(
-          message,
-          options.persistErrorToast
-            ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
-            : undefined,
-        );
+  const { executeAsync: run, isExecuting } = useAction(action);
+
+  const fail = (serverError?: ServerError) => {
+    if (options.toastOnError !== false) {
+      const message =
+        (typeof serverError === "string" && serverError) ||
+        options.errorMessage ||
+        "Something went wrong";
+      toast.error(
+        message,
+        options.persistErrorToast
+          ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
+          : undefined,
+      );
+    }
+    options.onError?.({ serverError, form });
+  };
+
+  // The action's revalidation can unmount this form together with the
+  // result, so feedback must not wait for a post-render effect.
+  const executeAsync = async (...args: Parameters<typeof run>) => {
+    const input = args[0] as z.input<S>;
+    try {
+      const result = await run(...args);
+      if (
+        result?.serverError === undefined &&
+        result?.validationErrors === undefined
+      ) {
+        if (options.successMessage) toast.success(options.successMessage);
+        options.onSuccess?.({ data: result?.data, input, form });
+      } else {
+        fail(result.serverError);
       }
-      options.onError?.({ serverError: error.serverError, form });
-    },
-    onSettled: options.onSettled
-      ? ({ input }) => options.onSettled?.({ input: input as z.input<S>, form })
-      : undefined,
-  });
+      options.onSettled?.({ input, form });
+      return result;
+    } catch (error) {
+      if (!isNavigationError(error)) fail();
+      options.onSettled?.({ input, form });
+      throw error;
+    }
+  };
 
   const onSubmit = form.handleSubmit((values) =>
-    executeAsync(values as Parameters<typeof executeAsync>[0]),
+    executeAsync(...([values] as Parameters<typeof run>)),
   );
 
   return { form, onSubmit, executeAsync, isExecuting };
