@@ -38,6 +38,7 @@ const DownloadButton = (props: { quote: QuoteView }) => {
       size="sm"
       variant="outline"
       disabled={isDownloading}
+      aria-busy={isDownloading || undefined}
       onClick={download}
       aria-label={`Download PDF of quote ${quote.number || quote.id}`}
     >

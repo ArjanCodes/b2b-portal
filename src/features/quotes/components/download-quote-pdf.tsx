@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { RowAction } from "@/components/admin/row-action";
 
 const FALLBACK_ERROR = "An error occurred while downloading the quote PDF";
+const PREPARING = "Preparing the quote PDF. This takes a few seconds.";
 
 const saveFile = (blob: Blob, filename: string) => {
   const url = URL.createObjectURL(blob);
@@ -20,7 +21,12 @@ export const useQuotePdfDownload = (href: string, filename: string) => {
   const [isDownloading, setIsDownloading] = useState(false);
 
   const download = async () => {
+    if (isDownloading) {
+      return;
+    }
+
     setIsDownloading(true);
+    const id = toast.loading(PREPARING);
     try {
       const response = await fetch(href);
       const isPdf = response.headers
@@ -28,13 +34,16 @@ export const useQuotePdfDownload = (href: string, filename: string) => {
         ?.startsWith("application/pdf");
 
       if (!response.ok || !isPdf) {
-        toast.error(response.ok ? FALLBACK_ERROR : await response.text());
+        toast.error(response.ok ? FALLBACK_ERROR : await response.text(), {
+          id,
+        });
         return;
       }
 
       saveFile(await response.blob(), `${filename}.pdf`);
+      toast.success("Quote PDF downloaded", { id });
     } catch {
-      toast.error(FALLBACK_ERROR);
+      toast.error(FALLBACK_ERROR, { id });
     } finally {
       setIsDownloading(false);
     }
@@ -59,7 +68,7 @@ export const DownloadQuotePdf = (props: Props) => {
     <RowAction
       icon={Download}
       label="Download PDF"
-      disabled={isDownloading}
+      busy={isDownloading}
       onClick={download}
     />
   );

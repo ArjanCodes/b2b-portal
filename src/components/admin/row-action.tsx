@@ -1,4 +1,4 @@
-import type { LucideIcon } from "lucide-react";
+import { Loader2, type LucideIcon } from "lucide-react";
 
 const className =
   "inline-flex h-8 items-center rounded-lg border border-transparent bg-transparent px-[7px] text-[13px] font-medium whitespace-nowrap text-muted-foreground disabled:pointer-events-none disabled:opacity-40";
@@ -6,12 +6,18 @@ const className =
 const Content = ({
   icon: Icon,
   label,
+  busy,
 }: {
   icon: LucideIcon;
   label: string;
+  busy?: boolean;
 }) => (
   <>
-    <Icon className="size-4" />
+    {busy ? (
+      <Loader2 className="size-4 animate-spin" />
+    ) : (
+      <Icon className="size-4" />
+    )}
     <span data-label className="grid grid-cols-[0fr]">
       <span className="min-w-0 -translate-x-1.5 overflow-hidden leading-4 opacity-0">
         {label}
@@ -25,12 +31,14 @@ export function RowAction({
   label,
   ariaLabel,
   danger,
+  busy,
   ...props
 }: Omit<React.ComponentProps<"button">, "children"> & {
   icon: LucideIcon;
   label: string;
   ariaLabel?: string;
   danger?: boolean;
+  busy?: boolean;
 }) {
   return (
     <button
@@ -38,10 +46,11 @@ export function RowAction({
       data-expand
       data-danger={danger || undefined}
       aria-label={ariaLabel ?? label}
+      aria-busy={busy || undefined}
       {...props}
       className={className}
     >
-      <Content icon={icon} label={label} />
+      <Content icon={icon} label={label} busy={busy} />
     </button>
   );
 }

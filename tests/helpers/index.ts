@@ -51,6 +51,7 @@ export {
   seedPendingOrganization,
 } from "./organizations";
 export {
+  holdQuotePdf,
   type QuoteScenario,
   seedQuoteScenario,
   UNIT_AMOUNT,
