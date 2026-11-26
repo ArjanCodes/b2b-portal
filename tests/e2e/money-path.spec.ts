@@ -181,7 +181,6 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   expect(invoice.coupon).toBe("org-discount-10");
   expect(fake.stripe.getCoupon("org-discount-10")?.percent_off).toBe(10);
 
-  // The fake does not compute VAT, so the total is the discounted subtotal.
   await expect(page).toHaveURL(
     `${seeded.orderUrl}/confirmation/${invoice.id.replace("in_", "")}`,
   );
@@ -213,11 +212,14 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   const discountRow = items.locator("li").filter({ hasText: "Discount" });
   await expect(discountRow.locator("span").last()).toHaveText("- €125.00");
 
+  const taxRow = items.locator("li").filter({ hasText: "Tax" });
+  await expect(taxRow.locator("span").last()).toHaveText("€236.25");
+
   await expect(
     page
       .getByText("Total:", { exact: true })
       .locator("xpath=following-sibling::span"),
-  ).toHaveText("€1,125.00");
+  ).toHaveText("€1,361.25");
 
   const response = await deliverStripeWebhook(
     page.request,
