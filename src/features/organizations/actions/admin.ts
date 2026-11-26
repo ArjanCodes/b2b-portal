@@ -12,6 +12,7 @@ import {
 } from "@/features/auth/db";
 import { sendPasswordResetLink } from "@/features/auth/password-reset-mail";
 import { deleteCustomer } from "@/features/billing/stripe";
+import { recordEvent } from "@/features/events/core";
 import {
   type CurrencyLock,
   findCurrencyLock,
@@ -267,7 +268,7 @@ function currencyLockUrl(lock: CurrencyLock, stripeCustomerId: string) {
 
 export const updateOrganizationStatusAction = sysAdminActionClient
   .inputSchema(updateOrganizationStatusSchema)
-  .action(async ({ parsedInput }) => {
+  .action(async ({ parsedInput, ctx }) => {
     const { organizationId, action } = parsedInput;
 
     const organization = await getOrganizationById(organizationId);
@@ -288,6 +289,18 @@ export const updateOrganizationStatusAction = sysAdminActionClient
       `Changing organization ${organizationId} status from ${organization.status} to ${status}`,
     );
     await updateOrganizationById(organizationId, { status });
+
+    if (action === "activate") {
+      await recordEvent({
+        organizationId,
+        actorUserId: ctx.user.id,
+        dedupeKey: `organization_approved:${organizationId}`,
+        payload: {
+          type: "organization_approved",
+          organizationName: organization.name,
+        },
+      });
+    }
 
     if (sendsActivationEmail) {
       await sendActivationEmail(adminUser);

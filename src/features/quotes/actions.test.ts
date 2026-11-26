@@ -382,6 +382,80 @@ describe("acceptQuoteAction", () => {
     });
   });
 
+  it("records quote_accepted with the acting sysadmin", async () => {
+    const sysAdmin = await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization({ name: "Acme Corp" });
+    const quoteId = seedOpenQuote(organization);
+
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
+
+    const quote = fake.stripe.getQuote(quoteId);
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([
+      {
+        type: "quote_accepted",
+        actorUserId: sysAdmin.id,
+        payload: {
+          organizationName: "Acme Corp",
+          quoteId,
+          quoteNumber: quote?.number,
+          currency: "eur",
+        },
+      },
+    ]);
+  });
+
+  it("records one quote_accepted when the same quote is accepted twice", async () => {
+    const sysAdmin = await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization({
+      invoiceFinalizationPolicy: "MANUAL",
+    });
+    const quoteId = seedOpenQuote(organization);
+
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
+    const quote = fake.stripe.getQuote(quoteId);
+    if (quote) quote.status = "open";
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
+
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([{ type: "quote_accepted", actorUserId: sysAdmin.id }]);
+  });
+
+  it("records one quote_accepted when a customer and a sysadmin both accept the same quote", async () => {
+    const { organization } = await signInAsMember({
+      stripeCustomerId: fake.stripe.seedCustomer({ name: "Acme Corp" }),
+      invoiceFinalizationPolicy: "MANUAL",
+    });
+    const quoteId = seedOpenQuote(organization);
+
+    await acceptCustomerQuoteAction({ quoteId });
+    const quote = fake.stripe.getQuote(quoteId);
+    if (quote) quote.status = "open";
+    await signInAsSysAdmin();
+    await acceptQuoteAction({ organizationId: organization.id, quoteId });
+
+    expect(
+      await db.event.count({ where: { organizationId: organization.id } }),
+    ).toBe(1);
+  });
+
+  it("records no quote_accepted when Stripe rejects the accept", async () => {
+    await signInAsSysAdmin();
+    const organization = await seedCustomerOrganization();
+    const quoteId = seedOpenQuote(organization);
+    fake.failNext(STRIPE_ROUTES.acceptQuote, 1, 400, "Accept rejected");
+
+    const result = await acceptQuoteAction({
+      organizationId: organization.id,
+      quoteId,
+    });
+
+    expect(result?.serverError).toBeDefined();
+    expect(await db.event.count()).toBe(0);
+  });
+
   it("leaves the generated invoice in draft for a manual organization", async () => {
     await signInAsSysAdmin();
     const organization = await seedCustomerOrganization({
@@ -756,6 +830,32 @@ describe("customer quote decisions", () => {
       description: "3 x Test Course",
       custom_fields: [{ name: "Reference", value: "PO-9" }],
     });
+  });
+
+  it("accept records quote_accepted with no actor", async () => {
+    const { organization } = await signInAsMember();
+    const quoteId = seedQuoteFor(organization);
+
+    await acceptCustomerQuoteAction({ quoteId });
+
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([
+      {
+        type: "quote_accepted",
+        actorUserId: null,
+        payload: { quoteId, currency: "eur" },
+      },
+    ]);
+  });
+
+  it("decline records no quote_accepted event", async () => {
+    const { organization } = await signInAsMember();
+    const quoteId = seedQuoteFor(organization);
+
+    await declineCustomerQuoteAction({ quoteId });
+
+    expect(await db.event.count({ where: { type: "quote_accepted" } })).toBe(0);
   });
 
   it("decline cancels the quote and creates no invoice", async () => {

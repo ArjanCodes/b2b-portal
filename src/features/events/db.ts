@@ -38,3 +38,10 @@ export async function createEvent(input: {
     throw error;
   }
 }
+
+export async function listRecentEvents(limit: number) {
+  return db.event.findMany({
+    orderBy: [{ createdAt: "desc" }, { id: "desc" }],
+    take: limit,
+  });
+}

@@ -102,7 +102,7 @@ export const createQuoteAction = sysAdminActionClient
 
 export const acceptQuoteAction = sysAdminActionClient
   .inputSchema(quoteIdSchema)
-  .action(async ({ parsedInput: { organizationId, quoteId } }) => {
+  .action(async ({ parsedInput: { organizationId, quoteId }, ctx }) => {
     const organization = await getOrganizationById(organizationId);
 
     if (!organization) {
@@ -110,7 +110,7 @@ export const acceptQuoteAction = sysAdminActionClient
     }
 
     await retrieveQuoteOf(organization, quoteId);
-    await acceptQuoteIntoInvoice(quoteId, organization);
+    await acceptQuoteIntoInvoice(quoteId, organization, ctx.user.id);
 
     resetInboxCountMemo();
     revalidatePath(`/admin/organizations/${organizationId}`);

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  buildActivityFeed,
   describe as describeEvent,
   EVENT_ROUTES,
 } from "@/features/events/core";
@@ -191,15 +192,200 @@ describe("describe", () => {
       "Organization Acme Corp has requested a quote for 1 seat of Pro Course.",
     );
   });
+
+  it("describes an organization_approved event", () => {
+    expect(
+      describeEvent({
+        organizationId: "org_123",
+        payload: {
+          type: "organization_approved",
+          organizationName: "Acme Corp",
+        },
+      }),
+    ).toEqual({
+      title: "Organization approved",
+      text: "Organization Acme Corp was approved and can now sign in.",
+      facts: [{ label: "Organization", value: "Acme Corp" }],
+      href: "/admin/organizations/org_123",
+    });
+  });
+
+  it("describes a quote_accepted event", () => {
+    expect(
+      describeEvent({
+        organizationId: "org_123",
+        payload: {
+          type: "quote_accepted",
+          organizationName: "Acme Corp",
+          quoteId: "qt_456",
+          quoteNumber: "QT-0042",
+          amountTotal: 112_500,
+          currency: "eur",
+        },
+      }),
+    ).toEqual({
+      title: "Quote accepted",
+      text: "Quote QT-0042 for Acme Corp was accepted (total: €1,125.00).",
+      facts: [
+        { label: "Organization", value: "Acme Corp" },
+        { label: "Quote", value: "QT-0042" },
+        { label: "Total", value: "€1,125.00" },
+      ],
+      href: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+    });
+  });
+
+  it("falls back to the quote id when the accepted quote has no number", () => {
+    const described = describeEvent({
+      organizationId: "org_123",
+      payload: {
+        type: "quote_accepted",
+        organizationName: "Acme Corp",
+        quoteId: "qt_456",
+        quoteNumber: null,
+        amountTotal: 5_000,
+        currency: "usd",
+      },
+    });
+
+    expect(described.text).toBe(
+      "Quote qt_456 for Acme Corp was accepted (total: $50.00).",
+    );
+  });
+
+  it("describes an invoice_finalized event", () => {
+    expect(
+      describeEvent({
+        organizationId: "org_123",
+        payload: {
+          type: "invoice_finalized",
+          organizationName: "Acme Corp",
+          invoiceId: "in_789",
+          invoiceNumber: "INV-0007",
+          invoiceTotal: 25_000,
+          currency: "usd",
+        },
+      }),
+    ).toEqual({
+      title: "Invoice finalized",
+      text: "Invoice INV-0007 for Acme Corp was finalized (total: $250.00).",
+      facts: [
+        { label: "Organization", value: "Acme Corp" },
+        { label: "Invoice", value: "INV-0007" },
+        { label: "Total", value: "$250.00" },
+      ],
+      href: "/admin/organizations/org_123",
+    });
+  });
+
+  it("falls back to the invoice id when the finalized invoice has no number", () => {
+    const described = describeEvent({
+      organizationId: "org_123",
+      payload: {
+        type: "invoice_finalized",
+        organizationName: "Acme Corp",
+        invoiceId: "in_789",
+        invoiceNumber: null,
+        invoiceTotal: 0,
+        currency: "eur",
+      },
+    });
+
+    expect(described.text).toBe(
+      "Invoice in_789 for Acme Corp was finalized (total: €0.00).",
+    );
+  });
+});
+
+describe("buildActivityFeed", () => {
+  const now = new Date("2026-11-25T12:00:00Z");
+  const hoursAgo = (hours: number) =>
+    new Date(now.getTime() - hours * 60 * 60 * 1000);
+
+  it("lists events newest first with organization link, age and actor name", () => {
+    const feed = buildActivityFeed({
+      events: [
+        {
+          id: "evt_old",
+          organizationId: "org_1",
+          actorUserId: null,
+          payload: { type: "account_created", organizationName: "Acme" },
+          createdAt: hoursAgo(50),
+        },
+        {
+          id: "evt_new",
+          organizationId: "org_2",
+          actorUserId: "user_admin",
+          payload: { type: "organization_approved", organizationName: "Beta" },
+          createdAt: hoursAgo(2),
+        },
+      ],
+      actorNames: new Map([["user_admin", "Sam Admin"]]),
+      now,
+    });
+
+    expect(feed).toEqual({
+      rows: [
+        {
+          id: "evt_new",
+          title: "Organization approved",
+          text: "Organization Beta was approved and can now sign in.",
+          organization: { name: "Beta", href: "/admin/organizations/org_2" },
+          actorName: "Sam Admin",
+          age: "2 hours ago",
+        },
+        {
+          id: "evt_old",
+          title: "New account created",
+          text: "Organization Acme has created an account and is pending approval.",
+          organization: { name: "Acme", href: "/admin/organizations/org_1" },
+          actorName: null,
+          age: "2 days ago",
+        },
+      ],
+      invalidEventIds: [],
+    });
+  });
+
+  it("names a removed actor and skips rows whose payload no longer parses", () => {
+    const feed = buildActivityFeed({
+      events: [
+        {
+          id: "evt_orphan_actor",
+          organizationId: "org_1",
+          actorUserId: "user_gone",
+          payload: { type: "organization_approved", organizationName: "Acme" },
+          createdAt: hoursAgo(1),
+        },
+        {
+          id: "evt_broken",
+          organizationId: "org_1",
+          actorUserId: null,
+          payload: { type: "organization_approved" },
+          createdAt: hoursAgo(1),
+        },
+      ],
+      actorNames: new Map(),
+      now,
+    });
+
+    expect(feed.rows.map((row) => [row.id, row.actorName])).toEqual([
+      ["evt_orphan_actor", "Deleted user"],
+    ]);
+    expect(feed.invalidEventIds).toEqual(["evt_broken"]);
+  });
 });
 
 describe("EVENT_ROUTES", () => {
-  it("routes every customer event type to teams and feed", () => {
+  it("routes customer events to teams and feed, admin outcomes to the feed only", () => {
     expect(EVENT_ROUTES).toEqual({
       account_created: ["teams", "feed"],
       account_activated: ["teams", "feed"],
       order_placed: ["teams", "feed"],
       quote_requested: ["teams", "feed"],
+      organization_approved: ["feed"],
+      quote_accepted: ["feed"],
+      invoice_finalized: ["feed"],
     });
   });
 

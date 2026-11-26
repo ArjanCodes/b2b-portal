@@ -12,6 +12,7 @@ import {
   summarizeLines,
 } from "@/features/billing/core";
 import { updateDraftInvoice } from "@/features/billing/stripe";
+import { recordEvent } from "@/features/events/core";
 import {
   CUSTOMER_QUOTES_PATH,
   quoteDecisionPath,
@@ -180,14 +181,34 @@ export function isOpenQuote(quote: Stripe.Quote): boolean {
 export async function acceptQuoteIntoInvoice(
   quoteId: string,
   organization: Organization,
+  actorUserId?: string,
 ): Promise<Stripe.Invoice> {
-  return invoiceAcceptedQuote(await acceptQuote(quoteId), organization);
+  return invoiceAcceptedQuote(
+    await acceptQuote(quoteId),
+    organization,
+    actorUserId,
+  );
 }
 
 export async function invoiceAcceptedQuote(
   quote: Stripe.Quote,
   organization: Organization,
+  actorUserId?: string,
 ): Promise<Stripe.Invoice> {
+  await recordEvent({
+    organizationId: organization.id,
+    actorUserId,
+    dedupeKey: `quote_accepted:${quote.id}`,
+    payload: {
+      type: "quote_accepted",
+      organizationName: organization.name,
+      quoteId: quote.id,
+      quoteNumber: quote.number,
+      amountTotal: quote.amount_total,
+      currency: quote.currency ?? organization.currency,
+    },
+  });
+
   const lines = (quote.line_items?.data ?? []).map((line) => ({
     quantity: line.quantity ?? 1,
     productName: line.description ?? "",
