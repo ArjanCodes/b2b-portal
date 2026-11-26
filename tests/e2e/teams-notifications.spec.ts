@@ -102,7 +102,7 @@ test("placing an order posts one Adaptive Card and fulfilling the invoice posts 
       },
       { title: "Product", value: escapeMarkdown(seeded.course.name) },
       { title: "Seats", value: "5" },
-      { title: "Total", value: "€1,125.00" },
+      { title: "Total", value: "€1,361.25" },
     ],
     action: {
       title: "Finalize invoice",
@@ -162,7 +162,7 @@ test("placing an order for an automatic-finalization organization posts a View i
       },
       { title: "Product", value: escapeMarkdown(seeded.course.name) },
       { title: "Seats", value: "2" },
-      { title: "Total", value: "€500.00" },
+      { title: "Total", value: "€605.00" },
     ],
     action: {
       title: "View invoice",
