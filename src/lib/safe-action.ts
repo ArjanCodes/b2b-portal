@@ -11,9 +11,11 @@ import { toDomainError } from "@/lib/integrations/stripe-errors";
 import { checkRateLimit, getClientIp } from "@/lib/middleware/rate-limit";
 import {
   isActiveOrg,
+  isTwoFactorPending,
   isVerifiedOrImpersonating,
   ORGANIZATION_NOT_ACTIVE_MESSAGE,
   ORGANIZATION_NOT_FOUND_MESSAGE,
+  TWO_FACTOR_REQUIRED_MESSAGE,
 } from "./auth/policy";
 import { getCurrentSession } from "./auth/session";
 
@@ -66,6 +68,8 @@ export const publicActionClient = actionClient.use(async ({ next }) => {
   return next();
 });
 
+export const sessionActionClient = actionClient;
+
 const authenticate = createMiddleware().define(async ({ next }) => {
   const authed = await getCurrentSession();
 
@@ -75,6 +79,13 @@ const authenticate = createMiddleware().define(async ({ next }) => {
   }
 
   const { user, session } = authed;
+
+  if (isTwoFactorPending(user, session)) {
+    logger.error(
+      `User ${user.id} attempted to perform an action without completing two-factor authentication`,
+    );
+    throw new ActionError(TWO_FACTOR_REQUIRED_MESSAGE);
+  }
 
   if (!isVerifiedOrImpersonating(user, session)) {
     logger.error(
