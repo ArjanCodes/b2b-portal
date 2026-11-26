@@ -1,7 +1,7 @@
 "use client";
 
 import type { Learner } from "@prisma/client";
-import { PlusIcon, Trash2Icon } from "lucide-react";
+import { Trash2Icon } from "lucide-react";
 import { useEffect, useRef } from "react";
 import {
   type UseFieldArrayReturn,
@@ -95,40 +95,18 @@ export const AssignLine = (props: Props) => {
           )}
         />
       </div>
-      {index === fieldArray.fields.length - 1 ? (
-        <div className="flex shrink-0 gap-1 sm:gap-2">
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label="Add seat row"
-            onClick={() =>
-              fieldArray.append({
-                name: "",
-                email: "",
-              })
-            }
-            disabled={disabled}
-            id={index === 0 ? "seat-step5" : undefined}
-          >
-            <PlusIcon className="size-4" />
-          </Button>
-
-          <Button
-            type="button"
-            size="icon"
-            variant="ghost"
-            aria-label="Remove seat row"
-            onClick={() => fieldArray.remove(index)}
-            className={fieldArray.fields.length === 1 ? "invisible" : ""}
-            disabled={fieldArray.fields.length === 1}
-          >
-            <Trash2Icon className="size-4" />
-          </Button>
-        </div>
-      ) : (
-        <div className="w-[76px] shrink-0 sm:w-[88px]" />
-      )}
+      {fieldArray.fields.length > 1 ? (
+        <Button
+          type="button"
+          size="icon"
+          variant="ghost"
+          aria-label="Remove seat row"
+          className="shrink-0"
+          onClick={() => fieldArray.remove(index)}
+        >
+          <Trash2Icon className="size-4" />
+        </Button>
+      ) : null}
     </div>
   );
 };

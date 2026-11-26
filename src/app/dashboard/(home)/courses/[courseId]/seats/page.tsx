@@ -18,7 +18,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
-import { Separator } from "@/components/ui/separator";
 import { getCourseById } from "@/features/courses/db";
 import {
   getLearnerById,
@@ -55,6 +54,8 @@ export default async function Page(props: Props) {
     partitionSeats(seats);
 
   const assignedSeats = [...activeSeats, ...expiredSeats];
+
+  const freeSeats = seats.length - assignedSeats.length;
 
   const durationDays = parseDurationDays(course.metadata);
 
@@ -103,33 +104,38 @@ export default async function Page(props: Props) {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex flex-col gap-4" id="seat-step1">
-        <div className="w-full max-w-xs overflow-hidden rounded-lg">
-          <LoadingImage
-            src={course.imageUrl ?? ""}
-            width={1280}
-            height={720}
-            alt={course.name}
-          />
+      <div className="flex flex-col gap-3" id="seat-step1">
+        <div className="flex items-center gap-4">
+          <div className="aspect-video w-24 shrink-0 overflow-hidden rounded-md">
+            <LoadingImage
+              src={course.imageUrl ?? ""}
+              width={1280}
+              height={720}
+              alt=""
+              className="size-full object-cover"
+            />
+          </div>
+          <div className="flex min-w-0 flex-col gap-2">
+            <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
+              {course.name}
+            </h1>
+            <div
+              className="flex w-fit items-center gap-2 text-sm text-muted-foreground"
+              id="seat-step2"
+            >
+              <UserIcon className="size-4" />
+              <span className="font-medium text-foreground">
+                {freeSeats} of {seats.length} seat
+                {seats.length === 1 ? "" : "s"} free
+              </span>
+            </div>
+          </div>
         </div>
-        <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
-          {course.name}
-        </h1>
         {course.description ? (
           <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
             {course.description}
           </p>
         ) : null}
-        <div
-          className="flex items-center gap-2 text-muted-foreground"
-          id="seat-step2"
-        >
-          <UserIcon className="size-5" />
-          <span className="font-medium text-foreground">
-            {assignedSeats.length} of {seats.length} seat
-            {seats.length === 1 ? "" : "s"} assigned
-          </span>
-        </div>
       </div>
       <div className="flex flex-col gap-8" id="assign">
         <Card id="seat-step3">
@@ -148,15 +154,21 @@ export default async function Page(props: Props) {
                   !activeSeats.some((seat) => seat.learnerId === learner.id),
               )}
             />
-            <Separator className="my-2" />
-
-            <div className="space-y-4" id="seat-step7">
-              <div className="text-sm text-muted-foreground">
-                Or upload a .xlsx or .csv file with name and email columns.
+            <details
+              className="group"
+              id="seat-step7"
+              open={showOnboarding || undefined}
+            >
+              <summary className="w-fit cursor-pointer text-sm font-medium text-muted-foreground hover:text-foreground">
+                Upload a file instead
+              </summary>
+              <div className="mt-4 space-y-4">
+                <p className="text-sm text-muted-foreground">
+                  Upload a .xlsx or .csv file with name and email columns.
+                </p>
+                <BulkAssign courseId={course.id} />
               </div>
-
-              <BulkAssign courseId={course.id} />
-            </div>
+            </details>
           </CardContent>
         </Card>
         <Section id="seat-step10" title="Assigned seats">

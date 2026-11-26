@@ -231,7 +231,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   }
 
   await page.goto(seeded.seatsUrl);
-  await expect(page.getByText("0 of 5 seats assigned")).toBeVisible();
+  await expect(page.getByText("5 of 5 seats free")).toBeVisible();
 });
 
 /**

@@ -1,6 +1,6 @@
 "use client";
 import type { Learner } from "@prisma/client";
-import { Loader2Icon } from "lucide-react";
+import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useEffect } from "react";
 import { useFieldArray, useWatch } from "react-hook-form";
 import { toast } from "sonner";
@@ -77,6 +77,19 @@ export const AssignSeats = (props: Props) => {
               selectedLearners={selectedLearners}
             />
           ))}
+
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="w-fit"
+            onClick={() => fieldArray.append({ name: "", email: "" })}
+            disabled={disabled}
+            id="seat-step5"
+          >
+            <PlusIcon className="mr-2 size-4" />
+            Add another
+          </Button>
 
           <div className="my-2 flex flex-wrap items-center gap-4">
             <Button

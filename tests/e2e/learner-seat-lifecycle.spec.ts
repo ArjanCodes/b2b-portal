@@ -90,7 +90,7 @@ test("assigning a seat grants the offer exactly once and updates the seat counts
   expect(seat?.assignedAt).not.toBeNull();
 
   await page.goto(`/dashboard/courses/${course.id}/seats`);
-  await expect(page.getByText("1 of 3 seats assigned")).toBeVisible();
+  await expect(page.getByText("2 of 3 seats free")).toBeVisible();
   await expect(
     page.getByText(learner.email).filter({ visible: true }),
   ).toBeVisible();
@@ -113,7 +113,7 @@ test("unassigning inside the grace period frees the seat", async ({
   await unassignSeatViaUi(page, learner.email);
   await expect(page.getByText("Assignment undone")).toBeVisible();
 
-  await expect(page.getByText("0 of 2 seats assigned")).toBeVisible();
+  await expect(page.getByText("2 of 2 seats free")).toBeVisible();
 
   const seat = await prisma.seat.findFirst({ where: { courseId: course.id } });
   expect(seat?.learnerId).toBeNull();
@@ -160,7 +160,7 @@ for (const boundaryCase of GRACE_BOUNDARY_CASES) {
     // hides the control on its own once the grace period has elapsed, which
     // would otherwise leave the exclusive comparison uncovered.
     await page.goto(`/dashboard/courses/${course.id}/seats`);
-    await expect(page.getByText("1 of 1 seat assigned")).toBeVisible();
+    await expect(page.getByText("0 of 1 seat free")).toBeVisible();
 
     await backdateSeatAssignment(seat.id, hoursAgo(boundaryCase.ageInHours));
 
