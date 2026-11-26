@@ -16,7 +16,7 @@ export const CourseInfo = (props: Props) => {
     props;
 
   return (
-    <div className="grid items-center gap-8 pb-6 xl:grid-cols-2">
+    <div className="grid items-center grid-cols-1 gap-8 pb-6 xl:grid-cols-2">
       <div className="order-2 w-full space-y-4 xl:order-1">
         <div className="space-y-4">
           <h1 className="text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
@@ -43,7 +43,7 @@ export const CourseInfo = (props: Props) => {
         </div>
       </div>
 
-      <div className="order-1 w-full max-w-xl xl:order-2">
+      <div className="relative order-1 w-full max-w-xl xl:order-2">
         <LoadingImage
           src={imageUrl ?? ""}
           width={1280}
