@@ -42,6 +42,7 @@ export function VerifyEmailForm() {
     <div className="grid w-full gap-6">
       <Form {...form}>
         <form
+          noValidate
           onSubmit={onSubmit}
           onChange={onSubmit}
           className="grid w-full gap-6"

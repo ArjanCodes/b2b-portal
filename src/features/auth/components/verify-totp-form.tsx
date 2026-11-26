@@ -31,6 +31,7 @@ export const VerifyTotpForm = (props: { next?: string }) => {
   return (
     <Form {...form}>
       <form
+        noValidate
         onSubmit={onSubmit}
         onChange={onSubmit}
         className="grid w-full gap-6"

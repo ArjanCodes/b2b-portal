@@ -84,7 +84,12 @@ export const EditUser = (props: Props) => {
             </DialogDescription>
           </DialogHeader>
           <Form {...form}>
-            <form onSubmit={onSubmit} className="space-y-4" id={formId}>
+            <form
+              noValidate
+              onSubmit={onSubmit}
+              className="space-y-4"
+              id={formId}
+            >
               <FormField
                 control={form.control}
                 name="name"

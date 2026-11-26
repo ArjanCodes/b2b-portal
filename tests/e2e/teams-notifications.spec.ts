@@ -90,7 +90,7 @@ test("placing an order posts one Teams card and fulfilling the invoice posts no 
   await context.addCookies([seeded.sessionCookie]);
   await page.goto(seeded.orderUrl);
   await page.getByRole("button", { name: "5", exact: true }).click();
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
 
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
@@ -159,7 +159,7 @@ test("placing an order for an automatic-finalization organization posts a View i
 
   await context.addCookies([seeded.sessionCookie]);
   await page.goto(seeded.orderUrl);
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
 
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
@@ -208,7 +208,7 @@ test("a failing Teams webhook is swallowed and leaves order placement and fulfil
 
   await context.addCookies([seeded.sessionCookie]);
   await page.goto(seeded.orderUrl);
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
 
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
@@ -305,9 +305,9 @@ test("activating an account by setting a first password posts an account-activat
     .getByLabel("Password", { exact: true })
     .fill(DEFAULT_ADMIN_PASSWORD);
   await page
-    .getByLabel("Confirm Password", { exact: true })
+    .getByLabel("Confirm password", { exact: true })
     .fill(DEFAULT_ADMIN_PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByRole("button", { name: "Reset password" }).click();
 
   await expect(
     page.getByText("Successfully changed your password. Logging you in."),

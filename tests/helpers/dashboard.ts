@@ -69,5 +69,5 @@ export async function inviteThroughModal(
 
   await dialog.getByLabel("Name").fill(member.name);
   await dialog.getByLabel("Email").fill(member.email);
-  await dialog.getByRole("button", { name: "Submit" }).click();
+  await dialog.getByRole("button", { name: "Invite member" }).click();
 }

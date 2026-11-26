@@ -60,7 +60,11 @@ export const RegenerateApiKey = () => {
           <AlertDialog>
             <TooltipTrigger asChild>
               <AlertDialogTrigger asChild>
-                <Button variant="outline" size="icon">
+                <Button
+                  variant="outline"
+                  size="icon"
+                  aria-label="Regenerate API credentials"
+                >
                   <RotateCw className="size-4" />
                 </Button>
               </AlertDialogTrigger>

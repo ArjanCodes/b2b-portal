@@ -43,7 +43,7 @@ describe("describe", () => {
       }),
     ).toEqual({
       title: "New account created",
-      text: "Organization Acme Corp has created an account and is pending approval.",
+      text: "Pending approval",
       facts: [{ label: "Organization", value: "Acme Corp" }],
       href: "/admin/organizations/org_123",
     });
@@ -61,7 +61,7 @@ describe("describe", () => {
       }),
     ).toEqual({
       title: "Account activated",
-      text: "User nina@acme.test has activated their account.",
+      text: "nina@acme.test",
       facts: [
         { label: "Organization", value: "Acme Corp" },
         { label: "User", value: "nina@acme.test" },
@@ -86,8 +86,8 @@ describe("describe", () => {
         },
       }),
     ).toEqual({
-      title: "New order placed for Acme Corp (Approval Needed)",
-      text: "Organization Acme Corp has placed an order for 5 seats of Pro Course (total: €1,125.00).",
+      title: "Order placed (approval needed)",
+      text: "5 seats of Pro Course · €1,125.00",
       facts: [
         { label: "Organization", value: "Acme Corp" },
         { label: "Product", value: "Pro Course" },
@@ -116,8 +116,8 @@ describe("describe", () => {
         },
       }),
     ).toEqual({
-      title: "New order placed for Globex",
-      text: "Organization Globex has placed an order for 1 seat of Team Course (total: $300.00).",
+      title: "Order placed",
+      text: "1 seat of Team Course · $300.00",
       facts: [
         { label: "Organization", value: "Globex" },
         { label: "Product", value: "Team Course" },
@@ -145,9 +145,7 @@ describe("describe", () => {
       },
     });
 
-    expect(described.title).toBe(
-      "New order placed for Globex (Approval Needed)",
-    );
+    expect(described.title).toBe("Order placed (approval needed)");
     expect(described.actionLabel).toBe("Finalize invoice");
   });
 
@@ -164,8 +162,8 @@ describe("describe", () => {
         },
       }),
     ).toEqual({
-      title: "Quote requested by Acme Corp",
-      text: "Organization Acme Corp has requested a quote for 10 seats of Pro Course.",
+      title: "Quote requested",
+      text: "10 seats of Pro Course",
       facts: [
         { label: "Organization", value: "Acme Corp" },
         { label: "Course", value: "Pro Course" },
@@ -188,9 +186,7 @@ describe("describe", () => {
       },
     });
 
-    expect(described.text).toBe(
-      "Organization Acme Corp has requested a quote for 1 seat of Pro Course.",
-    );
+    expect(described.text).toBe("1 seat of Pro Course");
   });
 
   it("describes an organization_approved event", () => {
@@ -204,7 +200,7 @@ describe("describe", () => {
       }),
     ).toEqual({
       title: "Organization approved",
-      text: "Organization Acme Corp was approved and can now sign in.",
+      text: "Approved to sign in",
       facts: [{ label: "Organization", value: "Acme Corp" }],
       href: "/admin/organizations/org_123",
     });
@@ -225,13 +221,14 @@ describe("describe", () => {
       }),
     ).toEqual({
       title: "Quote accepted",
-      text: "Quote QT-0042 for Acme Corp was accepted (total: €1,125.00).",
+      text: "QT-0042 · €1,125.00",
       facts: [
         { label: "Organization", value: "Acme Corp" },
         { label: "Quote", value: "QT-0042" },
         { label: "Total", value: "€1,125.00" },
       ],
       href: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
+      actionLabel: "View quote",
     });
   });
 
@@ -248,9 +245,7 @@ describe("describe", () => {
       },
     });
 
-    expect(described.text).toBe(
-      "Quote qt_456 for Acme Corp was accepted (total: $50.00).",
-    );
+    expect(described.text).toBe("qt_456 · $50.00");
   });
 
   it("describes an invoice_finalized event", () => {
@@ -268,13 +263,14 @@ describe("describe", () => {
       }),
     ).toEqual({
       title: "Invoice finalized",
-      text: "Invoice INV-0007 for Acme Corp was finalized (total: $250.00).",
+      text: "INV-0007 · $250.00",
       facts: [
         { label: "Organization", value: "Acme Corp" },
         { label: "Invoice", value: "INV-0007" },
         { label: "Total", value: "$250.00" },
       ],
-      href: "/admin/organizations/org_123",
+      href: "https://dashboard.stripe.com/acct_test/invoices/in_789",
+      actionLabel: "View invoice",
     });
   });
 
@@ -291,9 +287,7 @@ describe("describe", () => {
       },
     });
 
-    expect(described.text).toBe(
-      "Invoice in_789 for Acme Corp was finalized (total: €0.00).",
-    );
+    expect(described.text).toBe("in_789 · €0.00");
   });
 });
 
@@ -329,7 +323,8 @@ describe("buildActivityFeed", () => {
         {
           id: "evt_new",
           title: "Organization approved",
-          text: "Organization Beta was approved and can now sign in.",
+          text: "Approved to sign in",
+          href: "/admin/organizations/org_2",
           organization: { name: "Beta", href: "/admin/organizations/org_2" },
           actorName: "Sam Admin",
           age: "2 hours ago",
@@ -337,7 +332,8 @@ describe("buildActivityFeed", () => {
         {
           id: "evt_old",
           title: "New account created",
-          text: "Organization Acme has created an account and is pending approval.",
+          text: "Pending approval",
+          href: "/admin/organizations/org_1",
           organization: { name: "Acme", href: "/admin/organizations/org_1" },
           actorName: null,
           age: "2 days ago",

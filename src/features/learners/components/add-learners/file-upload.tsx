@@ -8,7 +8,7 @@ export const AddLearnersFileUpload = () => {
   return (
     <BulkUploadForm
       action={bulkCreateLearnersAction}
-      description="Make sure the file contains the columns: name, email, courseIds (optional)."
+      description="Columns: name, email, and optional courseIds (find a course ID in its /dashboard/courses/<id> URL or via the API)."
       submitLabel="Add learners"
       submitIcon={<PlusIcon className="mr-2 size-4" />}
       successMessage="Learners created successfully"

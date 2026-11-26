@@ -20,7 +20,7 @@ const NotFound = () => {
           <Button asChild size="lg">
             <Link href="/">
               <ArrowLeft className="mr-2" size={16} />
-              Back to Homepage
+              Back to homepage
             </Link>
           </Button>
         </div>

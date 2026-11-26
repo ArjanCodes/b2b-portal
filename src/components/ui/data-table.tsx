@@ -54,7 +54,6 @@ interface DataTableProps<TData, TValue> {
   initialColumnVisibility?: VisibilityState;
   getRowId?: (row: TData) => string;
   enableRowSelection?: (row: TData) => boolean;
-  onRowClick?: (row: TData) => void;
   getRowHref?: (row: TData) => string;
   rowClassName?: string;
   countLabel?: string;
@@ -71,7 +70,6 @@ export function DataTable<TData, TValue>({
   initialColumnVisibility = {},
   getRowId,
   enableRowSelection,
-  onRowClick,
   getRowHref,
   rowClassName,
   countLabel,
@@ -142,14 +140,7 @@ export function DataTable<TData, TValue>({
                 <TableRow
                   key={row.id}
                   data-state={row.getIsSelected() && "selected"}
-                  className={cn(
-                    onRowClick && "cursor-pointer",
-                    getRowHref && "relative",
-                    rowClassName,
-                  )}
-                  onClick={
-                    onRowClick ? () => onRowClick(row.original) : undefined
-                  }
+                  className={cn(getRowHref && "relative", rowClassName)}
                 >
                   {row.getVisibleCells().map((cell, index) => {
                     const content = flexRender(

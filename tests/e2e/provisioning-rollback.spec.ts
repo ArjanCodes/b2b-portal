@@ -127,7 +127,7 @@ test("keeps a pre-existing Stripe customer when provisioning is unwound", async 
   await dialog.getByLabel("Email", { exact: true }).fill(taken.admin.email);
   await dialog.getByLabel("Stripe customer ID").fill(existingCustomerId);
 
-  await page.getByRole("button", { name: "Submit" }).click();
+  await dialog.getByRole("button", { name: "Create organization" }).click();
 
   // A unique-constraint violation is not a `DomainError`, so next-safe-action
   // reports its generic server error rather than the form's own message.

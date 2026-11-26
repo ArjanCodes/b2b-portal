@@ -20,7 +20,7 @@ export default async function Page() {
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">
-          Back to login
+          Back to sign in
         </Link>
       </div>
     </div>

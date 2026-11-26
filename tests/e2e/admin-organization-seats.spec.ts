@@ -55,7 +55,7 @@ test("assigns, bulk selects, and revokes seats of an organization", async ({
   const assignDialog = page.getByRole("dialog");
   await assignDialog.getByLabel("Name").fill(learnerName);
   await assignDialog.getByLabel("Email address").fill(learnerEmail);
-  await assignDialog.getByRole("button", { name: "Submit" }).click();
+  await assignDialog.getByRole("button", { name: "Assign seat" }).click();
 
   await expect(page.getByText("Seat assigned successfully")).toBeVisible();
 

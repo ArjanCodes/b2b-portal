@@ -90,7 +90,7 @@ test("the auth pages do not scroll sideways", async ({ page }) => {
   const { admin } = await seedOrganization();
   const { token } = await issuePasswordResetToken(admin.id);
   const pages = [
-    { path: "/auth/login", label: "login", heading: "Login" },
+    { path: "/auth/login", label: "login", heading: "Sign in" },
     {
       path: "/auth/reset-password",
       label: "reset-password",
@@ -133,7 +133,7 @@ test("the email verification page does not scroll sideways", async ({
   await expectNoSidewaysScroll(page, {
     path: "/auth/email-verification",
     label: "email-verification",
-    heading: "Verify Your Email",
+    heading: "Verify your email",
     screenshotsDir,
   });
 });

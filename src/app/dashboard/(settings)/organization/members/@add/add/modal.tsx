@@ -62,14 +62,12 @@ export const InviteMemberModal = () => {
           <Button
             form="invite-member-form"
             type="submit"
-            disabled={
-              isExecuting || !form.formState.isDirty || !form.formState.isValid
-            }
+            disabled={isExecuting}
           >
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Submit
+            Invite member
           </Button>
         </DialogFooter>
       </DialogContent>

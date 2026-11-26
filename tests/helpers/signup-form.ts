@@ -32,20 +32,18 @@ export type SignupDetails = {
 export async function selectCountry(
   page: Page,
   { name, alpha2 }: SignupCountry,
-  trigger = "Country",
 ): Promise<void> {
-  await page.getByRole("button", { name: trigger }).click();
+  const trigger = page.getByLabel("Country");
+  await trigger.click();
   await page.getByPlaceholder("Search country...").fill(name);
   await page
     .getByRole("option", { name: new RegExp(`^${name}\\s*${alpha2}$`) })
     .click();
-  await expect(page.getByRole("button", { name })).toBeVisible();
+  await expect(trigger).toContainText(name);
 }
 
 /**
- * Fills every field of the real signup form. The submit button stays disabled
- * until the form is both dirty and valid, and the form validates on blur, so
- * the last field is tabbed out of before the caller submits.
+ * Fills every field of the real signup form using its visible labels.
  */
 export async function fillSignupForm(
   page: Page,
@@ -56,9 +54,9 @@ export async function fillSignupForm(
   await page.getByLabel("Password").fill(DEFAULT_ADMIN_PASSWORD);
 
   await selectCountry(page, details.country ?? SIGNUP_COUNTRY);
-  await page.getByPlaceholder("City").fill("Amsterdam");
-  await page.getByPlaceholder("Postal code").fill("1011AB");
-  await page.getByPlaceholder("Address line 1").fill("Dam 1");
+  await page.getByLabel("City").fill("Amsterdam");
+  await page.getByLabel("Postal code").fill("1011AB");
+  await page.getByLabel("Address line 1").fill("Dam 1");
 
   await page.getByLabel("Business name").fill(details.organizationName);
 

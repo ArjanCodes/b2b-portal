@@ -57,8 +57,7 @@ export default async function Page() {
       <div className="flex flex-col gap-2" id="learner-step1">
         <h1 className="text-lg font-semibold md:text-2xl">Learners</h1>
         <p className="text-sm text-muted-foreground md:text-base">
-          You can view and manage all the learners that are part of your
-          organization. You can also add new learners to your organization.
+          View, add, and manage your organization&apos;s learners.
         </p>
       </div>
 
@@ -68,9 +67,7 @@ export default async function Page() {
             Add new learners
           </CardTitle>
           <CardDescription className="md:text-base">
-            You can add new learners to your organization by either filling in
-            their details manually or by importing a csv/xlsx file. You can
-            optionally assign them a seat. A seat stays with that person and
+            Add learners below or upload a CSV or Excel file. Assigned seats
             cannot be transferred.
           </CardDescription>
         </CardHeader>
@@ -88,8 +85,7 @@ export default async function Page() {
           <Separator className="my-2" />
           <div className="space-y-4" id="learner-step6">
             <div className="text-muted-foreground">
-              Alternatively, you can bulk upload the list of learners to add.
-              The file should be in .xlsx or .csv format.
+              Or upload a .xlsx or .csv file.
             </div>
             <AddLearnersFileUpload />
           </div>

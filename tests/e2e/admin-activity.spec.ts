@@ -240,7 +240,7 @@ test("a customer order from the event core shows in the feed without an actor", 
 
   await context.addCookies([customer.sessionCookie]);
   await page.goto(`/dashboard/courses/${course.id}/order`);
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
   const sysAdmin = await seedSysAdmin();
@@ -250,9 +250,22 @@ test("a customer order from the event core shows in the feed without an actor", 
 
   const rows = activityRows(page, customer.organization.name);
   await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText(
-    `New order placed for ${customer.organization.name}`,
-  );
+  await expect(rows).toContainText("Order placed");
   await expect(rows).toContainText(`2 seats of ${course.name}`);
+  await expect(
+    rows.getByRole("link", { name: /Order placed/ }),
+  ).toHaveAttribute("href", /\/invoices\/in_/);
   await expect(rows).not.toContainText("by ");
+  const rowText = (await rows.textContent()) ?? "";
+  expect(rowText.split(customer.organization.name).length - 1).toBe(1);
+  if (process.env.EVIDENCE_SHOTS_DIR) {
+    await page.setViewportSize({ width: 1440, height: 900 });
+    await page.screenshot({
+      path: `${process.env.EVIDENCE_SHOTS_DIR}/admin-activity-desktop.png`,
+    });
+    await page.setViewportSize({ width: 375, height: 667 });
+    await page.screenshot({
+      path: `${process.env.EVIDENCE_SHOTS_DIR}/admin-activity-mobile.png`,
+    });
+  }
 });

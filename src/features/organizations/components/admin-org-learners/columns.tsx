@@ -61,7 +61,7 @@ export const learnerColumns = (
     header: ({ column }) => <SortHeader column={column} label="Added" />,
     cell: ({ row }) => (
       <span className="text-[13px] whitespace-nowrap text-muted-foreground">
-        Added {formatDateShort(row.original.createdAt)}
+        {formatDateShort(row.original.createdAt)}
       </span>
     ),
   },

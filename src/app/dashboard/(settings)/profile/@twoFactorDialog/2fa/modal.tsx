@@ -118,7 +118,7 @@ export const TwoFactorAuthModal = (props: Props) => {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Save changes
+            Enable 2FA
           </Button>
         </DialogFooter>
       </DialogContent>

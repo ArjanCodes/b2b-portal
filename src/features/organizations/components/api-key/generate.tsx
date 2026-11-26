@@ -45,7 +45,7 @@ export const GenerateApiKey = () => {
         {isExecuting ? (
           <Loader2Icon className="mr-2 size-4 animate-spin" />
         ) : null}
-        Generate API Key
+        Generate API key
       </Button>
       <ApiCredentialsDialog
         open={dialogOpen}

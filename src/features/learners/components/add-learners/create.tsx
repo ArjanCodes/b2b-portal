@@ -5,7 +5,13 @@ import { useFieldArray, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Form, FormControl, FormField, FormItem } from "@/components/ui/form";
+import {
+  Form,
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { createLearnerAction } from "@/features/learners/actions";
 import { createLearnerActionSchema } from "@/features/learners/schema";
@@ -114,7 +120,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
   const renderFormFields = useCallback(() => {
     return fields.map((field, index) => (
       <div
-        className="flex items-center gap-2 sm:gap-4"
+        className="flex items-start gap-2 sm:gap-4"
         key={field.id}
         id={index === 0 ? "learner-step3" : undefined}
       >
@@ -127,6 +133,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                 <FormControl>
                   <Input placeholder="Full name" className="h-10" {...field} />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -139,11 +146,11 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                   <Input
                     type="email"
                     placeholder="Email address"
-                    required
                     className="h-10"
                     {...field}
                   />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
@@ -161,15 +168,18 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
                     disabled={disabled}
                   />
                 </FormControl>
+                <FormMessage />
               </FormItem>
             )}
           />
         </div>
 
-        <div className="flex gap-1 sm:ml-2 sm:gap-2">
+        <div className="flex gap-1 pt-0.5 sm:ml-2 sm:gap-2">
           <Button
+            type="button"
             size="icon"
             variant="ghost"
+            aria-label="Remove learner row"
             onClick={() => remove(index)}
             className={index === 0 || fields.length === 1 ? "invisible" : ""}
             disabled={fields.length === 1}
@@ -177,8 +187,10 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             <Trash2Icon className="size-4" />
           </Button>
           <Button
+            type="button"
             size="icon"
             variant="ghost"
+            aria-label="Add learner row"
             className={index === fields.length - 1 ? "" : "invisible"}
             disabled={
               !form.formState.isValid &&
@@ -205,7 +217,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
 
   return (
     <Form {...form}>
-      <form className="w-full" onSubmit={onSubmit}>
+      <form noValidate className="w-full" onSubmit={onSubmit}>
         <div className="grid gap-4">
           {renderFormFields()}
           <div className="my-2 ml-auto">
@@ -219,7 +231,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
               ) : (
                 <PlusIcon className="mr-2 size-4" />
               )}
-              Add learner(s)
+              {fields.length > 1 ? "Add learners" : "Add learner"}
             </Button>
           </div>
         </div>

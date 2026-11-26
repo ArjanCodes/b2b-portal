@@ -17,7 +17,7 @@ export default async function Page() {
     <div className="mx-auto w-full max-w-[650px]">
       <div className="grid gap-4">
         <div className="grid gap-2 text-center">
-          <h1 className="text-3xl font-bold">Sign Up</h1>
+          <h1 className="text-3xl font-bold">Sign up</h1>
           <p className="text-balance text-muted-foreground">
             Enter your business information to create an account.
           </p>

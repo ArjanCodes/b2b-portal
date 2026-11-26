@@ -27,7 +27,7 @@ export const ResetPasswordForm = () => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4">
+      <form noValidate onSubmit={onSubmit} className="space-y-4">
         <FormField
           control={form.control}
           name="email"
@@ -46,7 +46,7 @@ export const ResetPasswordForm = () => {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Continue
+          Send reset link
         </Button>
       </form>
     </Form>

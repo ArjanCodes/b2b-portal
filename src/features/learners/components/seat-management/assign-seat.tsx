@@ -51,6 +51,7 @@ export const AssignSeat = (props: Props) => {
   return (
     <Form {...form}>
       <form
+        noValidate
         onSubmit={onSubmit}
         className="flex flex-wrap items-center gap-x-4 gap-y-2"
       >

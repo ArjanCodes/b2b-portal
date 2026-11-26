@@ -46,7 +46,7 @@ export const UpdateProfileForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-8">
+      <form noValidate onSubmit={onSubmit} className="space-y-8">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
@@ -69,7 +69,10 @@ export const UpdateProfileForm = (props: Props) => {
                 <Tooltip>
                   <TooltipTrigger asChild>
                     <Button asChild size="icon" variant="outline">
-                      <Link href="/dashboard/profile/change-email">
+                      <Link
+                        href="/dashboard/profile/change-email"
+                        aria-label="Change email"
+                      >
                         <Edit2Icon className="size-4" />
                       </Link>
                     </Button>

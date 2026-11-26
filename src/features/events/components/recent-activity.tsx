@@ -1,3 +1,5 @@
+import { ExternalLink } from "lucide-react";
+import Link from "next/link";
 import {
   EmptyRow,
   ListCard,
@@ -15,12 +17,32 @@ const ACTIVITY_GRID =
 
 const ActivityItem = (props: { row: ActivityRow }) => {
   const { row } = props;
+  const isExternal = row.href.startsWith("http");
 
   return (
     <li className={cn(ROW, ACTIVITY_GRID)}>
       <div className="min-w-0 md:order-1">
-        <p className="truncate text-sm font-semibold">{row.title}</p>
-        <p className="truncate text-[13px] text-muted-foreground">{row.text}</p>
+        {isExternal ? (
+          <a
+            href={row.href}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 wrap-break-word text-sm font-semibold hover:underline"
+          >
+            {row.title}
+            <ExternalLink className="size-3.5 shrink-0 text-muted-foreground" />
+          </a>
+        ) : (
+          <Link
+            href={row.href}
+            className="block wrap-break-word text-sm font-semibold hover:underline"
+          >
+            {row.title}
+          </Link>
+        )}
+        <p className="wrap-break-word text-[13px] text-muted-foreground">
+          {row.text}
+        </p>
       </div>
       <span className="self-start text-[13px] text-muted-foreground tabular-nums md:order-4 md:self-center">
         {row.age}

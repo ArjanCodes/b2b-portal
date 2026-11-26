@@ -24,7 +24,7 @@ export const VerifyTwoFactorAuthForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form id="verify-2fa" onSubmit={onSubmit}>
+      <form noValidate id="verify-2fa" onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="code"

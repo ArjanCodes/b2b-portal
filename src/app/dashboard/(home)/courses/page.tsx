@@ -50,8 +50,7 @@ export default async function Page({
       <div className="flex flex-col gap-2" id="order-step1">
         <h1 className="text-lg font-semibold md:text-2xl">Courses</h1>
         <p className="text-sm text-muted-foreground md:text-base">
-          In this page you can see all the courses we offer. You can filter the
-          list to show only the courses you own.
+          Browse all available courses or filter to the ones you own.
         </p>
       </div>
       {seats.length ? <CoursesFilter /> : null}

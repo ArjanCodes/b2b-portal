@@ -24,7 +24,7 @@ test("deleting the API key asks for confirmation first", async ({
     ).apiKey;
 
   await page.goto("/dashboard/organization");
-  await page.getByRole("button", { name: "Delete API Key" }).click();
+  await page.getByRole("button", { name: "Delete API key" }).click();
 
   const dialog = page.getByRole("alertdialog");
   await expect(dialog).toBeVisible();
@@ -34,8 +34,8 @@ test("deleting the API key asks for confirmation first", async ({
   await expect(dialog).toBeHidden();
   expect(await storedKey()).not.toBeNull();
 
-  await page.getByRole("button", { name: "Delete API Key" }).click();
-  await dialog.getByRole("button", { name: "Delete API Key" }).click();
+  await page.getByRole("button", { name: "Delete API key" }).click();
+  await dialog.getByRole("button", { name: "Delete API key" }).click();
   await expect(page.getByText("API Key deleted")).toBeVisible();
   expect(await storedKey()).toBeNull();
 });

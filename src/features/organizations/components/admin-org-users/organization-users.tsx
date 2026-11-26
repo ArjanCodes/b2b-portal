@@ -82,7 +82,7 @@ const UserRow = (props: {
         {row.status}
       </StatusPill>
       <RowDate className="order-4 text-right xl:order-none xl:text-left">
-        {invited ? "Invited" : "Joined"} {formatDateShort(row.date)}
+        {formatDateShort(row.date)}
       </RowDate>
       <div className="order-5 col-span-2 flex justify-end gap-0.5 empty:hidden xl:order-none xl:col-span-1 xl:empty:flex">
         {row.isSysAdmin ? null : (

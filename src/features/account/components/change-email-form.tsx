@@ -26,7 +26,7 @@ export const ChangeEmailForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form id="change-email-form" onSubmit={onSubmit}>
+      <form noValidate id="change-email-form" onSubmit={onSubmit}>
         <div className="grid gap-6">
           <FormField
             control={form.control}
@@ -35,7 +35,11 @@ export const ChangeEmailForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Enter new email</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="info@example.com" required />
+                  <Input
+                    {...field}
+                    type="email"
+                    placeholder="info@example.com"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -49,7 +53,7 @@ export const ChangeEmailForm = (props: Props) => {
                 <FormItem>
                   <FormLabel>Enter two-factor code</FormLabel>
                   <FormControl>
-                    <Input {...field} placeholder="123456" required />
+                    <Input {...field} placeholder="123456" />
                   </FormControl>
                   <FormDescription>
                     Since you have 2FA enabled, you need to provide a valid code
@@ -67,7 +71,7 @@ export const ChangeEmailForm = (props: Props) => {
                 <FormItem>
                   <FormLabel>Enter your password</FormLabel>
                   <FormControl>
-                    <Input {...field} type="password" required />
+                    <Input {...field} type="password" />
                   </FormControl>
                   <FormMessage />
                 </FormItem>

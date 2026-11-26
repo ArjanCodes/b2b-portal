@@ -54,15 +54,21 @@ export const ApiKeySettings = async () => {
             <div className="grid gap-6">
               <div className="flex items-end gap-2">
                 <div className="grid w-full gap-2 md:w-1/2">
-                  <Label>App id</Label>
-                  <Input name="appId" readOnly defaultValue={appId} />
+                  <Label htmlFor="app-id">App ID</Label>
+                  <Input
+                    id="app-id"
+                    name="appId"
+                    readOnly
+                    defaultValue={appId}
+                  />
                 </div>
-                <CopyToClipboardButton title="Copy app id" value={appId} />
+                <CopyToClipboardButton title="Copy app ID" value={appId} />
               </div>
               <div className="flex items-end gap-2">
                 <div className="grid w-full gap-2 md:w-1/2">
-                  <Label>API key</Label>
+                  <Label htmlFor="api-key">API key</Label>
                   <Input
+                    id="api-key"
                     name="apiKey"
                     disabled
                     type="password"

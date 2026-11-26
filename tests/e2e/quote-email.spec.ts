@@ -157,11 +157,11 @@ test("a logged-out admin who clicks a button lands on the confirmation after log
   const [mail] = fake.scaleway.emails();
 
   await page.goto(buttonPath(mail, "Decline quote"));
-  await expect(page.getByRole("heading", { name: "Login" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Sign in" })).toBeVisible();
 
   await page.getByLabel("Email").fill(scenario.organization.admin.email);
   await page.getByLabel("Password").fill(scenario.organization.password);
-  await page.getByRole("button", { name: "Login" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page).toHaveURL(
     `/dashboard/organization/quotes?decline=${quoteId}`,
@@ -210,7 +210,7 @@ test("login ignores a return path to another site", async ({ page, fake }) => {
   await page.goto("/auth/login?next=//evil.example/dashboard");
   await page.getByLabel("Email").fill(organization.admin.email);
   await page.getByLabel("Password").fill(organization.password);
-  await page.getByRole("button", { name: "Login" }).click();
+  await page.getByRole("button", { name: "Sign in" }).click();
 
   await expect(page).toHaveURL("/dashboard");
 });

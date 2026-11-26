@@ -53,14 +53,14 @@ export function describe(event: {
     case "account_created":
       return {
         title: "New account created",
-        text: `Organization ${payload.organizationName} has created an account and is pending approval.`,
+        text: "Pending approval",
         facts: [{ label: "Organization", value: payload.organizationName }],
         href: `/admin/organizations/${organizationId}`,
       };
     case "account_activated":
       return {
         title: "Account activated",
-        text: `User ${payload.userEmail} has activated their account.`,
+        text: payload.userEmail,
         facts: [
           { label: "Organization", value: payload.organizationName },
           { label: "User", value: payload.userEmail },
@@ -79,10 +79,8 @@ export function describe(event: {
       const seatWord = payload.quantity === 1 ? "seat" : "seats";
 
       return {
-        title: isManual
-          ? `New order placed for ${payload.organizationName} (Approval Needed)`
-          : `New order placed for ${payload.organizationName}`,
-        text: `Organization ${payload.organizationName} has placed an order for ${payload.quantity} ${seatWord} of ${payload.productName} (total: ${totalAmount}).`,
+        title: isManual ? "Order placed (approval needed)" : "Order placed",
+        text: `${payload.quantity} ${seatWord} of ${payload.productName} · ${totalAmount}`,
         facts: [
           { label: "Organization", value: payload.organizationName },
           { label: "Product", value: payload.productName },
@@ -97,8 +95,8 @@ export function describe(event: {
       const seatWord = payload.quantity === 1 ? "seat" : "seats";
 
       return {
-        title: `Quote requested by ${payload.organizationName}`,
-        text: `Organization ${payload.organizationName} has requested a quote for ${payload.quantity} ${seatWord} of ${payload.courseName}.`,
+        title: "Quote requested",
+        text: `${payload.quantity} ${seatWord} of ${payload.courseName}`,
         facts: [
           { label: "Organization", value: payload.organizationName },
           { label: "Course", value: payload.courseName },
@@ -111,7 +109,7 @@ export function describe(event: {
     case "organization_approved":
       return {
         title: "Organization approved",
-        text: `Organization ${payload.organizationName} was approved and can now sign in.`,
+        text: "Approved to sign in",
         facts: [{ label: "Organization", value: payload.organizationName }],
         href: `/admin/organizations/${organizationId}`,
       };
@@ -124,13 +122,14 @@ export function describe(event: {
 
       return {
         title: "Quote accepted",
-        text: `Quote ${quote} for ${payload.organizationName} was accepted (total: ${totalAmount}).`,
+        text: `${quote} · ${totalAmount}`,
         facts: [
           { label: "Organization", value: payload.organizationName },
           { label: "Quote", value: quote },
           { label: "Total", value: totalAmount },
         ],
         href: stripeDashboardUrl("quotes", payload.quoteId),
+        actionLabel: "View quote",
       };
     }
     case "invoice_finalized": {
@@ -142,13 +141,14 @@ export function describe(event: {
 
       return {
         title: "Invoice finalized",
-        text: `Invoice ${invoice} for ${payload.organizationName} was finalized (total: ${totalAmount}).`,
+        text: `${invoice} · ${totalAmount}`,
         facts: [
           { label: "Organization", value: payload.organizationName },
           { label: "Invoice", value: invoice },
           { label: "Total", value: totalAmount },
         ],
-        href: `/admin/organizations/${organizationId}`,
+        href: stripeDashboardUrl("invoices", payload.invoiceId),
+        actionLabel: "View invoice",
       };
     }
   }
@@ -346,6 +346,7 @@ export type ActivityRow = {
   id: string;
   title: string;
   text: string;
+  href: string;
   organization: { name: string; href: string };
   actorName: string | null;
   age: string;
@@ -378,6 +379,7 @@ export function buildActivityFeed(input: {
       id: event.id,
       title: described.title,
       text: described.text,
+      href: described.href,
       organization: {
         name: parsed.data.organizationName,
         href: `/admin/organizations/${event.organizationId}`,
