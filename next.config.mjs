@@ -48,6 +48,7 @@ const nextConfig = {
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },
+  agentRules: false,
   poweredByHeader: false,
   async headers() {
     return [

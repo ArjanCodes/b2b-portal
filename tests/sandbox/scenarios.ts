@@ -1,3 +1,4 @@
+import type { EventType, Prisma } from "@prisma/client";
 import type { FakeServices } from "../fakes/fake-services";
 import { type SeedPrice, seedStripeCourse } from "../helpers/courses";
 import { prisma } from "../helpers/db";
@@ -42,6 +43,8 @@ const withCustomer = (
   return seeded;
 };
 
+const COURSE_COVER = "/bg-auth.jpg";
+
 type SandboxCourse = {
   name: string;
   slug: string;
@@ -57,6 +60,7 @@ const seedSandboxCourse = (
   seedStripeCourse(fake, {
     organizationId,
     ...course,
+    imageUrl: COURSE_COVER,
     metadata: { offer_id: fake.kajabi.seedOffer() },
   });
 
@@ -105,13 +109,13 @@ const seedBase = async (
   const designer = await seedSandboxCourse(fake, organizationId, {
     seats: 5,
     name: "The Software Designer Mindset",
-    slug: "software-designer-mindset",
+    slug: "tsdm",
     prices: prices.designer,
   });
-  await seedSandboxCourse(fake, organizationId, {
+  const architecture = await seedSandboxCourse(fake, organizationId, {
     seats: 3,
-    name: "Software Architecture",
-    slug: "software-architecture",
+    name: "The Software Architect Mindset",
+    slug: "tsam",
     prices: prices.architecture,
   });
 
@@ -128,6 +132,69 @@ const seedBase = async (
       assignSeat(designer.seats[index].id, learner.id),
     ),
   );
+
+  const currency = owner.organization.currency;
+  const designerLine = { priceId: designer.priceIdIn(currency), quantity: 5 };
+  const architectureLine = {
+    priceId: architecture.priceIdIn(currency),
+    quantity: 3,
+  };
+  const paidInvoiceId = fake.stripe.seedInvoice(
+    owner.stripeCustomerId,
+    [designerLine],
+    { status: "paid" },
+  );
+  fake.stripe.seedInvoice(owner.stripeCustomerId, [architectureLine]);
+  const quoteId = fake.stripe.seedQuote({
+    customerId: owner.stripeCustomerId,
+    lines: [{ ...architectureLine, quantity: 10 }],
+    status: "open",
+  });
+  const invoiceNumber = fake.stripe.getInvoice(paidInvoiceId)?.number ?? null;
+  const designerPrice = designer.course.prices.find(
+    (price) => price.currency === currency,
+  );
+  const invoiceTotal = (designerPrice?.amount ?? 0) * designerLine.quantity;
+  const organizationName = owner.organization.name;
+  const events: Prisma.InputJsonObject[] = [
+    { type: "account_created", organizationName },
+    { type: "organization_approved", organizationName },
+    {
+      type: "order_placed",
+      organizationName,
+      invoiceId: paidInvoiceId,
+      productName: designer.course.name,
+      quantity: designerLine.quantity,
+      invoiceTotal,
+      currency,
+      invoiceFinalizationPolicy: owner.organization.invoiceFinalizationPolicy,
+    },
+    {
+      type: "invoice_finalized",
+      organizationName,
+      invoiceId: paidInvoiceId,
+      invoiceNumber,
+      invoiceTotal,
+      currency,
+    },
+    {
+      type: "quote_requested",
+      organizationName,
+      courseName: architecture.course.name,
+      quantity: 10,
+      quoteId,
+    },
+  ];
+  for (const [index, payload] of events.entries()) {
+    await prisma.event.create({
+      data: {
+        type: payload.type as EventType,
+        organizationId,
+        payload,
+        createdAt: new Date(Date.now() - (events.length - index) * 3_600_000),
+      },
+    });
+  }
 
   const pending = withCustomer(
     fake,

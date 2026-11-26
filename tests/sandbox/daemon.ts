@@ -6,7 +6,9 @@ import { MongoMemoryReplSet } from "mongodb-memory-server";
 import { FakeServices } from "../fakes/fake-services";
 import { type ResetRequest, readJson, writeDemo, writeJson } from "./demo";
 import {
+  APP_HOST,
   APP_PORT,
+  BASE_URL,
   DATABASE_URL,
   DEFAULT_SCENARIO,
   FAKE_PORT,
@@ -67,6 +69,17 @@ const waitForApp = async () => {
   }
 };
 
+const assertDevAssetsAllowed = async () => {
+  const response = await fetch(`${BASE_URL}/_next/sandbox-origin-check`, {
+    headers: { Origin: BASE_URL },
+  });
+  if (response.status === 403) {
+    throw new Error(
+      `next dev blocks its own assets for ${BASE_URL}, so pages would not hydrate there`,
+    );
+  }
+};
+
 const main = async () => {
   log(`starting MongoDB replica set on port ${MONGO_PORT}`);
   replSet = await MongoMemoryReplSet.create({
@@ -93,6 +106,8 @@ const main = async () => {
       path.resolve("node_modules/next/dist/bin/next"),
       "dev",
       "--turbo",
+      "-H",
+      APP_HOST,
       "-p",
       String(APP_PORT),
     ],
@@ -104,6 +119,7 @@ const main = async () => {
   });
 
   await waitForApp();
+  await assertDevAssetsAllowed();
   await writeDemo({ ...demo, ready: true });
   log(`ready at ${demo.baseUrl}`);
 };
