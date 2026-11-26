@@ -11,6 +11,7 @@ import {
   redirectIfAuthenticated,
   requireActiveOrganization,
   requireOrganization,
+  requireOrganizationAdmin,
   requireSysAdmin,
   requireUser,
 } from "@/lib/auth/rsc";
@@ -21,8 +22,10 @@ import {
 } from "@/lib/auth/session";
 import {
   activeOrganizationActionClient,
+  activeOrganizationAdminActionClient,
   authActionClient,
   organizationActionClient,
+  organizationAdminActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -82,6 +85,7 @@ const makeSession = ({
       emailVerified,
       twoFactorEnabled,
       isSysAdmin,
+      role: "ADMIN",
       organizationId: "org_1",
     },
     session: {
@@ -141,6 +145,7 @@ describe("pending-2FA sessions are blocked at every auth gate", () => {
       ["requireUser", () => requireUser(), false],
       ["requireOrganization", () => requireOrganization(), false],
       ["requireActiveOrganization", () => requireActiveOrganization(), false],
+      ["requireOrganizationAdmin", () => requireOrganizationAdmin(), false],
       ["requireSysAdmin", () => requireSysAdmin(), true],
       ["redirectIfAuthenticated", () => redirectIfAuthenticated(), false],
       ["root page", () => RootPage(), false],
@@ -169,6 +174,10 @@ describe("pending-2FA sessions are blocked at every auth gate", () => {
           user: session.user,
           organization: activeOrg,
         });
+        await expect(requireOrganizationAdmin()).resolves.toMatchObject({
+          user: session.user,
+          organization: activeOrg,
+        });
         await expect(requireSysAdmin()).resolves.toBe(session);
       }
     });
@@ -192,6 +201,18 @@ describe("pending-2FA sessions are blocked at every auth gate", () => {
         "activeOrganizationActionClient",
         (handler: () => Promise<{ ok: boolean }>) =>
           activeOrganizationActionClient.action(handler)(),
+        false,
+      ],
+      [
+        "organizationAdminActionClient",
+        (handler: () => Promise<{ ok: boolean }>) =>
+          organizationAdminActionClient.action(handler)(),
+        false,
+      ],
+      [
+        "activeOrganizationAdminActionClient",
+        (handler: () => Promise<{ ok: boolean }>) =>
+          activeOrganizationAdminActionClient.action(handler)(),
         false,
       ],
       [

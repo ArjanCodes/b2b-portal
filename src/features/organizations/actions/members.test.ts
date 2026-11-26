@@ -45,7 +45,9 @@ vi.mock("@/lib/safe-action", async () => {
   return {
     ActionError,
     organizationActionClient: makeClient(organizationContext),
+    organizationAdminActionClient: makeClient(organizationContext),
     activeOrganizationActionClient: makeClient(organizationContext),
+    activeOrganizationAdminActionClient: makeClient(organizationContext),
   };
 });
 
