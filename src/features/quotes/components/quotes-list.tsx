@@ -13,13 +13,11 @@ import {
   ListCard,
   ListToolbar,
   OpenInStripe,
-  type PillTone,
   ROW,
   RowAmount,
   RowDate,
   RowNumber,
   RowOrganization,
-  StatusPill,
 } from "@/components/admin/list-rows";
 import { OrganizationFilter } from "@/components/admin/organization-filter";
 import { StatusFilter } from "@/components/admin/status-filter";
@@ -28,6 +26,7 @@ import { customerFilterFor } from "@/features/organizations/list-rows";
 import { AcceptQuote } from "@/features/quotes/components/accept-quote";
 import { CancelQuote } from "@/features/quotes/components/cancel-quote";
 import { DownloadQuotePdf } from "@/features/quotes/components/download-quote-pdf";
+import { QuoteStatusPill } from "@/features/quotes/components/quote-status-pill";
 import {
   QUOTE_STATUS_OPTIONS,
   type QuoteStatusFilter,
@@ -40,14 +39,6 @@ const QUOTE_COLUMNS = "xl:grid-cols-[9rem_minmax(0,1fr)_7rem_6rem_7rem_15rem]";
 const QUOTE_ROW = `${ROW} grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 ${QUOTE_COLUMNS}`;
 
 const QUOTE_HEADER = `hidden xl:grid ${QUOTE_COLUMNS}`;
-
-const STATUS_TONES: Record<QuoteListRow["statusLabel"], PillTone> = {
-  Draft: "info",
-  Open: "attention",
-  Accepted: "success",
-  Canceled: "neutral",
-  Expired: "neutral",
-};
 
 const QuoteRow = (props: { row: QuoteListRow }) => {
   const { row } = props;
@@ -73,12 +64,10 @@ const QuoteRow = (props: { row: QuoteListRow }) => {
         align="right"
         className="order-2 xl:order-none"
       />
-      <StatusPill
+      <QuoteStatusPill
         className="order-4 justify-self-end xl:order-none xl:justify-self-auto"
-        tone={STATUS_TONES[row.statusLabel]}
-      >
-        {row.statusLabel}
-      </StatusPill>
+        status={row.statusLabel}
+      />
       <RowDate className="order-5 xl:order-none">
         <span className="xl:hidden">Expires </span>
         {formatUnixDate(row.expiresAt)}

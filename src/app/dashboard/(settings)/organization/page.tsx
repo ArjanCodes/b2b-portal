@@ -12,6 +12,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { ApiKeySettings } from "@/features/organizations/components/api-key";
 import { UpdateOrganizationForm } from "@/features/organizations/components/update-organization-form";
 import { isActiveOrg, isOrganizationAdmin } from "@/lib/auth/policy";
@@ -32,9 +33,7 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Organization</h1>
-      </div>
+      <PageHeader title="Organization" />
       <div>
         <Card>
           <CardHeader>

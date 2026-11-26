@@ -1,7 +1,7 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import { SortHeader } from "@/components/ui/sort-header";
 import type { InvoiceView } from "@/features/billing/core";
 import { customerOrderStatus } from "@/features/billing/status";
 import { formatUnixDate } from "@/lib/helpers/date";
@@ -43,22 +43,12 @@ export const columns: ColumnDef<InvoiceView>[] = [
   {
     accessorKey: "firstLineDescription",
     meta: { className: "max-md:w-full" },
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Course
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Course" />,
     cell: ({ row }) => {
       const invoice = row.original;
 
       return (
-        <div className="min-w-0 md:ml-4">
+        <div className="min-w-0">
           <div className="wrap-anywhere capitalize">
             {invoice.firstLineDescription}
           </div>
@@ -80,17 +70,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
   },
   {
     accessorKey: "amountDue",
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Amount
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Amount" />,
     cell: ({ row }) => {
       const { amountDue } = row.original;
       if (!amountDue) return null;
@@ -103,17 +83,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
   {
     accessorKey: "createdAt",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Order date
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Order date" />,
     cell: ({ row }) => {
       const { createdAt } = row.original;
       if (!createdAt) return null;
@@ -123,33 +93,13 @@ export const columns: ColumnDef<InvoiceView>[] = [
   {
     accessorKey: "status",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Status
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Status" />,
     cell: ({ row }) => <InvoiceStatus invoice={row.original} />,
   },
   {
     accessorKey: "reference",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Reference
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Reference" />,
     cell: ({ row }) => <div>{row.original.reference}</div>,
   },
 

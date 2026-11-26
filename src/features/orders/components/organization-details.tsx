@@ -15,14 +15,16 @@ export const OrganizationDetails = (props: Props) => {
     <div className="grid gap-4 text-sm">
       <div className="grid gap-3">
         <div className="grid gap-0.5 not-italic text-muted-foreground">
-          <div className="font-semibold text-foreground">
+          <div className="text-base font-semibold text-foreground">
             Organization details
           </div>
           <span>{name || email}</span>
           {taxId ? <span>{taxId}</span> : null}
         </div>
         <address className="grid gap-0.5 not-italic text-muted-foreground">
-          <div className="font-semibold text-foreground">Billing address</div>
+          <div className="text-base font-semibold text-foreground">
+            Billing address
+          </div>
           <span>{address?.line1}</span>
           <span>{address?.line2}</span>
           <span>

@@ -5,6 +5,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
 import { ChangePassword } from "@/features/account/components/change-password";
 import { Onboarding } from "@/features/account/components/onboarding";
 import { ProfileInfo } from "@/features/account/components/profile-info";
@@ -26,10 +27,7 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex items-center">
-        <h1 className="text-lg font-semibold md:text-2xl">Profile</h1>
-      </div>
-
+      <PageHeader title="Profile" />
       <div className="grid gap-6">
         <ProfileInfo />
         <TwoFactorAuth />

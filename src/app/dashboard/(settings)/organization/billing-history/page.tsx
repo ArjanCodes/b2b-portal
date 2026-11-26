@@ -6,13 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { InvoicesTable } from "@/features/billing/components/billing-history";
 import { toInvoiceView } from "@/features/billing/core";
 import { listInvoices } from "@/features/billing/stripe";
@@ -44,17 +38,11 @@ const Page = async () => {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Billing history</CardTitle>
-          <CardDescription>
-            View your orders and pay or download invoices.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <InvoicesTable data={invoices} />
-        </CardContent>
-      </Card>
+      <PageHeader
+        title="Billing history"
+        description="View your orders and pay or download invoices."
+      />
+      <InvoicesTable data={invoices} />
     </main>
   );
 };

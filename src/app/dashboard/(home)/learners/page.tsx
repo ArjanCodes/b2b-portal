@@ -1,3 +1,4 @@
+import { Section } from "@/components/dashboard/page";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -14,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { Separator } from "@/components/ui/separator";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import {
@@ -54,19 +56,16 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex flex-col gap-2" id="learner-step1">
-        <h1 className="text-lg font-semibold md:text-2xl">Learners</h1>
-        <p className="text-sm text-muted-foreground md:text-base">
-          View, add, and manage your organization&apos;s learners.
-        </p>
-      </div>
+      <PageHeader
+        id="learner-step1"
+        title="Learners"
+        description="View, add, and manage your organization's learners."
+      />
 
       <Card id="learner-step2">
         <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            Add new learners
-          </CardTitle>
-          <CardDescription className="md:text-base">
+          <CardTitle>Add new learners</CardTitle>
+          <CardDescription>
             Add learners below or upload a CSV or Excel file. Assigned seats
             cannot be transferred.
           </CardDescription>
@@ -84,23 +83,16 @@ export default async function Page() {
           />
           <Separator className="my-2" />
           <div className="space-y-4" id="learner-step6">
-            <div className="text-muted-foreground">
+            <div className="text-sm text-muted-foreground">
               Or upload a .xlsx or .csv file.
             </div>
             <AddLearnersFileUpload />
           </div>
         </CardContent>
       </Card>
-      <Card id="learner-step9">
-        <CardHeader>
-          <CardTitle className="font-semibold md:text-xl">
-            View learners
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <LearnersTable data={data} />
-        </CardContent>
-      </Card>
+      <Section id="learner-step9" title="View learners">
+        <LearnersTable data={data} />
+      </Section>
       {showOnboarding ? <StartTour tour="LEARNER" /> : null}
     </main>
   );

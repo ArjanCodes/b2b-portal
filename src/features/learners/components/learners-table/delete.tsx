@@ -40,7 +40,12 @@ export const DeleteLearner = (props: Props) => {
       isExecuting={isExecuting}
       onConfirm={() => executeAsync({ learnerId: learner.id })}
       trigger={
-        <Button variant="destructive" size="icon" disabled={isExecuting}>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="text-destructive hover:bg-destructive/10 hover:text-destructive"
+          disabled={isExecuting}
+        >
           <Trash2Icon className="size-4" />
         </Button>
       }

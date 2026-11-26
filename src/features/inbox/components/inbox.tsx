@@ -7,7 +7,8 @@ import {
   RowAmount,
   RowOrganization,
 } from "@/components/admin/list-rows";
-import { AdminPage, PageHeader } from "@/components/admin/page";
+import { AdminPage } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   type InboxOrganizationRow,
   STALE_AFTER_DAYS,

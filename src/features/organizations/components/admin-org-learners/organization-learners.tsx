@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { toLearnerTableRows } from "@/features/learners/core";
 import { getLearnersWithSeats } from "@/features/learners/db";
 import { getOrganizationById } from "@/features/organizations/db";

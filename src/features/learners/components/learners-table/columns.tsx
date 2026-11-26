@@ -1,12 +1,11 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import {
   HoverCard,
   HoverCardContent,
   HoverCardTrigger,
 } from "@/components/ui/hover-card";
+import { SortHeader } from "@/components/ui/sort-header";
 import { DeleteLearner } from "./delete";
 import type { Learner } from "./table";
 
@@ -16,22 +15,12 @@ export const columns: ColumnDef<Learner>[] = [
   {
     accessorKey: "name",
     meta: { className: "max-md:w-full" },
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => {
       const { name, email, courses } = row.original;
 
       return (
-        <div className="min-w-0 md:ml-4">
+        <div className="min-w-0">
           <div className="capitalize">{name}</div>
           <div className="mt-0.5 break-all text-muted-foreground text-xs lowercase md:hidden">
             {email}
@@ -48,33 +37,15 @@ export const columns: ColumnDef<Learner>[] = [
   {
     accessorKey: "email",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Email" />,
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {
     accessorKey: "courses",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Assigned courses
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => (
+      <SortHeader column={column} label="Assigned courses" />
+    ),
     cell: ({ row }) => {
       const courses = row.getValue("courses") as string[];
 
@@ -87,7 +58,7 @@ export const columns: ColumnDef<Learner>[] = [
 
       return (
         <div>
-          <Badge variant="outline" className="mr-2">
+          <Badge variant="secondary" className="mr-2 font-normal">
             {visibleBadge}
           </Badge>
 
@@ -101,7 +72,11 @@ export const columns: ColumnDef<Learner>[] = [
                   <h4 className="text-sm font-semibold">Assigned courses</h4>
                   <div className="flex flex-wrap gap-2">
                     {courses.map((badge) => (
-                      <Badge key={badge} variant="outline">
+                      <Badge
+                        key={badge}
+                        variant="secondary"
+                        className="font-normal"
+                      >
                         {badge}
                       </Badge>
                     ))}

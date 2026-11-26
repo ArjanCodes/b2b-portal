@@ -1,28 +1,11 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import type { Column, ColumnDef } from "@tanstack/react-table";
+import type { ColumnDef } from "@tanstack/react-table";
 
-import { Button } from "@/components/ui/button";
+import { SortHeader } from "@/components/ui/sort-header";
 import { DeleteInvite } from "./delete";
 import { ResendInvite } from "./resend";
 import type { TableMember } from "./table";
 
 const DESKTOP_ONLY = { className: "hidden md:table-cell" };
-
-const SortHeader = ({
-  column,
-  label,
-}: {
-  column: Column<TableMember>;
-  label: string;
-}) => (
-  <Button
-    variant="ghost"
-    onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-  >
-    {label}
-    <CaretSortIcon className="ml-2 size-4" />
-  </Button>
-);
 
 const InviteActions = ({ email }: { email: string }) => (
   <>
@@ -39,7 +22,7 @@ const createColumns = (canManage: boolean): ColumnDef<TableMember>[] => [
       const { name, email, role, status } = row.original;
 
       return (
-        <div className="min-w-0 md:ml-4">
+        <div className="min-w-0">
           <div className="capitalize">{name}</div>
           <div className="mt-0.5 break-all text-muted-foreground text-xs md:hidden">
             {email.toLowerCase()}
@@ -81,7 +64,9 @@ const createColumns = (canManage: boolean): ColumnDef<TableMember>[] => [
         {
           id: "actions",
           meta: DESKTOP_ONLY,
-          header: () => <div className="text-right">Actions</div>,
+          header: () => (
+            <div className="text-right text-xs font-semibold">Actions</div>
+          ),
           cell: ({ row }) =>
             row.original.status === "active" ? null : (
               <div className="flex items-center justify-end space-x-4">

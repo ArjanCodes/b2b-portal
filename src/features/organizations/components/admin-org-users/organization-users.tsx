@@ -7,7 +7,7 @@ import {
   RowDate,
   StatusPill,
 } from "@/components/admin/list-rows";
-import { PageHeader } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { getUsersByOrganization } from "@/features/auth/db";
 import {
   getOrganizationById,

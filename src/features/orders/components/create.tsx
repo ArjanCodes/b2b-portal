@@ -28,7 +28,7 @@ export const CreateOrderForm = () => {
           noValidate
           id="create-order-form"
           onSubmit={form.handleSubmit(submit)}
-          className="grid gap-8"
+          className="grid max-w-160 gap-8"
         >
           <div className="grid gap-4">
             <OrderQuantity />
@@ -42,7 +42,11 @@ export const CreateOrderForm = () => {
                 >
                   <FormLabel>Reference</FormLabel>
                   <FormControl>
-                    <Input placeholder="A reference or PO number" {...field} />
+                    <Input
+                      placeholder="A reference or PO number"
+                      className="max-md:h-10"
+                      {...field}
+                    />
                   </FormControl>
                   <FormDescription>
                     The reference will appear on your invoice. You can leave

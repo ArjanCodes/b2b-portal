@@ -1,4 +1,5 @@
-import { AdminPage, PageHeader } from "@/components/admin/page";
+import { AdminPage } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { CoursesForm } from "@/features/courses/components/admin-courses-form";
 import { getCourses } from "@/features/courses/db";
 import { requireSysAdmin } from "@/lib/auth/rsc";

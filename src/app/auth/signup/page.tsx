@@ -24,21 +24,16 @@ export default async function Page() {
         </div>
         <Alert>
           <AlertCircle className="size-4" />
-          <AlertTitle>
-            For businesses with{" "}
-            <span className="font-semibold text-primary">
-              2 or more people only
-            </span>
-          </AlertTitle>
+          <AlertTitle>For businesses with 2 or more people only</AlertTitle>
           <AlertDescription>
             Individual users and sole proprietors should refer to{" "}
             <Link
               href="https://arjancodes.com/mastery/"
               target="_blank"
               rel="noopener noreferrer"
-              className="underline underline-offset-2"
+              className="font-medium underline underline-offset-2"
             >
-              https://arjancodes.com/mastery
+              arjancodes.com/mastery
             </Link>{" "}
             instead.
           </AlertDescription>

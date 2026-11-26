@@ -19,10 +19,10 @@ export const CourseInfo = (props: Props) => {
     <div className="grid items-center grid-cols-1 gap-8 pb-6 xl:grid-cols-2">
       <div className="order-2 min-w-0 w-full space-y-4 xl:order-1">
         <div className="min-w-0 space-y-4">
-          <h1 className="wrap-break-word text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
             {name}
           </h1>
-          <p className="wrap-break-word text-base text-muted-foreground md:text-lg">
+          <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
             {description}{" "}
             {markdownDescription && (
               <MarkdownDescriptionDialog

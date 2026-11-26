@@ -39,6 +39,7 @@ export const GenerateApiKey = () => {
   return (
     <div>
       <Button
+        variant="outline"
         onClick={handleClickGenerate}
         disabled={isExecuting || apiKey !== ""}
       >

@@ -80,7 +80,11 @@ export const AssignSeat = (props: Props) => {
           )}
         />
 
-        <Button type="submit" disabled={isAssigning || !form.watch("courseId")}>
+        <Button
+          type="submit"
+          variant="outline"
+          disabled={isAssigning || !form.watch("courseId")}
+        >
           {isAssigning && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Assign seat
         </Button>

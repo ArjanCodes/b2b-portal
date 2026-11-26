@@ -1,4 +1,4 @@
-import { PageHeader } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { getOrganizationById } from "@/features/organizations/db";
 import { InvoicesList } from "./invoices-list";
 

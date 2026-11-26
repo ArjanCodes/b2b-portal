@@ -34,10 +34,10 @@ export const PriceBreakdown = (props: Props) => {
 
   return (
     <ul
-      className="grid gap-3 text-sm"
+      className="grid max-w-160 gap-3 text-sm"
       id={orderStepId(String(params.courseId), 6, "breakdown")}
     >
-      <li className="font-semibold">Price Breakdown</li>
+      <li className="text-base font-semibold">Price Breakdown</li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">
           {productName}, {quantity} seat{quantity === 1 ? "" : "s"}{" "}

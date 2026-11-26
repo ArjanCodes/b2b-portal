@@ -220,7 +220,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
       <form noValidate className="w-full" onSubmit={onSubmit}>
         <div className="grid gap-4">
           {renderFormFields()}
-          <div className="my-2 ml-auto">
+          <div className="my-2">
             <Button
               type="submit"
               disabled={isExecuting || form.formState.isSubmitting}

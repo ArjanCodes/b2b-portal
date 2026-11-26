@@ -1,5 +1,6 @@
 import { UserIcon } from "lucide-react";
 import { notFound } from "next/navigation";
+import { Section } from "@/components/dashboard/page";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -111,10 +112,10 @@ export default async function Page(props: Props) {
         id="seat-step1"
       >
         <div className="order-2 min-w-0 space-y-4 xl:order-1">
-          <h1 className="wrap-break-word text-3xl font-bold tracking-tight sm:text-4xl md:text-5xl">
+          <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
             {course.name}
           </h1>
-          <p className="wrap-break-word text-base text-muted-foreground md:text-lg">
+          <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
             {course.description}{" "}
             {markdownDescription && (
               <MarkdownDescriptionDialog
@@ -128,9 +129,12 @@ export default async function Page(props: Props) {
             )}
           </p>
 
-          <div className="flex items-center gap-2 text-primary" id="seat-step2">
+          <div
+            className="flex items-center gap-2 text-muted-foreground"
+            id="seat-step2"
+          >
             <UserIcon className="size-5" />
-            <span className="font-medium">
+            <span className="font-medium text-foreground">
               {assignedSeats.length} of {seats.length} seat
               {seats.length === 1 ? "" : "s"} assigned
             </span>
@@ -148,10 +152,8 @@ export default async function Page(props: Props) {
       <div className="flex flex-col gap-8" id="assign">
         <Card id="seat-step3">
           <CardHeader>
-            <CardTitle className="font-semibold md:text-xl">
-              Assign seats
-            </CardTitle>
-            <CardDescription className="md:text-base">
+            <CardTitle>Assign seats</CardTitle>
+            <CardDescription>
               Each seat gives one person {termLabel(durationDays).toLowerCase()}{" "}
               to this course and cannot be transferred.
             </CardDescription>
@@ -167,7 +169,7 @@ export default async function Page(props: Props) {
             <Separator className="my-2" />
 
             <div className="space-y-4" id="seat-step7">
-              <div className="text-muted-foreground">
+              <div className="text-sm text-muted-foreground">
                 Or upload a .xlsx or .csv file with name and email columns.
               </div>
 
@@ -175,16 +177,9 @@ export default async function Page(props: Props) {
             </div>
           </CardContent>
         </Card>
-        <Card id="seat-step10">
-          <CardHeader>
-            <CardTitle className="font-semibold md:text-xl">
-              Assigned seats
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <SeatsTable data={tableData} courseName={course.name} />
-          </CardContent>
-        </Card>
+        <Section id="seat-step10" title="Assigned seats">
+          <SeatsTable data={tableData} courseName={course.name} />
+        </Section>
       </div>
       {showOnboarding ? <StartTour tour="SEAT" /> : null}
     </main>

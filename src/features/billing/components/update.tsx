@@ -73,7 +73,7 @@ export const UpdateBillingForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={onSubmit} className="grid gap-8">
+      <form noValidate onSubmit={onSubmit} className="grid max-w-160 gap-8">
         <div className="grid grid-cols-1 gap-4">
           <div id="billing-step2" className="space-y-4">
             <FormField

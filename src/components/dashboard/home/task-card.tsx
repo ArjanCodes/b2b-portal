@@ -72,10 +72,8 @@ export const TaskCard = (props: Props) => {
                   )}
                 />
                 <div className="space-y-1">
-                  <CardTitle className="max-sm:text-lg">{title}</CardTitle>
-                  <CardDescription className="max-sm:text-sm">
-                    {description}
-                  </CardDescription>
+                  <CardTitle>{title}</CardTitle>
+                  <CardDescription>{description}</CardDescription>
                 </div>
               </CardHeader>
               <CardFooter className="pt-6 max-sm:p-4 max-sm:pl-0">

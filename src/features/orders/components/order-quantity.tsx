@@ -40,8 +40,9 @@ export const OrderQuantity = () => {
                 key={value}
                 type="button"
                 size="icon"
-                className="size-7 text-xs"
-                variant={field.value === value ? "default" : "secondary"}
+                className="size-10 text-xs md:size-8"
+                variant={field.value === value ? "secondary" : "outline"}
+                aria-pressed={field.value === value}
                 onClick={() => setQuantity(value)}
               >
                 {value}
@@ -55,7 +56,7 @@ export const OrderQuantity = () => {
               size="icon"
               aria-label="Decrease seats"
               onClick={() => setQuantity(Number(field.value) - 1)}
-              className="mr-2"
+              className="mr-2 max-md:size-10"
             >
               <Minus className="size-4" />
             </Button>
@@ -66,7 +67,7 @@ export const OrderQuantity = () => {
                 type="number"
                 min={1}
                 max={100}
-                className="w-[130px] text-center [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                className="w-[130px] text-center max-md:h-10 [appearance:textfield] focus-visible:ring-primary [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 onChange={(e) =>
                   field.onChange(clampQuantity(Number(e.target.value)))
                 }
@@ -79,7 +80,7 @@ export const OrderQuantity = () => {
               size="icon"
               aria-label="Increase seats"
               onClick={() => setQuantity(Number(field.value) + 1)}
-              className="ml-2"
+              className="ml-2 max-md:size-10"
             >
               <Plus className="size-4" />
             </Button>

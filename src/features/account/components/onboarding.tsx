@@ -21,14 +21,11 @@ export const Onboarding = async () => {
     <div>
       <Card className="w-full">
         <CardHeader>
-          <CardTitle className="text-2xl">Onboarding Settings</CardTitle>
+          <CardTitle>Onboarding Settings</CardTitle>
           <CardDescription>Manage your onboarding experience.</CardDescription>
         </CardHeader>
-        <CardContent className="space-y-6">
-          <OnboardingForm
-            isOnboardingEnabled={user.isOnboardingEnabled}
-            completedOnboardingTours={user.completedOnboardingTours}
-          />
+        <CardContent>
+          <OnboardingForm isOnboardingEnabled={user.isOnboardingEnabled} />
         </CardContent>
       </Card>
     </div>

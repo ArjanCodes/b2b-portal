@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
-import { SortHeader } from "@/components/admin/sort-header";
+import { SortHeader } from "@/components/ui/sort-header";
 import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { formatDateShort } from "@/lib/helpers/date";

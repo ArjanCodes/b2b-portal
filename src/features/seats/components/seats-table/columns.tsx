@@ -1,6 +1,5 @@
-import { CaretSortIcon } from "@radix-ui/react-icons";
 import type { ColumnDef } from "@tanstack/react-table";
-import { Button } from "@/components/ui/button";
+import { SortHeader } from "@/components/ui/sort-header";
 import { SeatAccess } from "@/features/seats/components/seat-access";
 import { formatDateTimeShort } from "@/lib/helpers/date";
 import type { Seat } from "./table";
@@ -12,19 +11,9 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     accessorKey: "name",
     meta: { className: "max-md:w-full" },
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Name
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Name" />,
     cell: ({ row }) => (
-      <div className="min-w-0 md:ml-4">
+      <div className="min-w-0">
         <div className="capitalize">{row.original.name}</div>
         <div className="mt-0.5 break-all text-muted-foreground text-xs lowercase md:hidden">
           {row.original.email}
@@ -38,33 +27,13 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     accessorKey: "email",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Email
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Email" />,
     cell: ({ row }) => <div className="lowercase">{row.getValue("email")}</div>,
   },
   {
     accessorKey: "assignedAt",
     meta: DESKTOP_ONLY,
-    header: ({ column }) => {
-      return (
-        <Button
-          variant="ghost"
-          onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-        >
-          Assigned
-          <CaretSortIcon className="ml-2 size-4" />
-        </Button>
-      );
-    },
+    header: ({ column }) => <SortHeader column={column} label="Assigned" />,
     cell: ({ row }) => {
       const assignedAt = row.getValue("assignedAt") as Date;
 
@@ -74,19 +43,9 @@ export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
   {
     id: "access",
     accessorFn: (seat) => seat.expiresAt?.getTime() ?? Number.POSITIVE_INFINITY,
-    header: ({ column }) => {
-      return (
-        <div className="text-right">
-          <Button
-            variant="ghost"
-            onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
-          >
-            Access
-            <CaretSortIcon className="ml-2 size-4" />
-          </Button>
-        </div>
-      );
-    },
+    header: ({ column }) => (
+      <SortHeader column={column} label="Access" align="right" />
+    ),
     cell: ({ row }) => {
       const seat = row.original;
 

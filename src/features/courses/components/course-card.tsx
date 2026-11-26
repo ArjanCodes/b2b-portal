@@ -90,7 +90,7 @@ export const CourseCard = async (props: Props) => {
         </div>
         <div className="flex h-full min-w-0 flex-col gap-6">
           <div className="min-w-0 space-y-2">
-            <CardTitle className="wrap-break-word text-2xl font-bold">
+            <CardTitle className="wrap-break-word leading-tight">
               {name}
             </CardTitle>
             <p className="flex items-center gap-1.5 text-sm text-muted-foreground">
@@ -101,15 +101,15 @@ export const CourseCard = async (props: Props) => {
               )}
               {termLabel(durationDays)}
             </p>
-            <CardDescription className="wrap-break-word text-base text-muted-foreground">
+            <CardDescription className="wrap-break-word">
               {description}
             </CardDescription>
           </div>
         </div>
       </CardContent>
-      <CardFooter className="mt-auto flex w-full flex-col items-center gap-2">
+      <CardFooter className="mt-auto flex w-full flex-col gap-1">
         {ownedSeatCount ? (
-          <Button size="lg" className="w-full" asChild>
+          <Button className="w-full" asChild>
             <Link href={`/dashboard/courses/${id}/seats`}>
               {remainingSeats.length ? (
                 <UserRoundPlusIcon className="mr-2 size-4" />
@@ -132,7 +132,7 @@ export const CourseCard = async (props: Props) => {
 
         {archived ? (
           // Owners keep access, so do not say "archived": it reads as losing it.
-          <Button variant="outline" size="lg" className="w-full" disabled>
+          <Button variant="outline" className="w-full" disabled>
             <ShoppingCart className="mr-2 size-4" />
             No longer for sale
           </Button>
@@ -140,8 +140,11 @@ export const CourseCard = async (props: Props) => {
           <Link
             href={`/dashboard/courses/${id}/order`}
             className={cn(
-              buttonVariants({ variant: "outline", size: "lg" }),
+              ownedSeatCount
+                ? buttonVariants({ variant: "ghost", size: "sm" })
+                : buttonVariants(),
               "w-full",
+              ownedSeatCount ? "text-muted-foreground" : "",
               isActiveOrg(organization) ? "" : "pointer-events-none opacity-50",
             )}
             id={

@@ -9,14 +9,7 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardFooter,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { getUsersByOrganization } from "@/features/auth/db";
 import {
   MemberTable,
@@ -71,33 +64,25 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div>
-        <Card>
-          <CardHeader>
-            <CardTitle>Organization members</CardTitle>
-            <CardDescription>
-              {isAdmin
-                ? "View and manage organization members. You can add a new member by clicking the button below."
-                : "View organization members. Only organization admins can invite or manage members."}
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <MemberTable data={tableData} canManage={isAdmin} />
-          </CardContent>
-          {isAdmin ? (
-            <CardFooter>
-              <div>
-                <Button asChild>
-                  <Link href="/dashboard/organization/members/add">
-                    <UserRoundPlusIcon className="mr-2 size-4" />
-                    Add member
-                  </Link>
-                </Button>
-              </div>
-            </CardFooter>
-          ) : null}
-        </Card>
-      </div>
+      <PageHeader
+        title="Organization members"
+        description={
+          isAdmin
+            ? "View and manage organization members."
+            : "View organization members. Only organization admins can invite or manage members."
+        }
+        action={
+          isAdmin ? (
+            <Button asChild>
+              <Link href="/dashboard/organization/members/add">
+                <UserRoundPlusIcon className="mr-2 size-4" />
+                Add member
+              </Link>
+            </Button>
+          ) : null
+        }
+      />
+      <MemberTable data={tableData} canManage={isAdmin} />
     </main>
   );
 }
