@@ -29,7 +29,11 @@ async function seedPopulatedCustomer(fake: FakeServices) {
     where: { id: organization.admin.id },
     data: { completedOnboardingTours: ["BILLING", "ORDER", "LEARNER", "SEAT"] },
   });
-  const { course, seats } = await seedCourse({ organizationId, seats: 3 });
+  const { course, seats } = await seedCourse({
+    organizationId,
+    seats: 3,
+    name: `Test Course ${organizationId}`,
+  });
   const learner = await seedLearner({
     organizationId,
     name: "Bartholomew Montgomery-Fitzgerald",

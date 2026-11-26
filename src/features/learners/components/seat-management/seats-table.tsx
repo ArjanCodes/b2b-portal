@@ -40,7 +40,7 @@ export const SeatsTable = (props: Props) => {
       <TableBody>
         {seats.map((seat) => (
           <TableRow key={seat.id}>
-            <TableCell className="font-medium">
+            <TableCell className="wrap-anywhere font-medium">
               {seat.course.name}
               <div className="mt-0.5 font-normal text-muted-foreground text-xs md:hidden">
                 Assigned {formatDateTimeShort(seat.assignedAt)}

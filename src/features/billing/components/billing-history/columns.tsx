@@ -60,7 +60,9 @@ export const columns: ColumnDef<InvoiceView>[] = [
 
       return (
         <div className="min-w-0 md:ml-4">
-          <div className="capitalize">{invoice.firstLineDescription}</div>
+          <div className="wrap-anywhere capitalize">
+            {invoice.firstLineDescription}
+          </div>
           <div className="mt-0.5 flex flex-wrap gap-x-2 text-muted-foreground text-xs md:hidden">
             <span>{formatUnixDateShort(invoice.createdAt)}</span>
             <InvoiceStatus invoice={invoice} />

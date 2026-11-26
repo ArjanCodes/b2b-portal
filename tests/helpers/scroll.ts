@@ -79,7 +79,10 @@ export async function findSidewaysOverflow(page: Page) {
     }
     if (offenders.length > 0) {
       const wide = [...document.querySelectorAll("body *")].filter(
-        (el) => el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1,
+        (el) =>
+          el.clientWidth > 1 &&
+          el.scrollWidth > el.clientWidth + 1 &&
+          !clips(getComputedStyle(el).overflowX),
       );
       const innermost = wide.filter(
         (el) => !wide.some((other) => other !== el && el.contains(other)),
