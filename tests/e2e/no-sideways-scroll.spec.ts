@@ -107,9 +107,14 @@ test("the auth pages do not scroll sideways", async ({ page }) => {
       heading: "Invalid or expired token",
     },
     {
-      path: "/auth/activate-account/any-token",
+      path: `/auth/activate-account/${token}`,
       label: "activate-account",
       heading: "Welcome to ArjanCodes Business!",
+    },
+    {
+      path: "/auth/activate-account/invalid",
+      label: "activate-account-invalid",
+      heading: "Invalid or expired link",
     },
   ];
 
