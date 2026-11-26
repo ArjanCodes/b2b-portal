@@ -11,8 +11,8 @@ import {
   type UseFormReturn,
   useForm,
 } from "react-hook-form";
-import { toast } from "sonner";
 import type { z } from "zod";
+import { runWithFeedback } from "./run-with-feedback";
 
 type FormValues<S extends z.ZodType> =
   z.output<S> extends FieldValues ? z.output<S> : FieldValues;
@@ -57,33 +57,25 @@ export function useActionForm<
     mode: options.mode,
   });
 
-  const { executeAsync, isExecuting } = useAction(action, {
-    onSuccess: ({ data, input }) => {
-      if (options.successMessage) toast.success(options.successMessage);
-      options.onSuccess?.({ data, input: input as z.input<S>, form });
-    },
-    onError: ({ error }) => {
-      if (options.toastOnError !== false) {
-        const message =
-          (typeof error.serverError === "string" && error.serverError) ||
-          options.errorMessage ||
-          "Something went wrong";
-        toast.error(
-          message,
-          options.persistErrorToast
-            ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
-            : undefined,
-        );
-      }
-      options.onError?.({ serverError: error.serverError, form });
-    },
-    onSettled: options.onSettled
-      ? ({ input }) => options.onSettled?.({ input: input as z.input<S>, form })
-      : undefined,
-  });
+  const { executeAsync: run, isExecuting } = useAction(action);
+
+  const executeAsync = (actionInput: Parameters<typeof run>[0]) => {
+    const input = actionInput as z.input<S>;
+    return runWithFeedback(() => run(actionInput), {
+      successMessage: options.successMessage,
+      errorMessage: options.errorMessage,
+      toastOnError: options.toastOnError,
+      errorToast: options.persistErrorToast
+        ? { duration: Number.POSITIVE_INFINITY, closeButton: true }
+        : undefined,
+      onSuccess: (data) => options.onSuccess?.({ data, input, form }),
+      onError: (serverError) => options.onError?.({ serverError, form }),
+      onSettled: () => options.onSettled?.({ input, form }),
+    });
+  };
 
   const onSubmit = form.handleSubmit((values) =>
-    executeAsync(values as Parameters<typeof executeAsync>[0]),
+    executeAsync(values as Parameters<typeof run>[0]),
   );
 
   return { form, onSubmit, executeAsync, isExecuting };
