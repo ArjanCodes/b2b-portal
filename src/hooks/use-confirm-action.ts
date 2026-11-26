@@ -2,8 +2,8 @@
 
 import { type HookSafeActionFn, useAction } from "next-safe-action/hooks";
 import { useState } from "react";
-import { toast } from "sonner";
 import type { z } from "zod";
+import { runWithFeedback } from "./run-with-feedback";
 
 type Options<Data> = {
   successMessage?: string;
@@ -25,26 +25,22 @@ export function useConfirmAction<
 ) {
   const [open, setOpen] = useState(false);
   const closeOn = options.closeOn ?? "success";
+  const { executeAsync: run, isExecuting } = useAction(action);
 
-  const { executeAsync, isExecuting } = useAction(action, {
-    onSuccess: ({ data }) => {
-      if (options.successMessage) toast.success(options.successMessage);
-      if (closeOn === "success") setOpen(false);
-      options.onSuccess?.(data);
-    },
-    onError: ({ error }) => {
-      const message =
-        (typeof error.serverError === "string" && error.serverError) ||
-        options.errorMessage ||
-        "Something went wrong";
-      toast.error(message);
-      options.onError?.();
-    },
-    onSettled: () => {
-      if (closeOn === "settled") setOpen(false);
-      options.onSettled?.();
-    },
-  });
+  const executeAsync = (...args: Parameters<typeof run>) =>
+    runWithFeedback(() => run(...args), {
+      successMessage: options.successMessage,
+      errorMessage: options.errorMessage,
+      onSuccess: (data) => {
+        if (closeOn === "success") setOpen(false);
+        options.onSuccess?.(data);
+      },
+      onError: () => options.onError?.(),
+      onSettled: () => {
+        if (closeOn === "settled") setOpen(false);
+        options.onSettled?.();
+      },
+    });
 
   return { open, setOpen, executeAsync, isExecuting };
 }
