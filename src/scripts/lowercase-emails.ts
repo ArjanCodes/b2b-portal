@@ -1,18 +1,11 @@
 import db from "@/lib/db";
 import { logger } from "@/lib/helpers/logger";
 
-/**
- * One-off migration: lowercase all stored email addresses so they match the
- * normalized (lowercased) lookups introduced with the case-insensitive login
- * fix. Rows whose lowercased email would collide with an existing row are
- * skipped and logged for manual resolution.
- */
 export const lowercaseEmails = async (dryRun: boolean = true) => {
   if (dryRun) {
     logger.info("Dry run enabled. No updates will be made.");
   }
 
-  // Users: email is globally unique.
   const users = await db.user.findMany({
     select: { id: true, email: true },
   });
@@ -38,7 +31,6 @@ export const lowercaseEmails = async (dryRun: boolean = true) => {
     }
   }
 
-  // Learners: email is unique per organization.
   const learners = await db.learner.findMany({
     select: { id: true, email: true, organizationId: true },
   });

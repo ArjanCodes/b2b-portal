@@ -1,5 +1,5 @@
 import type { Currency } from "@prisma/client";
-import { isOrderableIn } from "@/features/courses/core";
+import { isListedCourse } from "@/features/courses/core";
 import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { getSeatsByOrganization } from "@/features/seats/db";
 import { parseDurationDays } from "@/features/seats/term";
@@ -28,21 +28,15 @@ export const CoursesList = async (props: Props) => {
 
   const allCourses = await getCoursesWithAvailableSeats(user.organizationId);
 
-  // "Only owned" = the courses this org holds seats in, archived or not.
-  // "Show all" = the live catalog (non-archived and priced in the org currency)
-  // *plus* any owned course, so a course never disappears from "Show all" just
-  // because it was archived or unpriced after the org bought into it (which
-  // would make "Show all" a non-superset of owned).
   const courses = allCourses.filter((course) =>
-    filterOwned
-      ? ownedCourseIds.has(course.id)
-      : (!course.archived && isOrderableIn(course, props.currency)) ||
-        ownedCourseIds.has(course.id),
+    isListedCourse(course, {
+      ownedCourseIds,
+      currency: props.currency,
+      onlyOwned: Boolean(filterOwned),
+    }),
   );
 
-  // Live (non-archived) courses first, then by remaining seat count descending.
-  // Prisma can't order by a filtered relation count, so we sort the pre-filtered
-  // counts here instead of in the DB.
+  // Prisma cannot order by a filtered relation count.
   courses.sort((a, b) => {
     if (a.archived !== b.archived) return a.archived ? 1 : -1;
     return b.seats.length - a.seats.length;

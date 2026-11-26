@@ -2,14 +2,6 @@ import { logger } from "@/lib/helpers/logger";
 
 const DEFAULT_KAJABI_API_BASE = "https://api.kajabi.com/v1";
 
-/**
- * Optional redirect of the client to another origin, used by tests to point it
- * at a fake Kajabi server. When `KAJABI_API_BASE_URL` is unset (production and
- * development) the real API base above is used.
- *
- * Resolved per call, so nothing here depends on module import order. The
- * credentials below are read the same way for the same reason.
- */
 const kajabiApiBase = () =>
   process.env.KAJABI_API_BASE_URL || DEFAULT_KAJABI_API_BASE;
 
@@ -42,7 +34,6 @@ async function getAccessToken(): Promise<string> {
   const data = await response.json();
   cachedToken = {
     accessToken: data.access_token,
-    // Refresh 60s before expiry
     expiresAt: Date.now() + (data.expires_in - 60) * 1000,
   };
 
@@ -168,7 +159,6 @@ async function listResource<T>(
     ...params,
   }).toString()}`;
 
-  // Follow JSON:API pagination until there are no more pages.
   while (path) {
     const response = await kajabiRequest(path);
 
@@ -185,7 +175,7 @@ async function listResource<T>(
     };
     results.push(...(data ?? []).map(map));
 
-    // `links.next` is an absolute URL; strip the API base to reuse kajabiRequest.
+    // `links.next` is an absolute URL.
     path = links?.next ? links.next.replace(kajabiApiBase(), "") : null;
   }
 
@@ -223,7 +213,7 @@ export async function findContactByEmail(
     return null;
   }
 
-  // Find exact email match (filter is "contains" so we need exact match)
+  // Kajabi's email filter matches substrings.
   const exactMatch = contacts.find(
     (c: { attributes: { email: string } }) =>
       c.attributes.email.toLowerCase() === email.toLowerCase(),

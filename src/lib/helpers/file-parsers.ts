@@ -18,12 +18,6 @@ const EMAIL_COLUMN = "email";
 const normalizeCell = (column: string, value: string) =>
   column === EMAIL_COLUMN ? value.trim().toLowerCase() : value;
 
-/**
- * Reads an uploaded spreadsheet (CSV or XLSX) into raw string rows, picking the
- * parser by MIME type so both formats share a single call site. Values in an
- * `email` column come back trimmed and lowercased. Throws a
- * `DomainError` (surfaced to the user) for any other file type.
- */
 export const parseUploadedFile = async (file: File, options: Options) => {
   if (file.type === "text/csv") {
     return parseCsv(file, { ...options, delimiter: options.delimiter ?? "," });

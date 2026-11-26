@@ -1,11 +1,5 @@
-/**
- * The email a customer's admins get when a sysadmin creates a quote (#246).
- *
- * The Accept and Decline buttons only open the portal: mail scanners open every
- * link, so a click must never accept or decline by itself. The links go through
- * the login page, which sends a signed-in user straight on and a signed-out user
- * there after login.
- */
+// Mail scanners open every link, so the Accept and Decline links only open the
+// portal and must never decide the quote by themselves.
 
 import type { Page } from "@playwright/test";
 import { formatUnixDate } from "@/lib/helpers/date";

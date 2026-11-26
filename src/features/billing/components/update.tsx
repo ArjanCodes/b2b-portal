@@ -63,9 +63,6 @@ export const UpdateBillingForm = (props: Props) => {
 
   const watchedTaxId = useWatch({ control: form.control, name: "taxId" });
 
-  // When the user starts typing in the taxId field, reset the verification
-  // status to null. Tracking the previous value lets us adjust state during
-  // render instead of in an effect.
   const [prevWatchedTaxId, setPrevWatchedTaxId] = useState(watchedTaxId);
   if (watchedTaxId !== prevWatchedTaxId) {
     setPrevWatchedTaxId(watchedTaxId);

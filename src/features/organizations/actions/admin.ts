@@ -58,9 +58,6 @@ import { sendMail } from "@/lib/integrations/scaleway";
 import { stripeDashboardUrl } from "@/lib/integrations/stripe-dashboard";
 import { ActionError, sysAdminActionClient } from "@/lib/safe-action";
 
-/**
- * This action allows a sys admin to create a new organization.
- */
 export const createOrganizationAction = sysAdminActionClient
   .inputSchema(addOrganizationSchema)
   .action(async ({ parsedInput }) => {
@@ -149,9 +146,8 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
       }
     }
 
-    // Update organization in database
-    // Billing email, address and tax ID are updated via Stripe customer update webhook
-    // to keep data in sync
+    // Billing email, address and tax id reach the mirror through the
+    // `customer.updated` webhook.
     logger.info(`Updating organization ${organizationId}`);
     const updatedOrganization = await updateOrganizationById(organizationId, {
       name,
@@ -165,7 +161,6 @@ export const adminUpdateOrganizationAction = sysAdminActionClient
     });
     logger.info(`Updated organization ${organizationId}`);
 
-    // Update Stripe customer information
     await updateStripeCustomer(
       {
         stripeCustomerId,
@@ -423,14 +418,11 @@ export const deleteUserAction = sysAdminActionClient
       throw new ActionError("Organization not found");
     }
 
-    // Check invitations in organization
     const existingInvitation = await getInvitationByEmail({
       email,
       organizationId,
     });
 
-    // Email is globally unique on User, so look it up directly and verify it
-    // belongs to this organization.
     const userByEmail = await getUserByEmail(email);
     const existingUser =
       userByEmail?.organizationId === organizationId ? userByEmail : null;
@@ -458,7 +450,6 @@ export const deleteUserAction = sysAdminActionClient
       logger.info(`Deleting invitation ${existingInvitation.id}`);
       const invitationId = existingInvitation.id;
 
-      // Delete invitation
       const deletedInvitation = await deleteInvitationById(invitationId);
 
       logger.info(`Invitation deleted ${invitationId}`);
@@ -568,8 +559,6 @@ export const sendPasswordResetAction = sysAdminActionClient
   .action(async ({ parsedInput }) => {
     const { users } = parsedInput;
     for (const u of users) {
-      // Email is globally unique on User; verify the match is this org's admin
-      // so the semantics of the old org+email+role filter are preserved.
       const candidate = await getUserByEmail(u.adminEmail);
       const user =
         candidate?.organizationId === u.organizationId &&

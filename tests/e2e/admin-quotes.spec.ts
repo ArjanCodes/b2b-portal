@@ -1,11 +1,3 @@
-/**
- * Admin-authored quotes (issue #99), through the browser.
- *
- * A sysadmin authors and manages quotes from the org detail page's Quotes tab;
- * pricing is the direct-order rule, so the listed totals are asserted as
- * literal money strings.
- */
-
 import type { FakeServices } from "../fakes/fake-services";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {

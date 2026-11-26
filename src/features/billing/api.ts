@@ -14,13 +14,6 @@ import {
 import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 
-/**
- * Resolves the organization for a Stripe customer and runs `handler` with it,
- * wrapping the lookup and handler in the uniform webhook error contract: a
- * missing organization is a `200` (Stripe should stop retrying), a thrown
- * `Error` is a `400`, anything else a `500`. Shared by every customer-scoped
- * webhook handler so that contract lives in one place.
- */
 const withOrganizationForCustomer = async (
   customerId: string,
   handler: (organization: Organization) => Promise<NextResponse>,
@@ -59,14 +52,6 @@ export const handleCustomerUpdated = async (
   }
 
   return withOrganizationForCustomer(customer.id, async (organization) => {
-    // Mirror the editable Stripe customer fields back onto the organization.
-    // Stripe is the source of truth, and one rule covers every field: a key
-    // the payload carries speaks for that field, with `null` meaning cleared
-    // in Stripe and clearing the mirror too, while a key the payload omits
-    // says nothing and leaves the mirror alone. The payload is typed as a
-    // partial snapshot because that is what the key-presence checks assume;
-    // the address is replaced wholesale rather than merged, so a line Stripe
-    // no longer carries cannot survive locally.
     const snapshot: Partial<Stripe.Customer> = customer;
     const updateData: Prisma.OrganizationUpdateInput = {};
 
@@ -93,10 +78,6 @@ export const handleCustomerUpdated = async (
   });
 };
 
-/**
- * Created/updated/deleted tax-id events all write the new value (or `null` on
- * delete) back onto the organization. `clear` distinguishes the delete case.
- */
 const handleTaxIdEvent = async (
   event:
     | Stripe.CustomerTaxIdCreatedEvent
@@ -140,16 +121,6 @@ export const handleCustomerTaxIdDeleted = (
   event: Stripe.CustomerTaxIdDeletedEvent,
 ) => handleTaxIdEvent(event, { clear: true });
 
-/**
- * Fulfills an invoice's seats when the organization's seat-access policy matches
- * the event that fired (invoice finalized vs. payment received). Invoices the
- * event itself already reports as fulfilled, and policy mismatches, short-circuit
- * with a `200`; everything else goes through `fulfillInvoiceSeats` in
- * `@/features/billing/core`, which is what makes a redelivered event a no-op.
- * This layer only translates its outcome to HTTP: success falls through to the
- * route's `200`, a `DomainError` becomes a `400` so Stripe redelivers. Shared by
- * both invoice webhook handlers, which differ only in the policy they require.
- */
 const handleInvoiceFulfillment = async (
   invoice: Stripe.Invoice,
   requiredPolicy: Organization["seatAccessPolicy"],

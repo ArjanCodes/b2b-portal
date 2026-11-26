@@ -29,11 +29,6 @@ import {
 import type { ClassifiedSeat } from "@/features/seats/term";
 import { mergeMetadata } from "@/lib/helpers/metadata";
 
-/**
- * The single localized cast where Prisma's free-form `JsonValue` metadata meets
- * the strict `SeatDetail` response schema; only `metadata` is narrowed to the
- * documented record, everything else stays type-checked against the `select`.
- */
 const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(
   seat: T,
 ) => ({

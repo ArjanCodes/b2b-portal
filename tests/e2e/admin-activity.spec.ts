@@ -1,10 +1,3 @@
-/**
- * The Recent activity card on the admin home. Admin outcomes (organization
- * approved, quote accepted, invoice finalized) land in the feed and never in
- * Teams; customer events from the event core show there too. Every assertion
- * reads the admin home as a sysadmin.
- */
-
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import {

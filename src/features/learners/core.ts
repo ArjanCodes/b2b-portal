@@ -20,14 +20,6 @@ import {
 import { partitionSeats } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 
-/**
- * Categorizes learners by their associated course IDs.
- * Learners without any course IDs are grouped under the "noCourse" key.
- *
- * @param learners - Array of learners with optional courseIds
- * @returns An object mapping course IDs to arrays of learners
- */
-
 export const categorizeLearnersByCourse = (
   learners: z.infer<typeof createLearnerActionSchema>["learners"],
 ) => {
@@ -68,14 +60,6 @@ export const categorizeLearnersByCourse = (
   );
 };
 
-/**
- * Returns the courses a learner can still be assigned to within their
- * organization: courses that have at least one unassigned seat and that the
- * learner does not already hold a seat in.
- *
- * @param organizationId - The organization to scope available seats to
- * @param assignedCourseIds - Course IDs the learner is already seated in
- */
 export async function getAvailableCoursesForLearner(
   organizationId: string,
   assignedCourseIds: string[],
@@ -110,10 +94,6 @@ type LearnerDetailSeats = NonNullable<
   Awaited<ReturnType<typeof getLearnerWithAssignedSeats>>
 >["seats"];
 
-/**
- * Shapes learners (with their seats) into the rows consumed by the learners
- * table: a flat record per learner with the names of their assigned courses.
- */
 export function toLearnerTableRows(learners: LearnerWithSeats[]) {
   return learners.map((learner) => ({
     id: learner.id,
@@ -157,10 +137,6 @@ type LearnerInput = {
   email: string;
 };
 
-/**
- * Creates learners without assigning them to any course.
- * These are standalone learners in the organization.
- */
 export async function createUnassignedLearners(
   learners: LearnerInput[],
   organizationId: string,
@@ -176,10 +152,6 @@ export async function createUnassignedLearners(
   );
 }
 
-/**
- * Creates learners and assigns them seats in a specific course.
- * Uses the API endpoint to handle both learner creation and seat assignment.
- */
 export async function createLearnersWithSeats(
   courseId: string,
   learners: LearnerInput[],
@@ -188,10 +160,6 @@ export async function createLearnersWithSeats(
   learners: (Learner | null)[];
   outcomes: SeatAssignmentOutcome[];
 }> {
-  // `assignSeatsToCourse` upserts the learners as part of its work and returns
-  // those rows, so consume them directly rather than re-querying by email. The
-  // outcomes travel along so callers can tell which learners were created but
-  // left without a seat when their grant failed.
   const { learners: createdLearners, outcomes } = await assignSeatsToCourse({
     organizationId,
     courseId,
@@ -204,20 +172,6 @@ export async function createLearnersWithSeats(
   return { learners: createdLearners, outcomes };
 }
 
-/**
- * Frees every seat assigned to a learner so the learner can be safely deleted
- * without stranding a paid-for, still-enrolled seat. Each assigned seat must
- * still be within its unassignment grace period; if any is past it, the deletion
- * is refused before any side effects run. Otherwise each seat is unassigned via
- * `unassignSeat`, which revokes the Kajabi grant and clears `learnerId` +
- * `assignedAt`, returning the seat to the available pool.
- *
- * An expired seat is consumed history: it neither blocks the deletion nor
- * gets unassigned or revoked, so it's excluded up front.
- *
- * Surface-agnostic: raises `DomainError` on a grace-period violation; callers
- * translate it to a user-facing message.
- */
 export async function releaseSeatsForLearnerDeletion(
   learnerId: string,
   organizationId: string,
@@ -246,10 +200,6 @@ export async function releaseSeatsForLearnerDeletion(
   }
 }
 
-/**
- * Processes learners for a single course, either creating them unassigned
- * or creating them with seat assignments.
- */
 export async function processLearnersForCourse(
   courseId: string,
   learners: LearnerInput[],
@@ -259,7 +209,6 @@ export async function processLearnersForCourse(
   outcomes: SeatAssignmentOutcome[];
 }> {
   if (courseId === "noCourse") {
-    // No seats are involved, so there are no assignment outcomes to report.
     return {
       learners: await createUnassignedLearners(learners, organizationId),
       outcomes: [],
@@ -269,14 +218,6 @@ export async function processLearnersForCourse(
   return await createLearnersWithSeats(courseId, learners, organizationId);
 }
 
-/**
- * Creates all learners grouped by their assigned courses.
- * Handles both unassigned learners and learners with seat assignments.
- *
- * @returns The created learners per course, plus every seat assignment outcome
- * across the courses, so callers can report the learners whose grant failed
- * instead of presenting the whole batch as created.
- */
 export async function createAllLearners(
   learnersByCourse: Record<string, LearnerInput[]>,
   organizationId: string,

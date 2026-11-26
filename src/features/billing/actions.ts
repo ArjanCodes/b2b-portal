@@ -19,8 +19,6 @@ export const updateBillingInformationAction = organizationAdminActionClient
         throw new ActionError("Invalid stripe customer id");
       }
 
-      // Customer update plus tax-id update, throwing DomainError when Stripe
-      // rejects either; the action layer surfaces that message to the user.
       const updatedCustomer = await updateStripeCustomer(
         { stripeCustomerId, taxId: organization.taxId },
         {
@@ -42,13 +40,7 @@ export const updateBillingInformationAction = organizationAdminActionClient
         );
       }
 
-      // Stripe accepted every change, so it is the truth now: mirror it onto
-      // the organization in one write instead of waiting for the
-      // `customer.updated` echo. The echo still arrives and writes the same
-      // values; without this the dashboard shows the old address until it
-      // does, and forever if the delivery is lost. Writing only after all
-      // Stripe work succeeded means a rejected tax id leaves no half-written
-      // mirror behind.
+      // Mirror now: the `customer.updated` echo can arrive late or never.
       await updateOrganizationById(organization.id, {
         name,
         billingEmail,

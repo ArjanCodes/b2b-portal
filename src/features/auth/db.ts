@@ -99,8 +99,6 @@ export const getUserById = async (
   return user;
 };
 
-// Emails are stored lowercase; normalize here too so lookups stay
-// case-insensitive even for callers that bypass the input schemas.
 export const getUserByEmail = async (email: string) => {
   const user = await db.user.findUnique({
     where: {
@@ -138,7 +136,7 @@ export const getUsers = async () => {
   return db.user.findMany();
 };
 
-/** An organization's users, oldest first (the first admin is the org owner). */
+// Oldest first: the first admin is the organization's owner.
 export const getUsersByOrganization = async (organizationId: string) => {
   return db.user.findMany({
     where: { organizationId },

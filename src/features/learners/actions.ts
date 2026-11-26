@@ -48,13 +48,11 @@ export const createLearnerAction = organizationActionClient
     const { learners } = parsedInput;
 
     if (!isActiveOrg(organization)) {
-      // Remove courseIds from input
       learners.forEach((learner) => {
         learner.courseIds = [];
       });
     }
 
-    // Check for existing learners and filter them out
     const existingLearners = await Promise.all(
       learners.map((learner) =>
         getLearnerByEmail(learner.email, ctx.user.organizationId),
@@ -68,10 +66,8 @@ export const createLearnerAction = organizationActionClient
       throw new ActionError("All learners already exist");
     }
 
-    // Group learners by courseIds
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
 
-    // Create new learners (unassigned and with seat assignments)
     const { learners: newLearners, outcomes } = await createAllLearners(
       learnersByCourse,
       ctx.user.organizationId,
@@ -86,13 +82,9 @@ export const createLearnerAction = organizationActionClient
 
     revalidatePath(`/dashboard`);
 
-    // The outcomes ride along so the caller can tell which learners were
-    // created but left without a seat when their grant failed.
     return { data: newLearners, outcomes };
   });
 
-// Columns we read out of an uploaded learner file. `courseIds` is a delimited
-// string in the cell (e.g. "id1,id2"); the action splits it into an array.
 const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
 
 export const bulkCreateLearnersAction = organizationActionClient
@@ -110,9 +102,6 @@ export const bulkCreateLearnersAction = organizationActionClient
       throw new ActionError("No learners found in file");
     }
 
-    // Normalize raw rows into learner input. `courseIds` arrives as a delimited
-    // string; split it into an array (and drop it entirely for inactive orgs,
-    // which can't assign seats).
     const learners = rows.map((row) => ({
       name: row.name,
       email: row.email,
@@ -138,8 +127,6 @@ export const bulkCreateLearnersAction = organizationActionClient
       throw new ActionError("All learners already exist");
     }
 
-    // Group learners by courseIds, then create them (unassigned and with seat
-    // assignments) via the shared helper that `createLearnerAction` also uses.
     const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
     const { learners: newLearners, outcomes } = await createAllLearners(
       learnersByCourse,
@@ -155,8 +142,6 @@ export const bulkCreateLearnersAction = organizationActionClient
 
     revalidatePath(`/dashboard`);
 
-    // The outcomes ride along so the caller can tell which learners were
-    // created but left without a seat when their grant failed.
     return {
       data: newLearners,
       outcomes,
@@ -196,7 +181,6 @@ export const updateLearnerDetailsAction = activeOrganizationActionClient
       throw new ActionError("Learner not found");
     }
 
-    // Check if email is already in use by another learner
     if (email !== learner.email) {
       const existingLearner = await getLearnerByEmail(
         email,
@@ -253,10 +237,6 @@ export const assignSeatToLearnerAction = activeOrganizationActionClient
       throw new ActionError("No available seats for this course");
     }
 
-    // Claim, grant, and release-on-failure live in core; the atomic claim
-    // inside prevents a concurrent request from taking the same seat between
-    // our read and write. This surface only translates the result into its
-    // errors.
     const result = await claimAndGrantSeat({
       seatId: unassignedSeat.id,
       learner,
@@ -318,8 +298,6 @@ export const unassignSeatFromLearnerAction = activeOrganizationActionClient
     };
   });
 
-// --- admin (was actions/admin/learners.ts) ---
-
 export const adminCreateLearnerAction = sysAdminActionClient
   .inputSchema(createLearnerSchema)
   .action(async ({ parsedInput }) => {
@@ -376,13 +354,9 @@ export const adminDeleteLearnerAction = sysAdminActionClient
     const learnerId = existingLearner.id;
     logger.info(`Deleting learner ${learnerId}`);
 
-    // Free any assigned seats (revoking Kajabi grants) before deleting, so the
-    // admin path matches the dashboard delete and never orphans a seat.
     await releaseSeatsForLearnerDeletion(learnerId, organizationId);
 
-    // Invalidate all user sessions
     await auth.invalidateUserSessions(learnerId);
-    // Delete user
     const deletedLearner = await deleteLearnerById(learnerId);
 
     logger.info(`Learner deleted ${learnerId}`);

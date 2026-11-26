@@ -127,7 +127,6 @@ describe("kajabi client", () => {
     expect(await kajabi.grantOffer(contactId, offerId)).toEqual({
       success: false,
     });
-    // The fault is spent, so the retry succeeds without any test intervention.
     expect(await kajabi.grantOffer(contactId, offerId)).toEqual({
       success: true,
     });

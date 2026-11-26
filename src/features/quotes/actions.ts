@@ -70,8 +70,6 @@ export const createQuoteAction = sysAdminActionClient
       );
     }
 
-    // Resolve the promo code server-side; the client's percentage is never
-    // trusted.
     const resolvedPromoPct = promoCode
       ? await resolvePromoDiscountPct(promoCode, stripeCustomerId)
       : 0;

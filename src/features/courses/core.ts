@@ -11,6 +11,17 @@ export const isOrderableIn = (
   currency: Currency,
 ): boolean => priceInCurrency(course, currency) !== undefined;
 
+export const isListedCourse = (
+  course: Pick<Course, "id" | "archived" | "prices">,
+  {
+    ownedCourseIds,
+    currency,
+    onlyOwned,
+  }: { ownedCourseIds: Set<string>; currency: Currency; onlyOwned: boolean },
+): boolean =>
+  ownedCourseIds.has(course.id) ||
+  (!onlyOwned && !course.archived && isOrderableIn(course, currency));
+
 export const productIdPricedIn = (
   courses: Pick<Course, "prices" | "stripeProductId">[],
   currency: Currency | undefined,

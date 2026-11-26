@@ -1,8 +1,3 @@
-/**
- * Customers accept or decline their own open quotes (issue #245), driven over
- * HTTP against the booted app, the fake Stripe server and MongoDB.
- */
-
 import type { APIRequestContext } from "@playwright/test";
 import type { InvoiceFinalizationPolicy } from "@prisma/client";
 import type { FakeServices } from "../fakes/fake-services";

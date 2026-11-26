@@ -39,7 +39,6 @@ import { bestEffort } from "@/lib/helpers/best-effort";
 import { logger } from "@/lib/helpers/logger";
 import { sendMail } from "@/lib/integrations/scaleway";
 
-/** The address shape Stripe uses, both in its API objects and in form input. */
 type StripeAddressInput = {
   line1?: string | null;
   line2?: string | null;
@@ -49,15 +48,6 @@ type StripeAddressInput = {
   country?: string | null;
 };
 
-/**
- * Maps a Stripe-shaped address onto the organization's mirrored
- * `billingAddress`. `Organization.billingAddress` is a required composite, so
- * "this organization has no billing address" is the empty address a freshly
- * provisioned organization carries rather than a null column, and a missing
- * address maps to exactly that. Shared by the `customer.updated` webhook and
- * the billing form's write-through, so the two paths can never disagree on how
- * the mirror is written.
- */
 export function stripeAddressToBillingAddress(
   address: StripeAddressInput | null | undefined,
 ): Prisma.BillingAddressCreateInput {
@@ -131,16 +121,8 @@ export function toInvoiceView(invoice: Stripe.Invoice): InvoiceView {
   };
 }
 
-/**
- * Returns a Stripe coupon for the given percentage, creating it on demand.
- *
- * Coupons use a deterministic id (`org-discount-<pct>`) so a given percentage
- * always maps to the same coupon. This makes the lookup an idempotent
- * retrieve-or-create — no scanning of the (paginated) global coupon list, so it
- * can't silently miss a coupon that fell off the first page, and volume-tier
- * discounts get a coupon created on demand instead of relying on one to
- * pre-exist.
- */
+// A deterministic id per percentage makes this a retrieve-or-create, so it
+// never scans Stripe's paginated coupon list.
 async function getOrCreateCouponForPercentage(
   percentage: number,
 ): Promise<Stripe.Coupon> {
@@ -159,7 +141,6 @@ async function getOrCreateCouponForPercentage(
       name: `${percentage}% off`,
     });
   } catch (error) {
-    // Lost a create race with a concurrent invoice — re-check before failing.
     const raced = await retrieveCoupon(couponId);
     if (raced) {
       return raced;
@@ -168,12 +149,6 @@ async function getOrCreateCouponForPercentage(
   }
 }
 
-/**
- * Finds the applicable coupon based on organization, volume, and promo
- * discounts, using the same selection rule as the client-side price preview.
- * Returns the coupon with the highest discount percentage, or undefined when no
- * discount applies.
- */
 export async function findApplicableCoupon(
   organization: Organization,
   quantity: number,
@@ -192,28 +167,17 @@ export async function findApplicableCoupon(
   return await getOrCreateCouponForPercentage(discountPercentage);
 }
 
-/**
- * The organization's effective payment terms in days, falling back to the
- * configured default when none are set. The single home for that fallback,
- * shared by invoices and quotes.
- */
 export function paymentTermDaysFor(organization: {
   paymentTermDays: number | null;
 }): number {
   return organization.paymentTermDays || config.stripe.paymentTermsDays;
 }
 
-/**
- * Calculates the invoice due date based on organization payment terms.
- */
 export function calculateDueDate(paymentTermDays: number | null): number {
   const days = paymentTermDaysFor({ paymentTermDays });
   return Math.floor(Date.now() / 1000) + 60 * 60 * 24 * days;
 }
 
-/**
- * Prepares the base invoice data structure with payment settings and automatic tax.
- */
 export function prepareInvoiceData(
   organization: Organization,
   productName: string,
@@ -266,9 +230,6 @@ export function orderInvoiceSettings(
   } satisfies Stripe.InvoiceUpdateParams & DraftInvoiceParams;
 }
 
-/**
- * Applies the applicable coupon discount to the invoice data.
- */
 export async function applyCouponToInvoice(
   invoiceData: DraftInvoiceParams,
   organization: Organization,
@@ -291,9 +252,6 @@ export async function applyCouponToInvoice(
   return invoiceData;
 }
 
-/**
- * Creates an invoice in Stripe with the specified line items.
- */
 export async function createInvoiceWithLineItems(
   invoiceData: DraftInvoiceParams,
   price: Price,
@@ -306,15 +264,6 @@ export async function createInvoiceWithLineItems(
   return invoice;
 }
 
-/**
- * Constructs a complete invoice with all necessary data, discounts, and line items.
- *
- * This function orchestrates the invoice creation process by:
- * 1. Preparing base invoice data
- * 2. Applying applicable coupons
- * 3. Creating the invoice in Stripe
- * 4. Adding line items
- */
 export async function constructInvoice(params: {
   organization: Organization;
   course: Pick<Course, "name">;
@@ -343,9 +292,6 @@ export async function constructInvoice(params: {
   return await createInvoiceWithLineItems(invoiceData, price, quantity);
 }
 
-/**
- * Finalizes and sends an invoice if automatic finalization is enabled.
- */
 export async function finalizeAndSendInvoiceIfNeeded(
   invoice: Stripe.Invoice,
   organization: Organization,
@@ -399,13 +345,8 @@ export async function notifyOrderPlaced(params: {
   });
 }
 
-/**
- * Notifies the organization's admin that a course has seats to assign. It runs
- * after the line's seats and fulfilled mark commit, so a throw here (such as a
- * missing admin) fails the delivery without duplicating seats, and a retry
- * skips the fulfilled line without resending this email. `sendMail` itself
- * swallows transport failures by design.
- */
+// Runs after the line commits, so a throw fails the delivery without duplicate
+// seats, and the retry skips the line without a second email.
 async function sendSeatsAvailableEmail(
   organization: Organization,
   course: Course,
@@ -441,23 +382,9 @@ async function sendSeatsAvailableEmail(
   );
 }
 
-/**
- * Fulfills every line of an invoice exactly once, and only then marks the whole
- * invoice fulfilled in Stripe.
- *
- * Stripe redelivers webhooks, and the invoice metadata a delivery carries is the
- * snapshot Stripe took when it created the event, so it can never see a marker
- * this app wrote afterwards. The ledger in `@/features/billing/db` is the
- * authority instead: each line is claimed before any work happens on it, and
- * its seats commit together with its fulfilled mark, fenced on that claim. A
- * claim is given back if the work behind it throws, and expires if the
- * delivery holding it dies, so a retry can always finish the line.
- *
- * A delivery that finds a line held by another delivery still works the other
- * lines, then throws, so Stripe retries instead of taking a 2xx for an invoice
- * that may never finish. The `fulfilled` marker is written back to Stripe once,
- * and only when every line is verifiably fulfilled.
- */
+// The invoice metadata in an event is Stripe's snapshot from when it created
+// the event, so a redelivery never sees a marker written later. The ledger in
+// `@/features/billing/db` is the authority instead.
 export async function fulfillInvoiceSeats(
   invoice: Stripe.Invoice,
   organization: Organization,
@@ -472,9 +399,6 @@ export async function fulfillInvoiceSeats(
   const heldLines: string[] = [];
 
   for (const [index, lineItem] of invoice.lines.data.entries()) {
-    // The ledger is keyed by the line's Stripe id. An id-less line cannot be
-    // tracked, and silently keying it by position would let a reordered
-    // redelivery double-fulfill, so it fails the delivery for Stripe to retry.
     if (!lineItem.id) {
       logger.error(`Invoice ${invoice.id} line at index ${index} has no id`);
       throw new DomainError(`Invoice ${invoice.id} line ${index} has no id`);

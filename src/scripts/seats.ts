@@ -1,7 +1,3 @@
-/**
- * Script to fix typo in stripe metadata for seat fulfillment.
- * Changes invoice metadata from using "fullfilled" to "fulfilled".
- */
 import stripe from "@/lib/integrations/stripe";
 import {
   collectPages,
@@ -24,7 +20,6 @@ export const fixStripeMetadataTypos = async (dryRun = false) => {
         `Found invoice ${invoice.id} with typo in metadata: fullfilled=${metadata.fullfilled}`,
       );
       if (!dryRun) {
-        // Correct the typo in metadata
         const updatedMetadata = { ...metadata };
         updatedMetadata.fulfilled = updatedMetadata.fullfilled;
         delete updatedMetadata.fullfilled;

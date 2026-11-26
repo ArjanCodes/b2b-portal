@@ -534,6 +534,22 @@ describe("fulfillInvoiceSeats", () => {
     expect(await seatsFor(invoice)).toHaveLength(free.quantity ?? 0);
     expect(markedFulfilled(invoice)).toBeUndefined();
   });
+
+  it("fails the delivery without seats when a line has no id", async () => {
+    const { invoice } = await paidInvoiceFor({}, [2]);
+    const [line] = invoice.lines.data;
+    const idless = {
+      ...invoice,
+      lines: { ...invoice.lines, data: [{ ...line, id: "" }] },
+    };
+
+    await expect(fulfillInvoiceSeats(idless, organization)).rejects.toThrow(
+      "has no id",
+    );
+
+    expect(await seatsFor(invoice)).toHaveLength(0);
+    expect(markedFulfilled(invoice)).toBeUndefined();
+  });
 });
 
 describe("notifyOrderPlaced", () => {

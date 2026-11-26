@@ -149,9 +149,7 @@ export type StripeInvoiceEventOptions = {
   lines: StripeInvoiceEventLine[];
   /** Invoice metadata; `{ fulfilled: "true" }` marks an already-fulfilled invoice. */
   metadata?: Record<string, string>;
-  /** Invoice number Stripe assigns at finalization. */
   number?: string | null;
-  /** Invoice total in the smallest currency unit. */
   total?: number;
   currency?: string;
 };

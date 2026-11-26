@@ -17,42 +17,19 @@ import {
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
 
-/**
- * The money path in a browser: catalog, price preview, invoice, confirmation
- * and the seats the fulfillment webhook grants.
- *
- * The price preview is computed client-side (`buildOrderPricing`) while the
- * invoice is priced server-side (`constructInvoice` picking a Stripe coupon),
- * so every amount here is asserted as a literal string rather than recomputed
- * from the same helpers the app uses: a spec that imported the pricing module
- * would agree with any refactor, including a wrong one.
- *
- * Two details drive the seeding:
- *
- * - the order page reads the billing country from the *Stripe customer*
- *   (`customer.address.country`), not from `Organization.billingAddress`, so
- *   the tax regime is seeded on the fake customer;
- * - the invoice line and the preview both use the course's price row in the
- *   organization currency, and the fake product carries the same price ids
- *   (`seedStripeCourse`), so the invoice line resolves to the previewed amount.
- */
+// Amounts are literal strings, not recomputed with the app's pricing helpers:
+// a spec that imported them would agree with any refactor, including a wrong
+// one. The order page reads the billing country from the Stripe customer, not
+// the organization, so the tax regime is seeded on the fake customer.
 
 test.afterAll(disconnectTestDb);
 
-/** €250.00 per seat. Chosen so every tier's amounts stay exact in cents. */
+// Every tier's amounts stay exact in cents at this price.
 const UNIT_PRICE_CENTS = 25_000;
 
-/**
- * An approved organization, its Stripe customer, and a course orderable by it,
- * with every id lined up across the database and the fake Stripe server: the
- * order page retrieves the customer by id and the product by the course's
- * `stripeProductId`, and the fulfillment webhook resolves the organization back
- * from the same customer id.
- */
 async function seedOrderableCourse(
   fake: FakeServices,
   options: {
-    /** Billing country on the Stripe customer; drives the tax regime. */
     country: string;
     seatAccessPolicy?: SeatAccessPolicy;
     currency?: Currency;
@@ -100,7 +77,6 @@ async function seedOrderableCourse(
   };
 }
 
-/** The price-breakdown rows, in render order (`price-breakdown.tsx`). */
 const BREAKDOWN_ROW = {
   lineItem: 1,
   discount: 2,
@@ -113,14 +89,12 @@ function breakdownRow(page: Page, courseId: string, index: number): Locator {
   return page.locator(`#purchase_${courseId}_breakdown > li`).nth(index);
 }
 
-/** Asserts a breakdown row's label and its amount, both exactly. */
 async function expectRow(row: Locator, label: string, amount: string) {
   await expect(row.locator("span").first()).toHaveText(label);
   await expect(row.locator("span").last()).toHaveText(amount);
 }
 
 type BreakdownExpectation = {
-  /** Full label of the line-item row, including the `(excl. tax)` suffix. */
   lineItemLabel: string;
   lineItem: string;
   discountLabel: string;
@@ -153,7 +127,6 @@ async function expectBreakdown(
   await expectRow(row(BREAKDOWN_ROW.total), "Total", expected.total);
 }
 
-/** Types a quantity into the number field, the way a custom amount is entered. */
 async function setQuantity(page: Page, quantity: number) {
   await page.getByLabel("Number of seats").fill(String(quantity));
 }
@@ -168,7 +141,6 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
 
   await context.addCookies([seeded.sessionCookie]);
 
-  // 1. The catalog is where an order starts.
   await page.goto("/dashboard/courses");
   await page.locator(`#purchase_${seeded.course.id}`).click();
   await expect(page).toHaveURL(seeded.orderUrl);
@@ -176,15 +148,10 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
     page.getByRole("heading", { name: seeded.course.name }),
   ).toBeVisible();
 
-  // 2. The preview reacts to the quantity. Five seats cross the first volume
-  // tier, so the unit price is struck through and the saving is shown. The
-  // amounts themselves are the quantity-5 row of `VOLUME_TIER_CASES` below.
   await page.getByRole("button", { name: "5", exact: true }).click();
   await expect(page.getByLabel("Number of seats")).toHaveValue("5");
   await expect(page.getByText("You save €25.00 per seat!")).toBeVisible();
 
-  // 3. Placing the order is what creates the invoice: the app builds a draft
-  // (`POST /v1/invoices`) and then adds the priced line to it.
   await page.getByLabel("Reference").fill(reference);
   await page.getByRole("button", { name: "Place Order" }).click();
 
@@ -214,8 +181,6 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   expect(invoice.coupon).toBe("org-discount-10");
   expect(fake.stripe.getCoupon("org-discount-10")?.percent_off).toBe(10);
 
-  // 4. The confirmation is the invoice, rendered, with the Dutch VAT Stripe Tax
-  // adds on top of the discounted subtotal the preview showed.
   await expect(page).toHaveURL(
     `${seeded.orderUrl}/confirmation/${invoice.id.replace("in_", "")}`,
   );
@@ -256,8 +221,6 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
       .locator("xpath=following-sibling::span"),
   ).toHaveText("€1,361.25");
 
-  // 5. Seats exist only once Stripe reports the invoice finalized, which is
-  // this organization's seat access policy.
   const response = await deliverStripeWebhook(
     page.request,
     stripeInvoiceEvent({
@@ -273,8 +236,6 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
 
   const seats = await seatsFor(seeded.organization.id, seeded.course.id);
   expect(seats).toHaveLength(5);
-  // The seats point back at the invoice this journey created, which is the link
-  // between the order and the access it bought.
   for (const seat of seats) {
     expect(seat.stripeInvoiceId).toBe(invoice.id);
   }
@@ -376,7 +337,6 @@ test("editing the quantity walks the price preview through every volume tier", a
     });
   }
 
-  // The preview is derived state, not an order: nothing was sent to Stripe.
   expect(fake.requestCount(STRIPE_ROUTES.createInvoice)).toBe(0);
 });
 
@@ -423,8 +383,6 @@ for (const regime of TAX_REGIME_CASES) {
     await context.addCookies([seeded.sessionCookie]);
     await page.goto(seeded.orderUrl);
 
-    // The default quantity of two stays under every volume tier, so the tax is
-    // the only thing that moves between these three cases.
     await expect(page.getByLabel("Number of seats")).toHaveValue("2");
 
     await expectBreakdown(page, seeded.course.id, {
@@ -475,8 +433,6 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
   await page.goto(seeded.orderUrl);
   await setQuantity(page, 5);
 
-  // The draft invoice is the first write of the order; failing it means the
-  // line is never added either.
   fake.failNext(STRIPE_ROUTES.createInvoice, 1, 500);
 
   await page.getByRole("button", { name: "Place Order" }).click();
@@ -497,8 +453,6 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
     0,
   );
 
-  // The button is usable again, so the failure is recoverable rather than a
-  // dead end.
   await expect(page.getByRole("button", { name: "Place Order" })).toBeEnabled();
 });
 

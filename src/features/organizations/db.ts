@@ -157,7 +157,6 @@ export const getInvitationsByOrganization = async (organizationId: string) => {
   });
 };
 
-/** Invitations that have not been accepted yet (pending or expired). */
 export const getUnacceptedInvitationsByOrganization = async (
   organizationId: string,
 ) => {

@@ -1,4 +1,5 @@
 import type { Organization, OrganizationStatus, Role } from "@prisma/client";
+import { headers } from "next/headers";
 import { DEFAULT_SERVER_ERROR_MESSAGE } from "next-safe-action";
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
@@ -19,6 +20,7 @@ import {
   authActionClient,
   organizationActionClient,
   organizationAdminActionClient,
+  publicActionClient,
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
@@ -288,5 +290,49 @@ describe("activeOrganizationAdminActionClient", () => {
     )();
 
     expect(result?.data).toEqual({ orgId: "org_1" });
+  });
+});
+
+describe("publicActionClient", () => {
+  const requestFrom = (xForwardedFor: string | null) =>
+    vi
+      .mocked(headers)
+      .mockResolvedValue(
+        new Headers(
+          xForwardedFor ? { "x-forwarded-for": xForwardedFor } : {},
+        ) as unknown as Awaited<ReturnType<typeof headers>>,
+      );
+
+  const ping = publicActionClient.action(async () => ({ ok: true }));
+
+  it("refuses the 11th call in a minute from the same client IP", async () => {
+    requestFrom("203.0.113.7, 10.0.0.1");
+
+    for (let i = 0; i < 10; i++) {
+      expect((await ping())?.data).toEqual({ ok: true });
+    }
+    const refused = await ping();
+
+    expect(refused?.data).toBeUndefined();
+    expect(refused?.serverError).toBe(
+      "Too many requests. Please try again in a minute.",
+    );
+  });
+
+  it("counts each client IP separately", async () => {
+    requestFrom("203.0.113.8, 10.0.0.1");
+    for (let i = 0; i < 10; i++) await ping();
+
+    requestFrom("203.0.113.9, 10.0.0.1");
+
+    expect((await ping())?.data).toEqual({ ok: true });
+  });
+
+  it("does not limit a request without a forwarded client IP", async () => {
+    requestFrom(null);
+
+    for (let i = 0; i < 15; i++) {
+      expect((await ping())?.data).toEqual({ ok: true });
+    }
   });
 });
