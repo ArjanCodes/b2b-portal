@@ -75,7 +75,12 @@ export const CreateOrganization = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-6" id="add-org">
+          <form
+            noValidate
+            onSubmit={onSubmit}
+            className="space-y-6"
+            id="add-org"
+          >
             <div className="space-y-4">
               <h3 className="text-sm font-semibold">Organization Details</h3>
               <FormField
@@ -209,7 +214,7 @@ export const CreateOrganization = () => {
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Submit
+            Create organization
           </Button>
         </DialogFooter>
       </DialogContent>

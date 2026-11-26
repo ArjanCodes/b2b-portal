@@ -24,7 +24,7 @@ export const InviteMemberForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form id="invite-member-form" onSubmit={onSubmit}>
+      <form noValidate id="invite-member-form" onSubmit={onSubmit}>
         <div className="grid gap-6">
           <FormField
             control={form.control}
@@ -33,7 +33,7 @@ export const InviteMemberForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Name</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="John Doe" required />
+                  <Input {...field} placeholder="John Doe" />
                 </FormControl>
                 <FormMessage />
               </FormItem>
@@ -46,7 +46,11 @@ export const InviteMemberForm = (props: Props) => {
               <FormItem>
                 <FormLabel>Email</FormLabel>
                 <FormControl>
-                  <Input {...field} placeholder="info@example.com" required />
+                  <Input
+                    {...field}
+                    type="email"
+                    placeholder="info@example.com"
+                  />
                 </FormControl>
                 <FormMessage />
               </FormItem>

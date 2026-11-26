@@ -39,7 +39,12 @@ export const ActivateAccountForm = () => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-4" id="change-password">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="space-y-4"
+        id="change-password"
+      >
         <FormField
           control={form.control}
           name="password"
@@ -58,7 +63,7 @@ export const ActivateAccountForm = () => {
           name="confirmPassword"
           render={({ field }) => (
             <FormItem>
-              <FormLabel>Confirm Password</FormLabel>
+              <FormLabel>Confirm password</FormLabel>
               <FormControl>
                 <Input type="password" {...field} />
               </FormControl>
@@ -75,7 +80,7 @@ export const ActivateAccountForm = () => {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Submit
+          Activate account
         </Button>
       </form>
     </Form>

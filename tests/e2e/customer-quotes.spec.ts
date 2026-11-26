@@ -26,7 +26,7 @@ test("a customer gets a quote from the order page and downloads its PDF", async 
   await context.addCookies([organization.sessionCookie]);
   await page.goto(`/dashboard/courses/${course.id}/order`);
 
-  const placeOrder = page.getByRole("button", { name: "Place Order" });
+  const placeOrder = page.getByRole("button", { name: "Place order" });
   const getQuote = page.getByRole("button", { name: "Get a quote" });
   await expect(placeOrder).toHaveClass(/bg-primary/);
   await expect(getQuote).not.toHaveClass(/bg-primary/);
@@ -96,7 +96,7 @@ const holdServerActions = async (page: Page) => {
   return { release, held: () => held };
 };
 
-test("Place Order and Enter are blocked while a quote is being created", async ({
+test("Place order and Enter are blocked while a quote is being created", async ({
   context,
   fake,
   page,
@@ -113,7 +113,7 @@ test("Place Order and Enter are blocked while a quote is being created", async (
   await page.getByRole("button", { name: "Get a quote" }).click();
   await expect.poll(actions.held).toBe(1);
 
-  const placeOrder = page.getByRole("button", { name: "Place Order" });
+  const placeOrder = page.getByRole("button", { name: "Place order" });
   await expect.soft(placeOrder).toBeDisabled();
   await page.getByPlaceholder("A reference or PO number").press("Enter");
   await placeOrder.click({ force: true });
@@ -139,7 +139,7 @@ test("Get a quote is blocked while an order is being placed", async ({
   await page.goto(`/dashboard/courses/${course.id}/order`);
   const actions = await holdServerActions(page);
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
   await expect.poll(actions.held).toBe(1);
 
   const getQuote = page.getByRole("button", { name: "Get a quote" });

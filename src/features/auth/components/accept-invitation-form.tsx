@@ -33,7 +33,7 @@ export function AcceptInvitationForm() {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid w-full gap-4">
+      <form noValidate onSubmit={onSubmit} className="grid w-full gap-4">
         <FormField
           control={form.control}
           name="email"
@@ -100,7 +100,7 @@ export function AcceptInvitationForm() {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Submit
+          Accept invitation
         </Button>
       </form>
     </Form>

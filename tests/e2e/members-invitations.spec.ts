@@ -49,7 +49,7 @@ async function acceptInvitation(
   await expect(page.getByLabel("Invitation code")).toHaveValue(params.code);
   await page.getByLabel("Password", { exact: true }).fill(INVITEE_PASSWORD);
   await page.getByLabel("Confirm password").fill(INVITEE_PASSWORD);
-  await page.getByRole("button", { name: "Submit" }).click();
+  await page.getByRole("button", { name: "Accept invitation" }).click();
 
   return { context, page };
 }

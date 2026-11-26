@@ -65,7 +65,12 @@ export const CreateUser = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" id="create-user">
+          <form
+            noValidate
+            onSubmit={onSubmit}
+            className="space-y-4"
+            id="create-user"
+          >
             <FormField
               control={form.control}
               name="name"

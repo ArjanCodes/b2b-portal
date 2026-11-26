@@ -117,7 +117,12 @@ export const AssignSeatDialog = (props: Props) => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" id={formId}>
+          <form
+            noValidate
+            onSubmit={onSubmit}
+            className="space-y-4"
+            id={formId}
+          >
             <FormField
               control={form.control}
               name="name"
@@ -158,7 +163,7 @@ export const AssignSeatDialog = (props: Props) => {
             {isPending ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />
             ) : null}
-            Submit
+            {isBulk ? `Assign ${pluralizeSeats(seats.length)}` : "Assign seat"}
           </Button>
         </DialogFooter>
       </DialogContent>

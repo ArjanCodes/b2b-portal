@@ -76,7 +76,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="flex gap-2">
+      <form noValidate onSubmit={onSubmit} className="flex gap-2">
         <FormField
           control={form.control}
           name="bulkUpload"
@@ -87,8 +87,8 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
                   {...fieldProps}
                   type="file"
                   accept={accept}
+                  aria-label="Upload file"
                   className="w-full"
-                  required
                   onChange={(event) => onChange(event.target.files?.[0])}
                   id={inputId}
                 />

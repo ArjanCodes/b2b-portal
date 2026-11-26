@@ -162,7 +162,7 @@ test("the 2FA setup dialog fits a 375x667 screen and scrolls inside it", async (
   expect(box?.y).toBeGreaterThanOrEqual(0);
   expect((box?.y ?? 0) + (box?.height ?? 0)).toBeLessThanOrEqual(MOBILE.height);
 
-  for (const name of ["Cancel", "Save changes"]) {
+  for (const name of ["Cancel", "Enable 2FA"]) {
     const action = dialog.getByRole("button", { name });
     await action.scrollIntoViewIfNeeded();
     await expect(action).toBeInViewport({ ratio: 1 });

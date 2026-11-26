@@ -29,7 +29,7 @@ test("creates a single learner and a cohort from a CSV, rejecting a malformed ro
   const singleEmail = uniqueEmail();
   await page.getByPlaceholder("Full name").fill("Solo Learner");
   await page.getByPlaceholder("Email address").fill(singleEmail);
-  await page.getByRole("button", { name: "Add learner(s)" }).click();
+  await page.getByRole("button", { name: "Add learner", exact: true }).click();
 
   await expect(
     page.getByText("Learner(s) created successfully."),

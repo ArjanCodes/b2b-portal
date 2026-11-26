@@ -62,10 +62,11 @@ test("rejects a consumer email domain with the business-email message", async ({
   await page.getByLabel("Email").fill("nina.novak@gmail.com");
   await page.getByLabel("Password").fill(DEFAULT_ADMIN_PASSWORD);
 
+  await page.getByRole("button", { name: "Sign up" }).click();
   await expect(
     page.getByText("Provide your business email address"),
   ).toBeVisible();
-  await expect(page.getByRole("button", { name: "Sign up" })).toBeDisabled();
+  await expect(page).toHaveURL(/\/auth\/signup$/);
 });
 
 test("a signup billed in the United States gets a USD organization", async ({
@@ -105,7 +106,7 @@ test("a Dutch signup defaults to EUR, even after the country changes from the Un
   await fillSignupForm(page, { ...details, taxId: undefined });
   await expect(currencySelect(page)).toHaveText(/USD/);
 
-  await selectCountry(page, SIGNUP_COUNTRY, UNITED_STATES.name);
+  await selectCountry(page, SIGNUP_COUNTRY);
   await expect(currencySelect(page)).toHaveText(/EUR/);
 
   await page.getByRole("button", { name: "Sign up" }).click();
@@ -128,7 +129,7 @@ test("a currency the customer picks survives a later country change", async ({
   await expect(currencySelect(page)).toHaveText(/EUR/);
 
   await chooseCurrency(page, /USD/);
-  await selectCountry(page, GERMANY, SIGNUP_COUNTRY.name);
+  await selectCountry(page, GERMANY);
   await expect(currencySelect(page)).toHaveText(/USD/);
 
   await page.getByRole("button", { name: "Sign up" }).click();

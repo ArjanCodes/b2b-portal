@@ -39,20 +39,21 @@ export const OnboardingForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit}>
+      <form noValidate onSubmit={onSubmit}>
         <FormField
           control={form.control}
           name="isOnboardingEnabled"
           render={({ field }) => (
             <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
               <div className="space-y-0.5">
-                <FormLabel className="text-base">Enable Onboarding</FormLabel>
+                <FormLabel className="text-base">Enable onboarding</FormLabel>
                 <FormDescription>
                   Turn on/off all onboarding features
                 </FormDescription>
               </div>
               <FormControl>
                 <Switch
+                  aria-label="Enable onboarding"
                   checked={field.value}
                   onCheckedChange={field.onChange}
                 />
@@ -64,7 +65,7 @@ export const OnboardingForm = (props: Props) => {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Save Settings
+          Save settings
         </Button>
       </form>
     </Form>

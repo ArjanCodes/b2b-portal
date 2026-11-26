@@ -64,7 +64,7 @@ export const AssignSeats = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form className="w-full" onSubmit={onSubmit}>
+      <form noValidate className="w-full" onSubmit={onSubmit}>
         <div className="grid gap-4">
           {fieldArray?.fields.map((field, index) => (
             <AssignLine

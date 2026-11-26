@@ -300,6 +300,7 @@ export const CreateQuote = (props: Props) => {
         </DialogHeader>
         <Form {...form}>
           <form
+            noValidate
             onSubmit={onSubmit}
             className="min-w-0 space-y-4"
             id="create-quote"

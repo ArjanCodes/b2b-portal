@@ -56,7 +56,7 @@ export function CoursesForm(props: Props) {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="grid gap-6">
+      <form noValidate onSubmit={onSubmit} className="grid gap-6">
         <ul className="divide-y border-t">
           {courses.map((course, index) => (
             <li key={course.id}>

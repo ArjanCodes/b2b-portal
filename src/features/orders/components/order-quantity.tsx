@@ -53,6 +53,7 @@ export const OrderQuantity = () => {
               type="button"
               variant="outline"
               size="icon"
+              aria-label="Decrease seats"
               onClick={() => setQuantity(Number(field.value) - 1)}
               className="mr-2"
             >
@@ -76,6 +77,7 @@ export const OrderQuantity = () => {
               type="button"
               variant="outline"
               size="icon"
+              aria-label="Increase seats"
               onClick={() => setQuantity(Number(field.value) + 1)}
               className="ml-2"
             >

@@ -16,9 +16,9 @@ export default async function Page(props: Props) {
   return (
     <div className="mx-auto grid w-full max-w-[360px] gap-6 xl:max-w-[450px]">
       <div className="grid gap-2">
-        <h1 className="text-center text-3xl font-bold">Login</h1>
+        <h1 className="text-center text-3xl font-bold">Sign in</h1>
         <p className="text-muted-foreground xl:text-center">
-          Enter your email below to login to your account
+          Enter your email and password to sign in.
         </p>
       </div>
       <LoginForm next={next} />

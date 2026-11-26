@@ -74,6 +74,7 @@ export const CourseCard = async (props: Props) => {
               href={`/dashboard/courses/${
                 remainingSeats.length ? `${id}/seats` : `${id}/order`
               }`}
+              aria-label={name}
               className={isActiveOrg(organization) ? "" : "pointer-events-none"}
             >
               <LoadingImage

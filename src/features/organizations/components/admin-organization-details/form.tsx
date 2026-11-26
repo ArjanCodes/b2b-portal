@@ -128,7 +128,7 @@ export const UpdateOrganization = (props: Props) => {
       />
       <Form {...form}>
         <section>
-          <form id="org-details" onSubmit={onSubmit}>
+          <form noValidate id="org-details" onSubmit={onSubmit}>
             <Group first title="Organization">
               <Pair>
                 <FormField

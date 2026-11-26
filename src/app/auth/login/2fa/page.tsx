@@ -29,7 +29,7 @@ export default async function Page(props: Props) {
     <div className="mx-auto grid w-full max-w-[350px] place-content-center gap-6 xl:max-w-[400px]">
       <div className="grid gap-2">
         <h1 className="text-center text-2xl font-bold">
-          Two-factor Authentication
+          Two-factor authentication
         </h1>
         <p className="text-muted-foreground">
           Enter the 6-digit code from your authenticator app.

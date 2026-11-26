@@ -28,12 +28,12 @@ const InvoiceAction = ({ invoice }: { invoice: InvoiceView }) => {
       variant="outline"
       onClick={(e) => e.stopPropagation()}
     >
-      <Link href={invoice.invoicePdf || ""}>Download Invoice</Link>
+      <Link href={invoice.invoicePdf || ""}>Download invoice</Link>
     </Button>
   ) : (
     <Button asChild size="sm" onClick={(e) => e.stopPropagation()}>
       <Link href={invoice.hostedInvoiceUrl || ""} target="_blank">
-        Pay Invoice
+        Pay invoice
       </Link>
     </Button>
   );
@@ -109,7 +109,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Order Date
+          Order date
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );

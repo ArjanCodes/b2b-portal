@@ -5,10 +5,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { logoutAction } from "@/features/auth/actions";
 
-export const TwoFactorLogoutButton = () => {
+export const TwoFactorLogoutButton = (props: { label?: string }) => {
+  const { label = "Back to sign in" } = props;
   const { execute, isExecuting } = useAction(logoutAction, {
     onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to logout");
+      toast.error(error.serverError || "Failed to sign out");
     },
   });
 
@@ -20,7 +21,7 @@ export const TwoFactorLogoutButton = () => {
       onClick={() => execute()}
     >
       {isExecuting ? <Loader2Icon className="animate-spin" /> : null}
-      Log out
+      {label}
     </Button>
   );
 };

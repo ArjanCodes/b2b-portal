@@ -22,7 +22,7 @@ export const SubmitButton = () => {
       ) : (
         <ShoppingCart className="mr-2 size-4" />
       )}
-      Place Order
+      Place order
     </Button>
   );
 };

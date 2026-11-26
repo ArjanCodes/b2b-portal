@@ -65,8 +65,7 @@ export default async function Page({
           Learner: {learner?.name}
         </h1>
         <p className="text-sm text-muted-foreground md:text-base">
-          You can view, update the learner&apos;s details and assign a seat to
-          the learner.
+          Update this learner&apos;s details and manage their seats.
         </p>
       </div>
 

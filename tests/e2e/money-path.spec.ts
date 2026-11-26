@@ -145,7 +145,7 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
   await expect(page.getByText("You save €25.00 per seat!")).toBeVisible();
 
   await page.getByLabel("Reference").fill(reference);
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
 
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
@@ -421,7 +421,7 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
 
   fake.failNext(STRIPE_ROUTES.createInvoice, 1, 500);
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
 
   await expect(page.getByText("Failed to create order")).toBeVisible();
   await expect(page).toHaveURL(seeded.orderUrl);
@@ -439,7 +439,7 @@ test("a failed invoice creation leaves no order, no invoice and no seats", async
     0,
   );
 
-  await expect(page.getByRole("button", { name: "Place Order" })).toBeEnabled();
+  await expect(page.getByRole("button", { name: "Place order" })).toBeEnabled();
 });
 
 const USD_UNIT_PRICE_CENTS = 30_000;
@@ -480,7 +480,7 @@ test("a USD organization orders in dollars and gets the seats on fulfillment", a
     total: "$600.00",
   });
 
-  await page.getByRole("button", { name: "Place Order" }).click();
+  await page.getByRole("button", { name: "Place order" }).click();
   await expect(page.getByText("Order created successfully")).toBeVisible();
 
   const invoices = fake.stripe.listInvoices(seeded.stripeCustomerId);

@@ -70,7 +70,7 @@ export const columns: ColumnDef<Learner>[] = [
           variant="ghost"
           onClick={() => column.toggleSorting(column.getIsSorted() === "asc")}
         >
-          Assigned Courses
+          Assigned courses
           <CaretSortIcon className="ml-2 size-4" />
         </Button>
       );
@@ -93,7 +93,7 @@ export const columns: ColumnDef<Learner>[] = [
 
           {courses.length > 1 ? (
             <HoverCard openDelay={200} closeDelay={100}>
-              <HoverCardTrigger className="cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground">
+              <HoverCardTrigger className="relative z-10 cursor-pointer text-xs text-muted-foreground transition-colors hover:text-foreground">
                 +{remainingCount} more
               </HoverCardTrigger>
               <HoverCardContent className="w-80 p-4" side="top" align="start">
@@ -125,7 +125,7 @@ export const columns: ColumnDef<Learner>[] = [
       }
 
       return (
-        <div className="flex items-center justify-end">
+        <div className="relative z-10 flex items-center justify-end">
           <DeleteLearner learner={learner} />
         </div>
       );

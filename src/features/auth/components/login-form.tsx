@@ -23,14 +23,19 @@ export const LoginForm = (props: { next?: string }) => {
     {
       mode: "onSubmit",
       defaultValues: { email: "", password: "", next: props.next },
-      successMessage: "Login successful",
-      errorMessage: "Failed to login",
+      successMessage: "Signed in",
+      toastOnError: false,
+      onError: ({ serverError, form }) =>
+        form.setError("root", {
+          type: "manual",
+          message: serverError || "Failed to sign in",
+        }),
     },
   );
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-8">
+      <form noValidate onSubmit={onSubmit} className="space-y-6">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}
@@ -42,7 +47,6 @@ export const LoginForm = (props: { next?: string }) => {
                   <Input
                     type="email"
                     placeholder="info@example.com"
-                    required
                     {...field}
                   />
                 </FormControl>
@@ -65,24 +69,23 @@ export const LoginForm = (props: { next?: string }) => {
                   </Link>
                 </div>
                 <FormControl>
-                  <Input type="password" required {...field} />
+                  <Input type="password" {...field} />
                 </FormControl>
                 <FormMessage />
               </FormItem>
             )}
           />
         </div>
-        <Button
-          type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
-          className="w-full"
-        >
+        {form.formState.errors.root ? (
+          <p role="alert" className="text-sm font-medium text-destructive">
+            {form.formState.errors.root.message}
+          </p>
+        ) : null}
+        <Button type="submit" disabled={isExecuting} className="w-full">
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Login
+          Sign in
         </Button>
       </form>
     </Form>

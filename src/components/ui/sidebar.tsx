@@ -124,16 +124,22 @@ const SidebarExpandableItem = React.forwardRef<
 
   return (
     <li ref={ref} className={cn("", className)} {...props}>
-      <SidebarLink
-        href={href}
-        className="flex w-full"
-        onClick={handleClick}
-        isActive={pathname === href && isActive}
-      >
-        {icon}
-        {label}
-        <SidebarDropdownToggle isOpen={isOpen} setIsOpen={setIsOpen} />
-      </SidebarLink>
+      <div className="flex items-center gap-1">
+        <SidebarLink
+          href={href}
+          className="flex min-w-0 flex-1"
+          onClick={handleClick}
+          isActive={pathname === href && isActive}
+        >
+          {icon}
+          {label}
+        </SidebarLink>
+        <SidebarDropdownToggle
+          label={label}
+          isOpen={isOpen}
+          setIsOpen={setIsOpen}
+        />
+      </div>
 
       <nav
         className={cn("ml-6 grid items-start gap-1 py-1", !isOpen && "hidden")}
@@ -147,35 +153,35 @@ const SidebarExpandableItem = React.forwardRef<
 SidebarExpandableItem.displayName = "SidebarExpandableItem";
 
 const SidebarDropdownToggle = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement> & {
+  HTMLButtonElement,
+  Omit<React.ComponentPropsWithoutRef<typeof Button>, "children"> & {
+    label: string;
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
   }
->(({ className, isOpen, setIsOpen, ...props }, ref) => {
+>(({ className, label, isOpen, setIsOpen, ...props }, ref) => {
   return (
-    <div
-      className={cn("flex grow justify-end", className)}
+    <Button
       ref={ref}
+      type="button"
+      size="icon"
+      aria-label={`Toggle ${label} menu`}
+      aria-expanded={isOpen}
+      className={cn(
+        "mr-2 size-7 shrink-0 rounded-full text-muted-foreground hover:bg-muted/60 hover:text-primary",
+        className,
+      )}
+      variant="ghost"
+      onClick={() => setIsOpen(!isOpen)}
       {...props}
     >
-      <Button
-        size="icon"
-        className="size-5 rounded-full hover:bg-primary/40 hover:text-primary-foreground"
-        variant="ghost"
-        onClick={(event) => {
-          event.preventDefault();
-          setIsOpen(!isOpen);
-        }}
-      >
-        <ChevronDown
-          className={cn(
-            "size-4 transform transition-transform duration-300",
-            isOpen ? "rotate-180" : "rotate-0",
-          )}
-        />
-      </Button>
-    </div>
+      <ChevronDown
+        className={cn(
+          "size-4 transform transition-transform duration-300",
+          isOpen ? "rotate-180" : "rotate-0",
+        )}
+      />
+    </Button>
   );
 });
 

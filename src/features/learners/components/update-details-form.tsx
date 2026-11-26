@@ -68,7 +68,7 @@ export function UpdateDetailsForm({
       </CardHeader>
       <CardContent>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4">
+          <form noValidate onSubmit={onSubmit} className="space-y-4">
             <div className="flex flex-col gap-4 md:flex-row">
               <FormField
                 control={form.control}

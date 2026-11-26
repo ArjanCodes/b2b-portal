@@ -20,13 +20,13 @@ export const DeleteApiKey = () => {
       onOpenChange={setOpen}
       title="Delete the API key?"
       description="Every integration that uses this key stops working at once. You cannot undo this. You can generate a new key afterwards."
-      confirmLabel="Delete API Key"
+      confirmLabel="Delete API key"
       isExecuting={isExecuting}
       onConfirm={() => executeAsync()}
       trigger={
         <Button variant="destructive" className="w-full" disabled={isExecuting}>
           <Trash2Icon className="mr-2 size-4" />
-          Delete API Key
+          Delete API key
         </Button>
       }
     />

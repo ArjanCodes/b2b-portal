@@ -15,11 +15,11 @@ test.describe("login", () => {
     await page.goto("/auth/login");
 
     await expect(
-      page.getByRole("heading", { name: "Login", level: 1 }),
+      page.getByRole("heading", { name: "Sign in", level: 1 }),
     ).toBeVisible();
     await expect(page.getByLabel("Email")).toBeVisible();
     await expect(page.getByLabel("Password")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Login" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
   });
 
   test("shows the generic error for wrong credentials", async ({ page }) => {
@@ -27,10 +27,12 @@ test.describe("login", () => {
 
     await page.getByLabel("Email").fill("nobody@example.com");
     await page.getByLabel("Password").fill("wrong-password");
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
 
     // The action never says which half was wrong, on purpose.
-    await expect(page.getByText("Incorrect email or password")).toBeVisible();
+    await expect(page.locator("form").getByRole("alert")).toContainText(
+      "Incorrect email or password",
+    );
     await expect(page).toHaveURL(/\/auth\/login$/);
   });
 
@@ -40,7 +42,7 @@ test.describe("login", () => {
 
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page).toHaveURL(/\/admin$/);
   });
@@ -51,7 +53,7 @@ test.describe("login", () => {
 
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page).toHaveURL(/\/dashboard$/);
   });
@@ -81,7 +83,7 @@ test.describe("login", () => {
         await page.goto(`/auth/login?next=${encodeURIComponent(next)}`);
         await page.getByLabel("Email").fill(admin.email);
         await page.getByLabel("Password").fill(password);
-        await page.getByRole("button", { name: "Login" }).click();
+        await page.getByRole("button", { name: "Sign in" }).click();
 
         await expect(page).toHaveURL(/\/dashboard$/);
       });
@@ -94,7 +96,7 @@ test.describe("login", () => {
 
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/dashboard$/);
 
     await page.goto("/auth/login/2fa");
@@ -114,7 +116,7 @@ test.describe("login", () => {
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
 
     await expect(page).toHaveURL(/\/auth\/login\/2fa$/);
 
@@ -151,10 +153,10 @@ test.describe("login", () => {
     await page.goto("/auth/login");
     await page.getByLabel("Email").fill(admin.email);
     await page.getByLabel("Password").fill(password);
-    await page.getByRole("button", { name: "Login" }).click();
+    await page.getByRole("button", { name: "Sign in" }).click();
     await expect(page).toHaveURL(/\/auth\/login\/2fa$/);
 
-    await page.getByRole("button", { name: "Log out" }).click();
+    await page.getByRole("button", { name: "Back to sign in" }).click();
     await expect(page).toHaveURL(/\/auth\/login$/);
 
     await page.goto("/auth/login/2fa");

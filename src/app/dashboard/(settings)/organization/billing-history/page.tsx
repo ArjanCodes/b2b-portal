@@ -48,8 +48,7 @@ const Page = async () => {
         <CardHeader>
           <CardTitle>Billing history</CardTitle>
           <CardDescription>
-            Here you can find all the orders you have made. You can view the
-            status of each order and either pay or download the invoices.
+            View your orders and pay or download invoices.
           </CardDescription>
         </CardHeader>
         <CardContent>

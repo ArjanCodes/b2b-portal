@@ -61,7 +61,7 @@ const SignupForm = () => {
 
   return (
     <Form {...form}>
-      <form onSubmit={onSubmit} className="space-y-8">
+      <form noValidate onSubmit={onSubmit} className="space-y-8">
         <div className="space-y-6">
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="lg:col-span-2">
@@ -72,7 +72,7 @@ const SignupForm = () => {
                   <FormItem>
                     <FormLabel>Full name</FormLabel>
                     <FormControl>
-                      <Input placeholder="John Doe" required {...field} />
+                      <Input placeholder="John Doe" {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
@@ -90,7 +90,6 @@ const SignupForm = () => {
                     <Input
                       type="email"
                       placeholder="info@example.com"
-                      required
                       {...field}
                     />
                   </FormControl>
@@ -106,8 +105,9 @@ const SignupForm = () => {
                 <FormItem>
                   <FormLabel>Password</FormLabel>
                   <FormControl>
-                    <Input type="password" required {...field} />
+                    <Input type="password" {...field} />
                   </FormControl>
+                  <FormDescription>At least 6 characters.</FormDescription>
                   <FormMessage />
                 </FormItem>
               )}
@@ -125,16 +125,22 @@ const SignupForm = () => {
               name="billingAddress.country"
               render={({ field }) => (
                 <FormItem>
-                  <CountryDropdown
-                    value={field.value}
-                    onChange={(country) => {
-                      field.onChange(country);
-                      if (!currencyTouched) {
-                        form.setValue("currency", currencyForCountry(country));
-                      }
-                    }}
-                    placeholder="Country"
-                  />
+                  <FormLabel>Country</FormLabel>
+                  <FormControl>
+                    <CountryDropdown
+                      value={field.value}
+                      onChange={(country) => {
+                        field.onChange(country);
+                        if (!currencyTouched) {
+                          form.setValue(
+                            "currency",
+                            currencyForCountry(country),
+                          );
+                        }
+                      }}
+                      placeholder="Select a country"
+                    />
+                  </FormControl>
                   <FormMessage />
                 </FormItem>
               )}
@@ -144,6 +150,7 @@ const SignupForm = () => {
               name="billingAddress.state"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>State (optional)</FormLabel>
                   <FormControl>
                     <Input placeholder="State" {...field} />
                   </FormControl>
@@ -156,6 +163,7 @@ const SignupForm = () => {
               name="billingAddress.city"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>City</FormLabel>
                   <FormControl>
                     <Input placeholder="City" {...field} />
                   </FormControl>
@@ -169,6 +177,7 @@ const SignupForm = () => {
               name="billingAddress.postalCode"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Postal code</FormLabel>
                   <FormControl>
                     <Input placeholder="Postal code" {...field} />
                   </FormControl>
@@ -181,6 +190,7 @@ const SignupForm = () => {
               name="billingAddress.line1"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Address line 1</FormLabel>
                   <FormControl>
                     <Input placeholder="Address line 1" {...field} />
                   </FormControl>
@@ -193,6 +203,7 @@ const SignupForm = () => {
               name="billingAddress.line2"
               render={({ field }) => (
                 <FormItem>
+                  <FormLabel>Address line 2 (optional)</FormLabel>
                   <FormControl>
                     <Input placeholder="Address line 2" {...field} />
                   </FormControl>
@@ -209,7 +220,7 @@ const SignupForm = () => {
                 <FormItem className="lg:col-span-2">
                   <FormLabel>Business name</FormLabel>
                   <FormControl>
-                    <Input placeholder="Acme Inc" required {...field} />
+                    <Input placeholder="Acme Inc" {...field} />
                   </FormControl>
                   <FormMessage />
                 </FormItem>
@@ -226,7 +237,7 @@ const SignupForm = () => {
                 <FormItem>
                   <FormLabel>VAT ID</FormLabel>
                   <FormControl>
-                    <Input placeholder="NL856597971B01" {...field} />
+                    <Input placeholder="e.g. NL123456789B01" {...field} />
                   </FormControl>
                   <FormDescription>
                     EU businesses only, leave empty otherwise
@@ -271,13 +282,7 @@ const SignupForm = () => {
           </div>
         </div>
 
-        <Button
-          type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
-          className="w-full"
-        >
+        <Button type="submit" disabled={isExecuting} className="w-full">
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}

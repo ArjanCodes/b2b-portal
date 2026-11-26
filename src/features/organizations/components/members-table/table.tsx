@@ -19,9 +19,12 @@ export function MemberTable({
   data: TableMember[];
   canManage?: boolean;
 }) {
+  const showActions =
+    canManage && data.some((member) => member.status !== "active");
+
   return (
     <DataTable
-      columns={canManage ? adminColumns : memberColumns}
+      columns={showActions ? adminColumns : memberColumns}
       data={data}
       rowClassName="h-12"
       emptyState="You haven't assigned any seats yet."

@@ -63,7 +63,12 @@ export const CreateLearner = () => {
           </DialogDescription>
         </DialogHeader>
         <Form {...form}>
-          <form onSubmit={onSubmit} className="space-y-4" id="create-learner">
+          <form
+            noValidate
+            onSubmit={onSubmit}
+            className="space-y-4"
+            id="create-learner"
+          >
             <FormField
               control={form.control}
               name="name"

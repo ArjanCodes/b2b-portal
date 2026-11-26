@@ -9,7 +9,12 @@ import {
   useWatch,
 } from "react-hook-form";
 import { Button } from "@/components/ui/button";
-import { FormControl, FormField, FormItem } from "@/components/ui/form";
+import {
+  FormControl,
+  FormField,
+  FormItem,
+  FormMessage,
+} from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import type { AssignSeatActionInput } from "@/features/seats/schema";
 import { LearnerComboboxInput } from "./combobox";
@@ -41,7 +46,7 @@ export const AssignLine = (props: Props) => {
 
   return (
     <div
-      className="flex items-end gap-2 sm:gap-4"
+      className="flex items-start gap-2 sm:gap-4"
       id={index === 0 ? "seat-step4" : undefined}
     >
       <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:gap-4">
@@ -67,6 +72,7 @@ export const AssignLine = (props: Props) => {
                   }}
                 />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -80,11 +86,11 @@ export const AssignLine = (props: Props) => {
                 <Input
                   type="email"
                   placeholder="Email address"
-                  required
                   {...field}
                   ref={ref}
                 />
               </FormControl>
+              <FormMessage />
             </FormItem>
           )}
         />
@@ -92,8 +98,10 @@ export const AssignLine = (props: Props) => {
       {index === fieldArray.fields.length - 1 ? (
         <div className="flex shrink-0 gap-1 sm:gap-2">
           <Button
+            type="button"
             size="icon"
             variant="ghost"
+            aria-label="Add seat row"
             onClick={() =>
               fieldArray.append({
                 name: "",
@@ -107,8 +115,10 @@ export const AssignLine = (props: Props) => {
           </Button>
 
           <Button
+            type="button"
             size="icon"
             variant="ghost"
+            aria-label="Remove seat row"
             onClick={() => fieldArray.remove(index)}
             className={fieldArray.fields.length === 1 ? "invisible" : ""}
             disabled={fieldArray.fields.length === 1}

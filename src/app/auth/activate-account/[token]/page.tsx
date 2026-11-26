@@ -28,6 +28,11 @@ export default async function Page(props: Props) {
           </p>
         </div>
         <ResetPasswordForm />
+        <div className="text-center text-sm">
+          <Link href="/auth/login" className="underline">
+            Back to sign in
+          </Link>
+        </div>
       </div>
     );
   }
@@ -48,7 +53,7 @@ export default async function Page(props: Props) {
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">
-          Back to login
+          Back to sign in
         </Link>
       </div>
     </div>

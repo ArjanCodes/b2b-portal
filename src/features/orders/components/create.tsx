@@ -25,6 +25,7 @@ export const CreateOrderForm = () => {
     <Form {...form}>
       <div className="mb-8">
         <form
+          noValidate
           id="create-order-form"
           onSubmit={form.handleSubmit(submit)}
           className="grid gap-8"
