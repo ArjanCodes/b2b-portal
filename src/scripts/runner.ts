@@ -34,6 +34,7 @@ console.log(
   // const { listKajabiCourses } = await import("./list-courses"); await listKajabiCourses();
   // const { lowercaseEmails } = await import("./lowercase-emails"); await lowercaseEmails(true);
   // const { migrateOrganizationStatus } = await import("./migrate-organization-status"); await migrateOrganizationStatus(true);
+  // const { recordStripeTax } = await import("./record-stripe-tax"); await recordStripeTax();
   // const { backdateSeatExpiry } = await import("./backdate-seat-expiry"); await backdateSeatExpiry("<seatId>");
 
   process.exit(0);
