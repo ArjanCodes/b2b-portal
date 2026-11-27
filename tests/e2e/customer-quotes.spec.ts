@@ -2,6 +2,7 @@ import type { Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   disconnectTestDb,
+  holdQuotePdf,
   prisma,
   seedOrganization,
   seedQuoteScenario,
@@ -46,6 +47,43 @@ test("a customer gets a quote from the order page and downloads its PDF", async 
   const download = page.waitForEvent("download");
   await row.getByRole("button", { name: /Download PDF/ }).click();
   expect((await download).suggestedFilename()).toBe(`${quote.number}.pdf`);
+});
+
+test("the PDF download shows a loading state within a second", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization, customerId, priceId } = await seedQuoteScenario(fake);
+  const quoteId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const number = fake.stripe.getQuote(quoteId)?.number;
+  if (!number) {
+    throw new Error(`Seeded quote ${quoteId} has no number`);
+  }
+  const release = await holdQuotePdf(page);
+
+  await context.addCookies([organization.sessionCookie]);
+  await page.goto("/dashboard/organization/quotes");
+
+  const button = page.getByRole("button", {
+    name: `Download PDF of quote ${number}`,
+  });
+  const download = page.waitForEvent("download");
+  await button.click();
+
+  await expect(page.getByText("Preparing the quote PDF")).toBeVisible({
+    timeout: 1_000,
+  });
+  await expect(button).toHaveAttribute("aria-busy", "true", { timeout: 1_000 });
+
+  release();
+  expect((await download).suggestedFilename()).toBe(`${number}.pdf`);
+  await expect(page.getByText("Quote PDF downloaded")).toBeVisible();
+  await expect(button).not.toHaveAttribute("aria-busy");
 });
 
 test("the Quotes page lists only the organization's own quotes", async ({

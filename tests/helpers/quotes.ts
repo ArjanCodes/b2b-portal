@@ -14,6 +14,7 @@
  * ```
  */
 
+import type { Page } from "@playwright/test";
 import type { Course, Currency } from "@prisma/client";
 import type { FakeServices } from "../fakes/fake-services";
 import { type SeedPrice, seedStripeCourse } from "./courses";
@@ -74,4 +75,20 @@ export async function seedQuoteScenario(
     priceId,
     adminPagePath: `/admin/organizations/${organization.organization.id}`,
   };
+}
+
+/**
+ * Holds the browser's quote PDF request until `release()` runs, the way
+ * Stripe keeps it open for seconds while it renders the PDF.
+ */
+export async function holdQuotePdf(page: Page): Promise<() => void> {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  await page.route("**/quotes/*/pdf", async (route) => {
+    await held;
+    await route.continue();
+  });
+  return release;
 }

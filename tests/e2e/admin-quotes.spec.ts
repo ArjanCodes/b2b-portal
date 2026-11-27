@@ -3,6 +3,7 @@ import { STRIPE_ROUTES } from "../fakes/routes";
 import {
   deliverStripeWebhook,
   disconnectTestDb,
+  holdQuotePdf,
   prisma,
   seatsFor,
   seedCourse,
@@ -357,6 +358,45 @@ test("finalized quotes offer a PDF download and drafts do not", async ({
   const download = await downloadPromise;
   expect(download.suggestedFilename()).toBe(`${openNumber}.pdf`);
   expect(fake.requestCount(STRIPE_ROUTES.getQuotePdf)).toBe(1);
+});
+
+test("the PDF download shows a loading state within a second", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { admin, customerId, priceId, adminPagePath } =
+    await seedQuoteScenario(fake);
+  const openId = fake.stripe.seedQuote({
+    customerId,
+    lines: [{ priceId, quantity: 3 }],
+    status: "open",
+  });
+  const openNumber = fake.stripe.getQuote(openId)?.number;
+  if (!openNumber) {
+    throw new Error(`Seeded quote ${openId} has no number`);
+  }
+  const release = await holdQuotePdf(page);
+
+  await context.addCookies([admin.sessionCookie]);
+  await page.goto(`${adminPagePath}/quotes`);
+
+  const button = page
+    .getByRole("listitem")
+    .filter({ hasText: openNumber })
+    .getByRole("button", { name: "Download PDF" });
+  const download = page.waitForEvent("download");
+  await button.click();
+
+  await expect(page.getByText("Preparing the quote PDF")).toBeVisible({
+    timeout: 1_000,
+  });
+  await expect(button).toHaveAttribute("aria-busy", "true", { timeout: 1_000 });
+
+  release();
+  expect((await download).suggestedFilename()).toBe(`${openNumber}.pdf`);
+  await expect(page.getByText("Quote PDF downloaded")).toBeVisible();
+  await expect(button).not.toHaveAttribute("aria-busy");
 });
 
 test("a failed PDF download shows the Stripe error and stays on the list", async ({
