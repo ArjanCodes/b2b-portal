@@ -111,7 +111,7 @@ export default async function Page(props: Props) {
               src={course.imageUrl ?? ""}
               width={1280}
               height={720}
-              alt=""
+              alt={course.name}
               className="size-full object-cover"
             />
           </div>
