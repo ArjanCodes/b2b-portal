@@ -1,14 +1,4 @@
-import { SquareArrowOutUpRight } from "lucide-react";
-import Link from "next/link";
 import { Brand } from "@/components/ui/brand";
-import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
 import {
   Sidebar as SidebarComponent,
   SidebarContent,
@@ -67,25 +57,6 @@ export const DashboardSidebar = () => {
           </SidebarExpandableItem>
         </nav>
       </SidebarContent>
-      <div className="p-4">
-        <Card className="shadow-none">
-          <CardHeader>
-            <CardTitle className="text-base">API Integration</CardTitle>
-            <CardDescription className="text-sm">
-              Seamlessly connect your systems with our platform using our
-              powerful RESTful API.
-            </CardDescription>
-          </CardHeader>
-          <CardContent>
-            <Button asChild size="sm" variant="secondary">
-              <Link href="/api/v0/reference" target="_blank" prefetch={false}>
-                <SquareArrowOutUpRight className="mr-2 size-4" />
-                View API docs
-              </Link>
-            </Button>
-          </CardContent>
-        </Card>
-      </div>
     </SidebarComponent>
   );
 };

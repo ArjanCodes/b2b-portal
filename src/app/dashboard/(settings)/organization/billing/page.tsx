@@ -15,6 +15,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { UpdateBillingForm } from "@/features/billing/components/update";
 import { getCustomerWithTaxIds } from "@/features/billing/stripe";
 import { shouldShowTour } from "@/features/onboarding/core";
@@ -59,6 +60,7 @@ export default async function Page() {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
+      <PageHeader title="Billing" />
       <div>
         <Card>
           <CardHeader id="billing-step1">

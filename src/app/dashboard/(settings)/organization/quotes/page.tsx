@@ -6,13 +6,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
+import { PageHeader } from "@/components/ui/page-header";
 import { CustomerQuotesTable } from "@/features/quotes/components/customer-quotes-table";
 import { toQuoteView } from "@/features/quotes/core";
 import { parseQuoteDecisionLink } from "@/features/quotes/decision-link";
@@ -50,18 +44,11 @@ const Page = async (props: Props) => {
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <Card>
-        <CardHeader>
-          <CardTitle>Quotes</CardTitle>
-          <CardDescription>
-            Quotes your organization has created. Download a quote as a PDF to
-            raise a purchase order, then accept or decline it here.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <CustomerQuotesTable quotes={quotes} decisionLink={decisionLink} />
-        </CardContent>
-      </Card>
+      <PageHeader
+        title="Quotes"
+        description="Quotes your organization has created. Download a quote as a PDF to raise a purchase order, then accept or decline it here."
+      />
+      <CustomerQuotesTable quotes={quotes} decisionLink={decisionLink} />
     </main>
   );
 };

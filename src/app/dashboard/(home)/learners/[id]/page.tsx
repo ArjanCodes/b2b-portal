@@ -7,6 +7,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
 import { SeatsManagement } from "@/features/learners/components/seat-management";
 import { UpdateDetailsForm } from "@/features/learners/components/update-details-form";
 import {
@@ -60,14 +61,10 @@ export default async function Page({
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-lg font-semibold md:text-2xl">
-          Learner: {learner?.name}
-        </h1>
-        <p className="text-sm text-muted-foreground md:text-base">
-          Update this learner&apos;s details and manage their seats.
-        </p>
-      </div>
+      <PageHeader
+        title={`Learner: ${learner.name}`}
+        description="Update this learner's details and manage their seats."
+      />
 
       <div className="grid grid-cols-1 gap-6">
         <UpdateDetailsForm

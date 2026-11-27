@@ -19,7 +19,7 @@ interface DataTablePaginationProps<TData> {
   countLabel?: string;
 }
 
-const pagerButton = "size-8 rounded-lg p-0 disabled:opacity-35";
+const pagerButton = "size-10 rounded-lg p-0 disabled:opacity-35 md:size-8";
 
 const rangeLabel = (
   pageIndex: number,
@@ -55,7 +55,7 @@ export function DataTablePagination<TData>({
               table.setPageSize(Number(value));
             }}
           >
-            <SelectTrigger className="h-8 w-[70px]">
+            <SelectTrigger className="h-10 w-[70px] md:h-8">
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top">

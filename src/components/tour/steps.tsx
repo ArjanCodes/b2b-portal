@@ -202,9 +202,7 @@ export const steps: {
       {
         icon: <></>,
         title: "Seat overview",
-        content: (
-          <>Here you can see how many of your seats you have assigned.</>
-        ),
+        content: <>Here you can see how many of your seats are still free.</>,
         selector: "#seat-step2",
         side: "bottom",
         pointerPadding: 20,
@@ -246,8 +244,8 @@ export const steps: {
         title: "You can assign multiple seats",
         content: (
           <>
-            You can add multiple seats at once by clicking the plus icon and
-            fill in the details for each seat.
+            You can add multiple seats at once by clicking &quot;Add
+            learner&quot; and filling in the details for each seat.
           </>
         ),
         selector: "#seat-step5",

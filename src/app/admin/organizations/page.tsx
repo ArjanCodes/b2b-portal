@@ -1,4 +1,5 @@
-import { AdminPage, PageHeader } from "@/components/admin/page";
+import { AdminPage } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { CreateOrganization } from "@/features/organizations/components/admin-create-organization";
 import { OrganizationsDataTable } from "@/features/organizations/components/admin-organizations-table";
 import { toOrganizationDirectoryRow } from "@/features/organizations/core";

@@ -1,4 +1,5 @@
-import { AdminPage, PageHeader } from "@/components/admin/page";
+import { AdminPage } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { getCourses } from "@/features/courses/db";
 import { getOrganizationOptions } from "@/features/organizations/db";
 import { CreateQuote, QuotesList } from "@/features/quotes/components";

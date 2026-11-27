@@ -8,6 +8,7 @@ import {
   BreadcrumbPage,
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
+import { PageHeader } from "@/components/ui/page-header";
 import { Skeleton } from "@/components/ui/skeleton";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
@@ -47,12 +48,11 @@ export default async function Page({
           </BreadcrumbList>
         </Breadcrumb>
       </div>
-      <div className="flex flex-col gap-2" id="order-step1">
-        <h1 className="text-lg font-semibold md:text-2xl">Courses</h1>
-        <p className="text-sm text-muted-foreground md:text-base">
-          Browse all available courses or filter to the ones you own.
-        </p>
-      </div>
+      <PageHeader
+        id="order-step1"
+        title="Courses"
+        description="Browse all available courses or filter to the ones you own."
+      />
       {seats.length ? <CoursesFilter /> : null}
       <Suspense
         key={filterOwned ? "filterOwned" : "showAll"}

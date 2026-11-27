@@ -11,6 +11,7 @@ export const GetQuoteButton = () => {
     <Button
       type="button"
       variant="outline"
+      className="max-md:h-10"
       disabled={isCreatingQuote || submitStatus === "submitting"}
       onClick={form.handleSubmit(createQuote)}
     >

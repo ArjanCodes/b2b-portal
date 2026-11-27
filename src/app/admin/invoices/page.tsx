@@ -1,4 +1,5 @@
-import { AdminPage, PageHeader } from "@/components/admin/page";
+import { AdminPage } from "@/components/admin/page";
+import { PageHeader } from "@/components/ui/page-header";
 import { InvoicesList } from "@/features/billing/components/invoices-list";
 import { requireSysAdmin } from "@/lib/auth/rsc";
 

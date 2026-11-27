@@ -107,7 +107,12 @@ export function DataTable<TData, TValue>({
       {toolbar ? <div className="pb-4">{toolbar(table)}</div> : null}
       <div className="overflow-hidden rounded-xl border bg-card">
         {banner?.(table)}
-        <Table className={tableClassName}>
+        <Table
+          className={cn(
+            "[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4",
+            tableClassName,
+          )}
+        >
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow key={headerGroup.id}>

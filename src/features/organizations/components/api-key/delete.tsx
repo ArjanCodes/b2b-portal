@@ -24,7 +24,7 @@ export const DeleteApiKey = () => {
       isExecuting={isExecuting}
       onConfirm={() => executeAsync()}
       trigger={
-        <Button variant="destructive" className="w-full" disabled={isExecuting}>
+        <Button variant="danger" className="w-full" disabled={isExecuting}>
           <Trash2Icon className="mr-2 size-4" />
           Delete API key
         </Button>

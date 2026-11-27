@@ -15,6 +15,7 @@ export const SubmitButton = () => {
       type="submit"
       disabled={submitStatus === "submitting" || isCreatingQuote}
       form="create-order-form"
+      className="max-md:h-10"
       id={orderStepId(String(params.courseId), 7, "submit")}
     >
       {submitStatus === "submitting" ? (

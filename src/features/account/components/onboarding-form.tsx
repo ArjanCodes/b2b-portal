@@ -1,73 +1,46 @@
 "use client";
 
-import type { OnboardingTour } from "@prisma/client";
-import { Loader2Icon } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import {
-  Form,
-  FormControl,
-  FormDescription,
-  FormField,
-  FormItem,
-  FormLabel,
-} from "@/components/ui/form";
+import { useAction } from "next-safe-action/hooks";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { updateOnboardingSettingsAction } from "@/features/onboarding/actions";
-import { onboardingSettingsSchema } from "@/features/onboarding/schema";
-import { useActionForm } from "@/hooks/use-action-form";
 
 interface Props {
   isOnboardingEnabled: boolean;
-  completedOnboardingTours: OnboardingTour[];
 }
 
 export const OnboardingForm = (props: Props) => {
-  const { isOnboardingEnabled } = props;
+  const [enabled, setEnabled] = useState(props.isOnboardingEnabled);
 
-  const { form, onSubmit, isExecuting } = useActionForm(
-    onboardingSettingsSchema,
-    updateOnboardingSettingsAction,
-    {
-      defaultValues: {
-        isOnboardingEnabled: isOnboardingEnabled,
-      },
-      successMessage: "Onboarding settings updated",
-      errorMessage: "Failed to update onboarding settings",
-      onSuccess: ({ form }) => form.clearErrors(),
+  const { execute, isExecuting } = useAction(updateOnboardingSettingsAction, {
+    onSuccess: () => toast.success("Onboarding settings updated"),
+    onError: ({ input }) => {
+      setEnabled(!input.isOnboardingEnabled);
+      toast.error("Failed to update onboarding settings");
     },
-  );
+  });
 
   return (
-    <Form {...form}>
-      <form noValidate onSubmit={onSubmit}>
-        <FormField
-          control={form.control}
-          name="isOnboardingEnabled"
-          render={({ field }) => (
-            <FormItem className="flex flex-row items-center justify-between rounded-lg border p-4">
-              <div className="space-y-0.5">
-                <FormLabel className="text-base">Enable onboarding</FormLabel>
-                <FormDescription>
-                  Turn on/off all onboarding features
-                </FormDescription>
-              </div>
-              <FormControl>
-                <Switch
-                  aria-label="Enable onboarding"
-                  checked={field.value}
-                  onCheckedChange={field.onChange}
-                />
-              </FormControl>
-            </FormItem>
-          )}
-        />
-        <Button type="submit" className="mt-8" disabled={isExecuting}>
-          {isExecuting ? (
-            <Loader2Icon className="mr-2 size-4 animate-spin" />
-          ) : null}
-          Save settings
-        </Button>
-      </form>
-    </Form>
+    <div className="flex items-center justify-between gap-4">
+      <div className="space-y-0.5">
+        <Label htmlFor="enable-onboarding" className="text-sm font-medium">
+          Enable onboarding
+        </Label>
+        <p className="text-[0.8rem] text-muted-foreground">
+          Turn on/off all onboarding features
+        </p>
+      </div>
+      <Switch
+        id="enable-onboarding"
+        checked={enabled}
+        disabled={isExecuting}
+        onCheckedChange={(checked) => {
+          setEnabled(checked);
+          execute({ isOnboardingEnabled: checked });
+        }}
+      />
+    </div>
   );
 };

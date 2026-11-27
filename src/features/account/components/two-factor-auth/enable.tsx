@@ -14,6 +14,7 @@ export const EnableTFA = () => {
   });
   return (
     <Button
+      variant="outline"
       className="w-fit"
       onClick={async () => {
         await executeAsync();

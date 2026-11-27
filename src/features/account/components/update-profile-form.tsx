@@ -46,7 +46,7 @@ export const UpdateProfileForm = (props: Props) => {
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={onSubmit} className="space-y-8">
+      <form noValidate onSubmit={onSubmit} className="max-w-160 space-y-8">
         <div className="grid grid-cols-1 gap-4">
           <FormField
             control={form.control}

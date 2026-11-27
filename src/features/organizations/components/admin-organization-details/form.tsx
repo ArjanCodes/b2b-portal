@@ -6,7 +6,6 @@ import {
   SeatAccessPolicy,
 } from "@prisma/client";
 import { ExternalLink, Loader2Icon } from "lucide-react";
-import { PageHeader } from "@/components/admin/page";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -20,6 +19,7 @@ import {
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
+import { PageHeader } from "@/components/ui/page-header";
 import {
   Select,
   SelectContent,

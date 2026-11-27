@@ -76,12 +76,16 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
 
   return (
     <Form {...form}>
-      <form noValidate onSubmit={onSubmit} className="flex gap-2">
+      <form
+        noValidate
+        onSubmit={onSubmit}
+        className="flex flex-col items-start gap-4"
+      >
         <FormField
           control={form.control}
           name="bulkUpload"
           render={({ field: { value, onChange, ...fieldProps } }) => (
-            <FormItem>
+            <FormItem className="w-full max-w-sm">
               <FormControl>
                 <Input
                   {...fieldProps}
@@ -103,6 +107,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
 
         <Button
           type="submit"
+          variant="outline"
           disabled={disabled || isExecuting || !form.formState.isValid}
           id={submitId}
         >

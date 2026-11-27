@@ -1,6 +1,6 @@
 import type { ColumnDef, Table } from "@tanstack/react-table";
-import { SortHeader } from "@/components/admin/sort-header";
 import { Badge } from "@/components/ui/badge";
+import { SortHeader } from "@/components/ui/sort-header";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
 import { DeleteSeat } from "./delete";

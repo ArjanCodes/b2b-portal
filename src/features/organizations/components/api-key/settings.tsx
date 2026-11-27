@@ -1,5 +1,6 @@
 import { MoveRightIcon } from "lucide-react";
 import Link from "next/link";
+import { FORM_WIDTH } from "@/components/dashboard/page";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -15,6 +16,7 @@ import { Label } from "@/components/ui/label";
 import { getOrganizationById } from "@/features/organizations/db";
 import { isOrganizationAdmin } from "@/lib/auth/policy";
 import { getCurrentSession } from "@/lib/auth/session";
+import { cn } from "@/lib/utils";
 import { DeleteApiKey } from "./delete";
 import { GenerateApiKey } from "./generate";
 import { RegenerateApiKey } from "./regenerate";
@@ -51,9 +53,9 @@ export const ApiKeySettings = async () => {
         </CardHeader>
         <CardContent>
           {apiKey ? (
-            <div className="grid gap-6">
+            <div className={cn("grid gap-6", FORM_WIDTH)}>
               <div className="flex items-end gap-2">
-                <div className="grid w-full gap-2 md:w-1/2">
+                <div className="grid w-full gap-2">
                   <Label htmlFor="app-id">App ID</Label>
                   <Input
                     id="app-id"
@@ -65,7 +67,7 @@ export const ApiKeySettings = async () => {
                 <CopyToClipboardButton title="Copy app ID" value={appId} />
               </div>
               <div className="flex items-end gap-2">
-                <div className="grid w-full gap-2 md:w-1/2">
+                <div className="grid w-full gap-2">
                   <Label htmlFor="api-key">API key</Label>
                   <Input
                     id="api-key"
@@ -85,7 +87,7 @@ export const ApiKeySettings = async () => {
         {apiKey ? (
           <CardFooter>
             <div className="flex flex-wrap gap-3">
-              <Button asChild className="max-sm:w-full">
+              <Button asChild variant="outline" className="max-sm:w-full">
                 <Link href="/api/v0/reference" target="_blank" prefetch={false}>
                   Go to API documentation
                   <MoveRightIcon className="ml-2 size-4" />

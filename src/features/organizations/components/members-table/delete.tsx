@@ -27,7 +27,7 @@ export const DeleteInvite = (props: Props) => {
   };
 
   return (
-    <Button variant="destructive" onClick={handleResend} disabled={isExecuting}>
+    <Button variant="danger" onClick={handleResend} disabled={isExecuting}>
       {isExecuting ? (
         <Loader2Icon className="mr-2 size-4 animate-spin" />
       ) : null}

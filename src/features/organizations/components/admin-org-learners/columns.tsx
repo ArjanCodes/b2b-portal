@@ -1,6 +1,6 @@
 import type { ColumnDef } from "@tanstack/react-table";
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
-import { SortHeader } from "@/components/admin/sort-header";
+import { SortHeader } from "@/components/ui/sort-header";
 import {
   type CourseFilter,
   matchesCourseFilter,

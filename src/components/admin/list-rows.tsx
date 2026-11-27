@@ -7,8 +7,7 @@ import { cn } from "@/lib/utils";
 export const ROW =
   "grid items-center gap-4 px-4 py-3 transition-colors hover:bg-muted-foreground/6";
 
-export const ADMIN_TABLE =
-  "table-fixed [&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4";
+export const ADMIN_TABLE = "table-fixed";
 
 export const OpenInStripe = (props: { href: string }) => (
   <RowActionLink icon={ExternalLink} label="Open in Stripe" href={props.href} />
