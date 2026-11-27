@@ -78,20 +78,7 @@ export const AssignSeats = (props: Props) => {
             />
           ))}
 
-          <Button
-            type="button"
-            size="sm"
-            variant="outline"
-            className="w-fit"
-            onClick={() => fieldArray.append({ name: "", email: "" })}
-            disabled={disabled}
-            id="seat-step5"
-          >
-            <PlusIcon className="mr-2 size-4" />
-            Add another
-          </Button>
-
-          <div className="my-2 flex flex-wrap items-center gap-4">
+          <div className="my-2 flex flex-wrap items-center gap-x-2 gap-y-3">
             <Button
               type="submit"
               disabled={disabled || isExecuting || form.formState.isSubmitting}
@@ -102,7 +89,19 @@ export const AssignSeats = (props: Props) => {
               ) : null}
               {fieldArray.fields.length > 1 ? "Assign seats" : "Assign seat"}
             </Button>
-            <UndoWindowNote />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => fieldArray.append({ name: "", email: "" })}
+              disabled={disabled}
+              id="seat-step5"
+            >
+              <PlusIcon className="mr-2 size-4" />
+              Add another
+            </Button>
+            <div className="sm:ml-2">
+              <UndoWindowNote />
+            </div>
           </div>
         </div>
       </form>
