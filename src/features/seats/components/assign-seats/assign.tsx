@@ -65,7 +65,7 @@ export const AssignSeats = (props: Props) => {
   return (
     <Form {...form}>
       <form noValidate className="w-full" onSubmit={onSubmit}>
-        <div className="grid gap-4">
+        <div className="grid gap-3">
           {fieldArray?.fields.map((field, index) => (
             <AssignLine
               key={field.id}
@@ -77,32 +77,34 @@ export const AssignSeats = (props: Props) => {
               selectedLearners={selectedLearners}
             />
           ))}
+          <Button
+            type="button"
+            size="sm"
+            variant="outline"
+            className="w-fit"
+            onClick={() => fieldArray.append({ name: "", email: "" })}
+            disabled={disabled}
+            id="seat-step5"
+          >
+            <PlusIcon className="mr-2 size-4" />
+            Add person
+          </Button>
+        </div>
 
-          <div className="my-2 flex flex-wrap items-center gap-x-2 gap-y-3">
-            <Button
-              type="submit"
-              disabled={disabled || isExecuting || form.formState.isSubmitting}
-              id="seat-step6"
-            >
-              {isExecuting ? (
-                <Loader2Icon className="mr-2 size-4 animate-spin" />
-              ) : null}
-              {fieldArray.fields.length > 1 ? "Assign seats" : "Assign seat"}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => fieldArray.append({ name: "", email: "" })}
-              disabled={disabled}
-              id="seat-step5"
-            >
-              <PlusIcon className="mr-2 size-4" />
-              Add another
-            </Button>
-            <div className="sm:ml-2">
-              <UndoWindowNote />
-            </div>
-          </div>
+        <div className="mt-8 mb-2 flex flex-wrap items-center gap-4">
+          <Button
+            type="submit"
+            disabled={disabled || isExecuting || form.formState.isSubmitting}
+            id="seat-step6"
+          >
+            {isExecuting ? (
+              <Loader2Icon className="mr-2 size-4 animate-spin" />
+            ) : null}
+            {fieldArray.fields.length > 1
+              ? `Assign ${fieldArray.fields.length} seats`
+              : "Assign seat"}
+          </Button>
+          <UndoWindowNote />
         </div>
       </form>
     </Form>
