@@ -209,7 +209,7 @@ test("the seats page shows free seats, labelled row controls and a tucked-away u
     page.getByRole("button", { name: "Remove seat row" }),
   ).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Add person" }).click();
+  await page.getByRole("button", { name: "Add learner" }).click();
   await expect(page.getByPlaceholder("Email address")).toHaveCount(2);
   await expect(
     page.getByRole("button", { name: "Remove seat row" }),

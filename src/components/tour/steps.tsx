@@ -245,7 +245,7 @@ export const steps: {
         content: (
           <>
             You can add multiple seats at once by clicking &quot;Add
-            person&quot; and filling in the details for each seat.
+            learner&quot; and filling in the details for each seat.
           </>
         ),
         selector: "#seat-step5",

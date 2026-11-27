@@ -87,7 +87,7 @@ export const AssignSeats = (props: Props) => {
             id="seat-step5"
           >
             <PlusIcon className="mr-2 size-4" />
-            Add person
+            Add learner
           </Button>
         </div>
 
