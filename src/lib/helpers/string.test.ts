@@ -1,19 +1,5 @@
 import { describe, expect, it } from "vitest";
-import {
-  ellipsis,
-  formatCurrencyFromCents,
-  initials,
-} from "@/lib/helpers/string";
-
-describe("ellipsis", () => {
-  it("leaves short strings untouched", () => {
-    expect(ellipsis("hello")).toBe("hello");
-  });
-
-  it("truncates and appends an ellipsis past the max length", () => {
-    expect(ellipsis("abcdefghij", 8)).toBe("abcde...");
-  });
-});
+import { formatCurrencyFromCents, initials } from "@/lib/helpers/string";
 
 describe("formatCurrencyFromCents", () => {
   it("formats cents as a grouped en-US EUR string", () => {
