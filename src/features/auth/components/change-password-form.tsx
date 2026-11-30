@@ -15,7 +15,11 @@ import { changePasswordAction } from "@/features/auth/actions";
 import { changePasswordSchema } from "@/features/auth/schema";
 import { useActionForm } from "@/hooks/use-action-form";
 
-export const ChangePasswordForm = () => {
+export const ChangePasswordForm = (props: {
+  successMessage: string;
+  errorMessage: string;
+  submitLabel: string;
+}) => {
   const router = useRouter();
 
   const params = useParams<{
@@ -31,8 +35,8 @@ export const ChangePasswordForm = () => {
         confirmPassword: "",
         token: params.token || "",
       },
-      successMessage: "Successfully changed your password. Logging you in.",
-      errorMessage: "Something went wrong changing your password",
+      successMessage: props.successMessage,
+      errorMessage: props.errorMessage,
       onSuccess: () => router.push("/dashboard"),
     },
   );
@@ -80,7 +84,7 @@ export const ChangePasswordForm = () => {
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />
           ) : null}
-          Reset password
+          {props.submitLabel}
         </Button>
       </form>
     </Form>
