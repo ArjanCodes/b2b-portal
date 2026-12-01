@@ -83,7 +83,7 @@ const start = async () => {
       console.error(`Ready in ${Math.round((Date.now() - started) / 1000)} s`);
       return printDemo();
     }
-    await sleep(500);
+    await sleep(100);
   }
 
   console.error(`The sandbox did not get ready in time. See ${LOG_FILE}`);

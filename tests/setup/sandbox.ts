@@ -1,3 +1,7 @@
+import { createHash } from "node:crypto";
+import { statSync } from "node:fs";
+import path from "node:path";
+
 /**
  * Single source of truth for the end-to-end sandbox.
  *
@@ -7,11 +11,25 @@
  * derivable on both sides without passing state between processes.
  */
 
+const repoRoot = path.resolve(__dirname, "../..");
+
 /**
- * Ports are overridable via environment variables so several sandboxes can run
- * side by side on one machine (e.g. parallel worktrees). Both the Playwright
- * process and the web-server wrapper inherit the same variables, so the
- * derived URLs stay consistent across processes.
+ * Linked git worktrees (`.git` is a file) get their own block of ports, derived
+ * from the repo path, so parallel worktrees never clash. The main checkout keeps
+ * the fixed defaults.
+ */
+export const PORT_BLOCK: number | undefined = statSync(
+  path.join(repoRoot, ".git"),
+  { throwIfNoEntry: false },
+)?.isFile()
+  ? 20_000 +
+    (createHash("sha1").update(repoRoot).digest().readUInt32BE(0) % 1_400) * 20
+  : undefined;
+
+/**
+ * Linked worktrees get their own port block automatically. The environment
+ * variables still win, and both the Playwright process and the web-server
+ * wrapper inherit them, so the derived URLs stay consistent across processes.
  */
 const portFromEnv = (name: string, fallback: number): number => {
   const raw = process.env[name];
@@ -19,14 +37,17 @@ const portFromEnv = (name: string, fallback: number): number => {
 };
 
 /** Port for the in-memory MongoDB replica set. Deliberately not 27017 so a locally running mongod is never touched. */
-export const MONGO_PORT = portFromEnv("E2E_MONGO_PORT", 27021);
+export const MONGO_PORT = portFromEnv("E2E_MONGO_PORT", PORT_BLOCK ?? 27021);
 
 export const MONGO_REPLICA_SET = "rs0";
 
 export const MONGO_DB_NAME = "b2b_portal_e2e";
 
 /** Non-privileged port for the app under test, away from `pnpm dev` on 3000. */
-export const APP_PORT = portFromEnv("E2E_APP_PORT", 3100);
+export const APP_PORT = portFromEnv(
+  "E2E_APP_PORT",
+  PORT_BLOCK === undefined ? 3100 : PORT_BLOCK + 1,
+);
 
 export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
 
@@ -36,7 +57,10 @@ export const BASE_URL = `http://127.0.0.1:${APP_PORT}`;
  * so specs can seed state and arm faults programmatically, while the app under
  * test reaches it over HTTP via the base URL overrides below.
  */
-export const FAKE_PORT = portFromEnv("E2E_FAKE_PORT", 3102);
+export const FAKE_PORT = portFromEnv(
+  "E2E_FAKE_PORT",
+  PORT_BLOCK === undefined ? 3102 : PORT_BLOCK + 2,
+);
 
 export const FAKE_SERVICES_URL = `http://127.0.0.1:${FAKE_PORT}`;
 
