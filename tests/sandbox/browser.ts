@@ -86,26 +86,19 @@ const nextFrames = (page: Page) =>
       }),
   );
 
+// Pages in one context share localStorage, so writing the theme there would
+// switch the other open pages too. A dispatched event reaches only this page.
 export const setTheme = async (page: Page, theme: Theme): Promise<void> => {
   await page.evaluate((value) => {
-    localStorage.setItem("theme", value);
     window.dispatchEvent(
       new StorageEvent("storage", { key: "theme", newValue: value }),
     );
   }, theme);
-  const flipped = await page
-    .waitForFunction(
-      (value) => document.documentElement.classList.contains(value),
-      theme,
-      { timeout: 1_000 },
-    )
-    .then(() => true)
-    .catch(() => false);
-  if (!flipped) {
-    await page.reload();
-    await page.addStyleTag({ content: HIDE_DEV_TOOLS });
-    await settle(page);
-  }
+  await page.waitForFunction(
+    (value) => document.documentElement.classList.contains(value),
+    theme,
+    { timeout: 2_000 },
+  );
   await nextFrames(page);
 };
 

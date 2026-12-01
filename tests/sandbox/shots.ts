@@ -66,18 +66,21 @@ const main = async () => {
   try {
     browser = await chromium.launch();
     const launched = browser;
+    const contexts = await Promise.all(
+      VIEWPORTS.map(async (viewport) => ({
+        viewport,
+        context: await openContext(launched, demo, {
+          persona,
+          viewport,
+          theme: "light",
+        }),
+      })),
+    );
     const tasks = routes.flatMap((route) =>
-      VIEWPORTS.map((viewport) => ({ route, viewport })),
+      contexts.map((entry) => ({ route, ...entry })),
     );
 
-    // One context per page: pages in a shared context share localStorage, so
-    // one page's theme switch reaches the others through the storage event.
-    await runPool(tasks, POOL_SIZE, async ({ route, viewport }) => {
-      const context = await openContext(launched, demo, {
-        persona,
-        viewport,
-        theme: "light",
-      });
+    await runPool(tasks, POOL_SIZE, async ({ route, viewport, context }) => {
       const page = await context.newPage();
       try {
         const response = await visit(page, route);
@@ -105,7 +108,7 @@ const main = async () => {
           problems.push(`${route} at ${viewport.name}: ${offender}`);
         }
       } finally {
-        await context.close();
+        await page.close();
       }
     });
   } finally {
