@@ -1,9 +1,9 @@
 "use client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { uninviteOrganizationMemberAction } from "@/features/organizations/actions/members";
+import { runWithFeedback } from "@/hooks/run-with-feedback";
 
 type Props = {
   email: string;
@@ -12,22 +12,16 @@ type Props = {
 export const DeleteInvite = (props: Props) => {
   const { executeAsync, isExecuting } = useAction(
     uninviteOrganizationMemberAction,
-    {
-      onSuccess: () => {
-        toast.success("Invitation deleted successfully");
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to uninvite member");
-      },
-    },
   );
 
-  const handleResend = async () => {
-    await executeAsync({ email: props.email });
-  };
+  const handleUninvite = () =>
+    runWithFeedback(() => executeAsync({ email: props.email }), {
+      successMessage: "Invitation deleted successfully",
+      errorMessage: "Failed to uninvite member",
+    });
 
   return (
-    <Button variant="danger" onClick={handleResend} disabled={isExecuting}>
+    <Button variant="danger" onClick={handleUninvite} disabled={isExecuting}>
       {isExecuting ? (
         <Loader2Icon className="mr-2 size-4 animate-spin" />
       ) : null}
