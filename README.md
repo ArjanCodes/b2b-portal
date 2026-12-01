@@ -224,4 +224,4 @@ Tooling:
 
 - `pnpm dev:scripts --env .env`: Run a maintenance script via `src/scripts/runner.ts`. The env file is required. Exported shell variables that differ from the file stop the run.
 - `pnpm dev:email`: Run the React Email preview server on port 3001.
-- `pnpm dev:knip`: Run Knip to find unused files, dependencies, and exports.
+- `pnpm knip`: Run Knip to find unused files, dependencies, and exports. CI fails when it finds any.

@@ -1,10 +1,6 @@
 import { OnboardingTour } from "@prisma/client";
 import { z } from "zod";
 
-export const restartOnboardingSchema = z.object({
-  tourName: z.enum(OnboardingTour),
-});
-
 export const completeOnboardingSchema = z.object({
   tourName: z.enum(OnboardingTour),
 });

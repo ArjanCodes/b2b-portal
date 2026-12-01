@@ -14,6 +14,7 @@ import {
 } from "react-email";
 import { config } from "@/config";
 import "../app/globals.css";
+import { emailTailwindConfig } from "@/lib/email-theme";
 
 interface SeatsAvailableMailProps {
   seatAssignmentUrl: string;
@@ -21,27 +22,7 @@ interface SeatsAvailableMailProps {
 
 const SeatsAvailableMail = (props: SeatsAvailableMailProps) => {
   return (
-    <Tailwind
-      config={{
-        theme: {
-          extend: {
-            colors: {
-              background: {
-                DEFAULT: "#142D45",
-                light: "#2A5677",
-              },
-              primary: {
-                DEFAULT: "#00D396",
-                light: "#A1F7DB",
-              },
-              fog: {
-                DEFAULT: "#EDEDF0",
-              },
-            },
-          },
-        },
-      }}
-    >
+    <Tailwind config={emailTailwindConfig}>
       <Html>
         <Head />
         <Preview>Seats available for your course</Preview>

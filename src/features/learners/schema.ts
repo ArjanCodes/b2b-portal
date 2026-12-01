@@ -45,10 +45,6 @@ export const deleteLearnerActionSchema = z.object({
   learnerId: z.string(),
 });
 
-export const bulkDeleteLearnersActionSchema = z.object({
-  learnerIds: z.array(z.string()),
-});
-
 export const updateLearnerDetailsSchema = z.object({
   learnerId: z.string().min(1, "Learner ID is required"),
   name: z.string().min(1, "Name is required"),

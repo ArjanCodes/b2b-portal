@@ -43,6 +43,7 @@ export const DeleteLearner = (props: Props) => {
         <Button
           variant="ghost"
           size="icon"
+          aria-label={`Delete learner ${learner.name}`}
           className="text-destructive hover:bg-destructive/10 hover:text-destructive"
           disabled={isExecuting}
         >

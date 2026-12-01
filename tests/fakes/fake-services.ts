@@ -475,10 +475,3 @@ export class FakeServices {
     return head;
   }
 }
-
-/** Creates and starts a fake server. */
-export async function startFakeServices(
-  options: FakeServicesOptions = {},
-): Promise<FakeServices> {
-  return await new FakeServices(options).start();
-}

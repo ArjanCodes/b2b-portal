@@ -158,12 +158,6 @@ export const getInvitationByEmail = async ({
   });
 };
 
-export const getInvitationsByOrganization = async (organizationId: string) => {
-  return db.invitation.findMany({
-    where: { organizationId },
-  });
-};
-
 export const getUnacceptedInvitationsByOrganization = async (
   organizationId: string,
 ) => {

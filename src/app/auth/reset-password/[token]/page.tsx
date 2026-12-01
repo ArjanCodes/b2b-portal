@@ -46,7 +46,11 @@ export default async function Page(props: Props) {
           characters long.
         </p>
       </div>
-      <ChangePasswordForm />
+      <ChangePasswordForm
+        successMessage="Successfully changed your password. Logging you in."
+        errorMessage="Something went wrong changing your password"
+        submitLabel="Reset password"
+      />
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">

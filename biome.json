@@ -23,7 +23,8 @@
     "./lint/prisma-claim-row-creation.grit",
     "./lint/no-swallowed-errors.grit",
     "./lint/no-prefetched-api-link.grit",
-    "./lint/no-raw-response-in-private-routes.grit"
+    "./lint/no-raw-response-in-private-routes.grit",
+    "./lint/no-use-action-callbacks.grit"
   ],
   "vcs": {
     "enabled": true,

@@ -3,31 +3,26 @@
 import { Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { twoFactorDisableAction } from "@/features/account/actions";
+import { runWithFeedback } from "@/hooks/run-with-feedback";
 
 export const DisableTFA = () => {
-  const { executeAsync, isExecuting } = useAction(twoFactorDisableAction, {
-    onError: ({ error }) => {
-      toast.error(error.serverError || "Failed to disable 2FA.");
-    },
-    onSuccess: () => {
-      toast.success("Two factor authentication disabled");
-    },
-    onSettled: () => {
-      router.refresh();
-    },
-  });
   const router = useRouter();
+  const { executeAsync, isExecuting } = useAction(twoFactorDisableAction);
+
+  const handleDisable = () =>
+    runWithFeedback(() => executeAsync(), {
+      successMessage: "Two factor authentication disabled",
+      errorMessage: "Failed to disable 2FA.",
+      onSettled: () => router.refresh(),
+    });
 
   return (
     <Button
       variant="outline"
       className="w-fit"
-      onClick={async () => {
-        await executeAsync();
-      }}
+      onClick={handleDisable}
       disabled={isExecuting}
     >
       {isExecuting ? (
