@@ -9,6 +9,8 @@ FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
 RUN pnpm install --frozen-lockfile
+COPY prisma ./prisma
+RUN pnpm run db:generate
 
 FROM base AS builder
 WORKDIR /app
@@ -20,7 +22,6 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Placeholder required because `next build` evaluates the env schema at build time.
 ENV DATABASE_URL="test"
 
-RUN pnpm run db:generate
 RUN pnpm build
 
 FROM base AS runner
