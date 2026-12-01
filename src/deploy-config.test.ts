@@ -33,3 +33,14 @@ test.each(
     /build-args|--build-arg/,
   );
 });
+
+test("the Dockerfile runs the Node major that .node-version gives CI", () => {
+  const major = readFileSync(join(root, ".node-version"), "utf8")
+    .trim()
+    .split(".")[0];
+  const image = readFileSync(join(root, "Dockerfile"), "utf8").match(
+    /node:(\d+)/,
+  );
+
+  expect(image?.[1]).toBe(major);
+});
