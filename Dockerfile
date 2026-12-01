@@ -24,7 +24,8 @@ ENV DATABASE_URL="test"
 
 RUN --mount=type=cache,id=next-cache,target=/app/.next/cache pnpm build
 
-FROM base AS runner
+FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS runner
+RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
 
 ENV NODE_ENV=production
