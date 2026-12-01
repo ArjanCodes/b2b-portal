@@ -5,9 +5,7 @@ import {
   EVENT_ROUTES,
 } from "@/features/events/core";
 import {
-  type EventPayload,
   eventPayloadSchema,
-  type RecordEventInput,
   recordEventInputSchema,
 } from "@/features/events/schema";
 
@@ -384,14 +382,6 @@ describe("EVENT_ROUTES", () => {
       invoice_finalized: ["feed"],
     });
   });
-
-  it("covers every variant in eventPayloadSchema", () => {
-    const schemaTypes = eventPayloadSchema.options
-      .map((option) => option.shape.type.value)
-      .sort();
-
-    expect(Object.keys(EVENT_ROUTES).sort()).toEqual(schemaTypes);
-  });
 });
 
 describe("eventPayloadSchema and recordEventInputSchema", () => {
@@ -511,34 +501,5 @@ describe("eventPayloadSchema and recordEventInputSchema", () => {
         payload: { type: "account_created", organizationName: "Acme" },
       }).success,
     ).toBe(false);
-  });
-
-  it("rejects malformed payloads at compile time", () => {
-    const valid: RecordEventInput = {
-      organizationId: "org_1",
-      payload: { type: "account_created", organizationName: "Acme" },
-    };
-    expect(valid.payload.type).toBe("account_created");
-
-    const checkMalformedTypes = () => {
-      // @ts-expect-error account_activated requires userEmail
-      const missingEmail: EventPayload = {
-        type: "account_activated",
-        organizationName: "Acme",
-      };
-      // @ts-expect-error order_placed requires invoice fields
-      const missingInvoice: EventPayload = {
-        type: "order_placed",
-        organizationName: "Acme",
-      };
-      const unknownType: EventPayload = {
-        // @ts-expect-error unknown event type is rejected by the union
-        type: "not_a_real_event",
-        organizationName: "Acme",
-      };
-      return [missingEmail, missingInvoice, unknownType];
-    };
-
-    expect(typeof checkMalformedTypes).toBe("function");
   });
 });

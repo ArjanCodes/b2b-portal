@@ -4,6 +4,8 @@ import {
   assignSeat,
   disconnectTestDb,
   findSidewaysOverflow,
+  findUnnamedControls,
+  measureVisualRules,
   prisma,
   seedCourse,
   seedLearner,
@@ -33,6 +35,7 @@ async function seedPopulatedCustomer(fake: FakeServices) {
     organizationId,
     seats: 3,
     name: `Test Course ${organizationId}`,
+    prices: [{ amount: 25_000, currency: "eur" }],
   });
   const learner = await seedLearner({
     organizationId,
@@ -48,7 +51,11 @@ async function seedPopulatedCustomer(fake: FakeServices) {
   return { ...scenario, course, learner };
 }
 
-async function expectPagesFit(page: Page, paths: Record<string, string>) {
+async function expectPagesFit(
+  page: Page,
+  paths: Record<string, string>,
+  checkPage?: (label: string, where: string) => Promise<void>,
+) {
   await page.route(/\/_next\/image\?url=https/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }),
   );
@@ -70,11 +77,12 @@ async function expectPagesFit(page: Page, paths: Record<string, string>) {
       expect
         .soft(await findSidewaysOverflow(page), `${label} at ${name}`)
         .toEqual([]);
+      await checkPage?.(label, `${label} at ${name}`);
     }
   }
 }
 
-test("customer pages with rows do not scroll or clip sideways at desktop and mobile size", async ({
+test("customer pages fit the screen, follow the visual rules and name every control at desktop and mobile size", async ({
   context,
   fake,
   page,
@@ -83,19 +91,61 @@ test("customer pages with rows do not scroll or clip sideways at desktop and mob
   const scenario = await seedPopulatedCustomer(fake);
   await context.addCookies([scenario.organization.sessionCookie]);
 
-  await expectPagesFit(page, {
-    home: "/dashboard",
-    courses: "/dashboard/courses",
-    seats: `/dashboard/courses/${scenario.course.id}/seats`,
-    learners: "/dashboard/learners",
-    learner: `/dashboard/learners/${scenario.learner.id}`,
-    profile: "/dashboard/profile",
-    organization: "/dashboard/organization",
-    billing: "/dashboard/organization/billing",
-    members: "/dashboard/organization/members",
-    "billing-history": "/dashboard/organization/billing-history",
-    quotes: "/dashboard/organization/quotes",
-  });
+  await expectPagesFit(
+    page,
+    {
+      home: "/dashboard",
+      courses: "/dashboard/courses",
+      seats: `/dashboard/courses/${scenario.course.id}/seats`,
+      order: `/dashboard/courses/${scenario.course.id}/order`,
+      learners: "/dashboard/learners",
+      learner: `/dashboard/learners/${scenario.learner.id}`,
+      profile: "/dashboard/profile",
+      organization: "/dashboard/organization",
+      billing: "/dashboard/organization/billing",
+      members: "/dashboard/organization/members",
+      "billing-history": "/dashboard/organization/billing-history",
+      quotes: "/dashboard/organization/quotes",
+    },
+    async (label, where) => {
+      const result = await measureVisualRules(page);
+      expect.soft(result.pageTitles, where).toHaveLength(1);
+      expect
+        .soft(result.pageTitles[0], where)
+        .toBeGreaterThan(result.largestCardTitle);
+      expect.soft(result.cardTitleSizes.length, where).toBeLessThanOrEqual(1);
+      expect.soft(result.widestInput, where).toBeLessThanOrEqual(640);
+      expect.soft(result.longestLine, where).toBeLessThanOrEqual(90);
+      expect.soft(result.tablesInsideTwoBorders, where).toBe(0);
+      expect.soft(result.filledDestructive, where).toBe(0);
+
+      // A learner row holds an icon button without a name, so the learners
+      // page is checked without rows in form-errors-and-a11y.spec.ts.
+      if (label === "learners") return;
+      expect.soft(await findUnnamedControls(page), where).toEqual([]);
+      await expect
+        .soft(page.getByRole("button", { name: "Submit", exact: true }), where)
+        .toHaveCount(0);
+    },
+  );
+
+  await page.setViewportSize(DESKTOP);
+  await page.goto(`/dashboard/courses/${scenario.course.id}/order`);
+  await expect(
+    page.getByRole("button", { name: "Decrease seats" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Increase seats" }),
+  ).toBeVisible();
+
+  await page.goto("/dashboard/profile");
+  await expect(page.getByRole("link", { name: "Change email" })).toBeVisible();
+  await expect(
+    page.getByRole("switch", { name: "Enable onboarding" }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Toggle Organization menu" }),
+  ).toBeVisible();
 });
 
 test("an empty billing history and a new organization fit at desktop and mobile size", async ({

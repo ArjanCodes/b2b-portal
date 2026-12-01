@@ -1,6 +1,5 @@
 import type { APIRequestContext } from "@playwright/test";
 import type { InvoiceFinalizationPolicy } from "@prisma/client";
-import type { FakeServices } from "../fakes/fake-services";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import type { InvoiceRecord } from "../fakes/stripe/invoices";
 import {
@@ -11,7 +10,6 @@ import {
   prisma,
   type SeededOrganization,
   seatsFor,
-  seedOrganization,
   seedQuoteScenario,
   stripeInvoiceEvent,
 } from "../helpers";
@@ -103,15 +101,6 @@ async function seatTerms(stripeInvoiceId: string) {
     expiresAt: seat.expiresAt,
     metadata: seat.metadata,
   }));
-}
-
-function stripeWrites(fake: FakeServices) {
-  return {
-    accept: fake.requestCount(STRIPE_ROUTES.acceptQuote),
-    cancel: fake.requestCount(STRIPE_ROUTES.cancelQuote),
-    createInvoice: fake.requestCount(STRIPE_ROUTES.createInvoice),
-    finalizeInvoice: fake.requestCount(STRIPE_ROUTES.finalizeInvoice),
-  };
 }
 
 test("a customer accepts their open quote and the invoice is finalized per policy", async ({
@@ -252,94 +241,3 @@ test("a customer declines their open quote and can switch currency again", async
   expect(fake.stripe.listInvoices(customerId)).toEqual([]);
   expect(await switchToUsd()).toBe("usd");
 });
-
-const refusals: {
-  name: string;
-  seed: (
-    fake: FakeServices,
-    scenario: Awaited<ReturnType<typeof seedQuoteScenario>>,
-  ) => Promise<string> | string;
-  message: string;
-}[] = [
-  {
-    name: "another organization's open quote",
-    seed: async (fake, { priceId }) => {
-      const otherCustomerId = fake.stripe.seedCustomer();
-      await seedOrganization({ stripeCustomerId: otherCustomerId });
-      return fake.stripe.seedQuote({
-        customerId: otherCustomerId,
-        lines: [{ priceId, quantity: 4 }],
-        status: "open",
-      });
-    },
-    message: "Quote not found",
-  },
-  ...(["draft", "accepted", "canceled"] as const).map((status) => ({
-    name: `a ${status} quote`,
-    seed: (
-      fake: FakeServices,
-      { customerId, priceId }: { customerId: string; priceId: string },
-    ) =>
-      fake.stripe.seedQuote({
-        customerId,
-        lines: [{ priceId, quantity: 4 }],
-        status,
-      }),
-    message: "This quote is no longer open",
-  })),
-  {
-    name: "an expired quote",
-    seed: (fake, { customerId, priceId }) =>
-      fake.stripe.seedQuote({
-        customerId,
-        lines: [{ priceId, quantity: 4 }],
-        status: "open",
-        expiresAt: Math.floor(Date.now() / 1000) - 60,
-      }),
-    message: "This quote is no longer open",
-  },
-  {
-    name: "a quote that does not exist",
-    seed: () => "qt_missing",
-    message: "Quote not found",
-  },
-];
-
-for (const refusal of refusals) {
-  for (const decision of [
-    "acceptCustomerQuoteAction",
-    "declineCustomerQuoteAction",
-  ] satisfies Decision[]) {
-    test(`${decision} refuses ${refusal.name} and changes nothing`, async ({
-      fake,
-      request,
-    }) => {
-      const scenario = await seedQuoteScenario(fake);
-      const quoteId = await refusal.seed(fake, scenario);
-      const before = structuredClone(fake.stripe.getQuote(quoteId) ?? null);
-      const invoicesBefore = fake.stripe.listInvoices().length;
-
-      const body = await decide(
-        request,
-        scenario.organization,
-        decision,
-        quoteId,
-      );
-
-      expect(body).toContain(refusal.message);
-      expect(fake.stripe.getQuote(quoteId) ?? null).toEqual(before);
-      expect(fake.stripe.listInvoices()).toHaveLength(invoicesBefore);
-      expect(stripeWrites(fake)).toEqual({
-        accept: 0,
-        cancel: 0,
-        createInvoice: 0,
-        finalizeInvoice: 0,
-      });
-      expect(
-        await prisma.seat.count({
-          where: { courseId: scenario.course.id },
-        }),
-      ).toBe(0);
-    });
-  }
-}

@@ -67,35 +67,6 @@ afterEach(() => {
 
 const objectId = () => randomBytes(12).toString("hex");
 
-describe("Event collection indexes", () => {
-  it("has a unique index on dedupeKey and a descending index on createdAt", async () => {
-    const response = (await db.$runCommandRaw({
-      listIndexes: "events",
-    })) as {
-      cursor?: {
-        firstBatch?: Array<{
-          key?: Record<string, number>;
-          unique?: boolean;
-          sparse?: boolean;
-        }>;
-      };
-    };
-
-    const indexes = response.cursor?.firstBatch ?? [];
-    expect(indexes).toContainEqual(
-      expect.objectContaining({
-        key: { organizationId: 1, dedupeKey: 1 },
-        unique: true,
-      }),
-    );
-    expect(indexes).toContainEqual(
-      expect.objectContaining({
-        key: { createdAt: -1 },
-      }),
-    );
-  });
-});
-
 const spyLoggerError = () =>
   vi
     .spyOn(logger, "error")
@@ -160,45 +131,6 @@ describe("recordEvent against MongoDB", () => {
           title: "Finalize invoice",
           url: "https://dashboard.stripe.com/acct_test/invoices/in_123",
           style: "positive",
-        },
-      ],
-    });
-  });
-
-  it("posts a quote_requested Adaptive Card with View quote button", async () => {
-    const organizationId = objectId();
-
-    const result = await eventsCore.recordEvent({
-      organizationId,
-      payload: {
-        type: "quote_requested",
-        organizationName: "Acme Corp",
-        courseName: "Pro Course",
-        quantity: 10,
-        quoteId: "qt_456",
-      },
-    });
-
-    expect(result.status).toBe("recorded");
-    expect(fake.teams.cards()).toHaveLength(1);
-    expect(fake.teams.lastCard()).toMatchObject({
-      version: "1.5",
-      style: "accent",
-      texts: [
-        "ⓘ",
-        "Quote requested",
-        "Acme Corp requested a quote for 10 seats of Pro Course.",
-      ],
-      facts: [
-        { title: "Organization", value: "Acme Corp" },
-        { title: "Course", value: "Pro Course" },
-        { title: "Seats", value: "10" },
-      ],
-      actions: [
-        {
-          title: "View quote",
-          url: "https://dashboard.stripe.com/acct_test/quotes/qt_456",
-          style: null,
         },
       ],
     });

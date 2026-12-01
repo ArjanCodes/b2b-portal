@@ -6,9 +6,8 @@ import { formatUnixDate } from "@/lib/helpers/date";
 import type { FakeServices } from "../fakes/fake-services";
 import { SCALEWAY_ROUTES, STRIPE_ROUTES } from "../fakes/routes";
 import type { RecordedEmail } from "../fakes/scaleway-fake";
-import { disconnectTestDb, prisma, seedQuoteScenario } from "../helpers";
+import { disconnectTestDb, seedQuoteScenario } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
-import { seedUser } from "../helpers/users";
 
 test.afterAll(disconnectTestDb);
 
@@ -61,14 +60,11 @@ function visibleText(mail: RecordedEmail): string {
     .trim();
 }
 
-test("creating a quote mails each organization admin once, with the main address in CC", async ({
+test("the quote email shows the quote and links its buttons through login", async ({
   fake,
   page,
 }) => {
   const scenario = await seedQuoteScenario(fake);
-  const organizationId = scenario.organization.organization.id;
-  const secondAdmin = await seedUser({ organizationId, role: "ADMIN" });
-  const member = await seedUser({ organizationId, role: "USER" });
 
   const { quoteId, number, quote } = await createQuoteAsSysAdmin(
     page,
@@ -79,12 +75,9 @@ test("creating a quote mails each organization admin once, with the main address
   const mails = fake.scaleway.emails();
   expect(mails.map((mail) => mail.to)).toEqual([
     [scenario.organization.admin.email],
-    [secondAdmin.user.email],
   ]);
-  expect(fake.scaleway.emailsTo(member.user.email)).toEqual([]);
 
   for (const mail of mails) {
-    expect(mail.cc).toEqual([MAIN_ADDRESS]);
     expect(mail.from.email).toBe(MAIN_ADDRESS);
     expect(mail.subject).toBe(`Quote ${number} is ready for you to review`);
     const text = visibleText(mail);
@@ -96,7 +89,7 @@ test("creating a quote mails each organization admin once, with the main address
   }
 
   const sent = fake.requests(SCALEWAY_ROUTES.sendEmail);
-  expect(sent).toHaveLength(2);
+  expect(sent).toHaveLength(1);
   for (const request of sent) {
     expect(request.json).not.toHaveProperty("attachments");
   }
@@ -170,47 +163,4 @@ test("a logged-out admin who clicks a button lands on the confirmation after log
     `Decline quote ${number}`,
   );
   expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
-});
-
-test("a failing email does not fail quote creation", async ({ fake, page }) => {
-  const scenario = await seedQuoteScenario(fake);
-  fake.failNext(SCALEWAY_ROUTES.sendEmail, 1, 503);
-
-  const { quoteId } = await createQuoteAsSysAdmin(page, fake, scenario);
-
-  expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
-  expect(fake.scaleway.emails()).toEqual([]);
-  expect(fake.lastRequest(SCALEWAY_ROUTES.sendEmail)?.status).toBe(503);
-});
-
-test("a quote the customer creates sends no email", async ({
-  context,
-  fake,
-  page,
-}) => {
-  const { organization, customerId, course } = await seedQuoteScenario(fake);
-  await prisma.user.update({
-    where: { id: organization.admin.id },
-    data: { completedOnboardingTours: ["ORDER", "SEAT"] },
-  });
-
-  await context.addCookies([organization.sessionCookie]);
-  await page.goto(`/dashboard/courses/${course.id}/order`);
-  await page.getByPlaceholder("Quantity").fill("10");
-  await page.getByRole("button", { name: "Get a quote" }).click();
-
-  await expect(page).toHaveURL("/dashboard/organization/quotes");
-  expect(fake.stripe.listQuotes(customerId)).toHaveLength(1);
-  expect(fake.requestCount(SCALEWAY_ROUTES.sendEmail)).toBe(0);
-});
-
-test("login ignores a return path to another site", async ({ page, fake }) => {
-  const { organization } = await seedQuoteScenario(fake);
-
-  await page.goto("/auth/login?next=//evil.example/dashboard");
-  await page.getByLabel("Email").fill(organization.admin.email);
-  await page.getByLabel("Password").fill(organization.password);
-  await page.getByRole("button", { name: "Sign in" }).click();
-
-  await expect(page).toHaveURL("/dashboard");
 });

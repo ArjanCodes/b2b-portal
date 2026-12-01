@@ -21,7 +21,7 @@
  * the module import itself back.
  */
 
-export { type AssignmentOutcome, isAssigned, isFailed } from "./assignments";
+export { type AssignmentOutcome, isAssigned } from "./assignments";
 export {
   mintStripeCustomerId,
   STORED_TEST_BILLING_ADDRESS,
@@ -50,6 +50,7 @@ export {
   seedOrganization,
   seedPendingOrganization,
 } from "./organizations";
+export { findUnnamedControls, measureVisualRules } from "./page-checks";
 export {
   holdQuotePdf,
   type QuoteScenario,

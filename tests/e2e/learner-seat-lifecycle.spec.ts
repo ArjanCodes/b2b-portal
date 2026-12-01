@@ -1,7 +1,9 @@
 /**
- * The seat lifecycle: turning a purchased seat into course access, giving it
- * back inside the grace period, and every compensation path around a failing
- * Kajabi. Creating the learners themselves lives in `learner-creation.spec.ts`.
+ * The seat lifecycle in the dashboard: turning a purchased seat into course
+ * access and giving it back inside the grace period. The rules behind each step,
+ * including the compensation for a failing Kajabi grant, live in the unit tests
+ * of `src/features/seats`. Creating the learners themselves lives in
+ * `learner-creation.spec.ts`.
  *
  * Everything is asserted on three surfaces only: what the admin sees in the
  * browser, what the database holds afterwards, and what the fake Kajabi
@@ -126,85 +128,59 @@ test("unassigning inside the grace period frees the seat", async ({
   );
 });
 
-/**
- * The grace period is an exclusive comparison, so the only two ages that decide
- * anything are the hour before the boundary and the boundary itself.
- */
-const GRACE_BOUNDARY_CASES = [
-  {
-    title: "unassigning just inside the grace period boundary still succeeds",
-    ageInHours: GRACE_PERIOD_HOURS - 1,
-    releases: true,
-  },
-  {
-    title: "unassigning exactly at the grace period boundary is blocked",
-    ageInHours: GRACE_PERIOD_HOURS,
-    releases: false,
-  },
-] as const;
+test("unassigning exactly at the grace period boundary is blocked", async ({
+  context,
+  page,
+  fake,
+}) => {
+  const { course, learner } = await seedSeatFixture(fake, context);
 
-for (const boundaryCase of GRACE_BOUNDARY_CASES) {
-  test(boundaryCase.title, async ({ context, page, fake }) => {
-    const { course, learner } = await seedSeatFixture(fake, context);
+  await assignSeatViaUi(page, learner.id, course.name);
+  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
 
-    await assignSeatViaUi(page, learner.id, course.name);
-    await expect(page.getByText("Seat assigned successfully")).toBeVisible();
-
-    const seat = await prisma.seat.findFirstOrThrow({
-      where: { courseId: course.id },
-    });
-
-    // Render the page while the seat is still fresh, so the unassign control is
-    // on screen, and only then push the assignment onto the boundary. Clicking a
-    // now-stale button is what puts the server-side check under test: the client
-    // hides the control on its own once the grace period has elapsed, which
-    // would otherwise leave the exclusive comparison uncovered.
-    await page.goto(`/dashboard/courses/${course.id}/seats`);
-    await expect(page.getByText("0 of 1 seat free")).toBeVisible();
-
-    await backdateSeatAssignment(seat.id, hoursAgo(boundaryCase.ageInHours));
-
-    const revokesBefore = fake.requestCount(KAJABI_ROUTES.revokeOffer);
-    await unassignSeatViaUi(page, learner.email);
-
-    if (boundaryCase.releases) {
-      await expect(page.getByText("Assignment undone")).toBeVisible();
-
-      const freed = await prisma.seat.findUniqueOrThrow({
-        where: { id: seat.id },
-      });
-      expect(freed.learnerId).toBeNull();
-      expect(freed.assignedAt).toBeNull();
-      return;
-    }
-
-    await expect(
-      page.getByText("This assignment can no longer be undone."),
-    ).toBeVisible();
-
-    const stillAssigned = await prisma.seat.findUniqueOrThrow({
-      where: { id: seat.id },
-    });
-    expect(stillAssigned.learnerId).toBe(learner.id);
-    expect(stillAssigned.assignedAt).not.toBeNull();
-    // The seat is refused before Kajabi is touched.
-    expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(revokesBefore);
-
-    // On a fresh render the control is gone entirely.
-    await page.reload();
-    await expect(
-      page.getByText(learner.email).filter({ visible: true }),
-    ).toBeVisible();
-    await expect(
-      page.getByRole("button", { name: "Undo", exact: true }),
-    ).toHaveCount(0);
-    await expect(
-      page
-        .getByRole("row", { name: learner.email })
-        .getByText("Lifetime access", { exact: true }),
-    ).toBeVisible();
+  const seat = await prisma.seat.findFirstOrThrow({
+    where: { courseId: course.id },
   });
-}
+
+  // Render the page while the seat is still fresh, so the unassign control is
+  // on screen, and only then push the assignment onto the boundary. Clicking a
+  // now-stale button is what puts the server-side check under test: the client
+  // hides the control on its own once the grace period has elapsed, which
+  // would otherwise leave the exclusive comparison uncovered.
+  await page.goto(`/dashboard/courses/${course.id}/seats`);
+  await expect(page.getByText("0 of 1 seat free")).toBeVisible();
+
+  await backdateSeatAssignment(seat.id, hoursAgo(GRACE_PERIOD_HOURS));
+
+  const revokesBefore = fake.requestCount(KAJABI_ROUTES.revokeOffer);
+  await unassignSeatViaUi(page, learner.email);
+
+  await expect(
+    page.getByText("This assignment can no longer be undone."),
+  ).toBeVisible();
+
+  const stillAssigned = await prisma.seat.findUniqueOrThrow({
+    where: { id: seat.id },
+  });
+  expect(stillAssigned.learnerId).toBe(learner.id);
+  expect(stillAssigned.assignedAt).not.toBeNull();
+  // The seat is refused before Kajabi is touched.
+  expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(revokesBefore);
+
+  // On a fresh render the control is gone entirely.
+  await page.reload();
+  await expect(
+    page.getByText(learner.email).filter({ visible: true }),
+  ).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: "Undo", exact: true }),
+  ).toHaveCount(0);
+  await expect(
+    page
+      .getByRole("row", { name: learner.email })
+      .getByText("Lifetime access", { exact: true }),
+  ).toBeVisible();
+});
 
 test("undoing from the learner page at the grace period boundary is blocked", async ({
   context,
@@ -318,121 +294,8 @@ test("deleting a learner whose seats are within grace releases them first", asyn
   await listPage.close();
 });
 
-test("deleting a learner with a seat past grace releases nothing", async ({
-  context,
-  page,
-  fake,
-}) => {
-  const {
-    course: expiredCourse,
-    learner,
-    organization,
-  } = await seedSeatFixture(fake, context);
-  const { course: freshCourse } = await seedGrantableCourse(fake, {
-    organizationId: organization.organization.id,
-    seats: 1,
-  });
-
-  const listPage = await context.newPage();
-  await listPage.goto("/dashboard/learners");
-  const row = listPage.getByRole("row", { name: learner.email });
-  await expect(row).toBeVisible();
-
-  await assignSeatViaUi(page, learner.id, expiredCourse.name);
-  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
-  await assignSeatViaUi(page, learner.id, freshCourse.name);
-  await expect(page.getByText("Seat assigned successfully")).toBeVisible();
-
-  const expiredSeat = await prisma.seat.findFirstOrThrow({
-    where: { courseId: expiredCourse.id },
-  });
-  const freshSeat = await prisma.seat.findFirstOrThrow({
-    where: { courseId: freshCourse.id },
-  });
-  await backdateSeatAssignment(expiredSeat.id, daysAgo(2));
-
-  await row.getByRole("button").click();
-  await listPage.getByRole("button", { name: "Continue" }).click();
-  await expect(
-    listPage.getByText(
-      "Cannot delete learner: one or more of their seats can no longer be undone.",
-    ),
-  ).toBeVisible();
-
-  // Fail-closed: the learner survives and *neither* seat was released, not even
-  // the one that was still inside its grace period.
-  expect(
-    await prisma.learner.findUnique({ where: { id: learner.id } }),
-  ).not.toBeNull();
-
-  for (const seatId of [expiredSeat.id, freshSeat.id]) {
-    const seat = await prisma.seat.findUniqueOrThrow({ where: { id: seatId } });
-    expect(seat.learnerId).toBe(learner.id);
-    expect(seat.assignedAt).not.toBeNull();
-  }
-
-  expect(fake.requestCount(KAJABI_ROUTES.revokeOffer)).toBe(0);
-
-  await listPage.close();
-});
-
 /**
- * Assignment claims the seat in the database before it calls Kajabi, so every
- * way that call can fail has to give the claim back. The two rows are the two
- * points the call can break: the grant itself, and the token every Kajabi call
- * needs before it.
- */
-const ASSIGNMENT_FAULT_CASES = [
-  {
-    title: "a failing Kajabi grant releases the seat it claimed",
-    route: KAJABI_ROUTES.grantOffer,
-    failures: 1,
-    message: /Failed to assign seat/i,
-    // The grant is reached, and is what fails.
-    grants: 1,
-  },
-  {
-    title: "a failing Kajabi token endpoint leaves no seat claimed",
-    // Every Kajabi call in the assignment needs a token, and the short-lived
-    // tokens armed in `beforeEach` guarantee the app asks for a new one.
-    route: KAJABI_ROUTES.token,
-    failures: 3,
-    message: /failed|went wrong/i,
-    // Nothing gets past the token, so the grant is never attempted.
-    grants: 0,
-  },
-] as const;
-
-for (const faultCase of ASSIGNMENT_FAULT_CASES) {
-  test(faultCase.title, async ({ context, page, fake }) => {
-    const { course, learner } = await seedSeatFixture(fake, context);
-
-    fake.failNext(faultCase.route, faultCase.failures);
-
-    await assignSeatViaUi(page, learner.id, course.name);
-    await expect(page.getByText(faultCase.message).first()).toBeVisible();
-
-    // Canary: with no request on the injected route the injection proved
-    // nothing, which for the token would mean the app is still holding a cached
-    // token from an earlier spec.
-    expect(fake.requestCount(faultCase.route)).toBeGreaterThan(0);
-    expect(fake.lastRequest(faultCase.route)?.injectedFailure).toBe(true);
-    expect(fake.requestCount(KAJABI_ROUTES.grantOffer)).toBe(faultCase.grants);
-
-    const seat = await prisma.seat.findFirstOrThrow({
-      where: { courseId: course.id },
-    });
-    expect(seat.learnerId).toBeNull();
-    expect(seat.assignedAt).toBeNull();
-    expect(await prisma.seat.count({ where: { learnerId: learner.id } })).toBe(
-      0,
-    );
-  });
-}
-
-/**
- * Stands apart from the fault matrix above: this is the one injected Kajabi
- * failure the app deliberately does not compensate for.
+ * The one Kajabi failure the app deliberately does not compensate for.
  */
 test("a failing Kajabi revoke frees the seat anyway", async ({
   context,

@@ -319,11 +319,16 @@ describe("sendTeamsCard", () => {
     );
   });
 
-  it("gives up after the timeout when the server never answers, so callers do not hang", async () => {
+  it("gives up after five seconds when the server never answers, so callers do not hang", async () => {
     const sockets = new Set<import("node:net").Socket>();
+    let connected: () => void = () => undefined;
+    const connection = new Promise<void>((resolve) => {
+      connected = resolve;
+    });
     const server = createServer((socket) => {
       sockets.add(socket);
       socket.on("error", () => undefined);
+      connected();
     });
     await new Promise<void>((resolve) =>
       server.listen(0, "127.0.0.1", resolve),
@@ -336,29 +341,42 @@ describe("sendTeamsCard", () => {
       .mockImplementation(
         () => undefined as unknown as ReturnType<typeof logger.error>,
       );
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    vi.spyOn(AbortSignal, "timeout").mockImplementation((ms) => {
+      const controller = new AbortController();
+      setTimeout(
+        () => controller.abort(new DOMException("timed out", "TimeoutError")),
+        ms,
+      );
+      return controller.signal;
+    });
 
-    const startedAt = Date.now();
-    await expect(
-      sendTeamsCard({
-        color: "attention",
-        title: "Alert",
-        summary: "Stalled endpoint",
-      }),
-    ).resolves.toBeUndefined();
-    const elapsed = Date.now() - startedAt;
+    let settled = false;
+    const sending = sendTeamsCard({
+      color: "attention",
+      title: "Alert",
+      summary: "Stalled endpoint",
+    }).finally(() => {
+      settled = true;
+    });
+    await connection;
+
+    await vi.advanceTimersByTimeAsync(4_999);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1);
+    await expect(sending).resolves.toBeUndefined();
+    vi.useRealTimers();
 
     for (const socket of sockets) socket.destroy();
     await new Promise<void>((resolve) => server.close(() => resolve()));
 
-    expect(elapsed).toBeGreaterThanOrEqual(4_500);
-    expect(elapsed).toBeLessThan(7_000);
     expect(errorSpy).toHaveBeenCalledWith(
       expect.stringContaining("Teams webhook request failed:"),
     );
     expect(errorSpy).not.toHaveBeenCalledWith(
       expect.stringContaining("secret"),
     );
-  }, 15_000);
+  });
 
   it("never logs the webhook URL when the value is not a valid URL", async () => {
     vi.stubEnv(

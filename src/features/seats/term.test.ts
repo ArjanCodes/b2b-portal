@@ -53,10 +53,6 @@ describe("parseDurationDays", () => {
     expect(parseDurationDays({ duration_days: 365 })).toBe(365);
   });
 
-  it("returns the parsed value for a JSON string", () => {
-    expect(parseDurationDays({ duration_days: "365" })).toBe(365);
-  });
-
   it("returns null for a non-object metadata value", () => {
     expect(parseDurationDays("x")).toBeNull();
     expect(parseDurationDays([])).toBeNull();

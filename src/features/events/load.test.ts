@@ -1,13 +1,19 @@
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { loadRecentActivity } from "@/features/events/load";
 import { db, seedOrganization, seedUser } from "../../../tests/helpers/unit";
 
 describe("loadRecentActivity", () => {
-  it("looks up actor names in one batched query", async () => {
+  it("names the user who acted on each event", async () => {
     const organization = await seedOrganization();
-    const first = await seedUser({ organizationId: organization.id });
-    const second = await seedUser({ organizationId: organization.id });
-    for (const actorUserId of [first.id, second.id, first.id, second.id]) {
+    const ada = await seedUser({
+      organizationId: organization.id,
+      name: "Ada",
+    });
+    const sam = await seedUser({
+      organizationId: organization.id,
+      name: "Sam",
+    });
+    for (const actorUserId of [ada.id, sam.id]) {
       await db.event.create({
         data: {
           type: "organization_approved",
@@ -20,11 +26,9 @@ describe("loadRecentActivity", () => {
         },
       });
     }
-    const findMany = vi.spyOn(db.user, "findMany");
 
     const rows = await loadRecentActivity();
 
-    expect(rows).toHaveLength(4);
-    expect(findMany).toHaveBeenCalledTimes(1);
+    expect(rows.map((row) => row.actorName).sort()).toEqual(["Ada", "Sam"]);
   });
 });

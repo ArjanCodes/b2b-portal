@@ -74,6 +74,33 @@ describe("createOrderAction", () => {
     expect(invoicesOf(organization)).toEqual([]);
   });
 
+  it("refuses an archived course", async () => {
+    await db.course.updateMany({ data: { archived: true } });
+    const { organization } = await signInAsMember();
+
+    const result = await createOrderAction(input);
+
+    expect(result.serverError).toBe("Course not found");
+    expect(invoicesOf(organization)).toEqual([]);
+  });
+
+  it.each([
+    "MANUAL",
+    "AUTOMATIC",
+  ] as const)("records the order with the organization's %s finalization policy", async (invoiceFinalizationPolicy) => {
+    const { organization } = await signInAsMember({
+      invoiceFinalizationPolicy,
+    });
+
+    await createOrderAction(input);
+
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toMatchObject([
+      { type: "order_placed", payload: { invoiceFinalizationPolicy } },
+    ]);
+  });
+
   it("resolves the promo discount server-side and ignores any client-supplied percentage", async () => {
     fake.stripe.seedPromotionCode({ code: "SAVE15", percentOff: 15 });
     const { organization } = await signInAsMember();

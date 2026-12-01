@@ -28,14 +28,7 @@ export type AssignedOutcome = Extract<
   { status: "assigned" }
 >;
 
-export type FailedOutcome = Extract<AssignmentOutcome, { status: "failed" }>;
-
 /** `outcomes.filter(isAssigned)` yields the assigned entries, already narrowed. */
 export const isAssigned = (
   outcome: AssignmentOutcome,
 ): outcome is AssignedOutcome => outcome.status === "assigned";
-
-/** `outcomes.filter(isFailed)` yields the failed entries, already narrowed. */
-export const isFailed = (
-  outcome: AssignmentOutcome,
-): outcome is FailedOutcome => outcome.status === "failed";
