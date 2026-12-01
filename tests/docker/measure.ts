@@ -47,6 +47,7 @@ type BuildRecord = {
   contextBytes: number | null;
   cachedSteps: string[];
   ranSteps: string[];
+  stepSeconds: Record<string, number | undefined>;
 };
 
 const builds: BuildRecord[] = [];
@@ -62,6 +63,7 @@ const parseBuildLog = (log: string) => {
   const names = new Map<string, string>();
   const cached = new Set<string>();
   const done = new Set<string>();
+  const seconds = new Map<string, number>();
   let contextBytes: number | null = null;
 
   for (const line of log.split("\n")) {
@@ -69,8 +71,11 @@ const parseBuildLog = (log: string) => {
     if (named) names.set(named[1], named[2]);
     const cachedLine = line.match(/^#(\d+) CACHED/);
     if (cachedLine) cached.add(cachedLine[1]);
-    const doneLine = line.match(/^#(\d+) DONE /);
-    if (doneLine) done.add(doneLine[1]);
+    const doneLine = line.match(/^#(\d+) DONE ([\d.]+)s/);
+    if (doneLine) {
+      done.add(doneLine[1]);
+      seconds.set(doneLine[1], Number(doneLine[2]));
+    }
     const context = line.match(/transferring context: ([\d.]+)(B|kB|MB|GB)/);
     if (context)
       contextBytes = Math.round(Number(context[1]) * UNITS[context[2]]);
@@ -85,6 +90,11 @@ const parseBuildLog = (log: string) => {
     contextBytes,
     cachedSteps: stepNames(cached),
     ranSteps: stepNames([...done].filter((id) => !cached.has(id))),
+    stepSeconds: Object.fromEntries(
+      [...done]
+        .filter((id) => !cached.has(id) && names.has(id))
+        .map((id) => [names.get(id), seconds.get(id)]),
+    ),
   };
 };
 
