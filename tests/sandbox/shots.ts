@@ -60,7 +60,7 @@ const main = async () => {
   const demo = await readyDemo();
   await mkdir(out, { recursive: true });
 
-  const files = new Map<string, string[]>();
+  const files = new Map<string, string>();
   const problems: string[] = [];
   let browser: Browser | undefined;
   try {
@@ -97,7 +97,7 @@ const main = async () => {
             `${slugOf(route)}--${viewport.name}--${theme}.png`,
           );
           await page.screenshot({ path: file, fullPage: true });
-          files.set(`${route}\0${viewport.name}\0${theme}`, [file]);
+          files.set(`${route}\0${viewport.name}\0${theme}`, file);
         }
         for (const offender of await findSidewaysOverflow(page)) {
           problems.push(`${route} at ${viewport.name}: ${offender}`);
