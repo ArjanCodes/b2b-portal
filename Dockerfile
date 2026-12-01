@@ -8,7 +8,7 @@ RUN corepack enable && corepack prepare pnpm@10.22.0 --activate
 FROM base AS deps
 WORKDIR /app
 COPY package.json pnpm-lock.yaml ./
-RUN pnpm install --frozen-lockfile
+RUN --mount=type=cache,id=pnpm-store,target=/pnpm/store pnpm install --frozen-lockfile --store-dir /pnpm/store
 COPY prisma ./prisma
 RUN pnpm run db:generate
 
