@@ -75,6 +75,30 @@ test("a direct load of a dialog route shows the dialog over its parent page", as
   }
 });
 
+test("Disable 2FA shows its toast after the button swaps to Enable 2FA", async ({
+  context,
+  page,
+}) => {
+  const org = await seedOrganization();
+  await prisma.user.update({
+    where: { id: org.admin.id },
+    data: { twoFactorEnabled: true, twoFactorSecret: "00".repeat(20) },
+  });
+  await prisma.session.updateMany({
+    where: { userId: org.admin.id },
+    data: { twoFactorVerified: true },
+  });
+  await context.addCookies([org.sessionCookie]);
+
+  await page.goto("/dashboard/profile");
+  await page.getByRole("button", { name: "Disable 2FA" }).click();
+
+  await expect(
+    page.getByText("Two factor authentication disabled"),
+  ).toBeVisible();
+  await expect(page.getByRole("button", { name: "Enable 2FA" })).toBeVisible();
+});
+
 test("Enable 2FA opens the setup dialog, and a reload keeps it open", async ({
   context,
   page,

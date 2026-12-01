@@ -256,3 +256,29 @@ test("a consumed invitation code cannot be replayed", async ({
 
   await replay.context.close();
 });
+
+test("resending and uninviting a pending invitation show their toasts", async ({
+  context,
+  page,
+}) => {
+  const organization = await seedOrganization();
+  const inviteeEmail = uniqueEmail();
+
+  await context.addCookies([organization.sessionCookie]);
+
+  await inviteThroughModal(page, {
+    name: "Pending Invitee",
+    email: inviteeEmail,
+  });
+  await expect(page.getByText("Member invited successfully")).toBeVisible();
+
+  await page.goto("/dashboard/organization/members");
+  const row = page.getByRole("row").filter({ hasText: inviteeEmail });
+
+  await row.getByRole("button", { name: "Resend invitation" }).click();
+  await expect(page.getByText("Invitation resent successfully")).toBeVisible();
+
+  await row.getByRole("button", { name: "Uninvite" }).click();
+  await expect(page.getByText("Invitation deleted successfully")).toBeVisible();
+  await expect(row).toHaveCount(0);
+});

@@ -1,9 +1,9 @@
 "use client";
 import { Loader2Icon } from "lucide-react";
 import { useAction } from "next-safe-action/hooks";
-import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { reinviteOrganizationMemberAction } from "@/features/organizations/actions/members";
+import { runWithFeedback } from "@/hooks/run-with-feedback";
 
 type Props = {
   email: string;
@@ -12,19 +12,13 @@ type Props = {
 export const ResendInvite = (props: Props) => {
   const { executeAsync, isExecuting } = useAction(
     reinviteOrganizationMemberAction,
-    {
-      onSuccess: () => {
-        toast.success("Invitation resent successfully");
-      },
-      onError: ({ error }) => {
-        toast.error(error.serverError || "Failed to resend invitation");
-      },
-    },
   );
 
-  const handleResend = async () => {
-    await executeAsync({ email: props.email });
-  };
+  const handleResend = () =>
+    runWithFeedback(() => executeAsync({ email: props.email }), {
+      successMessage: "Invitation resent successfully",
+      errorMessage: "Failed to resend invitation",
+    });
 
   return (
     <Button variant="outline" onClick={handleResend} disabled={isExecuting}>
