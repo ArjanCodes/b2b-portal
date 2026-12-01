@@ -22,7 +22,7 @@ ENV NEXT_TELEMETRY_DISABLED=1
 # Placeholder required because `next build` evaluates the env schema at build time.
 ENV DATABASE_URL="test"
 
-RUN pnpm build
+RUN --mount=type=cache,id=next-cache,target=/app/.next/cache pnpm build
 
 FROM base AS runner
 WORKDIR /app
