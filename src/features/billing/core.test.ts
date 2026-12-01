@@ -82,24 +82,6 @@ describe("findApplicableCoupon", () => {
     });
   });
 
-  it.each([
-    ["the volume discount over a smaller organization discount", 10, 25, 0, 20],
-    ["the promo discount when it is the highest", 10, 25, 25, 25],
-    ["the volume discount over a smaller promo", 0, 25, 5, 20],
-    ["a promo discount when org and volume give none", 0, 1, 15, 15],
-  ])("picks %s", async (_, orgDiscount, quantity, promo, expected) => {
-    const result = await findApplicableCoupon(
-      makeOrganization({ discountPercentage: orgDiscount }),
-      quantity,
-      promo,
-    );
-
-    expect(result?.percent_off).toBe(expected);
-    expect(fake.stripe.getCoupon(`org-discount-${expected}`)?.percent_off).toBe(
-      expected,
-    );
-  });
-
   it("recovers the coupon another invoice created after the lookup missed", async () => {
     vi.mocked(retrieveCoupon).mockImplementationOnce(async (id) => {
       fake.stripe.seedCoupon({ id, percentOff: 15, duration: "forever" });

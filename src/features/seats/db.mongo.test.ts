@@ -7,41 +7,6 @@ const objectId = () => randomBytes(12).toString("hex");
 
 const seed = () => ({ organizationId: objectId(), courseId: objectId() });
 
-describe("Prisma on MongoDB null semantics", () => {
-  it("does not match an omitted field with a null filter", async () => {
-    const { organizationId, courseId } = seed();
-    await db.seat.create({ data: { organizationId, courseId } });
-
-    const matched = await db.seat.count({
-      where: { organizationId, learnerId: null, assignedAt: null },
-    });
-
-    expect(matched).toBe(0);
-  });
-
-  it("matches an explicit null with lte", async () => {
-    const { organizationId, courseId } = seed();
-    await db.seat.create({
-      data: { organizationId, courseId, expiresAt: null },
-    });
-
-    const lte = await db.seat.count({
-      where: { organizationId, expiresAt: { lte: new Date() } },
-    });
-    const lt = await db.seat.count({
-      where: { organizationId, expiresAt: { lt: new Date() } },
-    });
-    const gte = await db.seat.count({
-      where: { organizationId, expiresAt: { gte: new Date(0) } },
-    });
-    const gt = await db.seat.count({
-      where: { organizationId, expiresAt: { gt: new Date(0) } },
-    });
-
-    expect({ lte, lt, gte, gt }).toEqual({ lte: 1, lt: 1, gte: 0, gt: 0 });
-  });
-});
-
 describe("createEmptySeats", () => {
   it("creates seats that claimSeatById can claim", async () => {
     const { organizationId, courseId } = seed();

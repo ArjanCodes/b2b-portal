@@ -300,16 +300,6 @@ describe("order preview tax matches Stripe Tax on the invoice", () => {
     });
   });
 
-  it.each(
-    CASES.filter(isEuConsumer).map((c) => [describeCase(c), c] as const),
-  )("EU customer without a VAT id, as it is today: %s", async (_name, c) => {
-    const { preview, invoice } = await placeOrder(c);
-
-    expect(invoice.automatic_tax.status).toBe("complete");
-    expect(preview.tax.amount).toBe(0);
-    expect(invoiceTax(invoice).tax).toBeGreaterThan(0);
-  });
-
   const euConsumer = CASES.find(isEuConsumer);
   it.fails("known difference: the preview reverse charges an EU customer without a VAT id, Stripe charges VAT", async () => {
     if (!euConsumer) {

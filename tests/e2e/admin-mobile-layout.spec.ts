@@ -3,6 +3,7 @@ import type { Page } from "@playwright/test";
 import type { FakeServices } from "../fakes/fake-services";
 import {
   disconnectTestDb,
+  findSidewaysOverflow,
   prisma,
   seedPendingOrganization,
   seedQuoteScenario,
@@ -12,54 +13,6 @@ import { expect, test } from "../helpers/fixtures";
 const DESKTOP = { width: 1440, height: 900 };
 const MOBILE = { width: 375, height: 667 };
 const SHOTS = process.env.SCROLL_SHOTS_DIR;
-
-async function sidewaysOverflow(page: Page) {
-  return page.evaluate(() => {
-    const offenders: string[] = [];
-    const root = document.documentElement;
-    if (root.scrollWidth > window.innerWidth) {
-      offenders.push(`page ${root.scrollWidth} > ${window.innerWidth}`);
-    }
-    const describe = (el: Element) =>
-      `${el.tagName}.${String(el.className).slice(0, 60)}`;
-    const clips = (el: Element) => getComputedStyle(el).overflowX !== "visible";
-    const clippingAncestor = (el: Element) => {
-      const position = getComputedStyle(el).position;
-      if (position === "fixed") {
-        return null;
-      }
-      let current =
-        position === "absolute"
-          ? (el as HTMLElement).offsetParent
-          : el.parentElement;
-      while (current && current !== document.body) {
-        if (clips(current)) {
-          return current;
-        }
-        current = current.parentElement;
-      }
-      return null;
-    };
-    for (const el of document.querySelectorAll("body *")) {
-      const r = el.getBoundingClientRect();
-      if (r.width === 0 || r.height === 0) {
-        continue;
-      }
-      const ancestor = clippingAncestor(el);
-      const bounds = ancestor
-        ? ancestor.getBoundingClientRect()
-        : { left: 0, right: window.innerWidth };
-      if (r.right > bounds.right + 1 || r.left < bounds.left - 1) {
-        offenders.push(
-          `${describe(el)} [${Math.round(r.left)}, ${Math.round(r.right)}] outside ${
-            ancestor ? describe(ancestor) : "viewport"
-          } [${Math.round(bounds.left)}, ${Math.round(bounds.right)}]`,
-        );
-      }
-    }
-    return offenders.slice(0, 8);
-  });
-}
 
 async function seedPopulatedAdmin(fake: FakeServices) {
   const scenario = await seedQuoteScenario(fake);
@@ -137,7 +90,7 @@ test("admin pages with rows do not scroll or clip sideways at desktop and mobile
         }
       }
       expect
-        .soft(await sidewaysOverflow(page), `${label} at ${name}`)
+        .soft(await findSidewaysOverflow(page), `${label} at ${name}`)
         .toEqual([]);
     }
   }

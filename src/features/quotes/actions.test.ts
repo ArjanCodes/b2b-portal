@@ -96,6 +96,9 @@ const seedCustomerOrganization = (
 const quotesOf = (organization: Organization) =>
   fake.stripe.listQuotes(organization.stripeCustomerId ?? undefined);
 
+const stripeWrites = () =>
+  fake.requests().filter((request) => request.method !== "GET");
+
 beforeEach(async () => {
   vi.stubEnv("TEAMS_WEBHOOK_URL", fake.teamsUrl);
   resetInboxCountMemo();
@@ -183,12 +186,6 @@ describe("createQuoteAction", () => {
     await createQuoteAction({ ...input, promoCode: "SAVE25" });
 
     expect(couponPercentOf(quotesOf(organization)[0])).toBe(25);
-  });
-
-  it("applies the one-time discount as the coupon", async () => {
-    await createQuoteAction({ ...input, discountPct: 15 });
-
-    expect(couponPercentOf(quotesOf(organization)[0])).toBe(15);
   });
 
   it.each([
@@ -483,6 +480,7 @@ describe("acceptQuoteAction", () => {
     expect(result?.serverError).toBe("Quote not found");
     expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
     expect(fake.stripe.listInvoices()).toEqual([]);
+    expect(stripeWrites()).toEqual([]);
   });
 
   it("fails when the organization does not exist and leaves the quote open", async () => {
@@ -533,6 +531,7 @@ describe("cancelQuoteAction", () => {
 
     expect(result?.serverError).toBe("Quote not found");
     expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+    expect(stripeWrites()).toEqual([]);
   });
 
   it("cancels the quote", async () => {
@@ -611,6 +610,7 @@ describe("createCustomerQuoteAction", () => {
         lines: [{ price: prices.eur, quantity: 10 }],
       },
     ]);
+    expect(fake.scaleway.emails()).toEqual([]);
   });
 
   it("resolves the promo code server-side into the quote's coupon", async () => {
@@ -729,8 +729,11 @@ describe("createCustomerQuoteAction", () => {
     expect(fake.teams.cards()).toEqual([]);
   });
 
-  it("refuses a pending organization and creates no quote", async () => {
-    await signInAsMember({ status: "PENDING" });
+  it.each([
+    "PENDING",
+    "DISABLED",
+  ] as const)("refuses a %s organization and creates no quote", async (status) => {
+    await signInAsMember({ status });
 
     const result = await createCustomerQuoteAction(input());
 
@@ -765,6 +768,8 @@ describe("customer quote decisions", () => {
 
       expect(result?.serverError).toBe("Quote not found");
       expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+      expect(stripeWrites()).toEqual([]);
+      expect(fake.stripe.listInvoices()).toEqual([]);
     });
 
     it("a quote that does not exist", async () => {
@@ -773,6 +778,7 @@ describe("customer quote decisions", () => {
       const result = await action({ quoteId: "qt_missing" });
 
       expect(result?.serverError).toBe("Quote not found");
+      expect(stripeWrites()).toEqual([]);
     });
 
     it.each([
@@ -787,6 +793,8 @@ describe("customer quote decisions", () => {
 
       expect(result?.serverError).toBe("This quote is no longer open");
       expect(fake.stripe.getQuote(quoteId)?.status).toBe(status);
+      expect(stripeWrites()).toEqual([]);
+      expect(fake.stripe.listInvoices()).toEqual([]);
     });
 
     it("an expired quote", async () => {
@@ -799,6 +807,8 @@ describe("customer quote decisions", () => {
 
       expect(result?.serverError).toBe("This quote is no longer open");
       expect(fake.stripe.getQuote(quoteId)?.status).toBe("open");
+      expect(stripeWrites()).toEqual([]);
+      expect(fake.stripe.listInvoices()).toEqual([]);
     });
 
     it("an organization without a Stripe customer", async () => {

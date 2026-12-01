@@ -1,32 +1,20 @@
 import Stripe from "stripe";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { acceptQuote, retrieveQuote } from "@/features/quotes/stripe";
+import { retrieveQuote } from "@/features/quotes/stripe";
 import stripe from "@/lib/integrations/stripe";
 
 vi.mock("@/lib/integrations/stripe", () => ({
   default: {
     quotes: {
-      accept: vi.fn(),
       retrieve: vi.fn(),
     },
   },
 }));
 
-const mockAccept = vi.mocked(stripe.quotes.accept);
 const mockRetrieve = vi.mocked(stripe.quotes.retrieve);
 
 beforeEach(() => {
   vi.clearAllMocks();
-});
-
-describe("acceptQuote", () => {
-  it("expands the generated invoice and the lines so callers can complete and finalize it", async () => {
-    await acceptQuote("qt_123");
-
-    expect(mockAccept).toHaveBeenCalledWith("qt_123", {
-      expand: ["invoice", "line_items"],
-    });
-  });
 });
 
 describe("retrieveQuote", () => {

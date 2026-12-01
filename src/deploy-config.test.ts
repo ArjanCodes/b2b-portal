@@ -25,3 +25,22 @@ test.each(
 )("%s does not set PORT, which Cloud Run reserves and rejects on deploy", (file) => {
   expect(readFileSync(join(root, file), "utf8")).not.toMatch(/^\s*PORT=/m);
 });
+
+test.each(
+  workflows,
+)("%s passes no build arguments to the image build, because production runs the image that was built for the devserver", (file) => {
+  expect(readFileSync(join(root, file), "utf8")).not.toMatch(
+    /build-args|--build-arg/,
+  );
+});
+
+test("the Dockerfile runs the Node major that .node-version gives CI", () => {
+  const major = readFileSync(join(root, ".node-version"), "utf8")
+    .trim()
+    .split(".")[0];
+  const image = readFileSync(join(root, "Dockerfile"), "utf8").match(
+    /node:(\d+)/,
+  );
+
+  expect(image?.[1]).toBe(major);
+});
