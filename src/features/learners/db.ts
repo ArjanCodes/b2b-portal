@@ -21,10 +21,6 @@ export const learnerApiSelect = Prisma.validator<Prisma.LearnerSelect>()({
   metadata: true,
 });
 
-export type LearnerApiPayload = Prisma.LearnerGetPayload<{
-  select: typeof learnerApiSelect;
-}>;
-
 export const getLearnersByOrganization = async (organizationId: string) => {
   return db.learner.findMany({
     where: { organizationId },

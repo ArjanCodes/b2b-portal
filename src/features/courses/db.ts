@@ -8,10 +8,6 @@ export const courseApiSelect = Prisma.validator<Prisma.CourseSelect>()({
   prices: { select: { amount: true, currency: true } },
 });
 
-export type CourseApiPayload = Prisma.CourseGetPayload<{
-  select: typeof courseApiSelect;
-}>;
-
 export const getCourseById = async (id: string) => {
   return db.course.findUnique({
     where: { id },
@@ -71,12 +67,6 @@ export const getCoursesWithAvailableSeats = async (organizationId: string) => {
   });
 };
 
-export const createCourse = async (data: Prisma.CourseCreateInput) => {
-  return db.course.create({
-    data,
-  });
-};
-
 export const updateCourseById = async (
   id: string,
   data: Prisma.XOR<Prisma.CourseUpdateInput, Prisma.CourseUncheckedUpdateInput>,
@@ -84,11 +74,5 @@ export const updateCourseById = async (
   return db.course.update({
     where: { id },
     data,
-  });
-};
-
-export const deleteCourseById = async (id: string) => {
-  return db.course.delete({
-    where: { id },
   });
 };

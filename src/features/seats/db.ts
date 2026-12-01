@@ -48,10 +48,6 @@ export const seatDetailSelect = Prisma.validator<Prisma.SeatSelect>()({
   assignedAt: true,
 });
 
-export type SeatDetail = Prisma.SeatGetPayload<{
-  select: typeof seatDetailSelect;
-}>;
-
 export const getSeatsByOrganization = async (organizationId: string) => {
   const seats = await db.seat.findMany({
     where: { organizationId },
