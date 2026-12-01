@@ -13,6 +13,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - Unit tests: `pnpm test` (Vitest, `src/**/*.test.ts` and `tests/fakes/**/*.test.ts`). No env needed: the run boots one in-memory MongoDB, and each test file gets its own database and its own Stripe, Kajabi and Scaleway fakes. Import `db` and `fake` from `tests/helpers/unit` to assert stored rows and fake state; it resets both before each test.
 - E2E: `pnpm test:e2e` (Playwright). Self-contained, but slow. CI runs the full suite.
 - Models: `pnpm test:models` model-checks seat claims and invoice fulfillment under every interleaving. Run it when you touch seats, Kajabi grants or the Stripe webhook; see `.agents/skills/verify-seat-fulfillment-model`.
+- Sandbox: `pnpm sandbox start|status|reset|stop` runs a seeded `next dev` copy of the app with fakes, no `.env` needed. To verify UI, use `pnpm sandbox:shots --out <abs dir> <route>...` for screenshots and `runFlow` from `tests/sandbox/flow.ts` for click-throughs, not fixed waits in `agent-browser`. See README.
 - Build: `pnpm build`. CI sets `DATABASE_URL=test` because the build reads env.
 - Image: `pnpm docker:measure` (needs Docker). It times cold and cached image builds and smoke-tests the image against an in-memory MongoDB and the fakes. Run it when you touch `Dockerfile` or `.dockerignore`. No CI job builds the image before a merge to `main`.
 - Maintenance scripts: `pnpm dev:scripts --env <file>`. The env file is required. They hit a real database, so ask first.

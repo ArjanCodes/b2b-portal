@@ -27,9 +27,8 @@ export const PORT_BLOCK: number | undefined = statSync(
   : undefined;
 
 /**
- * Linked worktrees get their own port block automatically. The environment
- * variables still win, and both the Playwright process and the web-server
- * wrapper inherit them, so the derived URLs stay consistent across processes.
+ * The environment variables win over the defaults. Both the Playwright process
+ * and the web-server wrapper inherit them, so the derived URLs stay consistent.
  */
 const portFromEnv = (name: string, fallback: number): number => {
   const raw = process.env[name];
