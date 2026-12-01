@@ -9,6 +9,7 @@ export type Demo = {
   databaseUrl: string;
   scenario: string;
   personas: Record<string, Persona>;
+  seeded: Record<string, string>;
 };
 
 export const readJson = async <T>(file: string): Promise<T | undefined> => {

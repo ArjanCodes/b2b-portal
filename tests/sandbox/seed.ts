@@ -35,13 +35,15 @@ export const seedScenario = async (
   ready: boolean,
 ): Promise<Demo> => {
   const seed = scenarioSeed(scenario);
+  const { personas, seeded } = await seed(fake);
   const demo: Demo = {
     ready,
     baseUrl: BASE_URL,
     fakeServicesUrl: FAKE_SERVICES_URL,
     databaseUrl: DATABASE_URL,
     scenario,
-    personas: await seed(fake),
+    personas,
+    seeded,
   };
   await writeDemo(demo);
   return demo;

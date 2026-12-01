@@ -26,6 +26,7 @@
     "typecheck": "tsc --noEmit",
     "audit": "pnpm audit --prod --audit-level=high",
     "sandbox": "tsx tests/sandbox/cli.ts",
+    "sandbox:shots": "tsx tests/sandbox/shots.ts",
     "db:generate": "prisma generate",
     "db:push": "prisma db push",
     "db:studio": "prisma studio",
