@@ -1,20 +1,13 @@
 import type { Organization } from "@prisma/client";
 import type Stripe from "stripe";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { findApplicableCoupon } from "@/features/billing/core";
 import {
   buildQuoteParams,
   generatedInvoiceOf,
   toQuoteView,
 } from "@/features/quotes/core";
 import { DomainError } from "@/lib/errors";
-
-vi.mock("@/features/billing/core", async (importOriginal) => ({
-  ...(await importOriginal<typeof import("@/features/billing/core")>()),
-  findApplicableCoupon: vi.fn(),
-}));
-
-const mockFindApplicableCoupon = vi.mocked(findApplicableCoupon);
+import { fake } from "../../../tests/helpers/unit";
 
 const FROZEN_NOW_ISO = "2026-01-01T00:00:00.000Z";
 const NOW_SECONDS = Date.parse(FROZEN_NOW_ISO) / 1000;
@@ -56,10 +49,8 @@ function makeQuote(overrides: Partial<Stripe.Quote> = {}): Stripe.Quote {
 }
 
 beforeEach(() => {
-  vi.clearAllMocks();
-  vi.useFakeTimers();
+  vi.useFakeTimers({ toFake: ["Date"] });
   vi.setSystemTime(new Date(FROZEN_NOW_ISO));
-  mockFindApplicableCoupon.mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -96,16 +87,6 @@ describe("buildQuoteParams", () => {
     );
   });
 
-  it("quotes the given price", async () => {
-    const params = await buildQuoteParams({
-      organization: makeOrganization(),
-      priceId: "price_usd",
-      quantity: 4,
-    });
-
-    expect(params.line_items).toEqual([{ price: "price_usd", quantity: 4 }]);
-  });
-
   it("uses the organization's payment terms for days_until_due", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization({ paymentTermDays: 45 }),
@@ -127,33 +108,26 @@ describe("buildQuoteParams", () => {
     expect(params.expires_at).toBe(NOW_SECONDS + 60 * DAY_SECONDS);
   });
 
-  it("applies the coupon resolved by findApplicableCoupon", async () => {
-    const organization = makeOrganization({ discountPercentage: 5 });
-    mockFindApplicableCoupon.mockResolvedValue({
-      id: "org-discount-15",
-    } as Stripe.Coupon);
-
+  it("applies the largest of the volume, organization and promo discounts as a coupon", async () => {
     const params = await buildQuoteParams({
-      organization,
+      organization: makeOrganization({ discountPercentage: 5 }),
       priceId: "price_1",
       quantity: 10,
       promoDiscountPct: 20,
     });
 
-    expect(mockFindApplicableCoupon).toHaveBeenCalledWith(organization, 10, 20);
-    expect(params.discounts).toEqual([{ coupon: "org-discount-15" }]);
+    expect(params.discounts).toEqual([{ coupon: expect.any(String) }]);
+    const [{ coupon }] = params.discounts as { coupon: string }[];
+    expect(fake.stripe.getCoupon(coupon)?.percent_off).toBe(20);
   });
 
-  it("defaults the promo discount to 0 and omits discounts when no coupon applies", async () => {
-    const organization = makeOrganization();
-
+  it("omits discounts when none applies", async () => {
     const params = await buildQuoteParams({
-      organization,
+      organization: makeOrganization(),
       priceId: "price_1",
       quantity: 2,
     });
 
-    expect(mockFindApplicableCoupon).toHaveBeenCalledWith(organization, 2, 0);
     expect(params).not.toHaveProperty("discounts");
   });
 

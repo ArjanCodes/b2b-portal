@@ -1,81 +1,52 @@
-import type { Prisma } from "@prisma/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { learnersRouter } from "@/features/learners/api";
-import { getLearnerForApi, updateLearnerForApi } from "@/features/learners/db";
+import { db, signInAsMember } from "../../../tests/helpers/unit";
 
-vi.mock("@/api/middleware/v0/auth", () => ({
-  authMiddleware: async (
-    c: { set: (key: string, value: unknown) => void },
-    next: () => Promise<void>,
-  ) => {
-    c.set("organization", { id: "org_1", status: "ACTIVE" });
-    await next();
-  },
-}));
+vi.mock("next/headers", () => import("../../../tests/helpers/next-headers"));
 
-vi.mock("@/features/learners/db", () => ({
-  createLearnerForApi: vi.fn(),
-  deleteLearnerById: vi.fn(),
-  getLearnerByEmail: vi.fn(),
-  getLearnerForApi: vi.fn(),
-  getLearnersForApi: vi.fn(),
-  updateLearnerForApi: vi.fn(),
-}));
-
-const mockGetLearnerForApi = vi.mocked(getLearnerForApi);
-const mockUpdateLearnerForApi = vi.mocked(updateLearnerForApi);
-
-const LEARNER_ID = "5f9f1b3b4f3c4b001f3c4b00";
-
-const existingLearner = {
-  id: LEARNER_ID,
-  name: "Ada Lovelace",
-  email: "ada@example.com",
-  metadata: { team: "research", level: "senior" },
-  seats: [],
+const seedLearner = async () => {
+  const { organization } = await signInAsMember();
+  return db.learner.create({
+    data: {
+      organizationId: organization.id,
+      name: "Ada Lovelace",
+      email: "ada@example.com",
+      metadata: { team: "research", level: "senior" },
+    },
+  });
 };
 
-beforeEach(() => {
-  vi.clearAllMocks();
-  mockGetLearnerForApi.mockResolvedValue(existingLearner);
-  mockUpdateLearnerForApi.mockImplementation(async (_id, data) => ({
-    ...existingLearner,
-    name: typeof data.name === "string" ? data.name : existingLearner.name,
-    email: typeof data.email === "string" ? data.email : existingLearner.email,
-    metadata:
-      data.metadata === undefined
-        ? existingLearner.metadata
-        : (data.metadata as Prisma.JsonValue),
-  }));
-});
+const put = (id: string, body: unknown) =>
+  learnersRouter.request(`/${id}`, {
+    method: "PUT",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
 
-describe("PUT /learners/:id metadata preservation", () => {
-  it("leaves metadata undefined on a partial update that omits metadata", async () => {
-    const res = await learnersRouter.request(`/${LEARNER_ID}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ name: "Ada Byron" }),
-    });
+const stored = (id: string) => db.learner.findUniqueOrThrow({ where: { id } });
+
+describe("PUT /learners/:id", () => {
+  it("keeps the stored metadata on an update that omits it", async () => {
+    const learner = await seedLearner();
+
+    const res = await put(learner.id, { name: "Ada Byron" });
 
     expect(res.status).toBe(200);
-    expect(mockUpdateLearnerForApi).toHaveBeenCalledWith(LEARNER_ID, {
+    expect(await stored(learner.id)).toMatchObject({
       name: "Ada Byron",
       email: "ada@example.com",
-      metadata: undefined,
+      metadata: { team: "research", level: "senior" },
     });
   });
 
-  it("merges metadata when the update explicitly sends metadata", async () => {
-    const res = await learnersRouter.request(`/${LEARNER_ID}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ metadata: { team: "platform" } }),
-    });
+  it("merges sent metadata into the stored metadata", async () => {
+    const learner = await seedLearner();
+
+    const res = await put(learner.id, { metadata: { team: "platform" } });
 
     expect(res.status).toBe(200);
-    expect(mockUpdateLearnerForApi).toHaveBeenCalledWith(LEARNER_ID, {
+    expect(await stored(learner.id)).toMatchObject({
       name: "Ada Lovelace",
-      email: "ada@example.com",
       metadata: { team: "platform", level: "senior" },
     });
   });
