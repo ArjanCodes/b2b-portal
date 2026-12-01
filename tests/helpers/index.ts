@@ -50,6 +50,7 @@ export {
   seedOrganization,
   seedPendingOrganization,
 } from "./organizations";
+export { findUnnamedControls, measureVisualRules } from "./page-checks";
 export {
   holdQuotePdf,
   type QuoteScenario,
