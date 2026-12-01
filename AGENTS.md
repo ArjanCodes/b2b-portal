@@ -39,5 +39,5 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 
 - `quality.yaml`: lint, typecheck, unit tests, build and e2e on every PR and push to `main`.
 - `devserver.yaml`: every push to `main` builds a Docker image and deploys the devserver to Cloud Run.
-- `release.yaml`: publishing a GitHub release deploys production to Cloud Run.
+- `release.yaml`: publishing a GitHub release deploys production to Cloud Run. It copies the devserver image of the release commit and builds from source only when that image is missing. So the image build must take no input that differs per environment: no build arguments, and all config at runtime.
 - Agents never deploy, publish releases or push to `main` by hand.
