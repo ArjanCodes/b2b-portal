@@ -1,4 +1,4 @@
-import type { Browser, BrowserContext, Page } from "@playwright/test";
+import type { Browser, BrowserContext, Page, Response } from "@playwright/test";
 import type { VIEWPORTS } from "../helpers/scroll";
 import { type Demo, readDemo } from "./demo";
 
@@ -68,10 +68,14 @@ export const settle = async (page: Page): Promise<void> => {
   await page.evaluate(() => document.fonts.ready);
 };
 
-export const visit = async (page: Page, route: string): Promise<void> => {
-  await page.goto(route);
+export const visit = async (
+  page: Page,
+  route: string,
+): Promise<Response | null> => {
+  const response = await page.goto(route);
   await page.addStyleTag({ content: HIDE_DEV_TOOLS });
   await settle(page);
+  return response;
 };
 
 const nextFrames = (page: Page) =>
