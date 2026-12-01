@@ -50,3 +50,4 @@ CODE_REVIEW.md
 # agent local files
 .claude/settings.local.json
 .claude/worktrees/
+tests/docker/results/
