@@ -1,6 +1,6 @@
 import { expect, type Page } from "@playwright/test";
 
-const VIEWPORTS = [
+export const VIEWPORTS = [
   { name: "desktop", width: 1440, height: 900 },
   { name: "mobile", width: 375, height: 667 },
 ];

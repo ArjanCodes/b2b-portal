@@ -21,7 +21,12 @@ export type Persona = {
   landing: string;
 };
 
-type Scenario = (fake: FakeServices) => Promise<Record<string, Persona>>;
+type Seeded = {
+  personas: Record<string, Persona>;
+  seeded: Record<string, string>;
+};
+
+type Scenario = (fake: FakeServices) => Promise<Seeded>;
 
 const persona = (
   email: string,
@@ -80,7 +85,7 @@ const EUR_PRICES: BaseCoursePrices = {
 const seedBase = async (
   fake: FakeServices,
   prices: BaseCoursePrices,
-): Promise<Record<string, Persona>> => {
+): Promise<Seeded> => {
   const sysadmin = withCustomer(
     fake,
     await seedSysAdmin({
@@ -205,7 +210,7 @@ const seedBase = async (
     }),
   );
 
-  return {
+  const personas = {
     sysadmin: persona(
       "sysadmin@sandbox.test",
       sysadmin.password,
@@ -221,6 +226,18 @@ const seedBase = async (
       "/dashboard",
     ),
   };
+  return {
+    personas,
+    seeded: {
+      organizationId,
+      designerCourseId: designer.course.id,
+      architectureCourseId: architecture.course.id,
+      laraLearnerId: learners[0].id,
+      leoLearnerId: learners[1].id,
+      quoteId,
+      paidInvoiceId,
+    },
+  };
 };
 
 const seedDefault: Scenario = (fake) => seedBase(fake, EUR_PRICES);
@@ -234,7 +251,7 @@ const GLOBEX_BILLING_ADDRESS = {
 };
 
 const seedCurrency: Scenario = async (fake) => {
-  const personas = await seedBase(fake, {
+  const base = await seedBase(fake, {
     ...EUR_PRICES,
     designer: [DESIGNER_EUR_PRICE, { amount: 149_900, currency: "usd" }],
   });
@@ -263,8 +280,16 @@ const seedCurrency: Scenario = async (fake) => {
   });
 
   return {
-    ...personas,
-    globex: persona("owner@globex.test", globex.password, globex, "/dashboard"),
+    personas: {
+      ...base.personas,
+      globex: persona(
+        "owner@globex.test",
+        globex.password,
+        globex,
+        "/dashboard",
+      ),
+    },
+    seeded: { ...base.seeded, globexOrganizationId: globex.organization.id },
   };
 };
 

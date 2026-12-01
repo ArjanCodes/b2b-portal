@@ -46,11 +46,19 @@ pnpm sandbox reset [scenario] # empty the database and seed a scenario (default:
 pnpm sandbox stop             # stop the app, the fakes and the database
 ```
 
-The details are in `.sandbox/demo.json`: the app URL, the fake services URL, the database URL and one entry per persona. Each persona has an email, a password, a session cookie and a landing page. The log is in `.sandbox/sandbox.log`.
+The details are in `.sandbox/demo.json`: the app URL, the fake services URL, the database URL, one entry per persona and the `seeded` ids (organization, courses, learners, quote, invoice). Each persona has an email, a password, a session cookie and a landing page. The log is in `.sandbox/sandbox.log`. The sandbox stops itself after 30 minutes without a request; set `SANDBOX_IDLE_MINUTES` to change that.
 
 The app listens on `127.0.0.1` only. The sandbox refuses to start if `next dev` blocks its own assets for the app URL, because pages do not hydrate then.
 
-The app runs on port 3200, the fakes on 3202 and MongoDB on 27022. Set `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` or `SANDBOX_MONGO_PORT` to run a second sandbox from another worktree.
+In the main checkout the app runs on port 3200, the fakes on 3202 and MongoDB on 27022. A linked git worktree gets its own block of ports from a hash of its path, for the sandbox and for `pnpm test:e2e`, so worktrees never share a server. `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_MONGO_PORT` override the sandbox ports.
+
+To look at pages, take screenshots at desktop (1440x900) and mobile (375x667) size in light and dark, as one persona:
+
+```bash
+pnpm sandbox:shots --out /abs/dir [--persona owner] /dashboard /dashboard/learners
+```
+
+It waits until each page has hydrated and shows no skeleton, expands the inner scroll area so the screenshot holds the whole page, and exits 1 when a page scrolls sideways or redirects. For a click-through, write a short Playwright script with `runFlow` from `tests/sandbox/flow.ts` in `.sandbox/flows/`. It gives a logged-in page, a `shot()` helper and a video.
 
 The `default` scenario seeds these personas. All of them use the password `Sandbox-Passw0rd!`.
 
@@ -210,7 +218,7 @@ Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck`
 
 The end-to-end suite needs no `.env` and no external services. `tests/setup/server.ts`
 boots an in-memory MongoDB replica set, runs `prisma db push`, builds the app and
-serves the production build on port 3100 with dummy secrets from
+serves the production build on port 3100 (a linked worktree uses its own port block) with dummy secrets from
 `tests/setup/sandbox.ts`. First run downloads a `mongod` binary and the Chromium
 build (`pnpm exec playwright install chromium`); after that it is offline.
 

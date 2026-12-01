@@ -3,6 +3,7 @@
   "entry": [
     "src/scripts/*.ts",
     "tests/sandbox/daemon.ts",
+    "tests/sandbox/flow.ts",
     "tests/setup/server.ts"
   ],
   "ignoreDependencies": ["@react-email/ui"],

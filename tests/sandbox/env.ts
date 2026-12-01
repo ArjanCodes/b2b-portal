@@ -6,9 +6,20 @@ const portFromEnv = (name: string, fallback: number): number => {
   return raw ? Number.parseInt(raw, 10) : fallback;
 };
 
-export const MONGO_PORT = portFromEnv("SANDBOX_MONGO_PORT", e2e.MONGO_PORT + 1);
-export const APP_PORT = portFromEnv("SANDBOX_APP_PORT", e2e.APP_PORT + 100);
-export const FAKE_PORT = portFromEnv("SANDBOX_FAKE_PORT", e2e.FAKE_PORT + 100);
+const block = e2e.PORT_BLOCK;
+
+export const MONGO_PORT = portFromEnv(
+  "SANDBOX_MONGO_PORT",
+  block === undefined ? e2e.MONGO_PORT + 1 : block + 10,
+);
+export const APP_PORT = portFromEnv(
+  "SANDBOX_APP_PORT",
+  block === undefined ? e2e.APP_PORT + 100 : block + 11,
+);
+export const FAKE_PORT = portFromEnv(
+  "SANDBOX_FAKE_PORT",
+  block === undefined ? e2e.FAKE_PORT + 100 : block + 12,
+);
 
 export const MONGO_REPLICA_SET = e2e.MONGO_REPLICA_SET;
 export const MONGO_DB_NAME = "b2b_portal_sandbox";

@@ -11,11 +11,13 @@ import {
   BASE_URL,
   DATABASE_URL,
   DEFAULT_SCENARIO,
+  DEMO_FILE,
   FAKE_PORT,
   LOGIN_URL,
   MONGO_DB_NAME,
   MONGO_PORT,
   MONGO_REPLICA_SET,
+  PID_FILE,
   RESET_FILE,
   sandboxEnv,
   targetSandboxDatabase,
@@ -23,6 +25,11 @@ import {
 
 const env = { ...process.env, ...sandboxEnv, NEXT_TELEMETRY_DISABLED: "1" };
 const log = (message: string) => console.log(`[sandbox] ${message}`);
+
+const startedAt = Date.now();
+const IDLE_MS = Number(process.env.SANDBOX_IDLE_MINUTES ?? 30) * 60_000;
+const IDLE_CHECK_MS = 30_000;
+let lastActivityAt = Date.now();
 
 let replSet: MongoMemoryReplSet | undefined;
 let fake: FakeServices | undefined;
@@ -65,7 +72,7 @@ const waitForApp = async () => {
       const response = await fetch(LOGIN_URL);
       if (response.status === 200) return;
     } catch {}
-    await sleep(500);
+    await sleep(100);
   }
 };
 
@@ -80,27 +87,9 @@ const assertDevAssetsAllowed = async () => {
   }
 };
 
-const main = async () => {
-  log(`starting MongoDB replica set on port ${MONGO_PORT}`);
-  replSet = await MongoMemoryReplSet.create({
-    replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: MONGO_DB_NAME },
-    instanceOpts: [{ port: MONGO_PORT }],
-  });
-
-  log(`pushing the Prisma schema to ${DATABASE_URL}`);
-  await run("pnpm", ["exec", "prisma", "db", "push", "--skip-generate"]);
-
-  log(`starting fake services on port ${FAKE_PORT}`);
-  fake = new FakeServices({ port: FAKE_PORT });
-  await fake.start();
-
-  log(`seeding the ${DEFAULT_SCENARIO} scenario`);
-  targetSandboxDatabase();
-  const { seedScenario } = await import("./seed");
-  const demo = await seedScenario(fake, DEFAULT_SCENARIO, false);
-
+const startApp = () => {
   log(`starting next dev on port ${APP_PORT}`);
-  app = spawn(
+  const child = spawn(
     process.execPath,
     [
       path.resolve("node_modules/next/dist/bin/next"),
@@ -111,16 +100,69 @@ const main = async () => {
       "-p",
       String(APP_PORT),
     ],
-    { env, stdio: "inherit" },
+    { env, stdio: ["ignore", "pipe", "pipe"] },
   );
-  app.on("exit", (code) => {
+  const forward = (stream: NodeJS.ReadableStream, target: NodeJS.WriteStream) =>
+    stream.on("data", (chunk: Buffer) => {
+      lastActivityAt = Date.now();
+      target.write(chunk);
+    });
+  if (child.stdout) forward(child.stdout, process.stdout);
+  if (child.stderr) forward(child.stderr, process.stderr);
+  child.on("exit", (code) => {
     log(`next dev exited with ${code}`);
     void shutdown(code ?? 1);
   });
+  return child;
+};
 
-  await waitForApp();
+const bootData = async () => {
+  log(`starting MongoDB replica set on port ${MONGO_PORT}`);
+  const mongo = MongoMemoryReplSet.create({
+    replSet: { name: MONGO_REPLICA_SET, count: 1, dbName: MONGO_DB_NAME },
+    instanceOpts: [{ port: MONGO_PORT }],
+  });
+
+  log(`starting fake services on port ${FAKE_PORT}`);
+  fake = new FakeServices({ port: FAKE_PORT });
+  const fakeStarted = fake.start();
+
+  replSet = await mongo;
+  log("MongoDB is up");
+
+  log(`pushing the Prisma schema to ${DATABASE_URL}`);
+  await run("pnpm", ["exec", "prisma", "db", "push", "--skip-generate"]);
+  await fakeStarted;
+
+  log(`seeding the ${DEFAULT_SCENARIO} scenario`);
+  targetSandboxDatabase();
+  const { seedScenario } = await import("./seed");
+  const demo = await seedScenario(fake, DEFAULT_SCENARIO, false);
+  log("seed done");
+  return demo;
+};
+
+const stopWhenIdle = () => {
+  setInterval(() => {
+    const idleMs = Date.now() - lastActivityAt;
+    if (idleMs < IDLE_MS) return;
+    log(`idle for ${Math.round(idleMs / 60_000)} min, stopping`);
+    void Promise.all([
+      rm(DEMO_FILE, { force: true }),
+      rm(PID_FILE, { force: true }),
+    ]).then(() => shutdown(0));
+  }, IDLE_CHECK_MS).unref();
+};
+
+const main = async () => {
+  app = startApp();
+  const appReady = waitForApp().then(() => log("app answers"));
+  const [demo] = await Promise.all([bootData(), appReady]);
   await assertDevAssetsAllowed();
   await writeDemo({ ...demo, ready: true });
+  lastActivityAt = Date.now();
+  stopWhenIdle();
+  log(`ready in ${((Date.now() - startedAt) / 1000).toFixed(1)} s`);
   log(`ready at ${demo.baseUrl}`);
 };
 
@@ -129,11 +171,13 @@ let resets = Promise.resolve();
 const reset = async () => {
   const request = await readJson<ResetRequest>(RESET_FILE);
   if (!request || request.error || !fake) return;
+  lastActivityAt = Date.now();
   try {
     log(`resetting to the ${request.scenario} scenario`);
     const { resetToScenario } = await import("./seed");
     await resetToScenario(fake, request.scenario);
     await rm(RESET_FILE, { force: true });
+    lastActivityAt = Date.now();
     log("reset done");
   } catch (error) {
     log(`reset failed: ${error}`);
