@@ -1,0 +1,21 @@
+language js
+
+`useAction($action, $options)` as $call where {
+  $options <: r"(?s).*\bon(?:Success|Error|Settled)\b.*",
+  not $filename <: r".*src/hooks/.*",
+  not $filename <: r".*src/components/admin/impersonation/end\.tsx$",
+  not $filename <: r".*src/components/ui/avatar-menu\.tsx$",
+  not $filename <: r".*src/components/ui/bulk-upload-form\.tsx$",
+  not $filename <: r".*src/features/account/components/onboarding-form\.tsx$",
+  not $filename <: r".*src/features/account/components/two-factor-auth/enable\.tsx$",
+  not $filename <: r".*src/features/auth/components/resend-verification-code\.tsx$",
+  not $filename <: r".*src/features/auth/components/two-factor-logout-button\.tsx$",
+  not $filename <: r".*src/features/orders/components/order-form-provider\.tsx$",
+  not $filename <: r".*src/features/organizations/components/admin-org-users/reinvite\.tsx$",
+  not $filename <: r".*src/features/organizations/components/admin-org-users/reset-password\.tsx$",
+  not $filename <: r".*src/features/organizations/components/api-key/generate\.tsx$",
+  not $filename <: r".*src/features/organizations/components/api-key/regenerate\.tsx$",
+  not $filename <: r".*src/features/organizations/components/billing-currency\.tsx$",
+  not $filename <: r".*src/features/quotes/components/create\.tsx$",
+  register_diagnostic(span=$call, message="Do not pass onSuccess, onError or onSettled to useAction. next-safe-action runs them in an effect, which never runs when the action's revalidation unmounts this component. Use useConfirmAction, useActionForm or runWithFeedback from '@/hooks'.", severity="error")
+}
