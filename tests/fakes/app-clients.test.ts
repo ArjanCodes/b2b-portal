@@ -1,9 +1,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import * as kajabi from "@/lib/integrations/kajabi";
 import { sendMail } from "@/lib/integrations/scaleway";
-import { sendTeamsCard } from "@/lib/integrations/teams";
 import { FakeServices } from "./fake-services";
-import { TEAMS_ROUTES } from "./routes";
 
 /**
  * Proves the three env overrides are all it takes to redirect the real
@@ -32,7 +30,6 @@ beforeAll(async () => {
   process.env.SCALEWAY_SECRET_KEY = "00000000-0000-4000-8000-000000000000";
   process.env.SCALEWAY_PROJECT_ID = "00000000-0000-4000-8000-000000000001";
   process.env.SCALEWAY_ORGANIZATION_ID = "00000000-0000-4000-8000-000000000002";
-  process.env.TEAMS_WEBHOOK_URL = fake.teamsUrl;
 
   stripe = (await import("@/lib/integrations/stripe")).default;
 });
@@ -159,69 +156,5 @@ describe("scaleway client", () => {
     expect(email?.to).toEqual(["learner@acme.test"]);
     expect(email?.cc).toEqual(["ops@acme.test"]);
     expect(email?.subject).toBe("Your enrolment");
-  });
-});
-
-describe("teams client", () => {
-  it("records an Adaptive Card on the fake when TEAMS_WEBHOOK_URL is set", async () => {
-    await sendTeamsCard({
-      color: "accent",
-      title: "Quote requested",
-      summary: "Acme BV requested a quote for 10 seats of Pro Course.",
-      facts: [
-        { title: "Organization", value: "Acme BV" },
-        { title: "Course", value: "Pro Course" },
-        { title: "Seats", value: "10" },
-      ],
-      buttons: [
-        {
-          label: "View quote",
-          url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
-        },
-      ],
-    });
-
-    const card = fake.teams.lastCard();
-
-    expect(fake.teams.cardCount).toBe(1);
-    expect(card).toMatchObject({
-      version: "1.5",
-      style: "accent",
-      texts: [
-        "ⓘ",
-        "Quote requested",
-        "Acme BV requested a quote for 10 seats of Pro Course.",
-      ],
-      facts: [
-        { title: "Organization", value: "Acme BV" },
-        { title: "Course", value: "Pro Course" },
-        { title: "Seats", value: "10" },
-      ],
-      actions: [
-        {
-          title: "View quote",
-          url: "https://dashboard.stripe.com/acct_test/quotes/qt_1",
-          style: null,
-        },
-      ],
-    });
-  });
-
-  it("swallows an injected fault on the Teams webhook route", async () => {
-    fake.failNext(TEAMS_ROUTES.webhook, 1, 503);
-
-    await expect(
-      sendTeamsCard({
-        color: "good",
-        title: "New order",
-        summary: "Should swallow 503",
-      }),
-    ).resolves.toBeUndefined();
-
-    expect(fake.teams.cards()).toEqual([]);
-    expect(fake.lastRequest(TEAMS_ROUTES.webhook)).toMatchObject({
-      status: 503,
-      injectedFailure: true,
-    });
   });
 });

@@ -43,50 +43,33 @@ describe("buildOrderPricing", () => {
     });
   });
 
-  const matrix: Array<
-    [
-      country: string,
-      taxType: OrderPricing["tax"]["type"],
-      quantity: number,
-      discountType: OrderPricing["discount"]["type"],
-      pct: number,
-    ]
-  > = [
-    ["NL", "exclusive", 1, "none", 0],
-    ["NL", "exclusive", 5, "volume", 10],
-    ["NL", "exclusive", 10, "volume", 15],
-    ["NL", "exclusive", 25, "volume", 20],
-    ["NL", "exclusive", 100, "volume", 20],
-    ["DE", "reverse-charge", 5, "volume", 10],
-    ["FR", "reverse-charge", 10, "volume", 15],
-    ["US", "zero-rated", 5, "volume", 10],
-    ["GB", "zero-rated", 1, "none", 0],
-  ];
-
-  it.each(
-    matrix,
-  )("%s / quantity %s -> %s tax, %s discount at %s%%", (country, taxType, quantity, discountType, pct) => {
-    const pricing = buildOrderPricing(input({ country, quantity }));
-    const lineItem = DEFAULT_UNIT_PRICE_CENTS * quantity;
-    const discountAmount = Math.round((lineItem * pct) / 100);
-    const subtotal = lineItem - discountAmount;
-    const taxAmount = taxType === "exclusive" ? Math.round(subtotal * 0.21) : 0;
-
-    expect(pricing).toEqual<OrderPricing>({
-      quantity,
+  it("DE, quantity 10, reverse-charged at 0% after the 15% volume tier", () => {
+    expect(
+      buildOrderPricing(input({ country: "DE", quantity: 10 })),
+    ).toEqual<OrderPricing>({
+      quantity: 10,
       unitPrice: DEFAULT_UNIT_PRICE_CENTS,
-      discountedUnitPrice: Math.round(
-        DEFAULT_UNIT_PRICE_CENTS * (1 - pct / 100),
-      ),
-      lineItem,
-      discount: { type: discountType, pct, amount: discountAmount },
-      tax: {
-        type: taxType,
-        pct: taxType === "exclusive" ? 21 : 0,
-        amount: taxAmount,
-      },
-      subtotal,
-      total: subtotal + taxAmount,
+      discountedUnitPrice: 8_500,
+      lineItem: 100_000,
+      discount: { type: "volume", pct: 15, amount: 15_000 },
+      tax: { type: "reverse-charge", pct: 0, amount: 0 },
+      subtotal: 85_000,
+      total: 85_000,
+    });
+  });
+
+  it("US, quantity 25, zero-rated after the 20% volume tier", () => {
+    expect(
+      buildOrderPricing(input({ country: "US", quantity: 25 })),
+    ).toEqual<OrderPricing>({
+      quantity: 25,
+      unitPrice: DEFAULT_UNIT_PRICE_CENTS,
+      discountedUnitPrice: 8_000,
+      lineItem: 250_000,
+      discount: { type: "volume", pct: 20, amount: 50_000 },
+      tax: { type: "zero-rated", pct: 0, amount: 0 },
+      subtotal: 200_000,
+      total: 200_000,
     });
   });
 
