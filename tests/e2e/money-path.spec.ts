@@ -235,9 +235,8 @@ test("an approved admin orders seats, is invoiced, and gets the seats on fulfill
 });
 
 /**
- * Every volume tier plus the quantity just below it. The just-below rows are
- * the ones that catch an off-by-one in the tier boundaries, since a `>` instead
- * of `>=` would still leave the on-threshold rows passing.
+ * The tier boundaries belong to the unit tests of the pricing rules. These two
+ * rows only prove the preview recomputes as the quantity changes.
  */
 const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   {
@@ -248,46 +247,6 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
     taxLabel: "Tax (21%)",
     tax: "€210.00",
     total: "€1,210.00",
-  },
-  {
-    quantity: 5,
-    lineItemLabel: ", 5 seats (excl. tax)",
-    lineItem: "€1,250.00",
-    discount: { label: "Volume Discount (10%)", amount: "-€125.00" },
-    subtotal: "€1,125.00",
-    taxLabel: "Tax (21%)",
-    tax: "€236.25",
-    total: "€1,361.25",
-  },
-  {
-    quantity: 9,
-    lineItemLabel: ", 9 seats (excl. tax)",
-    lineItem: "€2,250.00",
-    discount: { label: "Volume Discount (10%)", amount: "-€225.00" },
-    subtotal: "€2,025.00",
-    taxLabel: "Tax (21%)",
-    tax: "€425.25",
-    total: "€2,450.25",
-  },
-  {
-    quantity: 10,
-    lineItemLabel: ", 10 seats (excl. tax)",
-    lineItem: "€2,500.00",
-    discount: { label: "Volume Discount (15%)", amount: "-€375.00" },
-    subtotal: "€2,125.00",
-    taxLabel: "Tax (21%)",
-    tax: "€446.25",
-    total: "€2,571.25",
-  },
-  {
-    quantity: 24,
-    lineItemLabel: ", 24 seats (excl. tax)",
-    lineItem: "€6,000.00",
-    discount: { label: "Volume Discount (15%)", amount: "-€900.00" },
-    subtotal: "€5,100.00",
-    taxLabel: "Tax (21%)",
-    tax: "€1,071.00",
-    total: "€6,171.00",
   },
   {
     quantity: 25,
@@ -301,7 +260,7 @@ const VOLUME_TIER_CASES: ({ quantity: number } & BreakdownExpectation)[] = [
   },
 ];
 
-test("editing the quantity walks the price preview through every volume tier", async ({
+test("editing the quantity updates the price preview", async ({
   context,
   fake,
   page,
@@ -324,67 +283,33 @@ test("editing the quantity walks the price preview through every volume tier", a
 });
 
 /**
- * Tax regimes. Only NL is charged VAT; the other two are zero, but they are
- * zero for different reasons and the breakdown has to say which: an EU buyer
- * outside NL is reverse-charged (the invoice must state it), a buyer outside
- * the EU is zero-rated. The tax label below is what tells the two apart, on top
- * of the `(excl. tax)` suffix that NL alone carries on the line item.
+ * The rates and labels of each tax regime belong to the unit tests. This proves
+ * the order page takes the regime from the Stripe customer's country: a German
+ * buyer is reverse-charged, without the `(excl. tax)` suffix NL carries.
  */
-const TAX_REGIME_CASES = [
-  {
-    name: "NL charges 21% VAT on the discounted subtotal",
-    country: "NL",
-    countryName: "Netherlands",
-    lineItemSuffix: " (excl. tax)",
-    taxLabel: "Tax (21%)",
-    tax: "€105.00",
-    total: "€605.00",
-  },
-  {
-    name: "another EU country is reverse-charged at zero",
-    country: "DE",
-    countryName: "Germany",
-    lineItemSuffix: "",
+test("the order page applies the tax regime of the customer's country", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const seeded = await seedOrderableCourse(fake, { country: "DE" });
+
+  await context.addCookies([seeded.sessionCookie]);
+  await page.goto(seeded.orderUrl);
+
+  await expect(page.getByLabel("Number of seats")).toHaveValue("2");
+
+  await expectBreakdown(page, seeded.course.id, {
+    lineItemLabel: `${seeded.course.name}, 2 seats`,
+    lineItem: "€500.00",
+    subtotal: "€500.00",
     taxLabel: "Reverse charge (VAT 0%)",
     tax: "€0.00",
     total: "€500.00",
-  },
-  {
-    name: "a country outside the EU is zero-rated",
-    country: "US",
-    countryName: "United States",
-    lineItemSuffix: "",
-    taxLabel: "Zero-rated (VAT 0%)",
-    tax: "€0.00",
-    total: "€500.00",
-  },
-];
-
-for (const regime of TAX_REGIME_CASES) {
-  test(`tax regime: ${regime.name}`, async ({ context, fake, page }) => {
-    const seeded = await seedOrderableCourse(fake, {
-      country: regime.country,
-    });
-
-    await context.addCookies([seeded.sessionCookie]);
-    await page.goto(seeded.orderUrl);
-
-    await expect(page.getByLabel("Number of seats")).toHaveValue("2");
-
-    await expectBreakdown(page, seeded.course.id, {
-      lineItemLabel: `${seeded.course.name}, 2 seats${regime.lineItemSuffix}`,
-      lineItem: "€500.00",
-      subtotal: "€500.00",
-      taxLabel: regime.taxLabel,
-      tax: regime.tax,
-      total: regime.total,
-    });
-
-    await expect(
-      page.getByText(regime.countryName, { exact: true }),
-    ).toBeVisible();
   });
-}
+
+  await expect(page.getByText("Germany", { exact: true })).toBeVisible();
+});
 
 test("no promotion code can be entered while the promo code feature flag is off", async ({
   context,

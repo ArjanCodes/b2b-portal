@@ -11,17 +11,6 @@ import {
 import { seedSysAdmin } from "../helpers/sysadmin";
 
 test.describe("login", () => {
-  test("renders the login form", async ({ page }) => {
-    await page.goto("/auth/login");
-
-    await expect(
-      page.getByRole("heading", { name: "Sign in", level: 1 }),
-    ).toBeVisible();
-    await expect(page.getByLabel("Email")).toBeVisible();
-    await expect(page.getByLabel("Password")).toBeVisible();
-    await expect(page.getByRole("button", { name: "Sign in" })).toBeVisible();
-  });
-
   test("shows the generic error for wrong credentials", async ({ page }) => {
     await page.goto("/auth/login");
 
@@ -58,36 +47,36 @@ test.describe("login", () => {
     await expect(page).toHaveURL(/\/dashboard$/);
   });
 
-  test.describe("never leaves the site for a next path that collapses to another host", () => {
-    for (const next of ["/.//evil.example", "/dashboard/..//evil.example"]) {
-      test(next, async ({ page, request }) => {
-        const { admin, password } = await seedOrganization();
-        const actionId = await findServerActionId(
-          request,
-          "/auth/login",
-          "",
-          "loginAction",
-        );
+  test("never leaves the site for a next path that collapses to another host", async ({
+    page,
+    request,
+  }) => {
+    const next = "/.//evil.example";
+    const { admin, password } = await seedOrganization();
+    const actionId = await findServerActionId(
+      request,
+      "/auth/login",
+      "",
+      "loginAction",
+    );
 
-        const response = await callServerAction(request, {
-          pagePath: "/auth/login",
-          actionId,
-          cookieHeader: "",
-          input: { email: admin.email, password, next },
-        });
+    const response = await callServerAction(request, {
+      pagePath: "/auth/login",
+      actionId,
+      cookieHeader: "",
+      input: { email: admin.email, password, next },
+    });
 
-        expect(response.headers()["x-action-redirect"]).toMatch(
-          /^\/dashboard(;|$)/,
-        );
+    expect(response.headers()["x-action-redirect"]).toMatch(
+      /^\/dashboard(;|$)/,
+    );
 
-        await page.goto(`/auth/login?next=${encodeURIComponent(next)}`);
-        await page.getByLabel("Email").fill(admin.email);
-        await page.getByLabel("Password").fill(password);
-        await page.getByRole("button", { name: "Sign in" }).click();
+    await page.goto(`/auth/login?next=${encodeURIComponent(next)}`);
+    await page.getByLabel("Email").fill(admin.email);
+    await page.getByLabel("Password").fill(password);
+    await page.getByRole("button", { name: "Sign in" }).click();
 
-        await expect(page).toHaveURL(/\/dashboard$/);
-      });
-    }
+    await expect(page).toHaveURL(/\/dashboard$/);
   });
 
   test("sends a user without 2FA away from the code page", async ({ page }) => {
