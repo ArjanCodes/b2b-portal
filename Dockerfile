@@ -24,6 +24,10 @@ ENV DATABASE_URL="test"
 
 RUN --mount=type=cache,id=next-cache,target=/app/.next/cache pnpm build
 
+# Alpine loads the musl builds of the native packages, so the glibc builds never run.
+RUN cd .next/standalone/node_modules/.pnpm \
+  && rm -rf @img+sharp-libvips-linux-x64@* @img+sharp-linux-x64@* @node-rs+argon2-linux-x64-gnu@*
+
 FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS runner
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
