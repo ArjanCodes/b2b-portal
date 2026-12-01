@@ -28,6 +28,10 @@ RUN --mount=type=cache,id=next-cache,target=/app/.next/cache pnpm build
 RUN cd .next/standalone/node_modules/.pnpm \
   && rm -rf @img+sharp-libvips-linux-x64@* @img+sharp-linux-x64@* @node-rs+argon2-linux-x64-gnu@*
 
+# The app uses the native MongoDB query engine. The WebAssembly engines are for other databases.
+RUN rm -f .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_compiler_bg.* \
+  .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_engine_bg.*
+
 FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS runner
 RUN apk add --no-cache libc6-compat openssl
 WORKDIR /app
