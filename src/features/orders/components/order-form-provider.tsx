@@ -70,6 +70,7 @@ type Props = {
   unitPriceCents: number;
   currency: Currency;
   country: string | null;
+  vatIds: string[];
   orgDiscountPct: number;
   children: ReactNode;
 };
@@ -82,6 +83,7 @@ export function OrderFormProvider(props: Props) {
     unitPriceCents,
     currency,
     country,
+    vatIds,
     orgDiscountPct,
     children,
   } = props;
@@ -173,10 +175,18 @@ export function OrderFormProvider(props: Props) {
         unitPriceCents,
         quantity,
         country,
+        vatIds,
         orgDiscountPct,
         promoDiscountPct,
       }),
-    [unitPriceCents, quantity, country, orgDiscountPct, promoDiscountPct],
+    [
+      unitPriceCents,
+      quantity,
+      country,
+      vatIds,
+      orgDiscountPct,
+      promoDiscountPct,
+    ],
   );
 
   const value = useMemo<OrderFormContextValue>(

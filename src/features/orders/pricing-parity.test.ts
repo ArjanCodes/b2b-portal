@@ -1,7 +1,6 @@
 import type { Currency, Organization, Price } from "@prisma/client";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import type { PromoCodeStatus } from "@/features/orders/pricing";
-import { euCountries } from "@/lib/helpers/country";
 import { FakeServices } from "../../../tests/fakes/fake-services";
 
 vi.mock("@/emails/seats-available", () => ({ default: vi.fn() }));
@@ -212,6 +211,7 @@ async function placeOrder(c: Case) {
     unitPriceCents: price.amount,
     quantity: c.quantity,
     country: c.country,
+    vatIds: c.taxId ? [c.taxId] : [],
     orgDiscountPct: organization.discountPercentage || 0,
     promoDiscountPct: promo.status === "valid" ? promo.pct : 0,
   });
@@ -282,14 +282,9 @@ function invoiceTax(
   };
 }
 
-const isEuConsumer = (c: Case) =>
-  euCountries.includes(c.country) && c.country !== "NL" && !c.taxId;
-
 describe("order preview tax matches Stripe Tax on the invoice", () => {
   it.each(
-    CASES.filter((c) => !isEuConsumer(c)).map(
-      (c) => [describeCase(c), c] as const,
-    ),
+    CASES.map((c) => [describeCase(c), c] as const),
   )("%s", async (_name, c) => {
     const { preview, invoice } = await placeOrder(c);
 
@@ -298,15 +293,5 @@ describe("order preview tax matches Stripe Tax on the invoice", () => {
       tax: preview.tax.amount,
       total: preview.total,
     });
-  });
-
-  const euConsumer = CASES.find(isEuConsumer);
-  it.fails("known difference: the preview reverse charges an EU customer without a VAT id, Stripe charges VAT", async () => {
-    if (!euConsumer) {
-      return;
-    }
-    const { preview, invoice } = await placeOrder(euConsumer);
-
-    expect(invoiceTax(invoice).tax).toBe(preview.tax.amount);
   });
 });

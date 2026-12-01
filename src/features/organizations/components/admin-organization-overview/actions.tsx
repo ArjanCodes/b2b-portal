@@ -18,6 +18,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
+import type { TaxCustomer } from "@/features/orders/core";
 import { CreateEmptySeats } from "@/features/organizations/components/admin-org-seats/create";
 import { ToggleOrganizationStatus } from "@/features/organizations/components/admin-organization-status";
 import { SendInviteToAdmin } from "@/features/organizations/components/admin-send-invite";
@@ -30,6 +31,7 @@ type Props = {
   organizationName: string;
   currency: Currency;
   discountPercentage: number | null;
+  taxCustomer: TaxCustomer;
   status: OrganizationStatus;
   adminUser: { id: string; email: string } | null;
   courses: Course[];
@@ -43,6 +45,7 @@ export const OverviewActions = (props: Props) => {
     organizationName,
     currency,
     discountPercentage,
+    taxCustomer,
     status,
     adminUser,
     courses,
@@ -125,6 +128,7 @@ export const OverviewActions = (props: Props) => {
         organizationId={organizationId}
         currency={currency}
         discountPercentage={discountPercentage}
+        taxCustomer={taxCustomer}
         courses={courses.filter((course) => !course.archived)}
         open={quoteOpen}
         onOpenChange={setQuoteOpen}
