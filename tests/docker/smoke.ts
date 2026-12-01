@@ -233,6 +233,18 @@ export const runSmoke = async (options: SmokeOptions): Promise<SmokeResult> => {
       `status ${order.status}, sentence ${orderHtml.includes(COURSE_SENTENCE) ? "found" : "missing"}`,
     );
 
+    const optimized = await fetch(
+      `${baseUrl}/_next/image?url=%2Fbg-auth.jpg&w=640&q=75`,
+      { headers: { cookie } },
+    );
+    const optimizedType = optimized.headers.get("content-type") ?? "";
+    await optimized.arrayBuffer();
+    check(
+      "image optimizer (sharp)",
+      optimized.status === 200 && optimizedType.startsWith("image/"),
+      `status ${optimized.status}, ${optimizedType}`,
+    );
+
     const ok = checks.every((entry) => entry.ok);
     if (!ok) console.log(await containerLogs());
     return { image: options.image, ok, startupMs, checks };
