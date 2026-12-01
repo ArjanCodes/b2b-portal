@@ -16,7 +16,7 @@
 
 import type { Page } from "@playwright/test";
 import type { Course, Currency } from "@prisma/client";
-import type { FakeServices } from "../fakes/fake-services";
+import type { FakeServices, StripeCustomerSeed } from "../fakes/fake-services";
 import { type SeedPrice, seedStripeCourse } from "./courses";
 import { prisma } from "./db";
 import { type SeededOrganization, seedOrganization } from "./organizations";
@@ -37,6 +37,7 @@ export type QuoteScenario = {
 export type QuoteScenarioOptions = {
   currency?: Currency;
   prices?: [SeedPrice, ...SeedPrice[]];
+  customer?: StripeCustomerSeed;
 };
 
 /**
@@ -50,9 +51,10 @@ export async function seedQuoteScenario(
   const {
     currency = "eur",
     prices = [{ amount: UNIT_AMOUNT, currency: "eur" }],
+    customer,
   } = options;
   const admin = await seedSysAdmin();
-  const customerId = fake.stripe.seedCustomer();
+  const customerId = fake.stripe.seedCustomer(customer);
   const organization = await seedOrganization({
     stripeCustomerId: customerId,
     seatAccessPolicy: "INVOICE_FINALIZED",

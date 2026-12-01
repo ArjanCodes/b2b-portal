@@ -86,6 +86,9 @@ export default async function Page(props: Props) {
         unitPriceCents={price.amount}
         currency={price.currency}
         country={customer.address?.country ?? null}
+        vatIds={(customer.tax_ids?.data ?? [])
+          .filter((taxId) => taxId.type === "eu_vat")
+          .map((taxId) => taxId.value)}
         orgDiscountPct={organization.discountPercentage || 0}
       >
         <Card className="overflow-hidden">

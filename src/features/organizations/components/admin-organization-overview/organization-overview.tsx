@@ -2,6 +2,7 @@ import { countUsersByOrganization, hasSysAdminUsers } from "@/features/auth/db";
 import { getCourses } from "@/features/courses/db";
 import { loadOrganizationOpenItems } from "@/features/inbox/load";
 import { countLearnersByOrganization } from "@/features/learners/db";
+import { taxCustomerOf } from "@/features/orders/core";
 import { ActivateOrganization } from "@/features/organizations/components/admin-organization-status";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
 import { getAndValidateAdminUser } from "@/features/organizations/core";
@@ -66,6 +67,7 @@ export const OrganizationOverview = async (props: Props) => {
           organizationName={organization.name}
           currency={organization.currency}
           discountPercentage={organization.discountPercentage}
+          taxCustomer={taxCustomerOf(organization)}
           status={status}
           adminUser={adminUser}
           courses={courses}

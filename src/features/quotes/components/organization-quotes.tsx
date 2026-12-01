@@ -1,5 +1,6 @@
 import { PageHeader } from "@/components/ui/page-header";
 import { getCourses } from "@/features/courses/db";
+import { taxCustomerOf } from "@/features/orders/core";
 import { getOrganizationById } from "@/features/organizations/db";
 import { CreateQuote } from "./create";
 import { QuotesList } from "./quotes-list";
@@ -42,6 +43,7 @@ export const OrganizationQuotes = async (props: Props) => {
             organizationId={organizationId}
             currency={organization.currency}
             discountPercentage={organization.discountPercentage}
+            taxCustomer={taxCustomerOf(organization)}
             courses={courses.filter((course) => !course.archived)}
           />
         }

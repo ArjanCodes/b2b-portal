@@ -19,6 +19,7 @@ export type OrderPricingInput = {
   unitPriceCents: number;
   quantity: number;
   country: string | null | undefined;
+  vatIds: string[];
   orgDiscountPct: number;
   promoDiscountPct: number;
 };
@@ -29,6 +30,7 @@ export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
     unitPriceCents,
     quantity,
     country,
+    vatIds,
     orgDiscountPct,
     promoDiscountPct,
   } = input;
@@ -42,7 +44,7 @@ export function buildOrderPricing(input: OrderPricingInput): OrderPricing {
   const lineItem = unitPriceCents * quantity;
   const discountAmount = Math.round((lineItem * discountPercentage) / 100);
   const subtotal = lineItem - discountAmount;
-  const { tax } = calculateTax(country ?? "NL", subtotal);
+  const { tax } = calculateTax({ country: country ?? "NL", vatIds }, subtotal);
 
   return {
     quantity,

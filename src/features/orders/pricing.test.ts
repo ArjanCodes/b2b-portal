@@ -11,6 +11,7 @@ const input = (overrides: Partial<OrderPricingInput>): OrderPricingInput => ({
   unitPriceCents: DEFAULT_UNIT_PRICE_CENTS,
   quantity: 1,
   country: "NL",
+  vatIds: [],
   orgDiscountPct: 0,
   promoDiscountPct: 0,
   ...overrides,
@@ -43,9 +44,11 @@ describe("buildOrderPricing", () => {
     });
   });
 
-  it("DE, quantity 10, reverse-charged at 0% after the 15% volume tier", () => {
+  it("DE with a VAT ID, quantity 10, reverse-charged at 0% after the 15% volume tier", () => {
     expect(
-      buildOrderPricing(input({ country: "DE", quantity: 10 })),
+      buildOrderPricing(
+        input({ country: "DE", vatIds: ["DE123456789"], quantity: 10 }),
+      ),
     ).toEqual<OrderPricing>({
       quantity: 10,
       unitPrice: DEFAULT_UNIT_PRICE_CENTS,

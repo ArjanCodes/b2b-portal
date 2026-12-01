@@ -31,6 +31,7 @@ async function seedOrderableCourse(
   fake: FakeServices,
   options: {
     country: string;
+    vatId?: string;
     seatAccessPolicy?: SeatAccessPolicy;
     currency?: Currency;
     prices?: [SeedPrice, ...SeedPrice[]];
@@ -65,6 +66,17 @@ async function seedOrderableCourse(
     email: seeded.organization.billingEmail,
     address: { ...TEST_STRIPE_ADDRESS, country: options.country },
   });
+  if (options.vatId) {
+    const response = await fetch(
+      `${fake.stripeUrl}/v1/customers/${stripeCustomerId}/tax_ids`,
+      {
+        method: "POST",
+        headers: { Authorization: "Bearer sk_test_fake" },
+        body: new URLSearchParams({ type: "eu_vat", value: options.vatId }),
+      },
+    );
+    expect(response.ok).toBe(true);
+  }
 
   return {
     ...seeded,
@@ -284,31 +296,50 @@ test("editing the quantity updates the price preview", async ({
 
 /**
  * The rates and labels of each tax regime belong to the unit tests. This proves
- * the order page takes the regime from the Stripe customer's country: a German
- * buyer is reverse-charged, without the `(excl. tax)` suffix NL carries.
+ * the order page takes the regime from the Stripe customer's country and VAT
+ * ID: a German consumer pays German VAT, a German business is reverse-charged.
  */
-test("the order page applies the tax regime of the customer's country", async ({
+test("the order page applies the tax regime of the customer's country and VAT ID", async ({
   context,
   fake,
   page,
 }) => {
-  const seeded = await seedOrderableCourse(fake, { country: "DE" });
+  const consumer = await seedOrderableCourse(fake, { country: "DE" });
 
-  await context.addCookies([seeded.sessionCookie]);
-  await page.goto(seeded.orderUrl);
+  await context.addCookies([consumer.sessionCookie]);
+  await page.goto(consumer.orderUrl);
 
   await expect(page.getByLabel("Number of seats")).toHaveValue("2");
 
-  await expectBreakdown(page, seeded.course.id, {
-    lineItemLabel: `${seeded.course.name}, 2 seats`,
+  await expectBreakdown(page, consumer.course.id, {
+    lineItemLabel: `${consumer.course.name}, 2 seats (excl. tax)`,
+    lineItem: "€500.00",
+    subtotal: "€500.00",
+    taxLabel: "Tax (19%)",
+    tax: "€95.00",
+    total: "€595.00",
+  });
+  await expect(page.getByText("Germany", { exact: true })).toBeVisible();
+
+  const business = await seedOrderableCourse(fake, {
+    country: "DE",
+    vatId: "DE123456789",
+  });
+
+  await context.clearCookies();
+  await context.addCookies([business.sessionCookie]);
+  await page.goto(business.orderUrl);
+
+  await expect(page.getByLabel("Number of seats")).toHaveValue("2");
+
+  await expectBreakdown(page, business.course.id, {
+    lineItemLabel: `${business.course.name}, 2 seats`,
     lineItem: "€500.00",
     subtotal: "€500.00",
     taxLabel: "Reverse charge (VAT 0%)",
     tax: "€0.00",
     total: "€500.00",
   });
-
-  await expect(page.getByText("Germany", { exact: true })).toBeVisible();
 });
 
 test("no promotion code can be entered while the promo code feature flag is off", async ({

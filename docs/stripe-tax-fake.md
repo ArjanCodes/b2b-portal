@@ -27,10 +27,12 @@ Sources:
 
 The fake defaults to a head office in NL, a standard NL registration plus Union OSS, and exclusive tax behavior. Tests change this with `fake.stripe.configureTax(...)`. A reset restores the default.
 
-- **NL plus Union OSS.** A Dutch company that sells online courses to EU consumers for more than 10,000 EUR a year must charge VAT in the customer's country, and Union OSS is how Stripe does that (registering page above). This is also the stricter choice. It makes the parity test flag the preview's reverse charge for EU customers without a VAT ID. With only an NL registration, that case would be `not_collecting` with zero tax and the difference would stay hidden.
+- **NL plus Union OSS.** These are the live account's active registrations, read with `GET /v1/tax/registrations?status=active` on 2026-12-01: NL `standard` and NL `oss_union`. A Dutch company that sells online courses to EU consumers for more than 10,000 EUR a year must charge VAT in the customer's country, and Union OSS is how Stripe does that (registering page above).
 - **Exclusive.** The portal's prices leave `tax_behavior` unspecified, so the account default applies. The order preview adds VAT on top. If the account default is inclusive or `inferred_by_currency`, EUR invoices already contain the VAT, and the preview is wrong for every taxed case.
 
-Nobody has checked these defaults against the live account. The recorder below does that.
+The order preview in `src/features/orders/core.ts` applies the same rules for these registrations, without reading them from Stripe. If the registrations change, change the preview and the fake default together. The parity test compares the preview with the fake.
+
+Nobody has checked the head office or the default tax behavior against the live account. The recorder below reads both.
 
 ## Checking the fake against real Stripe
 

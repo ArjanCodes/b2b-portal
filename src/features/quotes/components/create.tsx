@@ -49,6 +49,8 @@ import {
 import { config } from "@/config";
 import type { DiscountType } from "@/features/billing/discount";
 import { priceInCurrency, productIdPricedIn } from "@/features/courses/core";
+import { getTaxLabel } from "@/features/orders/components/price-breakdown";
+import { type TaxCustomer, taxCustomerOf } from "@/features/orders/core";
 import { buildOrderPricing } from "@/features/orders/pricing";
 import {
   adminCurrencySwitchBlockerAction,
@@ -71,6 +73,8 @@ type OrganizationOption = {
   name: string;
   currency: Currency;
   discountPercentage: number | null;
+  billingAddress: { country: string };
+  taxId: string | null;
 };
 
 type Props = {
@@ -82,12 +86,14 @@ type Props = {
       organizationId: string;
       currency: Currency;
       discountPercentage: number | null;
+      taxCustomer: TaxCustomer;
       organizations?: never;
     }
   | {
       organizationId?: string;
       currency?: never;
       discountPercentage?: never;
+      taxCustomer?: never;
       organizations: OrganizationOption[];
     }
 );
@@ -257,15 +263,21 @@ export const CreateQuote = (props: Props) => {
     props.discountPercentage ??
     organizationOf(selectedOrganizationId)?.discountPercentage ??
     0;
-  const pricing = selected
-    ? buildOrderPricing({
-        unitPriceCents: selected.price.amount,
-        quantity,
-        country: null,
-        orgDiscountPct,
-        promoDiscountPct: discountPct,
-      })
-    : null;
+  const selectedOrganization = organizationOf(selectedOrganizationId);
+  const taxCustomer =
+    props.taxCustomer ??
+    (selectedOrganization ? taxCustomerOf(selectedOrganization) : null);
+  const pricing =
+    selected && taxCustomer
+      ? buildOrderPricing({
+          unitPriceCents: selected.price.amount,
+          quantity,
+          country: taxCustomer.country,
+          vatIds: taxCustomer.vatIds,
+          orgDiscountPct,
+          promoDiscountPct: discountPct,
+        })
+      : null;
   const discountLabel = pricing ? DISCOUNT_COPY[pricing.discount.type] : null;
 
   const selectOrganization = (id: string) => {
@@ -514,9 +526,15 @@ export const CreateQuote = (props: Props) => {
                     ? ` · ${pricing.discount.pct}% ${discountLabel}`
                     : null}
                 </p>
-                <p className="font-semibold">
-                  Total {formatCurrencyFromCents(pricing.subtotal, currency)}
-                </p>
+                <div className="text-right">
+                  <p className="font-semibold">
+                    Total {formatCurrencyFromCents(pricing.total, currency)}
+                  </p>
+                  <p className="text-muted-foreground">
+                    {getTaxLabel(pricing.tax)}{" "}
+                    {formatCurrencyFromCents(pricing.tax.amount, currency)}
+                  </p>
+                </div>
               </div>
             ) : null}
           </form>

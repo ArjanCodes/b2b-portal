@@ -9,6 +9,7 @@ import {
   seedCourse,
   seedQuoteScenario,
   stripeInvoiceEvent,
+  TEST_STRIPE_ADDRESS,
   UNIT_AMOUNT,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
@@ -20,7 +21,9 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   fake,
   page,
 }) => {
-  const { admin, course, adminPagePath } = await seedQuoteScenario(fake);
+  const { admin, course, adminPagePath } = await seedQuoteScenario(fake, {
+    customer: { address: TEST_STRIPE_ADDRESS },
+  });
   const { course: archivedCourse } = await seedCourse({
     prices: [{ amount: UNIT_AMOUNT, currency: "eur" }],
   });
@@ -43,11 +46,12 @@ test("sysadmin creates a quote from the Quotes tab and sees it listed as Open", 
   ).toHaveCount(0);
   await page.getByRole("option", { name: course.name }).click();
   await page.getByLabel("Seats").fill("10");
-  await expect(page.getByText("Total €4,250.00")).toBeVisible();
+  // 10 x EUR 500.00 minus the 15% volume tier, plus 21% Dutch VAT, as Stripe Tax charges it.
+  await expect(page.getByText("Total €5,142.50")).toBeVisible();
+  await expect(page.getByText("Tax (21%) €892.50")).toBeVisible();
   await page.getByRole("button", { name: "Create quote" }).click();
 
-  // 10 x EUR 500.00 minus the 15% volume tier, same as a direct order.
-  const row = page.getByRole("listitem").filter({ hasText: "€4,250.00" });
+  const row = page.getByRole("listitem").filter({ hasText: "€5,142.50" });
   await expect(row).toBeVisible();
   await expect(row.getByText("Open", { exact: true })).toBeVisible();
 });
