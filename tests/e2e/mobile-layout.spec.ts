@@ -54,7 +54,7 @@ async function seedPopulatedCustomer(fake: FakeServices) {
 async function expectPagesFit(
   page: Page,
   paths: Record<string, string>,
-  checkPage?: (label: string, where: string) => Promise<void>,
+  checkPage?: (where: string) => Promise<void>,
 ) {
   await page.route(/\/_next\/image\?url=https/, (route) =>
     route.fulfill({ status: 200, contentType: "image/png", body: PIXEL_PNG }),
@@ -77,7 +77,7 @@ async function expectPagesFit(
       expect
         .soft(await findSidewaysOverflow(page), `${label} at ${name}`)
         .toEqual([]);
-      await checkPage?.(label, `${label} at ${name}`);
+      await checkPage?.(`${label} at ${name}`);
     }
   }
 }
@@ -107,7 +107,7 @@ test("customer pages fit the screen, follow the visual rules and name every cont
       "billing-history": "/dashboard/organization/billing-history",
       quotes: "/dashboard/organization/quotes",
     },
-    async (label, where) => {
+    async (where) => {
       const result = await measureVisualRules(page);
       expect.soft(result.pageTitles, where).toHaveLength(1);
       expect
@@ -119,9 +119,6 @@ test("customer pages fit the screen, follow the visual rules and name every cont
       expect.soft(result.tablesInsideTwoBorders, where).toBe(0);
       expect.soft(result.filledDestructive, where).toBe(0);
 
-      // A learner row holds an icon button without a name, so the learners
-      // page is checked without rows in form-errors-and-a11y.spec.ts.
-      if (label === "learners") return;
       expect.soft(await findUnnamedControls(page), where).toEqual([]);
       await expect
         .soft(page.getByRole("button", { name: "Submit", exact: true }), where)
