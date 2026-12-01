@@ -6,7 +6,7 @@ This project is a web application that lets business customers log in, order cou
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) 22+
+- [Node.js](https://nodejs.org/) 24 (see `.node-version`)
 - [pnpm](https://pnpm.io/) 10 — the repo pins `pnpm@10.22.0` via the `packageManager` field, so `corepack enable` will select the right version automatically.
 
 First, install the dependencies:

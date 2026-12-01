@@ -1,8 +1,9 @@
 ARG BUILD_PLATFORM=linux/amd64
-ARG NODE_IMAGE=node:22-alpine
 
-FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS base
+FROM --platform=${BUILD_PLATFORM} node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS node
 RUN apk add --no-cache libc6-compat openssl
+
+FROM node AS base
 RUN corepack enable && corepack prepare pnpm@10.22.0 --activate
 
 FROM base AS deps
@@ -32,8 +33,7 @@ RUN cd .next/standalone/node_modules/.pnpm \
 RUN rm -f .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_compiler_bg.* \
   .next/standalone/node_modules/.pnpm/@prisma+client@*/node_modules/@prisma/client/runtime/query_engine_bg.*
 
-FROM --platform=${BUILD_PLATFORM} ${NODE_IMAGE} AS runner
-RUN apk add --no-cache libc6-compat openssl
+FROM node AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
