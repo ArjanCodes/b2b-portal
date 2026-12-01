@@ -5,6 +5,10 @@ on:
     branches:
       - main
 
+concurrency:
+  group: deploy-devserver
+  cancel-in-progress: false
+
 env:
   PROJECT_ID: arjancodes-gcp
   PROJECT_NUMBER: 440082000484
@@ -16,6 +20,8 @@ env:
 jobs:
   build:
     runs-on: ubuntu-latest
+    outputs:
+      image: ${{ steps.image.outputs.name }}@${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v6
@@ -49,6 +55,7 @@ jobs:
         run: echo "name=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{ env.APP_ENV }}" >> "$GITHUB_OUTPUT"
 
       - name: Build and Push Container
+        id: build
         uses: docker/build-push-action@v7
         with:
           context: .
@@ -76,8 +83,7 @@ jobs:
         with:
           service: ${{ env.SERVICE_NAME }}
           region: ${{ env.REGION }}
-          image: ${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{
-            env.SERVICE_NAME }}/${{ env.APP_ENV }}:latest
+          image: ${{ needs.build.outputs.image }}
           env_vars: |
             APP_ENV=${{ env.APP_ENV }}
           secrets: |
