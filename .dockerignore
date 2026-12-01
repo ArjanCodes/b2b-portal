@@ -15,3 +15,24 @@ tsconfig.tsbuildinfo
 
 # OS cruft
 .DS_Store
+
+# Tests, docs and tooling the build does not read
+tests
+docs
+lint
+.agents
+.claude
+.sandbox
+.vscode
+.idea
+playwright-report
+test-results
+playwright.config.ts
+vitest.config.ts
+biome.json
+**/*.test.ts
+**/*.test.tsx
+**/*.spec.ts
+**/*.spec.tsx
+Dockerfile
+.dockerignore

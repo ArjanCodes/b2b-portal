@@ -41,12 +41,26 @@ jobs:
           password: ${{ steps.get-access-token.outputs.access-token }}
           registry: ${{ env.REGION }}-docker.pkg.dev
 
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v4
+
+      - name: Set image name
+        id: image
+        run: echo "name=${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{ env.APP_ENV }}" >> "$GITHUB_OUTPUT"
+
       - name: Build and Push Container
-        run: |
-          IMAGE_NAME="${{ env.REGION }}-docker.pkg.dev/${{ env.PROJECT_ID }}/${{ env.SERVICE_NAME }}/${{ env.APP_ENV }}"
-          docker build -t "$IMAGE_NAME:latest" -t "$IMAGE_NAME:$IMAGE_TAG" .
-          docker push "$IMAGE_NAME:latest"
-          docker push "$IMAGE_NAME:$IMAGE_TAG"
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          provenance: false
+          sbom: false
+          tags: |
+            ${{ steps.image.outputs.name }}:latest
+            ${{ steps.image.outputs.name }}:${{ env.IMAGE_TAG }}
+          cache-from: |
+            type=registry,ref=${{ steps.image.outputs.name }}:buildcache
+          cache-to: type=registry,ref=${{ steps.image.outputs.name }}:buildcache,mode=max,image-manifest=true,oci-mediatypes=true,ignore-error=true
 
   deploy:
     needs: build
