@@ -119,10 +119,6 @@ export async function signInAs(
   cookieJar.set(auth.sessionCookieName, id);
 }
 
-export function signOut() {
-  cookieJar.clear();
-}
-
 const AMOUNTS: Record<Currency, number> = { eur: 129_900, usd: 139_900 };
 
 export async function seedPricedCourse(

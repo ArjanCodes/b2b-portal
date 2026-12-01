@@ -65,27 +65,6 @@ export async function readEmailVerificationCode(
 }
 
 /**
- * The stored SHA-256 hash of a user's password reset token.
- *
- * Useful to assert that a reset was requested (or revoked), but it cannot be
- * turned back into the token from the reset link. Use `issuePasswordResetToken`
- * for that. Throws when no token exists.
- */
-export async function readPasswordResetTokenHash(
-  userId: string,
-): Promise<string> {
-  const token = await prisma.passwordResetToken.findFirst({
-    where: { userId },
-  });
-
-  if (!token) {
-    throw new Error(`No password reset token found for user ${userId}`);
-  }
-
-  return token.tokenHash;
-}
-
-/**
  * Issues a password reset token for a user exactly as
  * `generatePasswordResetToken` does (replacing any existing one) and returns
  * the plaintext token, which the app itself only ever puts in an email.

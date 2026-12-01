@@ -77,23 +77,26 @@ export const removeOrganizationMemberAction = organizationAdminActionClient
     },
   );
 
+async function getPendingInvitation(organizationId: string, email: string) {
+  const invitation = await getInvitationByEmail({ organizationId, email });
+
+  if (!invitation) {
+    logger.error(`Invitation not found for ${email}`);
+    throw new ActionError("This email is not invited to the organization");
+  }
+
+  if (invitation.status === "ACCEPTED") {
+    logger.error(`Invitation already accepted for ${email}`);
+    throw new ActionError("This email has already accepted the invitation");
+  }
+
+  return invitation;
+}
+
 export const uninviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(uninviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    const invitation = await getInvitationByEmail({
-      organizationId: organization.id,
-      email,
-    });
-
-    if (!invitation) {
-      logger.error(`Invitation not found for ${email}`);
-      throw new ActionError("This email is not invited to the organization");
-    }
-
-    if (invitation.status === "ACCEPTED") {
-      logger.error(`Invitation already accepted for ${email}`);
-      throw new ActionError("This email has already accepted the invitation");
-    }
+    const invitation = await getPendingInvitation(organization.id, email);
 
     if (invitation.expiresAt < new Date()) {
       logger.error(
@@ -116,20 +119,7 @@ export const uninviteOrganizationMemberAction = organizationAdminActionClient
 export const reinviteOrganizationMemberAction = organizationAdminActionClient
   .inputSchema(reinviteOrganizationMemberSchema)
   .action(async ({ parsedInput: { email }, ctx: { organization } }) => {
-    const invitation = await getInvitationByEmail({
-      organizationId: organization.id,
-      email,
-    });
-
-    if (!invitation) {
-      logger.error(`Invitation not found for ${email}`);
-      throw new ActionError("This email is not invited to the organization");
-    }
-
-    if (invitation.status === "ACCEPTED") {
-      logger.error(`Invitation already accepted for ${email}`);
-      throw new ActionError("This email has already accepted the invitation");
-    }
+    const invitation = await getPendingInvitation(organization.id, email);
 
     await deleteInvitationById(invitation.id);
 

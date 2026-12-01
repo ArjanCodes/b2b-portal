@@ -40,6 +40,38 @@ import {
   sysAdminActionClient,
 } from "@/lib/safe-action";
 
+async function createNewLearners(
+  learners: Parameters<typeof categorizeLearnersByCourse>[0],
+  organizationId: string,
+) {
+  const existingLearners = await Promise.all(
+    learners.map((learner) => getLearnerByEmail(learner.email, organizationId)),
+  );
+  const newLearnerData = learners.filter(
+    (_, index) => !existingLearners[index],
+  );
+
+  if (newLearnerData.length === 0) {
+    throw new ActionError("All learners already exist");
+  }
+
+  const { learners: newLearners, outcomes } = await createAllLearners(
+    categorizeLearnersByCourse(newLearnerData),
+    organizationId,
+  );
+
+  logger.info(
+    `Created learner(s): ${newLearners
+      .flat()
+      .map((learner) => learner?.email)
+      .join(", ")}`,
+  );
+
+  revalidatePath(`/dashboard`);
+
+  return { data: newLearners, outcomes };
+}
+
 export const createLearnerAction = organizationActionClient
   .inputSchema(createLearnerActionSchema)
   .action(async ({ parsedInput, ctx }) => {
@@ -53,36 +85,7 @@ export const createLearnerAction = organizationActionClient
       });
     }
 
-    const existingLearners = await Promise.all(
-      learners.map((learner) =>
-        getLearnerByEmail(learner.email, ctx.user.organizationId),
-      ),
-    );
-    const newLearnerData = learners.filter(
-      (_, index) => !existingLearners[index],
-    );
-
-    if (newLearnerData.length === 0) {
-      throw new ActionError("All learners already exist");
-    }
-
-    const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
-
-    const { learners: newLearners, outcomes } = await createAllLearners(
-      learnersByCourse,
-      ctx.user.organizationId,
-    );
-
-    logger.info(
-      `Created learner(s): ${newLearners
-        .flat()
-        .map((learner) => learner?.email)
-        .join(", ")}`,
-    );
-
-    revalidatePath(`/dashboard`);
-
-    return { data: newLearners, outcomes };
+    return createNewLearners(learners, ctx.user.organizationId);
   });
 
 const LEARNER_FILE_COLUMNS = ["name", "email", "courseIds"];
@@ -113,39 +116,7 @@ export const bulkCreateLearnersAction = organizationActionClient
         : [],
     }));
 
-    const existingLearners = await Promise.all(
-      learners.map((learner) =>
-        getLearnerByEmail(learner.email, ctx.user.organizationId),
-      ),
-    );
-
-    const newLearnerData = learners.filter(
-      (_, index) => !existingLearners[index],
-    );
-
-    if (newLearnerData.length === 0) {
-      throw new ActionError("All learners already exist");
-    }
-
-    const learnersByCourse = categorizeLearnersByCourse(newLearnerData);
-    const { learners: newLearners, outcomes } = await createAllLearners(
-      learnersByCourse,
-      ctx.user.organizationId,
-    );
-
-    logger.info(
-      `Created learner(s): ${newLearners
-        .flat()
-        .map((learner) => learner?.email)
-        .join(", ")}`,
-    );
-
-    revalidatePath(`/dashboard`);
-
-    return {
-      data: newLearners,
-      outcomes,
-    };
+    return createNewLearners(learners, ctx.user.organizationId);
   });
 
 export const deleteLearnerAction = activeOrganizationActionClient

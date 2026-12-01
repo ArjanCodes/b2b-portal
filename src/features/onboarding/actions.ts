@@ -6,37 +6,9 @@ import { updateUserById } from "@/features/auth/db";
 import {
   completeOnboardingSchema,
   onboardingSettingsSchema,
-  restartOnboardingSchema,
 } from "@/features/onboarding/schema";
 import { logger } from "@/lib/helpers/logger";
 import { authActionClient } from "@/lib/safe-action";
-
-export const restartOnboardingAction = authActionClient
-  .inputSchema(restartOnboardingSchema)
-  .action(async ({ ctx, parsedInput }) => {
-    const { user } = ctx;
-
-    if (!user.isOnboardingEnabled) {
-      return { success: false };
-    }
-    const { tourName } = parsedInput;
-
-    if (!user.completedOnboardingTours.includes(tourName)) {
-      return { success: false };
-    }
-
-    await updateUserById(user.id, {
-      completedOnboardingTours: {
-        set: user.completedOnboardingTours.filter((tour) => tour !== tourName),
-      },
-    });
-
-    logger.info(`User ${user.id} restarted onboarding`);
-
-    revalidatePath("/dashboard");
-
-    return { success: true };
-  });
 
 export const completeOnboardingAction = authActionClient
   .inputSchema(completeOnboardingSchema)

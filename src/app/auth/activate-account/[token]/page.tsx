@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { ActivateAccountForm } from "@/features/auth/components/activate-account-form";
+import { ChangePasswordForm } from "@/features/auth/components/change-password-form";
 import { ResetPasswordForm } from "@/features/auth/components/request-reset-password-form";
 import { isUsablePasswordResetToken } from "@/lib/auth/password-reset";
 import { redirectIfAuthenticated } from "@/lib/auth/rsc";
@@ -49,7 +49,11 @@ export default async function Page(props: Props) {
           characters long.
         </p>
       </div>
-      <ActivateAccountForm />
+      <ChangePasswordForm
+        successMessage="Successfully set your new password"
+        errorMessage="Something went wrong setting your new password"
+        submitLabel="Activate account"
+      />
       <div className="text-center text-sm">
         Changed your mind?{" "}
         <Link href="/auth/login" className="underline">
