@@ -231,8 +231,8 @@ export const createMissingSeatsForCourse = async (
   return missing;
 };
 
-export const deleteSeatsByIds = async (ids: string[]) => {
+export const deleteUnclaimedSeatsByIds = async (ids: string[]) => {
   return db.seat.deleteMany({
-    where: { id: { in: ids } },
+    where: { id: { in: ids }, learnerId: null, assignedAt: null },
   });
 };

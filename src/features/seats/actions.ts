@@ -16,7 +16,7 @@ import {
 } from "@/features/seats/core";
 import {
   createEmptySeats,
-  deleteSeatsByIds,
+  deleteUnclaimedSeatsByIds,
   getSeatById,
   getSeatsByIds,
   releasedSeatData,
@@ -179,16 +179,22 @@ export const deleteSeatsAction = sysAdminActionClient
       throw new ActionError("Only unassigned seats can be deleted");
     }
 
-    const deletedSeats = await deleteSeatsByIds(seats.map((seat) => seat.id));
+    const deletedSeats = await deleteUnclaimedSeatsByIds(
+      seats.map((seat) => seat.id),
+    );
 
-    if (deletedSeats.count === 0) {
-      logger.error(`Seats not found for ${seats.map((seat) => seat.id)}`);
-      throw new ActionError("Seats not found");
+    revalidateOrganizationSeats(organizationId);
+
+    if (deletedSeats.count < dbSeats.length) {
+      logger.warning(
+        `Deleted ${deletedSeats.count} of ${dbSeats.length} seats; the rest were assigned meanwhile`,
+      );
+      throw new ActionError(
+        "Some seats were assigned while you deleted them. They were kept.",
+      );
     }
 
     logger.info(`Seats deleted: ${dbSeats.map((seat) => seat.id).join(", ")}`);
-
-    revalidateOrganizationSeats(organizationId);
 
     return { seats: deletedSeats };
   });
