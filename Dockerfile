@@ -1,10 +1,10 @@
 ARG BUILD_PLATFORM=linux/amd64
 
-FROM --platform=${BUILD_PLATFORM} node:24-alpine@sha256:da569d43a16b0fb87cfd57abdbf55e8bf7175a19683ebca4328bbddb68061a4c AS node
+FROM --platform=${BUILD_PLATFORM} node:26-alpine@sha256:0b8e30cad39525bc7475b098af04fae90f37a981945a51bc129288087ec9129f AS node
 RUN apk add --no-cache libc6-compat openssl
 
 FROM node AS base
-RUN corepack enable && corepack prepare pnpm@10.22.0 --activate
+RUN npm install -g pnpm@10.22.0
 
 FROM base AS deps
 WORKDIR /app
