@@ -12,9 +12,10 @@ The sandbox is this worktree's own copy of the app: `next dev` with hot reload, 
 A fresh worktree has no `node_modules` and no Prisma client. Run `pnpm install && pnpm db:generate` first.
 
 ```sh
-pnpm sandbox start   # about 3 s, under 1 s when it runs already
+pnpm sandbox start   # about 3 s warm, under 1 s when it runs already
 ```
 
+- A cold start compiles the app first and can take a minute. It has not hung.
 - It prints `.sandbox/demo.json`: `baseUrl`, `fakeServicesUrl`, `personas` and `seeded` ids.
 - Each worktree gets its own ports. Never set a port and never copy a URL from another worktree.
 - It stops itself after 30 minutes without a request. Start it again when you need it.
