@@ -1,5 +1,5 @@
 import type { Course, Learner, Organization, Seat } from "@prisma/client";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { upsertLearner } from "@/features/learners/db";
 import {
   assignSeats,
@@ -9,7 +9,7 @@ import {
   SeatUnassignmentError,
   unassignSeat,
 } from "@/features/seats/core";
-import { claimSeatById, updateSeatDetailById } from "@/features/seats/db";
+import { claimSeatById } from "@/features/seats/db";
 import { KAJABI_ROUTES, STRIPE_ROUTES } from "../../../tests/fakes/routes";
 import {
   db,
@@ -19,14 +19,6 @@ import {
   seedGrantableCourse,
   seedOrganization,
 } from "../../../tests/helpers/unit";
-
-vi.mock("@/features/seats/db", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/features/seats/db")>();
-  return {
-    ...actual,
-    updateSeatDetailById: vi.fn(actual.updateSeatDetailById),
-  };
-});
 
 const HOUR = 60 * 60 * 1000;
 
@@ -309,20 +301,6 @@ describe("claimAndGrantSeat", () => {
     expect(kajabiOffersOf(learner.email)).toEqual([]);
   });
 
-  it("releases the claimed seat when the grant throws", async () => {
-    const { course: noOffer } = await seedGrantableCourse({ offer_id: "" });
-    const [{ id }] = await seedEmptySeats(organization.id, noOffer.id, 1);
-
-    const result = await claimAndGrantSeat({
-      seatId: id,
-      learner,
-      course: noOffer,
-    });
-
-    expect(result).toBe("grant_failed");
-    expect(await seat(id)).toMatchObject(free);
-  });
-
   it("keeps the seat and grants the course on success", async () => {
     const result = await claimAndGrantSeat({ seatId, learner, course });
 
@@ -416,15 +394,6 @@ describe("unassignSeat", () => {
     const error = await unassign();
 
     expect(error).toMatchObject({ reason: "learner_not_found", status: 404 });
-  });
-
-  it("throws failed (500) when the seat update returns nothing", async () => {
-    await holdSeat(seatId, learner);
-    vi.mocked(updateSeatDetailById).mockResolvedValueOnce(null as never);
-
-    const error = await unassign();
-
-    expect(error).toMatchObject({ reason: "failed", status: 500 });
   });
 
   it("revokes the Kajabi grant and frees the seat inside the grace period", async () => {

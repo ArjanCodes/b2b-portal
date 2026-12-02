@@ -8,6 +8,7 @@ import {
   measureVisualRules,
   prisma,
   seedCourse,
+  seedGrantableCourse,
   seedLearner,
   seedQuoteScenario,
 } from "../helpers";
@@ -216,33 +217,49 @@ test("the 2FA setup dialog fits a 375x667 screen and scrolls inside it", async (
   }
 });
 
-test("the add-learner and assign-seat rows keep usable inputs at 375px", async ({
+test("a customer can add a learner and assign a seat by typing at 375px", async ({
   context,
   fake,
   page,
 }) => {
   const scenario = await seedPopulatedCustomer(fake);
   await context.addCookies([scenario.organization.sessionCookie]);
+  const { course: grantable } = await seedGrantableCourse(fake, {
+    organizationId: scenario.organization.organization.id,
+    seats: 1,
+  });
+  fake.kajabi.setTokenExpiresIn(60);
   await page.setViewportSize(MOBILE);
-  const widthOf = async (placeholder: string) =>
-    (await page.getByPlaceholder(placeholder).first().boundingBox())?.width ??
-    0;
 
   await page.goto("/dashboard/learners");
   await page.getByPlaceholder("Full name").scrollIntoViewIfNeeded();
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/add-learner-row-mobile.png` });
   }
-  expect(await widthOf("Full name")).toBeGreaterThanOrEqual(180);
-  expect(await widthOf("Email address")).toBeGreaterThanOrEqual(180);
+  await page.getByPlaceholder("Full name").fill("Mobile Learner");
+  await page
+    .getByPlaceholder("Email address")
+    .fill("mobile.learner@example.com");
+  await page.getByRole("button", { name: "Add learner", exact: true }).click();
+  await expect(
+    page.getByText("Learner(s) created successfully."),
+  ).toBeVisible();
 
-  await page.goto(`/dashboard/courses/${scenario.course.id}/seats`);
+  await page.goto(`/dashboard/courses/${grantable.id}/seats`);
   await page.getByPlaceholder("Email address").scrollIntoViewIfNeeded();
   if (SHOTS) {
     await page.screenshot({ path: `${SHOTS}/assign-seat-row-mobile.png` });
   }
-  expect(await widthOf("Name")).toBeGreaterThanOrEqual(180);
-  expect(await widthOf("Email address")).toBeGreaterThanOrEqual(180);
+  await page
+    .getByPlaceholder("Name", { exact: true })
+    .pressSequentially("Mobile Assignee");
+  await page
+    .getByPlaceholder("Email address")
+    .fill("mobile.assignee@example.com");
+  await page.getByRole("button", { name: "Assign seat", exact: true }).click();
+  await expect(page.getByText("Seat(s) assigned successfully.")).toBeVisible();
+
+  await page.goto(`/dashboard/courses/${scenario.course.id}/seats`);
 
   await page.getByText("Assigned seats").scrollIntoViewIfNeeded();
   await page.mouse.wheel(0, 300);

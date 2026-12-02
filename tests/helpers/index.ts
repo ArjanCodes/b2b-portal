@@ -45,7 +45,6 @@ export {
 } from "./invoices";
 export { seedLearner, uniqueEmail } from "./learners";
 export {
-  DEFAULT_ADMIN_PASSWORD,
   type SeededOrganization,
   seedOrganization,
   seedPendingOrganization,

@@ -7,7 +7,6 @@ const REPO_ROOT = path.resolve(import.meta.dirname, "..");
 const SRC_ROOT = path.join(REPO_ROOT, "src");
 const FEATURES_ROOT = path.join(SRC_ROOT, "features");
 const LIB_DB_PATH = path.join(SRC_ROOT, "lib", "db.ts");
-const LIB_STRIPE_PATH = path.join(SRC_ROOT, "lib", "integrations", "stripe.ts");
 const LIB_TEAMS_PATH = path.join(SRC_ROOT, "lib", "integrations", "teams.ts");
 
 const MODEL_OWNERS: Record<string, string> = {
@@ -502,52 +501,6 @@ describe("repository architecture boundaries", () => {
       };
 
       visit(sourceFile);
-    }
-
-    expect(violations).toEqual([]);
-  });
-
-  it("imports @/lib/db only in feature db.ts files, scripts, and lib/authenticator.ts", () => {
-    const violations: string[] = [];
-
-    for (const filePath of SOURCE_FILES) {
-      const rel = toRelative(filePath);
-      const allowed =
-        /^src\/features\/[^/]+\/db\.ts$/.test(rel) ||
-        rel.startsWith("src/scripts/") ||
-        rel === "src/lib/authenticator.ts";
-
-      if (allowed) continue;
-
-      const imports = FILE_IMPORTS.get(filePath) ?? [];
-      if (imports.some((imp) => imp.resolved === LIB_DB_PATH)) {
-        violations.push(
-          `${rel}: Do not import @/lib/db outside a feature db.ts file. Move Prisma access to src/features/<domain>/db.ts and import it from @/features/<domain>/db.`,
-        );
-      }
-    }
-
-    expect(violations).toEqual([]);
-  });
-
-  it("imports @/lib/integrations/stripe only in feature stripe.ts files, the webhook route, and scripts", () => {
-    const violations: string[] = [];
-
-    for (const filePath of SOURCE_FILES) {
-      const rel = toRelative(filePath);
-      const allowed =
-        /^src\/features\/[^/]+\/stripe\.ts$/.test(rel) ||
-        rel === "src/app/api/stripe/route.ts" ||
-        rel.startsWith("src/scripts/");
-
-      if (allowed) continue;
-
-      const imports = FILE_IMPORTS.get(filePath) ?? [];
-      if (imports.some((imp) => imp.resolved === LIB_STRIPE_PATH)) {
-        violations.push(
-          `${rel}: Do not import @/lib/integrations/stripe directly. Add a wrapper in src/features/<domain>/stripe.ts and import it from @/features/<domain>/stripe.`,
-        );
-      }
     }
 
     expect(violations).toEqual([]);

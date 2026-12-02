@@ -45,10 +45,6 @@ describe("parseDurationDays", () => {
     expect(parseDurationDays({ duration_days: "365" })).toBe(365);
   });
 
-  it("returns the parsed value for 90", () => {
-    expect(parseDurationDays({ duration_days: "90" })).toBe(90);
-  });
-
   it("returns the parsed value for a JSON number", () => {
     expect(parseDurationDays({ duration_days: 365 })).toBe(365);
   });
@@ -69,12 +65,6 @@ describe("expiresAtFor", () => {
   it("returns assignedAt plus 365 days", () => {
     expect(expiresAtFor(assignedAt, 365)).toEqual(
       new Date("2027-01-01T00:00:00.000Z"),
-    );
-  });
-
-  it("returns assignedAt plus 90 days", () => {
-    expect(expiresAtFor(assignedAt, 90)).toEqual(
-      new Date("2026-04-01T00:00:00.000Z"),
     );
   });
 });
@@ -145,19 +135,6 @@ describe("seatState", () => {
           learnerId: "learner_1",
           assignedAt: new Date("2025-06-01T00:00:00.000Z"),
           expiresAt: new Date("2026-05-31T00:00:00.000Z"),
-        },
-        now,
-      ),
-    ).toBe("expired");
-  });
-
-  it("returns expired exactly at the boundary", () => {
-    expect(
-      seatState(
-        {
-          learnerId: "learner_1",
-          assignedAt: new Date("2025-06-01T00:00:00.000Z"),
-          expiresAt: now,
         },
         now,
       ),

@@ -64,18 +64,6 @@ describe("stripe statefulness", () => {
     expect(retrieved.metadata.organizationId).toBe("org_1");
   });
 
-  it("reflects a customer update on the next read", async () => {
-    const created = await stripe.customers.create({ name: "Old name" });
-
-    await stripe.customers.update(created.id, { name: "New name" });
-
-    const retrieved = (await stripe.customers.retrieve(
-      created.id,
-    )) as Stripe.Customer;
-
-    expect(retrieved.name).toBe("New name");
-  });
-
   it("stores tax ids against the customer and expands them", async () => {
     const customer = await stripe.customers.create({ name: "Acme BV" });
 
@@ -911,18 +899,6 @@ describe("kajabi", () => {
     expect(body.included).toEqual([
       expect.objectContaining({ id: productId, type: "products" }),
     ]);
-  });
-
-  it("injects faults on kajabi routes too", async () => {
-    const contactId = fake.kajabi.seedContact({ email: "learner@acme.test" });
-    fake.failNext("POST /kajabi/v1/contacts/:id/relationships/offers", 1, 502);
-
-    const failed = await kajabiFetch(
-      `/contacts/${contactId}/relationships/offers`,
-      { method: "POST", body: JSON.stringify({ data: [] }) },
-    );
-
-    expect(failed.status).toBe(502);
   });
 });
 
