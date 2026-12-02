@@ -9,6 +9,11 @@ updates:
     ignore:
       - dependency-name: "*"
         update-types: ["version-update:semver-major"]
+      # Prisma 7 needs a driver adapter and has none for MongoDB. Drop this once it does.
+      - dependency-name: prisma
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@prisma/*"
+        update-types: ["version-update:semver-major"]
       # The fakes in tests/fakes must match these SDK versions, so a bump needs a fake update with it.
       - dependency-name: stripe
       - dependency-name: "@scaleway/sdk"
