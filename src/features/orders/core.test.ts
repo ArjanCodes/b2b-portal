@@ -30,12 +30,15 @@ describe("calculateTax", () => {
     ["DE", 19, 1_900],
     ["FR", 20, 2_000],
     ["FI", 25.5, 2_550],
-  ] as const)("charges an EU consumer in %s that country's VAT of %s%%", (country, pct, amount) => {
-    expect(calculateTax({ country, vatIds: [] }, 10_000)).toEqual({
-      amountTotal: 10_000 + amount,
-      tax: { amount, pct, type: "exclusive" },
-    });
-  });
+  ] as const)(
+    "charges an EU consumer in %s that country's VAT of %s%%",
+    (country, pct, amount) => {
+      expect(calculateTax({ country, vatIds: [] }, 10_000)).toEqual({
+        amountTotal: 10_000 + amount,
+        tax: { amount, pct, type: "exclusive" },
+      });
+    },
+  );
 
   it.each([
     ["DE", "DE123456789"],

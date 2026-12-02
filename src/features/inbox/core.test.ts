@@ -234,9 +234,12 @@ describe("buildInbox draft invoices", () => {
       [pending({ id: "a" })],
       [draft({ id: "in_orphan", customerId: "cus_x" })],
     ],
-  ])("counts %i open items across both groups", (total, pendingOrganizations, draftInvoices) => {
-    expect(build({ pendingOrganizations, draftInvoices }).total).toBe(total);
-  });
+  ])(
+    "counts %i open items across both groups",
+    (total, pendingOrganizations, draftInvoices) => {
+      expect(build({ pendingOrganizations, draftInvoices }).total).toBe(total);
+    },
+  );
 });
 
 describe("buildInbox open quotes", () => {
@@ -335,9 +338,12 @@ describe("buildInbox open quotes", () => {
         quote({ id: "qt_orphan", customerId: "cus_x" }),
       ],
     ],
-  ])("counts %i open items across all three groups", (total, pendingOrganizations, draftInvoices, openQuotes) => {
-    expect(
-      build({ pendingOrganizations, draftInvoices, openQuotes }).total,
-    ).toBe(total);
-  });
+  ])(
+    "counts %i open items across all three groups",
+    (total, pendingOrganizations, draftInvoices, openQuotes) => {
+      expect(
+        build({ pendingOrganizations, draftInvoices, openQuotes }).total,
+      ).toBe(total);
+    },
+  );
 });

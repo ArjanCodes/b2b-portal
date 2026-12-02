@@ -153,20 +153,23 @@ describe("runWithFeedback", () => {
   it.each([
     ["redirect", () => thrown(() => redirect("/admin/organizations"))],
     ["notFound", () => thrown(() => notFound())],
-  ])("settles quietly and rejects on a %s navigation", async (_, navigation) => {
-    const { calls, execute } = setup();
-    const error = navigation();
+  ])(
+    "settles quietly and rejects on a %s navigation",
+    async (_, navigation) => {
+      const { calls, execute } = setup();
+      const error = navigation();
 
-    await expect(
-      execute(async () => {
-        throw error;
-      }),
-    ).rejects.toBe(error);
+      await expect(
+        execute(async () => {
+          throw error;
+        }),
+      ).rejects.toBe(error);
 
-    expect(toast.success).not.toHaveBeenCalled();
-    expect(toast.error).not.toHaveBeenCalled();
-    expect(calls).toEqual(["onSettled"]);
-  });
+      expect(toast.success).not.toHaveBeenCalled();
+      expect(toast.error).not.toHaveBeenCalled();
+      expect(calls).toEqual(["onSettled"]);
+    },
+  );
 
   it("logs a throwing onSuccess instead of toasting an error", async () => {
     const log = vi.spyOn(console, "error").mockImplementation(() => {});

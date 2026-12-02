@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   buildActivityFeed,
-  describe as describeEvent,
+  describeEvent,
   EVENT_ROUTES,
 } from "@/features/events/core";
 import {

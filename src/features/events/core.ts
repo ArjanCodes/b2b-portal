@@ -43,7 +43,7 @@ export type DescribedEvent = {
   actionLabel?: string;
 };
 
-export function describe(event: {
+export function describeEvent(event: {
   organizationId: string;
   payload: EventPayload;
 }): DescribedEvent {
@@ -370,7 +370,7 @@ export function buildActivityFeed(input: {
       continue;
     }
 
-    const described = describe({
+    const described = describeEvent({
       organizationId: event.organizationId,
       payload: parsed.data,
     });

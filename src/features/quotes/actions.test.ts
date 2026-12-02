@@ -191,13 +191,16 @@ describe("createQuoteAction", () => {
   it.each([
     [25, 15, 25],
     [10, 30, 30],
-  ])("keeps the higher of promo %i%% and one-time %i%%", async (promo, discountPct, expected) => {
-    fake.stripe.seedPromotionCode({ code: "SAVE", percentOff: promo });
+  ])(
+    "keeps the higher of promo %i%% and one-time %i%%",
+    async (promo, discountPct, expected) => {
+      fake.stripe.seedPromotionCode({ code: "SAVE", percentOff: promo });
 
-    await createQuoteAction({ ...input, promoCode: "SAVE", discountPct });
+      await createQuoteAction({ ...input, promoCode: "SAVE", discountPct });
 
-    expect(couponPercentOf(quotesOf(organization)[0])).toBe(expected);
-  });
+      expect(couponPercentOf(quotesOf(organization)[0])).toBe(expected);
+    },
+  );
 
   it("rejects a one-time discount above 100%", async () => {
     const result = await createQuoteAction({ ...input, discountPct: 101 });
@@ -729,18 +732,18 @@ describe("createCustomerQuoteAction", () => {
     expect(fake.teams.cards()).toEqual([]);
   });
 
-  it.each([
-    "PENDING",
-    "DISABLED",
-  ] as const)("refuses a %s organization and creates no quote", async (status) => {
-    await signInAsMember({ status });
+  it.each(["PENDING", "DISABLED"] as const)(
+    "refuses a %s organization and creates no quote",
+    async (status) => {
+      await signInAsMember({ status });
 
-    const result = await createCustomerQuoteAction(input());
+      const result = await createCustomerQuoteAction(input());
 
-    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    expect(fake.stripe.listQuotes()).toEqual([]);
-    expect(fake.teams.cards()).toEqual([]);
-  });
+      expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+      expect(fake.stripe.listQuotes()).toEqual([]);
+      expect(fake.teams.cards()).toEqual([]);
+    },
+  );
 });
 
 describe("customer quote decisions", () => {
@@ -781,21 +784,20 @@ describe("customer quote decisions", () => {
       expect(stripeWrites()).toEqual([]);
     });
 
-    it.each([
-      "draft",
-      "accepted",
-      "canceled",
-    ] as const)("a %s quote", async (status) => {
-      const { organization } = await signInAsMember();
-      const quoteId = seedQuoteFor(organization, { status });
+    it.each(["draft", "accepted", "canceled"] as const)(
+      "a %s quote",
+      async (status) => {
+        const { organization } = await signInAsMember();
+        const quoteId = seedQuoteFor(organization, { status });
 
-      const result = await action({ quoteId });
+        const result = await action({ quoteId });
 
-      expect(result?.serverError).toBe("This quote is no longer open");
-      expect(fake.stripe.getQuote(quoteId)?.status).toBe(status);
-      expect(stripeWrites()).toEqual([]);
-      expect(fake.stripe.listInvoices()).toEqual([]);
-    });
+        expect(result?.serverError).toBe("This quote is no longer open");
+        expect(fake.stripe.getQuote(quoteId)?.status).toBe(status);
+        expect(stripeWrites()).toEqual([]);
+        expect(fake.stripe.listInvoices()).toEqual([]);
+      },
+    );
 
     it("an expired quote", async () => {
       const { organization } = await signInAsMember();
@@ -882,17 +884,20 @@ describe("customer quote decisions", () => {
   it.each([
     ["accept", acceptCustomerQuoteAction],
     ["decline", declineCustomerQuoteAction],
-  ] as const)("%s removes the quote from the admin Inbox count", async (_name, action) => {
-    const { organization } = await signInAsMember({
-      invoiceFinalizationPolicy: "AUTOMATIC",
-    });
-    const quoteId = seedQuoteFor(organization);
-    const before = await loadInboxCount();
+  ] as const)(
+    "%s removes the quote from the admin Inbox count",
+    async (_name, action) => {
+      const { organization } = await signInAsMember({
+        invoiceFinalizationPolicy: "AUTOMATIC",
+      });
+      const quoteId = seedQuoteFor(organization);
+      const before = await loadInboxCount();
 
-    await action({ quoteId });
+      await action({ quoteId });
 
-    expect(await loadInboxCount()).toBe(before - 1);
-  });
+      expect(await loadInboxCount()).toBe(before - 1);
+    },
+  );
 
   it.each([
     [
@@ -902,21 +907,24 @@ describe("customer quote decisions", () => {
     ],
     ["two accepts", acceptCustomerQuoteAction, acceptCustomerQuoteAction],
     ["two declines", declineCustomerQuoteAction, declineCustomerQuoteAction],
-  ] as const)("%s at once: one wins and the other is told the quote is no longer open", async (_name, first, second) => {
-    const { organization } = await signInAsMember({
-      invoiceFinalizationPolicy: "AUTOMATIC",
-    });
-    const quoteId = seedQuoteFor(organization);
-    retrieveGate.holdUntil(2);
+  ] as const)(
+    "%s at once: one wins and the other is told the quote is no longer open",
+    async (_name, first, second) => {
+      const { organization } = await signInAsMember({
+        invoiceFinalizationPolicy: "AUTOMATIC",
+      });
+      const quoteId = seedQuoteFor(organization);
+      retrieveGate.holdUntil(2);
 
-    const results = await Promise.all([
-      first({ quoteId }),
-      second({ quoteId }),
-    ]);
+      const results = await Promise.all([
+        first({ quoteId }),
+        second({ quoteId }),
+      ]);
 
-    expect(results.map((result) => result?.serverError ?? "ok").sort()).toEqual(
-      ["This quote is no longer open", "ok"],
-    );
-    expect(fake.stripe.listInvoices().length).toBeLessThanOrEqual(1);
-  });
+      expect(
+        results.map((result) => result?.serverError ?? "ok").sort(),
+      ).toEqual(["This quote is no longer open", "ok"]);
+      expect(fake.stripe.listInvoices().length).toBeLessThanOrEqual(1);
+    },
+  );
 });

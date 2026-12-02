@@ -60,13 +60,14 @@ const TEMPLATES = [
 ] as const;
 
 describe("email templates", () => {
-  test.each(
-    TEMPLATES,
-  )("%s renders without CSS variables", async (_, element) => {
-    const html = await render(element);
-    expect(html).not.toContain("var(");
-    expect(html).toContain("max-width:28rem");
-  });
+  test.each(TEMPLATES)(
+    "%s renders without CSS variables",
+    async (_, element) => {
+      const html = await render(element);
+      expect(html).not.toContain("var(");
+      expect(html).toContain("max-width:28rem");
+    },
+  );
 });
 
 describe("seats available email", () => {

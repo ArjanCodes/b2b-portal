@@ -251,11 +251,14 @@ describe("provisionOrganization currency", () => {
   it.each([
     ["US", Currency.usd],
     ["NL", Currency.eur],
-  ])("derives the currency from billing country %s", async (country, currency) => {
-    const { organization } = await provision(country);
+  ])(
+    "derives the currency from billing country %s",
+    async (country, currency) => {
+      const { organization } = await provision(country);
 
-    expect(await storedCurrency(organization.id)).toBe(currency);
-  });
+      expect(await storedCurrency(organization.id)).toBe(currency);
+    },
+  );
 
   it("keeps an explicit currency over the country default", async () => {
     const { organization } = await provision("NL", Currency.usd);
@@ -393,14 +396,17 @@ describe("currency locks in Stripe", () => {
   it.each([
     ["findCurrencyLock", findCurrencyLock],
     ["findCurrencySwitchBlocker", findCurrencySwitchBlocker],
-  ] as const)("%s skips Stripe when the currency does not change", async (_name, find) => {
-    fake.stripe.seedInvoiceItem(customerId, prices.eur);
+  ] as const)(
+    "%s skips Stripe when the currency does not change",
+    async (_name, find) => {
+      fake.stripe.seedInvoiceItem(customerId, prices.eur);
 
-    await expect(
-      find(customerId, Currency.eur, Currency.eur),
-    ).resolves.toBeNull();
-    expect(fake.requests()).toEqual([]);
-  });
+      await expect(
+        find(customerId, Currency.eur, Currency.eur),
+      ).resolves.toBeNull();
+      expect(fake.requests()).toEqual([]);
+    },
+  );
 
   it("finds no lock when nothing is in flight", async () => {
     fake.stripe.seedInvoice(customerId, line(), { status: "paid" });

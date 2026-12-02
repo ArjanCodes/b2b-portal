@@ -1,4 +1,5 @@
 ---
+
 name: sandbox
 description: Look at a change in the running B2B portal. One command takes screenshots of any routes at desktop and mobile size in light and dark, and one short Playwright script clicks through a flow with screenshots and a video. Use it to verify any UI or flow change, to make before-and-after evidence for a PR, or when a task says "check it in the browser".
 ---
@@ -79,13 +80,13 @@ pnpm exec tsx .sandbox/flows/assign-seat.ts <absolute dir>   # about 2 s
 
 ## Personas and data
 
-| Persona | Who | Lands on |
-|---|---|---|
-| `sysadmin` | platform admin | `/admin` |
-| `owner` | admin of Acme Learning: two courses with seats, two learners, a paid and a draft invoice, an open quote | `/dashboard` |
-| `member` | user of Acme Learning, no admin rights | `/dashboard` |
-| `pending` | admin of Newco, waiting for approval | `/dashboard` (pending state) |
-| `globex` | owner of Globex University (USD), only in the `currency` scenario | `/dashboard` |
+| Persona    | Who                                                                                                     | Lands on                     |
+| ---------- | ------------------------------------------------------------------------------------------------------- | ---------------------------- |
+| `sysadmin` | platform admin                                                                                          | `/admin`                     |
+| `owner`    | admin of Acme Learning: two courses with seats, two learners, a paid and a draft invoice, an open quote | `/dashboard`                 |
+| `member`   | user of Acme Learning, no admin rights                                                                  | `/dashboard`                 |
+| `pending`  | admin of Newco, waiting for approval                                                                    | `/dashboard` (pending state) |
+| `globex`   | owner of Globex University (USD), only in the `currency` scenario                                       | `/dashboard`                 |
 
 - All passwords are `Sandbox-Passw0rd!`. Scripts use the persona's `cookie`; do not log in through the form (auth actions are rate limited per IP).
 - `seeded` in `demo.json` has `organizationId`, `designerCourseId`, `architectureCourseId`, `laraLearnerId`, `leoLearnerId`, `quoteId` and `paidInvoiceId` (plus `globexOrganizationId` in `currency`). Ids change on every start and reset; read them from `demo.json`, never hard-code them.

@@ -1,4 +1,4 @@
-/** @type {import('next').NextConfig} */
+import type { NextConfig } from "next";
 
 const securityHeaders = [
   {
@@ -27,7 +27,7 @@ const securityHeaders = [
   },
 ];
 
-const nextConfig = {
+const nextConfig: NextConfig = {
   serverExternalPackages: [
     "@node-rs/argon2",
     "@node-rs/bcrypt",

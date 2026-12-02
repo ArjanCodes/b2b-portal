@@ -207,14 +207,15 @@ async function customerQuote(c: Case) {
 }
 
 describe("a customer quote costs the same as a direct order", () => {
-  it.each(
-    CASES.map((c) => [describeCase(c), c] as const),
-  )("%s", async (_name, c) => {
-    const order = await directOrder(c);
-    const quote = await customerQuote(c);
+  it.each(CASES.map((c) => [describeCase(c), c] as const))(
+    "%s",
+    async (_name, c) => {
+      const order = await directOrder(c);
+      const quote = await customerQuote(c);
 
-    expect(quote).toEqual(order);
-    expect(order.lineItem).toBe(UNIT_PRICE[c.currency] * c.quantity);
-    expect(order.tax).toBeGreaterThan(0);
-  });
+      expect(quote).toEqual(order);
+      expect(order.lineItem).toBe(UNIT_PRICE[c.currency] * c.quantity);
+      expect(order.tax).toBeGreaterThan(0);
+    },
+  );
 });

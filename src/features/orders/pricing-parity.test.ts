@@ -238,39 +238,40 @@ async function placeOrder(c: Case) {
 }
 
 describe("order preview matches the Stripe invoice", () => {
-  it.each(
-    CASES.map((c) => [describeCase(c), c] as const),
-  )("%s", async (_name, c) => {
-    const { preview, invoice, promo, promoValue } = await placeOrder(c);
+  it.each(CASES.map((c) => [describeCase(c), c] as const))(
+    "%s",
+    async (_name, c) => {
+      const { preview, invoice, promo, promoValue } = await placeOrder(c);
 
-    const invoiceDiscount = (invoice.total_discount_amounts ?? []).reduce(
-      (sum, discount) => sum + discount.amount,
-      0,
-    );
+      const invoiceDiscount = (invoice.total_discount_amounts ?? []).reduce(
+        (sum, discount) => sum + discount.amount,
+        0,
+      );
 
-    expect({
-      currency: invoice.currency,
-      lineItem: invoice.subtotal,
-      discount: invoiceDiscount,
-      subtotal: invoice.total_excluding_tax,
-    }).toEqual({
-      currency: c.currency,
-      lineItem: preview.lineItem,
-      discount: preview.discount.amount,
-      subtotal: preview.subtotal,
-    });
-
-    expect(invoice.automatic_tax.enabled).toBe(true);
-
-    if (promo.status === "valid") {
-      expect(
-        { acceptedPromoDiscount: preview.discount.amount },
-        "a promo code shown as valid must take off at least what its Stripe coupon takes off",
-      ).toEqual({
-        acceptedPromoDiscount: Math.max(preview.discount.amount, promoValue),
+      expect({
+        currency: invoice.currency,
+        lineItem: invoice.subtotal,
+        discount: invoiceDiscount,
+        subtotal: invoice.total_excluding_tax,
+      }).toEqual({
+        currency: c.currency,
+        lineItem: preview.lineItem,
+        discount: preview.discount.amount,
+        subtotal: preview.subtotal,
       });
-    }
-  });
+
+      expect(invoice.automatic_tax.enabled).toBe(true);
+
+      if (promo.status === "valid") {
+        expect(
+          { acceptedPromoDiscount: preview.discount.amount },
+          "a promo code shown as valid must take off at least what its Stripe coupon takes off",
+        ).toEqual({
+          acceptedPromoDiscount: Math.max(preview.discount.amount, promoValue),
+        });
+      }
+    },
+  );
 });
 
 function invoiceTax(
@@ -283,15 +284,16 @@ function invoiceTax(
 }
 
 describe("order preview tax matches Stripe Tax on the invoice", () => {
-  it.each(
-    CASES.map((c) => [describeCase(c), c] as const),
-  )("%s", async (_name, c) => {
-    const { preview, invoice } = await placeOrder(c);
+  it.each(CASES.map((c) => [describeCase(c), c] as const))(
+    "%s",
+    async (_name, c) => {
+      const { preview, invoice } = await placeOrder(c);
 
-    expect(invoice.automatic_tax.status).toBe("complete");
-    expect(invoiceTax(invoice)).toEqual({
-      tax: preview.tax.amount,
-      total: preview.total,
-    });
-  });
+      expect(invoice.automatic_tax.status).toBe("complete");
+      expect(invoiceTax(invoice)).toEqual({
+        tax: preview.tax.amount,
+        total: preview.total,
+      });
+    },
+  );
 });

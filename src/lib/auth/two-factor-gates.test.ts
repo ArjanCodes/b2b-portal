@@ -150,13 +150,16 @@ describe("pending-2FA sessions are blocked at every auth gate", () => {
       ["redirectIfAuthenticated", () => redirectIfAuthenticated(), false],
       ["root page", () => RootPage(), false],
       ["email verification page", () => EmailVerificationPage(), false],
-    ] as const)("%s redirects a pending-2FA session to /auth/login/2fa", async (_name, run, isSysAdmin) => {
-      mockGetCurrentSession.mockResolvedValue(
-        pendingTwoFactorSession(isSysAdmin),
-      );
+    ] as const)(
+      "%s redirects a pending-2FA session to /auth/login/2fa",
+      async (_name, run, isSysAdmin) => {
+        mockGetCurrentSession.mockResolvedValue(
+          pendingTwoFactorSession(isSysAdmin),
+        );
 
-      await expectRedirectTo(run, "/auth/login/2fa");
-    });
+        await expectRedirectTo(run, "/auth/login/2fa");
+      },
+    );
 
     it("allows verified-2FA and impersonated sessions through all RSC gates", async () => {
       for (const session of [
@@ -223,37 +226,39 @@ describe("pending-2FA sessions are blocked at every auth gate", () => {
       ],
     ] as const;
 
-    it.each(
-      actionClients,
-    )("%s rejects a pending-2FA session without running the handler", async (_name, runAction, isSysAdmin) => {
-      mockGetCurrentSession.mockResolvedValue(
-        pendingTwoFactorSession(isSysAdmin),
-      );
-      const handler = vi.fn(async () => ({ ok: true }));
-
-      const result = await runAction(handler);
-
-      expect(result?.serverError).toBe(TWO_FACTOR_REQUIRED_MESSAGE);
-      expect(handler).not.toHaveBeenCalled();
-    });
-
-    it.each(
-      actionClients,
-    )("%s accepts verified-2FA and impersonated sessions", async (_name, runAction, isSysAdmin) => {
-      for (const session of [
-        verifiedTwoFactorSession(isSysAdmin),
-        impersonatedTwoFactorSession(isSysAdmin),
-      ]) {
-        mockGetCurrentSession.mockResolvedValue(session);
+    it.each(actionClients)(
+      "%s rejects a pending-2FA session without running the handler",
+      async (_name, runAction, isSysAdmin) => {
+        mockGetCurrentSession.mockResolvedValue(
+          pendingTwoFactorSession(isSysAdmin),
+        );
         const handler = vi.fn(async () => ({ ok: true }));
 
         const result = await runAction(handler);
 
-        expect(result?.serverError).toBeUndefined();
-        expect(result?.data).toEqual({ ok: true });
-        expect(handler).toHaveBeenCalledTimes(1);
-      }
-    });
+        expect(result?.serverError).toBe(TWO_FACTOR_REQUIRED_MESSAGE);
+        expect(handler).not.toHaveBeenCalled();
+      },
+    );
+
+    it.each(actionClients)(
+      "%s accepts verified-2FA and impersonated sessions",
+      async (_name, runAction, isSysAdmin) => {
+        for (const session of [
+          verifiedTwoFactorSession(isSysAdmin),
+          impersonatedTwoFactorSession(isSysAdmin),
+        ]) {
+          mockGetCurrentSession.mockResolvedValue(session);
+          const handler = vi.fn(async () => ({ ok: true }));
+
+          const result = await runAction(handler);
+
+          expect(result?.serverError).toBeUndefined();
+          expect(result?.data).toEqual({ ok: true });
+          expect(handler).toHaveBeenCalledTimes(1);
+        }
+      },
+    );
   });
 
   describe("API browser-session middleware", () => {

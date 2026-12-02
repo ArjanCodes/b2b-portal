@@ -53,7 +53,6 @@ export {
 export { findUnnamedControls, measureVisualRules } from "./page-checks";
 export {
   holdQuotePdf,
-  type QuoteScenario,
   seedQuoteScenario,
   UNIT_AMOUNT,
 } from "./quotes";

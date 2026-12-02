@@ -4,15 +4,15 @@ The portal creates invoices and quotes with `automatic_tax[enabled]=true`, so St
 
 ## Rules
 
-| Customer | Tax | `taxability_reason` |
-|---|---|---|
-| Same country as the head office, with or without a VAT ID | Head office rate | `standard_rated` |
-| Other EU country, with an `eu_vat` tax ID in a valid format from a country other than the head office | 0, on the full amount | `reverse_charge` |
-| Other EU country, no tax ID, seller has Union OSS or a registration there | Customer country rate | `standard_rated` |
-| Other EU country, no tax ID, head office registration uses `small_seller` | Head office rate | `standard_rated` |
-| Other EU country, no tax ID, none of the above | 0, `taxable_amount` 0 | `not_collecting` |
-| Outside the EU | 0, `taxable_amount` 0 | `not_collecting` |
-| No address | No taxes, `automatic_tax.status` is `requires_location_inputs` | |
+| Customer                                                                                              | Tax                                                            | `taxability_reason` |
+| ----------------------------------------------------------------------------------------------------- | -------------------------------------------------------------- | ------------------- |
+| Same country as the head office, with or without a VAT ID                                             | Head office rate                                               | `standard_rated`    |
+| Other EU country, with an `eu_vat` tax ID in a valid format from a country other than the head office | 0, on the full amount                                          | `reverse_charge`    |
+| Other EU country, no tax ID, seller has Union OSS or a registration there                             | Customer country rate                                          | `standard_rated`    |
+| Other EU country, no tax ID, head office registration uses `small_seller`                             | Head office rate                                               | `standard_rated`    |
+| Other EU country, no tax ID, none of the above                                                        | 0, `taxable_amount` 0                                          | `not_collecting`    |
+| Outside the EU                                                                                        | 0, `taxable_amount` 0                                          | `not_collecting`    |
+| No address                                                                                            | No taxes, `automatic_tax.status` is `requires_location_inputs` |                     |
 
 Sources:
 

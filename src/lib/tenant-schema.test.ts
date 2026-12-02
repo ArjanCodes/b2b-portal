@@ -38,27 +38,28 @@ describe("tenant schema invariants", () => {
     expect(tenantModels.length).toBeGreaterThan(0);
   });
 
-  it.each(
-    tenantModels.map((model) => model.name),
-  )("%s has no unique without organizationId outside the allowlist", (name) => {
-    const model = models.find((candidate) => candidate.name === name);
-    expect(model).toBeDefined();
-    if (!model) return;
+  it.each(tenantModels.map((model) => model.name))(
+    "%s has no unique without organizationId outside the allowlist",
+    (name) => {
+      const model = models.find((candidate) => candidate.name === name);
+      expect(model).toBeDefined();
+      if (!model) return;
 
-    const leaked = singleFieldUniques(model).filter(
-      (field) => !isAllowed(name, field),
-    );
+      const leaked = singleFieldUniques(model).filter(
+        (field) => !isAllowed(name, field),
+      );
 
-    expect(leaked).toEqual([]);
-  });
+      expect(leaked).toEqual([]);
+    },
+  );
 
-  it.each(globalUniques)("$model.$field is globally unique because $reason", ({
-    model: name,
-    field,
-  }) => {
-    const model = models.find((candidate) => candidate.name === name);
+  it.each(globalUniques)(
+    "$model.$field is globally unique because $reason",
+    ({ model: name, field }) => {
+      const model = models.find((candidate) => candidate.name === name);
 
-    expect(model).toBeDefined();
-    expect(model && singleFieldUniques(model)).toContain(field);
-  });
+      expect(model).toBeDefined();
+      expect(model && singleFieldUniques(model)).toContain(field);
+    },
+  );
 });
