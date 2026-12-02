@@ -7,6 +7,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 
 - Install: `pnpm install`, then `pnpm db:generate`. Typecheck and build fail without the generated Prisma client. Run it again after you edit `prisma/schema.prisma`.
 - Dev: `pnpm dev` (port 3000). Needs a filled `.env` from `.env.example`; `validateEnv()` throws on startup if a value is missing.
+- Verify: `pnpm verify` runs db:generate, lint, typecheck, knip and unit tests in CI order and stops at the first failure. Work is done when it passes.
 - Typecheck: `pnpm typecheck`
 - Lint: `pnpm lint` (Biome). Format: `pnpm format`.
 - Dead code: `pnpm knip`. It fails on unused files, exports and dependencies. Entries that nothing imports, such as `src/scripts/*.ts`, are listed in `knip.json`.
