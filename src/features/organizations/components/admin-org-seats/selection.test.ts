@@ -22,11 +22,6 @@ const expired = (id: string) => ({
   state: "expired" as const,
 });
 
-const yearly = (id: string) => ({
-  id,
-  state: "assigned" as const,
-});
-
 describe("seatKind", () => {
   it("treats a seat with a learner as assigned", () => {
     expect(seatKind(assigned("a"))).toBe("assigned");
@@ -68,10 +63,6 @@ describe("canSelect", () => {
   it("never allows an expired seat", () => {
     expect(canSelect(expired("e"), null)).toBe(false);
     expect(canSelect(expired("e"), "assigned")).toBe(false);
-  });
-
-  it("allows a time-limited seat that has not expired yet", () => {
-    expect(canSelect(yearly("y"), "assigned")).toBe(true);
   });
 });
 

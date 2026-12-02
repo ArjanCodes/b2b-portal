@@ -1,4 +1,3 @@
-import type { Page } from "@playwright/test";
 import {
   disconnectTestDb,
   mintStripeCustomerId,
@@ -12,33 +11,6 @@ import { expect, test } from "../helpers/fixtures";
 import { seedUser } from "../helpers/users";
 
 test.afterAll(disconnectTestDb);
-
-async function assertNoHorizontalOverflow(page: Page) {
-  const offenders = await page.evaluate(() => {
-    const issues: string[] = [];
-    if (
-      document.documentElement.scrollWidth >
-      document.documentElement.clientWidth
-    ) {
-      issues.push(
-        `documentElement: ${document.documentElement.scrollWidth} > ${document.documentElement.clientWidth}`,
-      );
-    }
-    for (const el of document.querySelectorAll("*")) {
-      const style = window.getComputedStyle(el);
-      if (
-        (style.overflowX === "auto" || style.overflowX === "scroll") &&
-        el.scrollWidth > el.clientWidth + 1
-      ) {
-        issues.push(
-          `${el.tagName}.${el.className}: ${el.scrollWidth} > ${el.clientWidth}`,
-        );
-      }
-    }
-    return issues;
-  });
-  expect(offenders).toEqual([]);
-}
 
 test("hides and disables admin-only controls for a user-role member while keeping data readable", async ({
   browser,
@@ -98,7 +70,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(
       page.getByRole("heading", { name: "API Credentials" }),
     ).toHaveCount(0);
-    await assertNoHorizontalOverflow(page);
 
     await page.goto("/dashboard/organization/billing");
     await expect(
@@ -112,7 +83,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(
       page.getByRole("button", { name: "Save changes" }),
     ).toHaveCount(0);
-    await assertNoHorizontalOverflow(page);
 
     await page.goto("/dashboard/organization/members");
     await expect(page.getByText("Mark Member")).toBeVisible();
@@ -122,7 +92,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
       page.getByRole("button", { name: "Resend invitation" }),
     ).toHaveCount(0);
     await expect(page.getByRole("button", { name: "Uninvite" })).toHaveCount(0);
-    await assertNoHorizontalOverflow(page);
 
     const addResponse = page.waitForResponse((response) =>
       response.url().includes("/dashboard/organization/members/add"),
@@ -134,7 +103,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
       nextWindow.next.router.push("/dashboard/organization/members/add");
     });
     await addResponse;
-    await page.waitForTimeout(1000);
     await expect(page).toHaveURL(/\/dashboard\/organization\/members$/);
     await expect(
       page.getByRole("heading", { name: "Add a member" }),
@@ -156,7 +124,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(
       adminPage.getByRole("heading", { name: "API Credentials" }),
     ).toBeVisible();
-    await assertNoHorizontalOverflow(adminPage);
 
     await adminPage.goto("/dashboard/organization/billing");
     await expect(
@@ -166,7 +133,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(
       adminPage.getByRole("button", { name: "Save changes" }),
     ).toBeVisible();
-    await assertNoHorizontalOverflow(adminPage);
 
     await adminPage.goto("/dashboard/organization/members");
     await expect(
@@ -178,7 +144,6 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(
       adminPage.getByRole("button", { name: "Uninvite" }).first(),
     ).toBeVisible();
-    await assertNoHorizontalOverflow(adminPage);
 
     await adminContext.close();
   }

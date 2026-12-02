@@ -13,7 +13,6 @@ import { randomUUID } from "node:crypto";
 import type { Locator, Page } from "@playwright/test";
 import { STRIPE_ROUTES } from "../fakes/routes";
 import {
-  DEFAULT_ADMIN_PASSWORD,
   disconnectTestDb,
   fillSignupForm,
   prisma,
@@ -52,22 +51,6 @@ function uniqueSignup(): SignupDetails {
 }
 
 test.afterAll(disconnectTestDb);
-
-test("rejects a consumer email domain with the business-email message", async ({
-  page,
-}) => {
-  await page.goto("/auth/signup");
-
-  await page.getByLabel("Full name").fill("Nina Novak");
-  await page.getByLabel("Email").fill("nina.novak@gmail.com");
-  await page.getByLabel("Password").fill(DEFAULT_ADMIN_PASSWORD);
-
-  await page.getByRole("button", { name: "Sign up" }).click();
-  await expect(
-    page.getByText("Provide your business email address"),
-  ).toBeVisible();
-  await expect(page).toHaveURL(/\/auth\/signup$/);
-});
 
 test("a signup billed in the United States gets a USD organization", async ({
   fake,

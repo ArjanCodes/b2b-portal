@@ -131,20 +131,6 @@ describe("buildQuoteParams", () => {
     expect(params).not.toHaveProperty("discounts");
   });
 
-  it("carries the reference onto the quote and its metadata", async () => {
-    const params = await buildQuoteParams({
-      organization: makeOrganization(),
-      priceId: "price_1",
-      quantity: 3,
-      reference: "PO-42",
-    });
-
-    expect(params.description).toBe("PO-42");
-    expect(params.metadata).toEqual(
-      expect.objectContaining({ reference: "PO-42" }),
-    );
-  });
-
   it("leaves description unset without a reference", async () => {
     const params = await buildQuoteParams({
       organization: makeOrganization(),

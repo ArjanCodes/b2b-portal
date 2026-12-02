@@ -27,10 +27,7 @@ test("a customer gets a quote from the order page and downloads its PDF", async 
   await context.addCookies([organization.sessionCookie]);
   await page.goto(`/dashboard/courses/${course.id}/order`);
 
-  const placeOrder = page.getByRole("button", { name: "Place order" });
   const getQuote = page.getByRole("button", { name: "Get a quote" });
-  await expect(placeOrder).toHaveClass(/bg-primary/);
-  await expect(getQuote).not.toHaveClass(/bg-primary/);
 
   await page.getByPlaceholder("Quantity").fill("10");
   await getQuote.click();

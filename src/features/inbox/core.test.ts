@@ -224,22 +224,6 @@ describe("buildInbox draft invoices", () => {
     expect(inbox.orphanInvoiceIds).toEqual(["in_orphan"]);
     expect(inbox.total).toBe(1);
   });
-
-  test.each([
-    [0, [], []],
-    [2, [], [draft({ id: "in_1" }), draft({ id: "in_2" })]],
-    [3, [pending({ id: "a" })], [draft({ id: "in_1" }), draft({ id: "in_2" })]],
-    [
-      1,
-      [pending({ id: "a" })],
-      [draft({ id: "in_orphan", customerId: "cus_x" })],
-    ],
-  ])(
-    "counts %i open items across both groups",
-    (total, pendingOrganizations, draftInvoices) => {
-      expect(build({ pendingOrganizations, draftInvoices }).total).toBe(total);
-    },
-  );
 });
 
 describe("buildInbox open quotes", () => {

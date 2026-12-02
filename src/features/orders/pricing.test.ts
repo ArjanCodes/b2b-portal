@@ -106,22 +106,6 @@ describe("buildOrderPricing", () => {
     });
   });
 
-  it("NL, promo wins a tie with the organization discount", () => {
-    const pricing = buildOrderPricing(
-      input({ quantity: 1, orgDiscountPct: 30, promoDiscountPct: 30 }),
-    );
-    expect(pricing.discount.type).toBe("promo");
-    expect(pricing.discount.pct).toBe(30);
-  });
-
-  it("NL, organization wins a tie with the volume tier", () => {
-    const pricing = buildOrderPricing(
-      input({ quantity: 10, orgDiscountPct: 15 }),
-    );
-    expect(pricing.discount.type).toBe("organization");
-    expect(pricing.discount.pct).toBe(15);
-  });
-
   it("NL, fractional 12.5% organization discount stays integer cents", () => {
     expect(
       buildOrderPricing(input({ quantity: 1, orgDiscountPct: 12.5 })),

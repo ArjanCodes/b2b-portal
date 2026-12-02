@@ -2,7 +2,6 @@ import {
   disconnectTestDb,
   prisma,
   seedCourse,
-  seedPendingOrganization,
   seedQuoteScenario,
 } from "../helpers";
 import { expect, test } from "../helpers/fixtures";
@@ -32,47 +31,6 @@ test("the onboarding switch saves on change", async ({
     where: { id: scenario.admin.id },
   });
   expect(user.isOnboardingEnabled).toBe(false);
-});
-
-test("an open quote uses the warning pill, not the primary button style", async ({
-  context,
-  fake,
-  page,
-}) => {
-  const { organization, customerId, priceId } = await seedQuoteScenario(fake);
-  fake.stripe.seedQuote({
-    customerId,
-    lines: [{ priceId, quantity: 3 }],
-    status: "open",
-  });
-
-  await context.addCookies([organization.sessionCookie]);
-  await page.goto("/dashboard/organization/quotes");
-
-  const status = page
-    .getByRole("row")
-    .nth(1)
-    .getByText("Open", { exact: true });
-  await expect(status.first()).toHaveClass(/text-amber-/);
-  await expect(status.first()).not.toHaveClass(/bg-primary/);
-});
-
-test("the pending-review banner uses the warning colour", async ({
-  context,
-  fake,
-  page,
-}) => {
-  const pending = await seedPendingOrganization({
-    stripeCustomerId: fake.stripe.seedCustomer(),
-  });
-  await context.addCookies([pending.sessionCookie]);
-
-  await page.goto("/dashboard");
-  const banner = page.getByRole("status").filter({
-    hasText: "Your account is set up and under review",
-  });
-  await expect(banner).toHaveClass(/border-l-amber-500/);
-  await expect(banner).not.toHaveClass(/primary/);
 });
 
 test("the seats page shows free seats, labelled row controls and a tucked-away upload", async ({

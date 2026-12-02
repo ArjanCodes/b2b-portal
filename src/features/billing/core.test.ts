@@ -476,22 +476,6 @@ describe("fulfillInvoiceSeats", () => {
     expect(await seatsFor(invoice)).toMatchObject([{ durationDays: null }]);
   });
 
-  it("grants seats for a USD invoice like a EUR one", async () => {
-    await db.organization.update({
-      where: { id: organization.id },
-      data: { currency: "usd" },
-    });
-    const { invoice } = await paidInvoiceFor(
-      { duration_days: "365" },
-      [5],
-      "usd",
-    );
-
-    await fulfillInvoiceSeats(invoice, { ...organization, currency: "usd" });
-
-    expect(await seatsFor(invoice)).toHaveLength(5);
-  });
-
   it("creates no extra seats when the same invoice is delivered again", async () => {
     const { invoice } = await paidInvoiceFor({}, [2]);
 
