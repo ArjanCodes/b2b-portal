@@ -8,7 +8,7 @@ export const VIEWPORTS = [
 export async function findSidewaysOverflow(page: Page) {
   return page.evaluate(() => {
     const offenders: string[] = [];
-    const describe = (el: Element) =>
+    const describeElement = (el: Element) =>
       `${el.tagName}.${String(el.className).slice(0, 80)}`;
     const root = document.documentElement;
     if (root.scrollWidth > window.innerWidth) {
@@ -24,18 +24,20 @@ export async function findSidewaysOverflow(page: Page) {
         el.scrollWidth > el.clientWidth + 1
       ) {
         offenders.push(
-          `${describe(el)} scrolls ${el.scrollWidth} > ${el.clientWidth}`,
+          `${describeElement(el)} scrolls ${el.scrollWidth} > ${el.clientWidth}`,
         );
       }
       const rect = el.getBoundingClientRect();
       if (rect.width === 0 && rect.height === 0) continue;
       if (rect.right > window.innerWidth + 1) {
         offenders.push(
-          `${describe(el)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
+          `${describeElement(el)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
         );
       }
       if (rect.left < -1) {
-        offenders.push(`${describe(el)} left=${Math.round(rect.left)} < 0`);
+        offenders.push(
+          `${describeElement(el)} left=${Math.round(rect.left)} < 0`,
+        );
       }
       for (
         let parent = el.parentElement;
@@ -49,7 +51,7 @@ export async function findSidewaysOverflow(page: Page) {
         const right = left + parent.clientWidth;
         if (rect.right > right + 1 || rect.left < left - 1) {
           offenders.push(
-            `${describe(el)} [${Math.round(rect.left)}..${Math.round(rect.right)}] clipped by ${describe(parent)} [${Math.round(left)}..${Math.round(right)}]`,
+            `${describeElement(el)} [${Math.round(rect.left)}..${Math.round(rect.right)}] clipped by ${describeElement(parent)} [${Math.round(left)}..${Math.round(right)}]`,
           );
         }
         break;
@@ -74,7 +76,7 @@ export async function findSidewaysOverflow(page: Page) {
       }
       if (clipped) continue;
       offenders.push(
-        `text "${node.textContent?.trim().slice(0, 40)}" in ${describe(node.parentElement ?? document.body)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
+        `text "${node.textContent?.trim().slice(0, 40)}" in ${describeElement(node.parentElement ?? document.body)} right=${Math.round(rect.right)} > ${window.innerWidth}`,
       );
     }
     if (offenders.length > 0) {
@@ -89,7 +91,7 @@ export async function findSidewaysOverflow(page: Page) {
       );
       for (const el of innermost.slice(0, 4)) {
         offenders.push(
-          `${describe(el)} holds ${el.scrollWidth} in ${el.clientWidth}: "${el.textContent?.trim().slice(0, 40)}"`,
+          `${describeElement(el)} holds ${el.scrollWidth} in ${el.clientWidth}: "${el.textContent?.trim().slice(0, 40)}"`,
         );
       }
     }

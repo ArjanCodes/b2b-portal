@@ -62,12 +62,12 @@ It waits until each page has hydrated and shows no skeleton, expands the inner s
 
 The `default` scenario seeds these personas. All of them use the password `Sandbox-Passw0rd!`.
 
-| Persona | Email | Organization | Landing |
-|---|---|---|---|
-| sysadmin | sysadmin@sandbox.test | Sandbox Admin | `/admin` |
-| owner | owner@acme.test | Acme Learning (admin, approved, two courses with seats, two learners, one paid and one draft invoice, one open quote) | `/dashboard` |
-| member | member@acme.test | Acme Learning (user) | `/dashboard` |
-| pending | pending@newco.test | Newco (admin, awaiting approval) | `/dashboard` |
+| Persona  | Email                 | Organization                                                                                                          | Landing      |
+| -------- | --------------------- | --------------------------------------------------------------------------------------------------------------------- | ------------ |
+| sysadmin | sysadmin@sandbox.test | Sandbox Admin                                                                                                         | `/admin`     |
+| owner    | owner@acme.test       | Acme Learning (admin, approved, two courses with seats, two learners, one paid and one draft invoice, one open quote) | `/dashboard` |
+| member   | member@acme.test      | Acme Learning (user)                                                                                                  | `/dashboard` |
+| pending  | pending@newco.test    | Newco (admin, awaiting approval)                                                                                      | `/dashboard` |
 
 ## General Architecture
 
@@ -232,4 +232,3 @@ Tooling:
 
 - `pnpm dev:scripts --env .env`: Run a maintenance script via `src/scripts/runner.ts`. The env file is required. Exported shell variables that differ from the file stop the run.
 - `pnpm dev:email`: Run the React Email preview server on port 3001.
-- `pnpm knip`: Run Knip to find unused files, dependencies, and exports. CI fails when it finds any.

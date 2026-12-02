@@ -369,13 +369,14 @@ describe("toInvoiceView", () => {
       },
       { firstLineDescription: null },
     ],
-  ] satisfies [
-    string,
-    Partial<Stripe.Invoice>,
-    object,
-  ][])("maps an invoice with %s", (_, overrides, expected) => {
-    expect(toInvoiceView(makeStripeInvoice(overrides))).toMatchObject(expected);
-  });
+  ] satisfies [string, Partial<Stripe.Invoice>, object][])(
+    "maps an invoice with %s",
+    (_, overrides, expected) => {
+      expect(toInvoiceView(makeStripeInvoice(overrides))).toMatchObject(
+        expected,
+      );
+    },
+  );
 
   it.each([
     ["one line", [makeLine(3, "Pro Course")], "3 × Pro Course"],

@@ -1,0 +1,10 @@
+minimumReleaseAge: 10080
+
+ignoredBuiltDependencies:
+  - esbuild
+
+onlyBuiltDependencies:
+  - "@prisma/client"
+  - "@prisma/engines"
+  - mongodb-memory-server
+  - prisma

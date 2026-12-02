@@ -63,11 +63,7 @@ export type {
   StripeProductSeed,
 } from "./products";
 export type { QuoteRecord, StripeQuoteSeed } from "./quotes";
-export {
-  DEFAULT_TAX_SETTINGS,
-  type TaxRegistration,
-  type TaxSettings,
-} from "./tax";
+export type { TaxSettings } from "./tax";
 
 type StripeRouteKey = (typeof STRIPE_ROUTES)[keyof typeof STRIPE_ROUTES];
 

@@ -1,4 +1,5 @@
 ---
+
 name: file-issue
 description: Write and file GitHub issues, either one issue or a parent split into tracer-bullet sub-issues with blockers linked. Use when the user asks to file, open, create, or plan an issue, or to break a plan, spec, or feature into issues.
 ---
@@ -19,6 +20,7 @@ Read the source: the conversation, or the full body and comments of a linked iss
 - Give each slice only the blockers that truly gate it, so independent slices can run in parallel.
 
 A wide refactor (one mechanical change that breaks many call sites, so no slice can land green) uses expand-contract instead:
+
 1. Expand: add the new form beside the old, so nothing breaks.
 2. Migrate in batches sized by blast radius (per package or folder), each blocked by the expand and green on its own.
 3. Contract: remove the old form, blocked by every batch.

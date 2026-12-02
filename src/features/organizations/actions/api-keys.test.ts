@@ -24,18 +24,21 @@ describe("API key actions require an active organization", () => {
     actions.flatMap(([name, action, apiKey]) =>
       statuses.map((status) => [name, status, action, apiKey] as const),
     ),
-  )("%s refuses a %s organization and keeps its key", async (_name, status, action, apiKey) => {
-    const { organization } = await signInAsMember({ status, apiKey });
+  )(
+    "%s refuses a %s organization and keeps its key",
+    async (_name, status, action, apiKey) => {
+      const { organization } = await signInAsMember({ status, apiKey });
 
-    const result = await action();
+      const result = await action();
 
-    expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
-    expect(
-      (
-        await db.organization.findUniqueOrThrow({
-          where: { id: organization.id },
-        })
-      ).apiKey,
-    ).toBe(apiKey);
-  });
+      expect(result?.serverError).toBe(ORGANIZATION_NOT_ACTIVE_MESSAGE);
+      expect(
+        (
+          await db.organization.findUniqueOrThrow({
+            where: { id: organization.id },
+          })
+        ).apiKey,
+      ).toBe(apiKey);
+    },
+  );
 });

@@ -40,7 +40,7 @@ export type SeedCourseOptions = {
   prices?: SeedPrice[];
   /**
    * Cover image. Defaults to a `files.stripe.com` URL (an allowed remote
-   * pattern in `next.config.mjs`), because `next/image` rejects an empty `src`
+   * pattern in `next.config.ts`), because `next/image` rejects an empty `src`
    * and every course card renders one. The image itself never loads in the
    * offline sandbox, which is fine: the card shows its skeleton.
    */

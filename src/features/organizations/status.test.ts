@@ -7,12 +7,15 @@ describe("transitionOrganizationStatus", () => {
     ["PENDING", "activate", "ACTIVE", true],
     ["ACTIVE", "disable", "DISABLED", false],
     ["DISABLED", "enable", "ACTIVE", false],
-  ] as const)("%s + %s moves to %s (activation email: %s)", (current, action, status, sendsActivationEmail) => {
-    expect(transitionOrganizationStatus(current, action)).toEqual({
-      status,
-      sendsActivationEmail,
-    });
-  });
+  ] as const)(
+    "%s + %s moves to %s (activation email: %s)",
+    (current, action, status, sendsActivationEmail) => {
+      expect(transitionOrganizationStatus(current, action)).toEqual({
+        status,
+        sendsActivationEmail,
+      });
+    },
+  );
 
   test.each([
     ["ACTIVE", "activate"],

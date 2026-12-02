@@ -1,1 +1,1 @@
-export { OrganizationsDataTable, type TableOrganization } from "./data-table";
+export { OrganizationsDataTable } from "./data-table";

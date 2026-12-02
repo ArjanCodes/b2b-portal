@@ -92,23 +92,24 @@ describe.skipIf(!recorded)(
       });
     });
 
-    it.each(
-      TAX_CASES.map((taxCase) => [taxCase.name, taxCase] as const),
-    )("%s", async (name, taxCase) => {
-      fake.stripe.configureTax(settingsFrom(readFixture("account")));
-      const { priceId } = fake.stripe.seedProduct({
-        currency: taxCase.currency,
-        unitAmount: TAX_UNIT_AMOUNT[taxCase.currency],
-      });
+    it.each(TAX_CASES.map((taxCase) => [taxCase.name, taxCase] as const))(
+      "%s",
+      async (name, taxCase) => {
+        fake.stripe.configureTax(settingsFrom(readFixture("account")));
+        const { priceId } = fake.stripe.seedProduct({
+          currency: taxCase.currency,
+          unitAmount: TAX_UNIT_AMOUNT[taxCase.currency],
+        });
 
-      const invoice = await draftTaxInvoice(priceId, taxCase, {
-        customerIds: [],
-        invoiceIds: [],
-      });
+        const invoice = await draftTaxInvoice(priceId, taxCase, {
+          customerIds: [],
+          invoiceIds: [],
+        });
 
-      expect({ case: taxCase, invoice: invoiceTaxParts(invoice) }).toEqual(
-        readFixture<TaxCaseFixture>(name),
-      );
-    });
+        expect({ case: taxCase, invoice: invoiceTaxParts(invoice) }).toEqual(
+          readFixture<TaxCaseFixture>(name),
+        );
+      },
+    );
   },
 );

@@ -18,26 +18,8 @@ import { StripeFake } from "./stripe";
 import { TeamsFake } from "./teams-fake";
 
 export type { FormValue } from "./encoding";
-export type {
-  KajabiContactSeed,
-  KajabiCourseSeed,
-  KajabiOfferSeed,
-  KajabiProductSeed,
-} from "./kajabi-fake";
 export type { RouteKey } from "./routes";
-export type { EmailAddress, RecordedEmail } from "./scaleway-fake";
-export type {
-  SeededProduct,
-  StripeCouponSeed,
-  StripeCustomerSeed,
-  StripeProductSeed,
-  StripePromotionCodeSeed,
-} from "./stripe";
-export type {
-  RecordedTeamsAction,
-  RecordedTeamsCard,
-  RecordedTeamsFact,
-} from "./teams-fake";
+export type { StripeCustomerSeed } from "./stripe";
 
 /**
  * One in-process HTTP server emulating Stripe, Kajabi and Scaleway.
