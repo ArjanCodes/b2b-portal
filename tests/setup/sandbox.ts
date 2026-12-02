@@ -13,6 +13,16 @@ import path from "node:path";
 
 const repoRoot = path.resolve(__dirname, "../..");
 
+const BLOCK_SIZE = 20;
+const BLOCK_COUNT = 700;
+/** Eggflame takes 20000 to 33980, so a worktree of each never shares a block. */
+const FIRST_BLOCK = 34_000;
+
+export const portBlockFor = (root: string): number =>
+  FIRST_BLOCK +
+  (createHash("sha1").update(root).digest().readUInt32BE(0) % BLOCK_COUNT) *
+    BLOCK_SIZE;
+
 /**
  * Linked git worktrees (`.git` is a file) get their own block of ports, derived
  * from the repo path, so parallel worktrees never clash. The main checkout keeps
@@ -22,8 +32,7 @@ export const PORT_BLOCK: number | undefined = statSync(
   path.join(repoRoot, ".git"),
   { throwIfNoEntry: false },
 )?.isFile()
-  ? 20_000 +
-    (createHash("sha1").update(repoRoot).digest().readUInt32BE(0) % 1_400) * 20
+  ? portBlockFor(repoRoot)
   : undefined;
 
 /**

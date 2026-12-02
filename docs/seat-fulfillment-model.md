@@ -1,6 +1,6 @@
 # Seat and fulfillment model: scope
 
-`pnpm test:models` checks every interleaving of a small model, not the code itself. This page lists what the model leaves out and why. How to run and update it is in `.agents/skills/verify-seat-fulfillment-model/SKILL.md`.
+`pnpm test:models` checks every interleaving of a small model, not the code itself. This page lists what the model leaves out and why. The model is in `tests/models/` (`seat-assignment.ts` and `invoice-fulfillment.ts`). Update it there when the code it mirrors changes.
 
 ## Why a hand-written checker, not TLA+
 

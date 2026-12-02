@@ -50,7 +50,7 @@ The details are in `.sandbox/demo.json`: the app URL, the fake services URL, the
 
 The app listens on `127.0.0.1` only. The sandbox refuses to start if `next dev` blocks its own assets for the app URL, because pages do not hydrate then.
 
-In the main checkout the app runs on port 3200, the fakes on 3202 and MongoDB on 27022. A linked git worktree gets its own block of ports from a hash of its path, for the sandbox and for `pnpm test:e2e`, so worktrees never share a server. `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_MONGO_PORT` override the sandbox ports.
+In the main checkout the app runs on port 3200, the fakes on 3202 and MongoDB on 27022. A linked git worktree gets its own block of 20 ports between 34000 and 47980 from a hash of its path, for the sandbox and for `pnpm test:e2e`, so worktrees never share a server. Eggflame uses 20000 to 33980, so its worktrees never clash with these. `SANDBOX_APP_PORT`, `SANDBOX_FAKE_PORT` and `SANDBOX_MONGO_PORT` override the sandbox ports.
 
 To look at pages, take screenshots at desktop (1440x900) and mobile (375x667) size in light and dark, as one persona:
 
