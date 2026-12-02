@@ -386,17 +386,6 @@ export async function unassignSeat({
   logger.info(`Unassigning seat for ${seat.id}`);
   const unassignedSeat = await updateSeatDetailById(seat.id, releasedSeatData);
 
-  if (!unassignedSeat) {
-    logger.error("Failed to unassign seat", {
-      seatId: seat.id,
-      organizationId,
-    });
-    throw new SeatUnassignmentError(
-      "An unexpected error occurred. Failed to unassign seat",
-      "failed",
-    );
-  }
-
   logger.info(`Seat unassigned for ${seat.id}`);
 
   return unassignedSeat;
