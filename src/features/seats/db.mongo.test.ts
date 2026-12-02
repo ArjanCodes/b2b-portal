@@ -66,3 +66,31 @@ describe("countSeatsByOrganization", () => {
     });
   });
 });
+
+describe("deleteUnclaimedSeatsByIds", () => {
+  it("keeps a seat that was claimed after the caller checked it", async () => {
+    const { organizationId, courseId } = seed();
+    await seats.createEmptySeats({
+      organizationId,
+      courseId,
+      count: 2,
+      durationDays: null,
+    });
+    const [claimed, free] = await seats.getSeatsForCourse(
+      organizationId,
+      courseId,
+    );
+    await seats.claimSeatById(claimed.id, objectId());
+
+    const deleted = await seats.deleteUnclaimedSeatsByIds([
+      claimed.id,
+      free.id,
+    ]);
+
+    expect(deleted.count).toBe(1);
+    expect(await db.seat.findUnique({ where: { id: claimed.id } })).not.toBe(
+      null,
+    );
+    expect(await db.seat.findUnique({ where: { id: free.id } })).toBe(null);
+  });
+});
