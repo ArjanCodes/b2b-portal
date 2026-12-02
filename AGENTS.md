@@ -23,6 +23,7 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 
 - `src/features/<domain>/`: one vertical per domain (seats, orders, quotes, billing, ...). Read `src/features/README.md` before you add files. Files are `db.ts`, `actions.ts`, `api.ts`, `core.ts`, `schema.ts`, `stripe.ts`/`kajabi.ts`, `components/`. Create only what has content.
 - `src/app/dashboard` is the customer UI, `src/app/admin` the system admin UI, `src/app/api/v0` the public REST API, `src/app/api/stripe` the webhook.
+- `DESIGN.md` holds the design tokens.
 - `src/api/`: Hono app, middleware and OpenAPI config for `/api/v0`. Docs at `/api/v0/reference`.
 - `src/lib/`: shared infra (auth, `safe-action.ts`, integration clients).
 - `src/scripts/`: one-off maintenance scripts, run through `runner.ts`.
