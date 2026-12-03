@@ -143,9 +143,9 @@ something to show: "nothing to tidy" is a fine answer.
    # Arbitrary values (sizes, radii, colours outside the scale)
    grep -rhoE '\b[a-z:-]*-\[[^] "]+\]' src --include='*.tsx' |
      grep -vE '^(data|aria|group|peer|has|supports)-' | sort | uniq -c | sort -rn
-   # Palette colours instead of tokens
+   # Palette colours instead of tokens (emails have their own, so not there)
    grep -rhoE '\b(bg|text|border|ring|fill|stroke)-(red|orange|amber|yellow|lime|green|emerald|teal|cyan|sky|blue|indigo|violet|purple|pink|rose|gray|slate|zinc|neutral|stone)-[0-9]{2,3}\b' \
-     src --include='*.tsx' | sort | uniq -c | sort -rn
+     src --include='*.tsx' --exclude-dir=emails | sort | uniq -c | sort -rn
    # Colours written out, outside the token and email definitions
    grep -rnE '#[0-9a-fA-F]{3,8}\b|rgba?\(|hsl\(' src --include='*.tsx' --include='*.css' |
      grep -vE 'src/app/globals.css|src/emails/'

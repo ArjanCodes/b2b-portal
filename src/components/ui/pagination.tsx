@@ -55,7 +55,10 @@ export function DataTablePagination<TData>({
               table.setPageSize(Number(value));
             }}
           >
-            <SelectTrigger className="h-10 w-[70px] md:h-8">
+            <SelectTrigger
+              aria-label="Rows per page"
+              className="h-10 w-[70px] md:h-8"
+            >
               <SelectValue placeholder={pageSize} />
             </SelectTrigger>
             <SelectContent side="top">
