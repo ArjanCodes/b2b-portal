@@ -3,6 +3,8 @@
 Self-service portal where business customers order course seats and assign them to learners. Admins run it from `/admin`.
 Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind 4 with shadcn/ui, Hono for the public API. Integrations: Stripe (payments), Kajabi (course access), Scaleway (email).
 
+Skills for the work in this repo are in `.agents/skills/` (`.claude/skills` links there). Start with `portal-guidelines`.
+
 ## Commands
 
 - Install: `pnpm install`, then `pnpm db:generate`. Typecheck and build fail without the generated Prisma client. Run it again after you edit `prisma/schema.prisma`.
@@ -44,4 +46,4 @@ Next.js 16 (App Router, server actions), React 19, Prisma 6 on MongoDB, Tailwind
 - `quality.yaml`: lint (Biome and knip), typecheck, unit tests, build and e2e on every PR and push to `main`.
 - `devserver.yaml`: every push to `main` builds a Docker image and deploys the devserver to Cloud Run.
 - `release.yaml`: publishing a GitHub release deploys production to Cloud Run. It copies the devserver image of the release commit and builds from source only when that image is missing. So the image build must take no input that differs per environment: no build arguments, and all config at runtime.
-- Agents never deploy, publish releases or push to `main` by hand.
+- Agents never deploy or push to `main` by hand. They merge their PRs once CI passes (which deploys the devserver) and publish a release only when the maintainer asks for one, following the `portal-guidelines` and `release` skills.
