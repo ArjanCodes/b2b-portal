@@ -42,11 +42,11 @@ const SidebarHeader = React.forwardRef<
 SidebarHeader.displayName = "SidebarHeader";
 
 const SidebarContent = React.forwardRef<
-  HTMLUListElement,
-  React.HTMLAttributes<HTMLUListElement>
+  HTMLDivElement,
+  React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => {
   return (
-    <ul
+    <div
       ref={ref}
       className={cn("h-full min-h-0 flex-1 overflow-y-auto", className)}
       {...props}
@@ -141,11 +141,11 @@ const SidebarExpandableItem = React.forwardRef<
         />
       </div>
 
-      <nav
+      <ul
         className={cn("ml-6 grid items-start gap-1 py-1", !isOpen && "hidden")}
       >
         {props.children}
-      </nav>
+      </ul>
     </li>
   );
 });

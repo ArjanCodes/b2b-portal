@@ -237,8 +237,6 @@ export const changePasswordAction = publicActionClient
     if (password !== confirmPassword) {
       throw new ActionError("The passwords do not match");
     }
-    logger.info(`Searching for password reset token with token: ${token}`);
-
     const tokenHash = encodeHexLowerCase(
       sha256(new TextEncoder().encode(token)),
     );
@@ -251,13 +249,15 @@ export const changePasswordAction = publicActionClient
       !verificationToken ||
       !isWithinExpirationDate(verificationToken.expiresAt)
     ) {
-      logger.error(`Token not found or expired for token: ${token}`);
+      logger.error("Password reset token not found or expired");
       throw new ActionError(
         "Invalid or expired token. Please request a new one.",
       );
     }
 
-    logger.info(`Deleting password reset token with token: ${token}`);
+    logger.info(
+      `Deleting the password reset token of user ${verificationToken.userId}`,
+    );
 
     await deletePasswordResetToken({
       id: verificationToken.id,

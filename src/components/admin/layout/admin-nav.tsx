@@ -9,11 +9,14 @@ import { adminNavGroups } from "./nav-items";
 import { useSidebarOrganization } from "./organization-context";
 
 const NavGroup = (props: { label: string; children: React.ReactNode }) => (
-  <nav className="grid items-start px-2 text-sm font-medium md:px-4">
+  <nav
+    aria-label={props.label}
+    className="grid items-start px-2 text-sm font-medium md:px-4"
+  >
     <h3 className="py-2 text-xs font-semibold text-muted-foreground">
       {props.label}
     </h3>
-    {props.children}
+    <ul className="grid items-start">{props.children}</ul>
   </nav>
 );
 
@@ -46,7 +49,7 @@ export const AdminNav = (props: { inboxCount: number }) => {
                 {item.isInbox ? <InboxBadge count={inboxCount} /> : null}
               </SidebarLink>
               {item.isOrganizations && organization ? (
-                <nav className="my-1 ml-5 grid items-start gap-1 border-l pl-2">
+                <div className="my-1 ml-5 grid items-start gap-1 border-l pl-2">
                   <span className="truncate px-3 pt-1 pb-2 font-semibold text-foreground">
                     {organization.name}
                   </span>
@@ -65,7 +68,7 @@ export const AdminNav = (props: { inboxCount: number }) => {
                       {label}
                     </SidebarLink>
                   ))}
-                </nav>
+                </div>
               ) : null}
             </SidebarItem>
           ))}

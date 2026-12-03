@@ -7,7 +7,7 @@ This project is a web application that lets business customers log in, order cou
 ### Prerequisites
 
 - [Node.js](https://nodejs.org/) 26 (see `.node-version`)
-- [pnpm](https://pnpm.io/) 10 — the repo pins `pnpm@10.22.0` via the `packageManager` field, so `corepack enable` will select the right version automatically.
+- [pnpm](https://pnpm.io/) 10 — the repo pins its exact version in the `packageManager` field, so `corepack enable` will select the right version automatically.
 
 First, install the dependencies:
 
@@ -102,9 +102,9 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Two-factor Authentication
   - [x] Email Verification
   - [x] Password Reset
-- [ ] Users
+- [x] Users
   - [x] Settings
-  - [ ] RBAC
+  - [x] Roles (admin and user)
 - [x] Learners
   - [x] List
   - [x] Add
@@ -118,7 +118,7 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Members
     - [x] Invite
     - [x] Remove
-    - [ ] Roles
+    - [x] Roles
   - [x] Billing History
 - [x] Courses
   - [x] List
@@ -150,7 +150,7 @@ The application uses an email and password to authenticate users, with optional 
 
 ### Registration
 
-The user can register with an email and password and an organization name. This is necessary to create an organization in the database. For the time being, the user will be automatically assigned the role of `admin` for their organization. In the future, we can add roles and permissions to the application, and allow the admin to assign roles to other users in their organization.
+The user can register with an email and password and an organization name. This creates the organization, with the user as its admin. A system admin approves the organization before it can order seats.
 
 ### Login
 
@@ -164,7 +164,7 @@ If the user forgets their password, they can reset it by entering their email ad
 
 ## Users
 
-At the moment, the application only has a single type of user, the `admin`. In the future, we can add roles and permissions to the application, and allow the admin to assign roles to other users in their organization.
+A user of an organization has one of two roles. An admin (`ADMIN`) also manages the organization: its settings, API credentials, members and currency. A user (`USER`) works with courses, seats, learners and orders. System admins run the portal from `/admin`.
 
 ### Settings
 
@@ -189,13 +189,9 @@ You can view the billing information, including the business name, billing email
 
 ### Members
 
-You can view all members of the organization, and you can add new members to the organization. For the time being, all invited members will be assigned with the role of `admin`. In the future, we can add roles and permissions to the application, and allow the admin to assign roles to other users in their organization.
+Admins can view all members of the organization and invite new ones, as an admin or a user.
 
 ## Important Information
-
-- The application is not yet complete. The application is still in development, and some features are not yet implemented. The application is not yet ready for production use.
-
-- Registration is disabled for the moment. Once we implement the course ordering feature, we will enable registration.
 
 - The xlsx package on npm is deprecated. We use the xlsx package from the [official website](https://cdn.sheetjs.com/) instead.
 
@@ -207,9 +203,9 @@ Development:
 - `pnpm build`: Build the application for production.
 - `pnpm start`: Start the production server.
 
-Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck` → `test` → `build`):
+Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck` → `test` → `test:models` → `build`, and `test:e2e` beside them):
 
-- `pnpm lint`: Lint with Biome.
+- `pnpm lint`: Lint with Biome, then find unused files, exports and dependencies with knip.
 - `pnpm format`: Format the codebase with Biome.
 - `pnpm typecheck`: Type-check with `tsc --noEmit`.
 - `pnpm test`: Run the test suite once (Vitest).
