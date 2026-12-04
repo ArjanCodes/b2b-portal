@@ -95,7 +95,7 @@ They come from `headers()` in `next.config.ts`, so the local app has them
 too, but check the deployed one:
 
 ```sh
-curl -sI https://dev-business.arjancodes.com/auth/login
+curl -sI https://business-dev.arjancodes.com/auth/login
 curl -sI https://business.arjancodes.com/auth/login
 ```
 
