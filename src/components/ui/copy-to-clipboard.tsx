@@ -28,9 +28,13 @@ export const CopyToClipboardButton = (props: Props) => {
       <Tooltip>
         <TooltipTrigger asChild>
           <Button
-            onClick={() => {
-              copyToClipboard(value);
-              toast.success("Copied to clipboard");
+            onClick={async () => {
+              try {
+                await copyToClipboard(value);
+                toast.success("Copied to clipboard");
+              } catch {
+                toast.error("Couldn't copy. Select the text and copy it.");
+              }
             }}
             size={variant === "icon" ? "icon" : "lg"}
             variant="outline"

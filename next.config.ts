@@ -53,13 +53,8 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        // Apply these headers to all routes in your application.
+        // Matches every route, the root included.
         source: "/(.*)",
-        headers: securityHeaders,
-      },
-      {
-        // Apply these headers to all routes in your application.
-        source: "/",
         headers: securityHeaders,
       },
     ];

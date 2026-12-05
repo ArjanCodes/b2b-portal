@@ -1,4 +1,3 @@
-import isEmpty from "lodash.isempty";
 import { z } from "zod";
 
 export const FormDataEntryValueSchema = z
@@ -12,7 +11,7 @@ export function formData() {
 
     for (const key of formData.keys()) {
       const value = formData.getAll(key);
-      if (isEmpty(value)) continue;
+      if (value.length === 0) continue;
       if (value.length === 1) entries.push([key, value[0]]);
       else entries.push([key, value]);
     }
