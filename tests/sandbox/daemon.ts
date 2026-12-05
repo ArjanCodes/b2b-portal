@@ -94,7 +94,6 @@ const startApp = () => {
     [
       path.resolve("node_modules/next/dist/bin/next"),
       "dev",
-      "--turbo",
       "-H",
       APP_HOST,
       "-p",

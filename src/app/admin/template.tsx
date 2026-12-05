@@ -1,6 +1,6 @@
 "use client";
 
-import { motion, useReducedMotion } from "framer-motion";
+import { motion, useReducedMotion } from "motion/react";
 
 export default function Template(props: { children: React.ReactNode }) {
   const shouldReduceMotion = useReducedMotion();

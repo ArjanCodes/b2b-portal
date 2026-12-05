@@ -1,5 +1,3 @@
-import cloneDeep from "lodash.clonedeep";
-import traverse from "traverse";
 import * as winston from "winston";
 import { environment } from "@/config";
 
@@ -26,24 +24,37 @@ const redactStripeCustomerData = (info: string) => {
   );
 };
 
+const redactString = (value: string) =>
+  redactStripeCustomerData(redactJwt(redactEmail(value)));
+
+// Returns a redacted copy, so the caller's objects are never changed. Objects become their
+// enumerable fields, which is all the JSON log line shows of them, errors included. Objects
+// with `toJSON` (dates, ObjectIds) are kept as they are.
+export const redact = (
+  value: unknown,
+  seen = new WeakSet<object>(),
+): unknown => {
+  if (typeof value === "string") return redactString(value);
+  if (typeof value !== "object" || value === null) return value;
+  if ("toJSON" in value && typeof value.toJSON === "function") return value;
+  if (seen.has(value)) return "[Circular]";
+  seen.add(value);
+  const copy = Array.isArray(value)
+    ? value.map((entry) => redact(entry, seen))
+    : Object.fromEntries(
+        Object.entries(value).map(([key, entry]) => [key, redact(entry, seen)]),
+      );
+  // Only ancestors count as circular; the same object twice side by side is fine.
+  seen.delete(value);
+  return copy;
+};
+
+// Rewrites only the string keys: winston keeps its own state under symbol keys.
 const redactSensitiveInfo = winston.format((info) => {
-  const infoCopy = cloneDeep(info);
-
-  traverse(infoCopy).forEach(function (value) {
-    if (this.isLeaf && typeof value === "string") {
-      this.update(redactStripeCustomerData(redactJwt(redactEmail(value))));
-    }
-  });
-
-  if (infoCopy.meta) {
-    traverse(infoCopy.meta).forEach(function (value) {
-      if (this.isLeaf && typeof value === "string") {
-        this.update(redactStripeCustomerData(redactJwt(redactEmail(value))));
-      }
-    });
+  for (const key of Object.keys(info)) {
+    info[key] = redact(info[key]);
   }
-
-  return infoCopy;
+  return info;
 });
 
 const loggerFormat =

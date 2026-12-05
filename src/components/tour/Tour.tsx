@@ -1,6 +1,6 @@
 "use client";
 import { Portal } from "@radix-ui/react-portal";
-import { motion, type Transition } from "framer-motion";
+import { motion, type Transition } from "motion/react";
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
 import { config } from "@/config";
