@@ -1,0 +1,19 @@
+name: Shared skills
+
+# Copies the shared skills from ArjanCodes/agent-baseline into
+# .agents/skills/ once a day and opens a PR when they changed. The project
+# skill and the repo's own skills are never touched. See "Shared skills"
+# in the guidelines skill.
+on:
+  schedule:
+    - cron: "0 6 * * *"
+  workflow_dispatch:
+
+jobs:
+  sync:
+    uses: ArjanCodes/agent-baseline/.github/workflows/sync-skills.yml@main
+    with:
+      skills: guidelines housekeeping ui-consistency architecture unattended-work
+    permissions:
+      contents: write
+      pull-requests: write

@@ -39,7 +39,13 @@
       "!.next",
       "!dist",
       "!build",
-      "!DESIGN.md"
+      "!DESIGN.md",
+      "!.agents/skills/guidelines",
+      "!.agents/skills/housekeeping",
+      "!.agents/skills/ui-consistency",
+      "!.agents/skills/architecture",
+      "!.agents/skills/unattended-work",
+      "!.claude/skills"
     ]
   },
   "formatter": {

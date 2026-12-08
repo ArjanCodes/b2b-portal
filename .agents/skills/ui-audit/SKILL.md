@@ -17,7 +17,9 @@ every change. Run it:
 - when asked for an audit.
 
 Fix what's small and clearly better. Anything bigger becomes an issue (see
-"Tracking work in GitHub issues" in portal-guidelines), one per problem.
+"Tracking work in GitHub issues" in the `guidelines` skill), one per problem.
+In a full housekeeping pass, fix nothing: every finding becomes an issue,
+as "Filing issues" in the `housekeeping` skill says.
 
 ## Setup
 
