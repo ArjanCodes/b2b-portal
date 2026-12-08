@@ -51,3 +51,6 @@ CODE_REVIEW.md
 .claude/settings.local.json
 .claude/worktrees/
 tests/docker/results/
+
+# Worktrees made by hand (see the guidelines skill)
+.worktrees/
