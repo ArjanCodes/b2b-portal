@@ -20,11 +20,11 @@ export const RowNumber = (props: {
 }) => (
   <div className={cn("min-w-0", props.className)}>
     {props.children ? (
-      <p className="truncate text-[13px] text-secondary-foreground uppercase tabular-nums">
+      <p className="truncate text-meta text-secondary-foreground uppercase tabular-nums">
         {props.children}
       </p>
     ) : (
-      <p className="truncate text-[13px] text-muted-foreground">Not assigned</p>
+      <p className="truncate text-meta text-muted-foreground">Not assigned</p>
     )}
     {props.caption ? (
       <p className="truncate text-xs text-muted-foreground">{props.caption}</p>
@@ -55,7 +55,7 @@ export const RowOrganization = (props: {
         </p>
       )}
       {detail ? (
-        <p className="truncate text-[13px] text-muted-foreground">{detail}</p>
+        <p className="truncate text-meta text-muted-foreground">{detail}</p>
       ) : null}
     </div>
   );
@@ -82,16 +82,16 @@ export const RowDate = (props: {
   children: React.ReactNode;
   className?: string;
 }) => (
-  <span className={cn("text-[13px] text-muted-foreground", props.className)}>
+  <span className={cn("text-meta text-muted-foreground", props.className)}>
     {props.children}
   </span>
 );
 
 const pillTones = {
-  attention: "border-amber-500/50 text-amber-600 dark:text-amber-400",
-  info: "border-sky-500/50 text-sky-600 dark:text-sky-400",
-  success: "border-emerald-500/50 text-emerald-600 dark:text-emerald-400",
-  danger: "border-rose-500/50 text-rose-600 dark:text-rose-400",
+  attention: "border-warning/50 text-warning",
+  info: "border-info/50 text-info",
+  success: "border-success/50 text-success",
+  danger: "border-danger/50 text-danger",
   neutral: "border-input text-muted-foreground",
 };
 
@@ -147,7 +147,7 @@ export const ListCard = (props: {
           {count}
         </span>
         {hint ? (
-          <span className="ml-auto text-[13px] text-muted-foreground">
+          <span className="ml-auto text-meta text-muted-foreground">
             {hint}
           </span>
         ) : null}
@@ -172,7 +172,7 @@ export const ListCard = (props: {
         </>
       )}
       {footer ? (
-        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3 text-[13px] text-muted-foreground">
+        <footer className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-t px-4 py-3 text-meta text-muted-foreground">
           {footer}
         </footer>
       ) : null}

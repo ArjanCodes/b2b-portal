@@ -23,7 +23,7 @@ export const learnerColumns = (
           <span className="truncate text-sm font-semibold">
             {row.original.name}
           </span>
-          <span className="truncate text-[13px] text-muted-foreground">
+          <span className="truncate text-meta text-muted-foreground">
             {row.original.email}
           </span>
         </div>
@@ -44,11 +44,11 @@ export const learnerColumns = (
     ),
     cell: ({ row }) =>
       row.original.courses.length > 0 ? (
-        <span className="block truncate text-[13px] text-secondary-foreground">
+        <span className="block truncate text-meta text-secondary-foreground">
           {row.original.courses.join(" · ")}
         </span>
       ) : (
-        <span className="text-[13px] text-muted-foreground italic">
+        <span className="text-meta text-muted-foreground italic">
           No seat yet
         </span>
       ),
@@ -60,7 +60,7 @@ export const learnerColumns = (
     size: 140,
     header: ({ column }) => <SortHeader column={column} label="Added" />,
     cell: ({ row }) => (
-      <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+      <span className="text-meta whitespace-nowrap text-muted-foreground">
         {formatDateShort(row.original.createdAt)}
       </span>
     ),

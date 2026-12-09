@@ -78,7 +78,7 @@ const Toolbar = (props: { table: Table<SeatRow>; data: SeatRow[] }) => {
                 resetSelection(table);
               }}
               className={cn(
-                "inline-flex h-[30px] items-center gap-1.5 rounded-md px-3 text-[13px] transition-colors",
+                "inline-flex h-[30px] items-center gap-1.5 rounded-md px-3 text-meta transition-colors",
                 isActive
                   ? "bg-muted font-semibold text-foreground"
                   : "bg-transparent text-secondary-foreground hover:text-foreground",

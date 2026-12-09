@@ -40,7 +40,7 @@ export const SeatAccess = (props: Props) => {
   }
 
   return (
-    <Label className={cn(expiry.tone === "warning" && "text-amber-500")}>
+    <Label className={cn(expiry.tone === "warning" && "text-warning")}>
       {expiry.text}
     </Label>
   );

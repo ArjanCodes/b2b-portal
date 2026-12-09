@@ -30,7 +30,7 @@ export default async function Layout({
 
   return (
     <AdminPage className="gap-4">
-      <Breadcrumb className="text-[13px]">
+      <Breadcrumb className="text-meta">
         <BreadcrumbList>
           <BreadcrumbItem>
             <BreadcrumbLink href="/admin/organizations">

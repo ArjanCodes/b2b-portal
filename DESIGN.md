@@ -25,6 +25,10 @@ colors:
   destructive-foreground: "hsl(210 40% 98%)"
   destructive-surface: "hsl(0 84.2% 60.2%)"
   stale: "hsl(32 95% 44%)"
+  success: "hsl(163 94% 24%)"
+  info: "hsl(201 96% 32%)"
+  warning: "hsl(26 90% 37%)"
+  danger: "hsl(345 83% 41%)"
   border: "hsl(214.3 31.8% 91.4%)"
   input: "hsl(214.3 31.8% 91.4%)"
   ring: "hsl(222.2 84% 4.9%)"
@@ -52,6 +56,10 @@ colors:
   dark-destructive-foreground: "hsl(210 40% 98%)"
   dark-destructive-surface: "hsl(0 73.7% 41.8%)"
   dark-stale: "hsl(43 96% 56%)"
+  dark-success: "hsl(158 64% 52%)"
+  dark-info: "hsl(198 93% 60%)"
+  dark-warning: "hsl(43 96% 56%)"
+  dark-danger: "hsl(351 95% 71%)"
   dark-border: "hsl(217.2 32.6% 17.5%)"
   dark-input: "hsl(215 25% 27%)"
   dark-ring: "hsl(163 94% 41%)"
@@ -66,6 +74,10 @@ typography:
     fontSize: 12px
     fontWeight: 400
     lineHeight: 16px
+  text-meta:
+    fontFamily: Inter
+    fontSize: 13px
+    fontWeight: 400
   text-sm:
     fontFamily: Inter
     fontSize: 14px
@@ -156,6 +168,10 @@ Tokens live in `src/app/globals.css` as HSL triplets. Tailwind reads them throug
 | `destructive-foreground` | 210 40% 98% | 210 40% 98% | |
 | `destructive-surface` | 0 84.2% 60.2% | 0 73.7% 41.8% | |
 | `stale` | 32 95% 44% | 43 96% 56% | |
+| `success` | 163 94% 24% | 158 64% 52% | Paid, active, verified |
+| `info` | 201 96% 32% | 198 93% 60% | Neutral news, such as sent or open |
+| `warning` | 26 90% 37% | 43 96% 56% | Needs attention: pending, expiring |
+| `danger` | 345 83% 41% | 351 95% 71% | Failed, disabled, the danger button |
 | `border` | 214.3 31.8% 91.4% | 217.2 32.6% 17.5% | |
 | `input` | 214.3 31.8% 91.4% | 215 25% 27% | |
 | `ring` | 222.2 84% 4.9% | 163 94% 41% | |
@@ -165,11 +181,11 @@ Tokens live in `src/app/globals.css` as HSL triplets. Tailwind reads them throug
 | `chart-4` | 280 65% 60% | 280 65% 60% | |
 | `chart-5` | 340 75% 55% | 340 75% 55% | |
 
-`stale` is a status colour. Chart tokens are `chart-1` to `chart-5`. They stay the same in both themes.
+`stale`, `success`, `info`, `warning` and `danger` are status colours: use them for text, borders and tinted backgrounds (`bg-warning/3`), never a Tailwind palette colour. The light values reach 4.5:1 on `card` for small text. `destructive` stays for filled destructive buttons. Toasts fill with a status colour and use `text-background`. Chart tokens are `chart-1` to `chart-5`. They stay the same in both themes.
 
 ## Typography
 
-The font is Inter, loaded with `next/font/google` as `--font-sans`. The fallback is the system sans stack. One monospace use exists (`font-mono`). The scale uses only the Tailwind sizes found in `src/`: `text-xs`, `sm`, `base`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `7xl` and `9xl`. `text-sm` is the most common. Weights in use are light, normal, medium, semibold, bold and extrabold.
+The font is Inter, loaded with `next/font/google` as `--font-sans`. The fallback is the system sans stack. One monospace use exists (`font-mono`). The scale uses only the Tailwind sizes found in `src/`: `text-xs`, `meta` (13px, defined in `globals.css` for secondary text in rows and lists, and known to `cn()`), `sm`, `base`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `7xl` and `9xl`. `text-sm` is the most common. Weights in use are light, normal, medium, semibold, bold and extrabold.
 
 ## Layout
 

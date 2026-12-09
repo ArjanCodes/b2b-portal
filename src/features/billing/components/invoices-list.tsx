@@ -170,7 +170,7 @@ export const InvoicesList = async (props: Props) => {
               organization,
               pageSize,
             })}
-            className="px-1.5 text-[13px] text-muted-foreground hover:text-foreground"
+            className="px-1.5 text-meta text-muted-foreground hover:text-foreground"
           >
             {statusToggle.label}
           </Link>
