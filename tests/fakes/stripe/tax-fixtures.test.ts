@@ -43,9 +43,26 @@ function registrationFrom(
   );
 }
 
+const FAKE_TAX_BEHAVIORS: readonly string[] = [
+  "exclusive",
+  "inclusive",
+  "inferred_by_currency",
+] satisfies TaxSettings["defaultTaxBehavior"][];
+
+// Stripe's tax behavior is an open enum; the fake models only these.
+const isFakeTaxBehavior = (
+  value: string,
+): value is TaxSettings["defaultTaxBehavior"] =>
+  FAKE_TAX_BEHAVIORS.includes(value);
+
 function settingsFrom(account: TaxAccountFixture): TaxSettings {
   const { headOffice, defaultTaxBehavior } = account;
-  if (!headOffice || !isEuCountry(headOffice) || !defaultTaxBehavior) {
+  if (
+    !headOffice ||
+    !isEuCountry(headOffice) ||
+    !defaultTaxBehavior ||
+    !isFakeTaxBehavior(defaultTaxBehavior)
+  ) {
     throw new Error(
       `The fake needs an EU head office and a default tax behavior, got ${JSON.stringify(account)}.`,
     );

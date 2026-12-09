@@ -20,4 +20,11 @@ export const INVOICE_STATUS_LABELS = {
   paid: "Paid",
   uncollectible: "Uncollectible",
   void: "Void",
-} as const satisfies Record<Stripe.Invoice.Status, string>;
+} as const;
+
+export type KnownInvoiceStatus = keyof typeof INVOICE_STATUS_LABELS;
+
+// Stripe's invoice status is an open enum: it may add a value this list lacks.
+export const isKnownInvoiceStatus = (
+  status: Stripe.Invoice.Status,
+): status is KnownInvoiceStatus => Object.hasOwn(INVOICE_STATUS_LABELS, status);

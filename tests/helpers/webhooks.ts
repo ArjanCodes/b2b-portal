@@ -37,7 +37,7 @@ export const STRIPE_WEBHOOK_SECRET = sandboxEnv.STRIPE_WEBHOOK_SECRET;
  * Stripe(...)` call, and importing the module constructs the client (reading
  * `STRIPE_SECRET_KEY`) as a side effect, so there is nothing to import here.
  */
-const STRIPE_API_VERSION = "2026-06-24.dahlia";
+const STRIPE_API_VERSION = "2026-11-18.endive";
 
 /**
  * A Stripe event envelope. Only `type` and `data.object` are read by the app;

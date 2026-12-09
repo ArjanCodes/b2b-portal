@@ -27,6 +27,8 @@ import {
   INVOICE_STATUS_LABELS,
   INVOICE_STATUS_OPTIONS,
   type InvoiceStatusFilter,
+  isKnownInvoiceStatus,
+  type KnownInvoiceStatus,
 } from "@/features/billing/list";
 import { type InvoiceListRow, loadInvoicesList } from "@/features/billing/load";
 import { getOrganizationOptions } from "@/features/organizations/db";
@@ -40,7 +42,7 @@ const INVOICE_ROW = `${ROW} grid-cols-[minmax(0,1fr)_auto] gap-y-1.5 ${INVOICE_C
 
 const INVOICE_HEADER = `hidden xl:grid ${INVOICE_COLUMNS}`;
 
-const STATUS_TONES: Record<InvoiceListRow["status"], PillTone> = {
+const STATUS_TONES: Record<KnownInvoiceStatus, PillTone> = {
   draft: "attention",
   open: "info",
   paid: "success",
@@ -73,9 +75,15 @@ const InvoiceRow = (props: { row: InvoiceListRow }) => {
       />
       <StatusPill
         className="order-4 justify-self-end xl:order-none xl:justify-self-auto"
-        tone={STATUS_TONES[row.status]}
+        tone={
+          isKnownInvoiceStatus(row.status)
+            ? STATUS_TONES[row.status]
+            : "neutral"
+        }
       >
-        {INVOICE_STATUS_LABELS[row.status]}
+        {isKnownInvoiceStatus(row.status)
+          ? INVOICE_STATUS_LABELS[row.status]
+          : row.status}
       </StatusPill>
       <RowDate className="order-5 xl:order-none">
         {row.dueDate ? (

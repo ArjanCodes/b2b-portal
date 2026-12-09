@@ -61,11 +61,8 @@ export function stripeAddressToBillingAddress(
   };
 }
 
-export type TaxIdVerificationStatus =
-  | "pending"
-  | "unavailable"
-  | "unverified"
-  | "verified";
+// An open enum since stripe 23: a status Stripe adds later shows no icon.
+export type TaxIdVerificationStatus = Stripe.TaxId.Verification.Status;
 
 export type InvoiceView = {
   id: string;
