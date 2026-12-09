@@ -28,9 +28,12 @@ export const CourseInfo = (props: Props) => {
               <MarkdownDescriptionDialog
                 description={markdownDescription}
                 trigger={
-                  <span className="cursor-pointer font-medium text-primary">
+                  <button
+                    type="button"
+                    className="cursor-pointer font-medium text-primary"
+                  >
                     Read more...
-                  </span>
+                  </button>
                 }
               />
             )}

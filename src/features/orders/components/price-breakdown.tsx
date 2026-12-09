@@ -54,7 +54,9 @@ export const PriceBreakdown = (props: Props) => {
           <span>-{formatCurrencyFromCents(discount.amount, currency)}</span>
         </li>
       ) : null}
-      <Separator />
+      <li aria-hidden="true">
+        <Separator />
+      </li>
       <li className="flex items-center justify-between">
         <span className="text-muted-foreground">Subtotal</span>
         <span>{formatCurrencyFromCents(subtotal, currency)}</span>
@@ -63,7 +65,9 @@ export const PriceBreakdown = (props: Props) => {
         <span className="text-muted-foreground">{getTaxLabel(tax)}</span>
         <span>{formatCurrencyFromCents(tax.amount, currency)}</span>
       </li>
-      <Separator />
+      <li aria-hidden="true">
+        <Separator />
+      </li>
       <li className="flex items-center justify-between font-semibold">
         <span className="text-muted-foreground">Total</span>
         <span>{formatCurrencyFromCents(total, currency)}</span>

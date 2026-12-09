@@ -69,7 +69,7 @@ export const learnerColumns = (
     id: "actions",
     size: 120,
     enableSorting: false,
-    header: () => null,
+    header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => (
       <div className="flex justify-end">
         <DeleteLearner

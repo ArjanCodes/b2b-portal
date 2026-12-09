@@ -149,6 +149,8 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
                 transition={CARD_TRANSITION}
               >
                 <div
+                  role="dialog"
+                  aria-label="Product tour"
                   className="pointer-events-auto absolute z-950 flex max-w-full min-w-min flex-col transition-all"
                   data-name="tour-card"
                   style={

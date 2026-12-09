@@ -47,7 +47,12 @@ const TourCard: React.FC = () => {
               {currentStep + 1} of {totalSteps}
             </CardDescription>
           </div>
-          <Button variant="ghost" size="icon" onClick={handleFinish}>
+          <Button
+            variant="ghost"
+            size="icon"
+            aria-label="Close tour"
+            onClick={handleFinish}
+          >
             <XIcon size={16} />
           </Button>
         </div>

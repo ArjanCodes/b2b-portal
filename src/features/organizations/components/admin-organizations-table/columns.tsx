@@ -98,7 +98,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
   {
     id: "open",
     size: 40,
-    header: () => null,
+    header: () => <span className="sr-only">Open</span>,
     enableSorting: false,
     cell: () => (
       <ChevronRight className="ml-auto size-4 text-muted-foreground" />

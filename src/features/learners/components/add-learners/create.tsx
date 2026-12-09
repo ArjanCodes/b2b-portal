@@ -10,6 +10,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -130,6 +131,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             name={`learners.${index}.name`}
             render={({ field }) => (
               <FormItem>
+                <FormLabel className="sr-only">Full name</FormLabel>
                 <FormControl>
                   <Input placeholder="Full name" className="h-10" {...field} />
                 </FormControl>
@@ -142,6 +144,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             name={`learners.${index}.email`}
             render={({ field }) => (
               <FormItem>
+                <FormLabel className="sr-only">Email address</FormLabel>
                 <FormControl>
                   <Input
                     type="email"
@@ -161,6 +164,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
               <FormItem>
                 <FormControl>
                   <MultiSelect
+                    aria-label="Courses"
                     options={optionsForRow(field.value)}
                     selected={field.value}
                     onChange={field.onChange}

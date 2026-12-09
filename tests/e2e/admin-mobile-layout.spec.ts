@@ -150,7 +150,9 @@ test("the mobile menu links to every admin sidebar link", async ({
 
   await page.setViewportSize(DESKTOP);
   await page.goto(scenario.adminPagePath);
-  const sidebar = page.locator("div.hidden.md\\:block nav a");
+  const sidebar = page
+    .getByRole("complementary", { name: "Sidebar" })
+    .locator("nav a");
   await expect.poll(() => sidebar.count()).toBeGreaterThan(8);
   const sidebarHrefs = await sidebar.evaluateAll((links) =>
     links.map((a) => a.getAttribute("href")),
