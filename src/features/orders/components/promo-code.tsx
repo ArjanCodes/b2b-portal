@@ -56,7 +56,7 @@ export const PromoCode = () => {
             </Button>
           </div>
           {promo.status === "valid" && (
-            <div className="flex items-center gap-2 text-sm text-green-600 dark:text-green-400">
+            <div className="flex items-center gap-2 text-sm text-success">
               <CheckCircle2 className="size-4" />
               <span>Promotion code applied successfully</span>
             </div>

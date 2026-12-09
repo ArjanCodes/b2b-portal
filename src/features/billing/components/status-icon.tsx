@@ -16,7 +16,7 @@ export const StatusIcon = (props: Props) => {
   } else if (status === "pending") {
     return <CircleDot className={cn(classes)} />;
   } else if (status === "verified") {
-    return <CheckCircle2 className={cn(classes, "text-green-600")} />;
+    return <CheckCircle2 className={cn(classes, "text-success")} />;
   } else {
     return null;
   }

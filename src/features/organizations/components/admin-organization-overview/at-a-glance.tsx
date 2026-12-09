@@ -81,7 +81,7 @@ export const AtAGlance = (props: Props) => {
         <h2 className="text-[15px] font-semibold">At a glance</h2>
         <Link
           href={organizationSectionHref(organization.id, "details")}
-          className="inline-flex items-center gap-0.5 text-[13px] text-secondary-foreground hover:text-foreground"
+          className="inline-flex items-center gap-0.5 text-meta text-secondary-foreground hover:text-foreground"
         >
           Edit details
           <ChevronRight className="size-3.5" />

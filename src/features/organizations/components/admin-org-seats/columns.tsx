@@ -98,7 +98,7 @@ export const columns: ColumnDef<SeatRow>[] = [
       const { learner } = row.original;
 
       const course = (
-        <p className="truncate text-[13px] text-muted-foreground md:hidden">
+        <p className="truncate text-meta text-muted-foreground md:hidden">
           {row.original.courseName}
         </p>
       );
@@ -117,7 +117,7 @@ export const columns: ColumnDef<SeatRow>[] = [
       return (
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{learner.name}</p>
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate text-meta text-muted-foreground">
             {learner.email}
           </p>
           {course}
@@ -133,7 +133,7 @@ export const columns: ColumnDef<SeatRow>[] = [
     header: ({ column }) => <SortHeader column={column} label="Assigned" />,
     cell: ({ row }) =>
       row.original.assignedAt ? (
-        <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+        <span className="text-meta whitespace-nowrap text-muted-foreground">
           {formatDateShort(row.original.assignedAt)}
         </span>
       ) : null,
@@ -153,7 +153,7 @@ export const columns: ColumnDef<SeatRow>[] = [
 
       return (
         <div className="flex items-center gap-2">
-          <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+          <span className="text-meta whitespace-nowrap text-muted-foreground">
             {formatDateShort(expiresAt)}
           </span>
           {row.original.state === "expired" ? (

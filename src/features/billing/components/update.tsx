@@ -133,7 +133,7 @@ export const UpdateBillingForm = (props: Props) => {
 
                 <FormDescription
                   className={cn(
-                    taxIdVerified === "verified" && "text-green-600",
+                    taxIdVerified === "verified" && "text-success",
                     taxIdVerified === "unverified" && "text-destructive",
                   )}
                 >

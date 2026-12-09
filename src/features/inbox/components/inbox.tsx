@@ -35,7 +35,7 @@ const Age = (props: {
   return (
     <span
       className={cn(
-        "flex items-center gap-1.5 text-[13px] tabular-nums",
+        "flex items-center gap-1.5 text-meta tabular-nums",
         isStale ? "font-medium text-stale" : "text-muted-foreground",
         className,
       )}
@@ -61,10 +61,10 @@ const OrganizationRow = (props: { row: InboxOrganizationRow }) => {
         )}
       >
         <span className="truncate text-sm font-semibold">{row.name}</span>
-        <span className="order-3 truncate text-[13px] text-secondary-foreground xl:order-none">
+        <span className="order-3 truncate text-meta text-secondary-foreground xl:order-none">
           {row.adminEmail}
         </span>
-        <span className="order-4 truncate text-right text-[13px] text-muted-foreground xl:order-none xl:text-left">
+        <span className="order-4 truncate text-right text-meta text-muted-foreground xl:order-none xl:text-left">
           {row.country}
         </span>
         <Age
@@ -117,7 +117,7 @@ export const InvoiceRow = (props: {
       />
       <span
         className={cn(
-          "truncate text-[13px] text-secondary-foreground",
+          "truncate text-meta text-secondary-foreground",
           ITEM_SUMMARY,
         )}
       >
@@ -155,7 +155,7 @@ export const QuoteRow = (props: {
         className={ITEM_AMOUNT}
       />
       <div className={cn("min-w-0", ITEM_SUMMARY)}>
-        <p className="truncate text-[13px] text-secondary-foreground">
+        <p className="truncate text-meta text-secondary-foreground">
           {row.lineSummary}
         </p>
         <p className="text-xs text-muted-foreground">

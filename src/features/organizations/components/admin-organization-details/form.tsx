@@ -43,7 +43,7 @@ type Props = {
   stripeCustomerUrl: string | null;
 };
 
-const labelClassName = "text-[13px] font-medium";
+const labelClassName = "text-meta font-medium";
 const descriptionClassName = "text-xs text-muted-foreground";
 const numberInputClassName =
   "rounded-lg [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none";
@@ -63,7 +63,7 @@ const Group = (props: {
     <div>
       <h2 className="text-[15px] font-semibold">{props.title}</h2>
       {props.description ? (
-        <p className="mt-1 text-[13px] text-muted-foreground">
+        <p className="mt-1 text-meta text-muted-foreground">
           {props.description}
         </p>
       ) : null}
@@ -79,7 +79,7 @@ const Pair = (props: { children: React.ReactNode }) => (
 );
 
 const Suffix = (props: { children: React.ReactNode }) => (
-  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-muted-foreground">
+  <span className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-meta text-muted-foreground">
     {props.children}
   </span>
 );
@@ -526,8 +526,8 @@ export const UpdateOrganization = (props: Props) => {
         </section>
         {form.formState.isDirty ? (
           <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t bg-background px-5 py-3 lg:-mx-10 lg:-mb-10 lg:px-10">
-            <span className="flex items-center gap-2 text-[13px] text-muted-foreground">
-              <span className="size-1.5 rounded-full bg-amber-500" />
+            <span className="flex items-center gap-2 text-meta text-muted-foreground">
+              <span className="size-1.5 rounded-full bg-warning" />
               Unsaved changes
             </span>
             <div className="flex items-center gap-2">

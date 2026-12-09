@@ -72,7 +72,7 @@ export const ListPager = (props: Props) => {
         >
           <ChevronLeft className="size-4" />
         </PagerLink>
-        <span className="min-w-[88px] text-center text-[13px] text-muted-foreground">
+        <span className="min-w-[88px] text-center text-meta text-muted-foreground">
           Page {page} of {pageCount}
         </span>
         <PagerLink

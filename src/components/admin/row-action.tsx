@@ -1,7 +1,7 @@
 import { Loader2, type LucideIcon } from "lucide-react";
 
 const className =
-  "inline-flex h-8 items-center rounded-lg border border-transparent bg-transparent px-[7px] text-[13px] font-medium whitespace-nowrap text-muted-foreground disabled:pointer-events-none disabled:opacity-40";
+  "inline-flex h-8 items-center rounded-lg border border-transparent bg-transparent px-[7px] text-meta font-medium whitespace-nowrap text-muted-foreground disabled:pointer-events-none disabled:opacity-40";
 
 const Content = ({
   icon: Icon,

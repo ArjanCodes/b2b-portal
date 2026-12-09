@@ -7,7 +7,7 @@ import { formatDateShort } from "@/lib/helpers/date";
 import type { TableOrganization } from "./data-table";
 
 const DateCell = (props: { date: Date | null }) => (
-  <span className="text-[13px] whitespace-nowrap text-muted-foreground">
+  <span className="text-meta whitespace-nowrap text-muted-foreground">
     {props.date ? formatDateShort(props.date) : "Never"}
   </span>
 );
@@ -30,7 +30,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
     meta: { width: "24%", className: HIDE_ON_MOBILE },
     header: ({ column }) => <SortHeader column={column} label="Admin email" />,
     cell: ({ row }) => (
-      <span className="block truncate text-[13px] text-secondary-foreground">
+      <span className="block truncate text-meta text-secondary-foreground">
         {row.original.adminEmail}
       </span>
     ),
@@ -51,7 +51,7 @@ export const columns: ColumnDef<TableOrganization>[] = [
     cell: ({ row }) => (
       <CurrencyLabel
         currency={row.original.currency}
-        className="text-[13px] text-secondary-foreground"
+        className="text-meta text-secondary-foreground"
       />
     ),
   },

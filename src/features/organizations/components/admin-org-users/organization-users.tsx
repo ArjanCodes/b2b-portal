@@ -69,7 +69,7 @@ const UserRow = (props: {
         <InitialsAvatar name={displayName} invited={invited} />
         <div className="min-w-0">
           <p className="truncate text-sm font-semibold">{displayName}</p>
-          <p className="truncate text-[13px] text-muted-foreground">
+          <p className="truncate text-meta text-muted-foreground">
             {row.email}
           </p>
         </div>

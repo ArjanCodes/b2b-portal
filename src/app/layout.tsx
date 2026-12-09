@@ -33,9 +33,9 @@ export default function RootLayout({
                 classNames: {
                   error:
                     "bg-destructive-surface text-destructive-foreground border-destructive-surface",
-                  success: "bg-green-600 text-white border-green-600",
-                  info: "bg-blue-500 text-white border-blue-500",
-                  warning: "bg-yellow-500 text-white border-yellow-500",
+                  success: "bg-success text-background border-success",
+                  info: "bg-info text-background border-info",
+                  warning: "bg-warning text-background border-warning",
                 },
               }}
             />

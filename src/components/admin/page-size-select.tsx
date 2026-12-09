@@ -23,7 +23,7 @@ export const PageSizeSelect = (props: Props) => {
 
   return (
     <div className="flex items-center gap-2">
-      <p className="text-[13px] text-muted-foreground">Rows per page</p>
+      <p className="text-meta text-muted-foreground">Rows per page</p>
       <Select
         value={`${pageSize}`}
         onValueChange={(value) =>

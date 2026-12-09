@@ -40,11 +40,11 @@ const ActivityItem = (props: { row: ActivityRow }) => {
             {row.title}
           </Link>
         )}
-        <p className="wrap-break-word text-[13px] text-muted-foreground">
+        <p className="wrap-break-word text-meta text-muted-foreground">
           {row.text}
         </p>
       </div>
-      <span className="self-start text-[13px] text-muted-foreground tabular-nums md:order-4 md:self-center">
+      <span className="self-start text-meta text-muted-foreground tabular-nums md:order-4 md:self-center">
         {row.age}
       </span>
       <div className="col-span-2 min-w-0 md:order-2 md:col-span-1">
@@ -52,7 +52,7 @@ const ActivityItem = (props: { row: ActivityRow }) => {
       </div>
       <span
         className={cn(
-          "col-span-2 truncate text-[13px] text-secondary-foreground md:order-3 md:col-span-1",
+          "col-span-2 truncate text-meta text-secondary-foreground md:order-3 md:col-span-1",
           row.actorName ? null : "hidden md:block",
         )}
       >

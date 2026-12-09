@@ -37,7 +37,7 @@ const SummaryCard = (props: {
       href={href}
       className="grid gap-2.5 rounded-xl border bg-card p-4 px-[18px] transition-colors hover:bg-muted-foreground/6 focus-visible:outline-hidden focus-visible:ring-1 focus-visible:ring-ring"
     >
-      <span className="flex items-center gap-2 text-[13px] font-medium text-muted-foreground">
+      <span className="flex items-center gap-2 text-meta font-medium text-muted-foreground">
         <Icon className="size-4" />
         {label}
         <ChevronRight className="ml-auto size-4" />
@@ -45,7 +45,7 @@ const SummaryCard = (props: {
       <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
         {count}
       </span>
-      <span className="text-[13px] text-secondary-foreground">{detail}</span>
+      <span className="text-meta text-secondary-foreground">{detail}</span>
     </Link>
   );
 };

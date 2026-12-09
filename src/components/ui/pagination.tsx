@@ -43,12 +43,12 @@ export function DataTablePagination<TData>({
 
   return (
     <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-      <div className="text-[13px] text-muted-foreground">
+      <div className="text-meta text-muted-foreground">
         {countLabel ? rangeLabel(pageIndex, pageSize, total, countLabel) : null}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex items-center gap-2">
-          <p className="text-[13px] text-muted-foreground">Rows per page</p>
+          <p className="text-meta text-muted-foreground">Rows per page</p>
           <Select
             value={`${pageSize}`}
             onValueChange={(value) => {
@@ -89,7 +89,7 @@ export function DataTablePagination<TData>({
             <span className="sr-only">Go to previous page</span>
             <ChevronLeft className="size-4" />
           </Button>
-          <span className="min-w-[88px] text-center text-[13px] text-muted-foreground">
+          <span className="min-w-[88px] text-center text-meta text-muted-foreground">
             Page {pageIndex + 1} of {pageCount}
           </span>
           <Button
