@@ -63,9 +63,31 @@ const isReady = () =>
   ) &&
   [...document.images].every((image) => image.complete);
 
+const nextFrames = (page: Page) =>
+  page.evaluate(
+    () =>
+      new Promise<void>((resolve) => {
+        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
+      }),
+  );
+
+// Waits for animations that end, such as the admin pages' fade-in
+// (src/app/admin/template.tsx), so screenshots and axe see the final colours.
+// Endless ones (a spinner) are skipped.
+const animationsDone = () =>
+  Promise.all(
+    document
+      .getAnimations()
+      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .map((a) => a.finished.catch(() => undefined)),
+  ).then(() => undefined);
+
 export const settle = async (page: Page): Promise<void> => {
   await page.waitForFunction(isReady);
   await page.evaluate(() => document.fonts.ready);
+  // An animation starts after hydration, so give it a frame to register.
+  await nextFrames(page);
+  await page.evaluate(animationsDone);
 };
 
 export const visit = async (
@@ -77,14 +99,6 @@ export const visit = async (
   await settle(page);
   return response;
 };
-
-const nextFrames = (page: Page) =>
-  page.evaluate(
-    () =>
-      new Promise<void>((resolve) => {
-        requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-      }),
-  );
 
 // Pages in one context share localStorage, so writing the theme there would
 // switch the other open pages too. A dispatched event reaches only this page.
