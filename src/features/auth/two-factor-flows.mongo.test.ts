@@ -1,7 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
-import { sha256 } from "@oslojs/crypto/sha2";
 import { decodeHex, encodeHexLowerCase } from "@oslojs/encoding";
-import { generateTOTP } from "@oslojs/otp";
 import type { PrismaClient } from "@prisma/client";
 import { Hono } from "hono";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
@@ -17,7 +15,9 @@ import {
   vi,
 } from "vitest";
 import type { Env } from "@/api/types";
+import { sha256Hex } from "@/lib/auth/crypto";
 import { TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/policy";
+import { generateTOTP } from "@/lib/auth/totp";
 
 class RedirectSignal extends Error {
   readonly digest: string;
@@ -342,9 +342,7 @@ describe("2FA session lifecycle and lockout prevention", () => {
       twoFactorEnabled: true,
     });
     const rawToken = randomUUID();
-    const tokenHash = encodeHexLowerCase(
-      sha256(new TextEncoder().encode(rawToken)),
-    );
+    const tokenHash = sha256Hex(rawToken);
     await db.passwordResetToken.create({
       data: {
         tokenHash,

@@ -1,4 +1,3 @@
-import { generateRandomString } from "@oslojs/crypto/random";
 import { config } from "@/config";
 import {
   createEmailVerificationCode,
@@ -13,7 +12,7 @@ import {
 } from "@/lib/helpers/date";
 import { alphabet } from "@/lib/helpers/random";
 import type { User } from "./core";
-import { random } from "./crypto";
+import { randomString } from "./crypto";
 
 export const emailVerificationUrl = (code: string): string =>
   `${config.url}/auth/email-verification?code=${code}`;
@@ -24,7 +23,7 @@ export const generateEmailVerificationCode = async (
 ): Promise<string> => {
   await deleteEmailVerificationCodesByUserId(userId);
 
-  const code = generateRandomString(random, alphabet("0-9"), 6);
+  const code = randomString(alphabet("0-9"), 6);
 
   await createEmailVerificationCode({
     userId,

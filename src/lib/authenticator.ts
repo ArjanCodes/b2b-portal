@@ -1,8 +1,8 @@
 import { decodeHex } from "@oslojs/encoding";
-import { createTOTPKeyURI } from "@oslojs/otp";
 import type { OnboardingTour, Role } from "@prisma/client";
 import { environment } from "@/config";
 import { Authenticator, DatabaseAdapter } from "./auth";
+import { createTOTPKeyURI } from "./auth/totp";
 import db from "./db";
 
 const adapter = new DatabaseAdapter(db.session, db.user);

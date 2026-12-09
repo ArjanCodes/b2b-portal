@@ -1,7 +1,5 @@
 "use server";
 
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
 import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
@@ -37,6 +35,7 @@ import {
 import { recordEvent } from "@/features/events/core";
 import { provisionOrganization } from "@/features/organizations/core";
 import { getOrganizationById } from "@/features/organizations/db";
+import { sha256Hex } from "@/lib/auth/crypto";
 import {
   emailVerificationUrl,
   generateEmailVerificationCode,
@@ -237,9 +236,7 @@ export const changePasswordAction = publicActionClient
     if (password !== confirmPassword) {
       throw new ActionError("The passwords do not match");
     }
-    const tokenHash = encodeHexLowerCase(
-      sha256(new TextEncoder().encode(token)),
-    );
+    const tokenHash = sha256Hex(token);
 
     const verificationToken = await findPasswordResetToken({
       tokenHash,

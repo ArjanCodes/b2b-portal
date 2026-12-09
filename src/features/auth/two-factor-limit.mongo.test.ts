@@ -1,6 +1,5 @@
 import { randomBytes, randomUUID } from "node:crypto";
 import { decodeHex, encodeHexLowerCase } from "@oslojs/encoding";
-import { generateTOTP } from "@oslojs/otp";
 import type { PrismaClient } from "@prisma/client";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
@@ -12,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { generateTOTP } from "@/lib/auth/totp";
 
 class RedirectSignal extends Error {
   readonly digest: string;

@@ -1,7 +1,7 @@
 import { randomBytes } from "node:crypto";
 import { decodeHex, encodeHexLowerCase } from "@oslojs/encoding";
-import { generateTOTP } from "@oslojs/otp";
 import { TWO_FACTOR_REQUIRED_MESSAGE } from "@/lib/auth/policy";
+import { generateTOTP } from "@/lib/auth/totp";
 import { expect, test } from "../helpers/fixtures";
 import { seedOrganization } from "../helpers/organizations";
 import {
