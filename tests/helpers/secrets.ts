@@ -11,9 +11,7 @@
  * Use `issuePasswordResetToken` when a spec needs a usable reset link.
  */
 
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
-import { generateIdFromEntropySize } from "@/lib/auth/crypto";
+import { generateIdFromEntropySize, sha256Hex } from "@/lib/auth/crypto";
 import { prisma } from "./db";
 
 /**
@@ -79,7 +77,7 @@ export async function issuePasswordResetToken(
   options: { expiresAt?: Date } = {},
 ): Promise<{ token: string; tokenHash: string }> {
   const token = generateIdFromEntropySize(25);
-  const tokenHash = encodeHexLowerCase(sha256(new TextEncoder().encode(token)));
+  const tokenHash = sha256Hex(token);
 
   await prisma.passwordResetToken.deleteMany({ where: { userId } });
   await prisma.passwordResetToken.create({

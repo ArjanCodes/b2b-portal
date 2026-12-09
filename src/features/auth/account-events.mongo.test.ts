@@ -1,6 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
 import type { PrismaClient } from "@prisma/client";
 import { MongoMemoryReplSet } from "mongodb-memory-server";
 import {
@@ -12,6 +10,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { sha256Hex } from "@/lib/auth/crypto";
 
 class RedirectSignal extends Error {
   readonly digest: string;
@@ -137,9 +136,7 @@ describe("account events", () => {
       const token = randomUUID();
       await db.passwordResetToken.create({
         data: {
-          tokenHash: encodeHexLowerCase(
-            sha256(new TextEncoder().encode(token)),
-          ),
+          tokenHash: sha256Hex(token),
           userId: user.id,
           expiresAt: new Date(Date.now() + 60_000),
         },

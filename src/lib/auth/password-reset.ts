@@ -1,11 +1,9 @@
-import { sha256 } from "@oslojs/crypto/sha2";
-import { encodeHexLowerCase } from "@oslojs/encoding";
 import {
   createPasswordResetToken,
   deletePasswordResetTokensByUserId,
   findPasswordResetToken,
 } from "@/features/auth/db";
-import { generateIdFromEntropySize } from "@/lib/auth/crypto";
+import { generateIdFromEntropySize, sha256Hex } from "@/lib/auth/crypto";
 import {
   createDate,
   isWithinExpirationDate,
@@ -18,9 +16,7 @@ export async function generatePasswordResetToken(
   await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25);
-  const tokenHash = encodeHexLowerCase(
-    sha256(new TextEncoder().encode(tokenId)),
-  );
+  const tokenHash = sha256Hex(tokenId);
 
   await createPasswordResetToken({
     tokenHash,
@@ -37,9 +33,7 @@ export async function generateNewAccountResetToken(
   await deletePasswordResetTokensByUserId(userId);
 
   const tokenId = generateIdFromEntropySize(25);
-  const tokenHash = encodeHexLowerCase(
-    sha256(new TextEncoder().encode(tokenId)),
-  );
+  const tokenHash = sha256Hex(tokenId);
 
   await createPasswordResetToken({
     tokenHash,
@@ -54,7 +48,7 @@ export async function isUsablePasswordResetToken(
   token: string,
 ): Promise<boolean> {
   const stored = await findPasswordResetToken({
-    tokenHash: encodeHexLowerCase(sha256(new TextEncoder().encode(token))),
+    tokenHash: sha256Hex(token),
   });
 
   return stored !== null && isWithinExpirationDate(stored.expiresAt);
