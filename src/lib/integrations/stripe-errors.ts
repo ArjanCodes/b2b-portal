@@ -13,5 +13,12 @@ export function toDomainError(error: Error): Error {
     return new DomainError(CURRENCY_LOCKED_MESSAGE);
   }
 
-  return new DomainError(error.message);
+  return new DomainError(withoutRequestId(error));
+}
+
+// Since stripe 23.2 the message starts with "[req_…] ". Logs keep it; people
+// see Stripe's own message.
+function withoutRequestId(error: Stripe.errors.StripeError): string {
+  const { message } = error.raw as { message?: string };
+  return message ?? error.message;
 }

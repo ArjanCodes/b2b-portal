@@ -9,7 +9,7 @@ let stripe: Stripe;
 beforeAll(async () => {
   fake = await new FakeServices().start();
   stripe = new Stripe("sk_test_fake", {
-    apiVersion: "2026-06-24.dahlia",
+    apiVersion: "2026-11-18.endive",
     host: "127.0.0.1",
     port: fake.port,
     protocol: "http",

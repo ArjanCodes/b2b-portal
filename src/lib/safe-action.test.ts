@@ -86,7 +86,7 @@ describe("sysAdminActionClient", () => {
       "This customer has no attached payment source",
     );
     expect(logger.error).toHaveBeenCalledWith(
-      "This customer has no attached payment source",
+      "[req_123] This customer has no attached payment source",
     );
   });
 
@@ -139,7 +139,7 @@ describe("customer-facing clients", () => {
 
     expect(result?.serverError).toBe(DEFAULT_SERVER_ERROR_MESSAGE);
     expect(logger.error).toHaveBeenCalledWith(
-      "This customer has no attached payment source",
+      "[req_123] This customer has no attached payment source",
     );
   });
 
