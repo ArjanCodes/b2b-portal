@@ -29,7 +29,7 @@ pnpm sandbox:shots --out <absolute dir> [--persona owner] /dashboard /dashboard/
 ```
 
 - One PNG per route, size and theme: `<route>--<desktop|mobile>--<light|dark>.png`. Desktop is 1440x900, mobile is 375x667.
-- It waits until the page is ready: React hydrated, no streaming placeholder and no skeleton (`.animate-pulse`) left, all images loaded. The files never show a skeleton.
+- It waits until the page is ready: React hydrated, no streaming placeholder and no skeleton (`.animate-pulse`) left, all images loaded, and every animation that ends (the admin pages' fade-in) finished. The files never show a skeleton or a half-faded page.
 - The dashboard scrolls inside an inner element, so a normal full-page screenshot stops at the viewport. This command makes the viewport as tall as the content, so each file holds the whole page.
 - It exits 1 when a page answers HTTP 400 or more (a wrong persona gets a 404), redirects, or scrolls sideways (the same check as `tests/e2e/no-sideways-scroll.spec.ts`). It prints each problem.
 - Pass every route in one call. Ten routes take about 8 s.

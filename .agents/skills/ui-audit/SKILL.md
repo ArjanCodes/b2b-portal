@@ -111,10 +111,6 @@ the API reference all need to keep working with it.
 
 ## Gotchas
 
-- Admin pages fade in over 150 ms (`src/app/admin/template.tsx`), and the
-  sandbox may call a page ready before the fade ends (#376). A
-  `color-contrast` violation on an admin page's heading or cards may be
-  the fade: check it again before reporting it.
 - The sandbox stops after 30 minutes without a request. An audit that
   suddenly fails to connect: `pnpm sandbox start` again (ids change on a
   restart: read `demo.json` again).
