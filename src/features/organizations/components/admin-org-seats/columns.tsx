@@ -168,7 +168,7 @@ export const columns: ColumnDef<SeatRow>[] = [
     size: 200,
     enableSorting: false,
     enableGlobalFilter: false,
-    header: () => null,
+    header: () => <span className="sr-only">Actions</span>,
     cell: ({ row }) => {
       switch (row.original.state) {
         case "expired":

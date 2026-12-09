@@ -91,6 +91,7 @@ export const columns: ColumnDef<Learner>[] = [
   },
   {
     id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
     enableHiding: false,
     cell: ({ row }) => {
       const learner = row.original;

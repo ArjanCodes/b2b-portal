@@ -83,7 +83,7 @@ export const TaskCard = (props: Props) => {
                   className="rounded-full disabled:opacity-100 disabled:ring-2 disabled:ring-primary max-sm:size-7"
                   asChild
                 >
-                  <Link href={href}>
+                  <Link href={href} aria-label={title}>
                     {completed ? (
                       <Check className="size-5 text-primary max-sm:size-4" />
                     ) : (

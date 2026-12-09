@@ -90,7 +90,9 @@ async function seedOrderableCourse(
 }
 
 function breakdownRows(page: Page, courseId: string): Locator {
-  return page.locator(`#purchase_${courseId}_breakdown > li`);
+  return page.locator(
+    `#purchase_${courseId}_breakdown > li:not([aria-hidden])`,
+  );
 }
 
 async function expectRow(row: Locator, label: string, amount: string) {

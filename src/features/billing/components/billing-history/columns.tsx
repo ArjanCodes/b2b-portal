@@ -105,6 +105,7 @@ export const columns: ColumnDef<InvoiceView>[] = [
 
   {
     id: "actions",
+    header: () => <span className="sr-only">Actions</span>,
     meta: DESKTOP_ONLY,
     enableHiding: false,
     cell: ({ row }) => (

@@ -24,6 +24,7 @@ interface MultiSelectProps {
   onChange: (value: string[]) => void;
   className?: string;
   disabled?: boolean;
+  "aria-label"?: string;
 }
 
 export function MultiSelect({
@@ -32,6 +33,7 @@ export function MultiSelect({
   onChange,
   className,
   disabled,
+  "aria-label": ariaLabel,
 }: MultiSelectProps) {
   const [open, setOpen] = React.useState(false);
 
@@ -42,6 +44,7 @@ export function MultiSelect({
           variant="outline"
           role="combobox"
           aria-expanded={open}
+          aria-label={ariaLabel}
           className={cn("w-full justify-between", className)}
           disabled={disabled}
         >

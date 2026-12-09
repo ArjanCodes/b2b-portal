@@ -13,6 +13,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ export const AssignLine = (props: Props) => {
           disabled={disabled}
           render={({ field }) => (
             <FormItem className="w-full">
+              <FormLabel className="sr-only">Name</FormLabel>
               <FormControl>
                 <LearnerComboboxInput
                   {...field}
@@ -82,6 +84,7 @@ export const AssignLine = (props: Props) => {
           disabled={disabled}
           render={({ field }) => (
             <FormItem className="w-full">
+              <FormLabel className="sr-only">Email address</FormLabel>
               <FormControl>
                 <Input
                   type="email"
