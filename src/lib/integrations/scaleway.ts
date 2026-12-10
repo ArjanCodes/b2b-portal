@@ -1,9 +1,9 @@
-import { Tem } from "@scaleway/sdk";
+import { Temv1alpha1 } from "@scaleway/sdk";
 import { createClient } from "@scaleway/sdk-client";
 import { config } from "@/config";
 import { logger } from "@/lib/helpers/logger";
 
-let transactionalEmailClient: InstanceType<typeof Tem.v1alpha1.API> | null =
+let transactionalEmailClient: InstanceType<typeof Temv1alpha1.API> | null =
   null;
 
 const apiUrlOverride = (): { apiURL?: string } => {
@@ -22,7 +22,7 @@ const getClient = () => {
       defaultZone: "fr-par-1",
       ...apiUrlOverride(),
     });
-    transactionalEmailClient = new Tem.v1alpha1.API(client);
+    transactionalEmailClient = new Temv1alpha1.API(client);
   }
   return transactionalEmailClient;
 };
