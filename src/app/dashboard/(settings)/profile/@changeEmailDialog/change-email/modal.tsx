@@ -3,6 +3,7 @@
 import { Loader2Icon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFormState } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -51,6 +52,7 @@ export const ChangeEmailModal = (props: Props) => {
     router.replace("/dashboard/profile");
   };
 
+  const { isDirty, isValid } = useFormState({ control: form.control });
   return (
     <Dialog defaultOpen={true} open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -77,9 +79,7 @@ export const ChangeEmailModal = (props: Props) => {
           <Button
             form="change-email-form"
             type="submit"
-            disabled={
-              isExecuting || !form.formState.isDirty || !form.formState.isValid
-            }
+            disabled={isExecuting || !isDirty || !isValid}
           >
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />

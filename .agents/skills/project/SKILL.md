@@ -314,3 +314,10 @@ The places this portal can be misused, for housekeeping question 7.
   stay as the baseline has them: their folders, and `.claude/skills`, are
   excluded in `biome.json`. A skill added to the `skills` line of
   `.github/workflows/shared-skills.yml` gets an entry there too.
+- The React Compiler is on (`reactCompiler` in `next.config.ts`). It
+  caches what a component reads through an object that never changes, such
+  as the react-hook-form `form` or `useFormContext()`. So in render, read
+  form state with `useFormState({ control })` and values with
+  `useWatch({ control, name })`, never `form.formState.*` or
+  `form.watch(...)`: those stop updating. Reading them in event handlers
+  is fine.

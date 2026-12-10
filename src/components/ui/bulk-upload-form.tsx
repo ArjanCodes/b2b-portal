@@ -4,7 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { Loader2Icon } from "lucide-react";
 import { type SingleInputActionFn, useAction } from "next-safe-action/hooks";
 import type { ReactNode } from "react";
-import { useForm } from "react-hook-form";
+import { useForm, useFormState } from "react-hook-form";
 import { toast } from "sonner";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
@@ -74,6 +74,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
     await executeAsync(formData as Parameters<typeof executeAsync>[0]);
   });
 
+  const { isValid } = useFormState({ control: form.control });
   return (
     <Form {...form}>
       <form
@@ -108,7 +109,7 @@ export function BulkUploadForm<Action extends AnyUploadAction>({
         <Button
           type="submit"
           variant="outline"
-          disabled={disabled || isExecuting || !form.formState.isValid}
+          disabled={disabled || isExecuting || !isValid}
           id={submitId}
         >
           {isExecuting ? (

@@ -1,5 +1,6 @@
 "use client";
 import { Loader2Icon } from "lucide-react";
+import { useFormState } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -29,6 +30,7 @@ export const ChangePasswordForm = () => {
     },
   );
 
+  const { isDirty, isValid } = useFormState({ control: form.control });
   return (
     <Form {...form}>
       <form noValidate onSubmit={onSubmit} className="max-w-160 space-y-8">
@@ -76,9 +78,7 @@ export const ChangePasswordForm = () => {
         <Button
           variant="outline"
           type="submit"
-          disabled={
-            isExecuting || !form.formState.isDirty || !form.formState.isValid
-          }
+          disabled={isExecuting || !isDirty || !isValid}
         >
           {isExecuting ? (
             <Loader2Icon className="mr-2 size-4 animate-spin" />

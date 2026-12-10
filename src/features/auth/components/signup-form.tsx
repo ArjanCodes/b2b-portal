@@ -2,6 +2,7 @@
 import { Currency } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
+import { useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -59,6 +60,10 @@ const SignupForm = () => {
     },
   );
 
+  const country = useWatch({
+    control: form.control,
+    name: "billingAddress.country",
+  });
   return (
     <Form {...form}>
       <form noValidate onSubmit={onSubmit} className="space-y-8">
@@ -229,10 +234,7 @@ const SignupForm = () => {
             <FormField
               control={form.control}
               name="taxId"
-              disabled={
-                !!form.watch("billingAddress.country") &&
-                !euCountries.includes(form.watch("billingAddress.country"))
-              }
+              disabled={!!country && !euCountries.includes(country)}
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>VAT ID</FormLabel>

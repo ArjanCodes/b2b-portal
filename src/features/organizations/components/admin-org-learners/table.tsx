@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { ADMIN_TABLE } from "@/components/admin/list-rows";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import type { toLearnerTableRows } from "@/features/learners/core";
@@ -14,10 +13,7 @@ export function Learners(props: {
   organizationName: string;
 }) {
   const { data, organizationName } = props;
-  const columns = useMemo(
-    () => learnerColumns(organizationName),
-    [organizationName],
-  );
+  const columns = learnerColumns(organizationName);
 
   return (
     <DataTable

@@ -2,7 +2,7 @@
 import { Portal } from "@radix-ui/react-portal";
 import { motion, type Transition } from "motion/react";
 import type React from "react";
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
 import { config } from "@/config";
 import TourCard from "./card";
 import { useTour } from "./TourContext";
@@ -42,6 +42,16 @@ const cardStyle: Record<Side, React.CSSProperties> = {
   },
 };
 
+function getElementPosition(element: Element) {
+  const { top, left, width, height } = element.getBoundingClientRect();
+  return {
+    x: left + (window.scrollX || document.documentElement.scrollLeft),
+    y: top + (window.scrollY || document.documentElement.scrollTop),
+    width,
+    height,
+  };
+}
+
 const Tour = ({ children }: { children: React.ReactNode }) => {
   const {
     state: { currentStep, currentTourSteps, currentStepData, isVisible },
@@ -53,16 +63,6 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
     width: number;
     height: number;
   } | null>(null);
-
-  const getElementPosition = useCallback((element: Element) => {
-    const { top, left, width, height } = element.getBoundingClientRect();
-    return {
-      x: left + (window.scrollX || document.documentElement.scrollLeft),
-      y: top + (window.scrollY || document.documentElement.scrollTop),
-      width,
-      height,
-    };
-  }, []);
 
   useEffect(() => {
     if (!isVisible || !currentTourSteps) return;
@@ -90,7 +90,7 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
         }
       }
     };
-  }, [currentStep, currentTourSteps, isVisible, getElementPosition]);
+  }, [currentStep, currentTourSteps, isVisible]);
 
   useEffect(() => {
     if (!isVisible || !currentTourSteps) return;
@@ -104,7 +104,7 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
 
     window.addEventListener("resize", onResize);
     return () => window.removeEventListener("resize", onResize);
-  }, [currentStep, currentTourSteps, isVisible, getElementPosition]);
+  }, [currentStep, currentTourSteps, isVisible]);
 
   const pointerPadding = currentStepData?.pointerPadding ?? 30;
   const pointerPadOffset = pointerPadding / 2;

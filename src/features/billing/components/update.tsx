@@ -3,7 +3,7 @@
 import type { Organization } from "@prisma/client";
 import { Loader2Icon } from "lucide-react";
 import { useState } from "react";
-import { useWatch } from "react-hook-form";
+import { useFormState, useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
 import {
@@ -71,6 +71,7 @@ export const UpdateBillingForm = (props: Props) => {
     }
   }
 
+  const { isDirty } = useFormState({ control: form.control });
   return (
     <Form {...form}>
       <form noValidate onSubmit={onSubmit} className="grid max-w-160 gap-8">
@@ -259,7 +260,7 @@ export const UpdateBillingForm = (props: Props) => {
         {!readOnly ? (
           <Button
             type="submit"
-            disabled={isExecuting || !form.formState.isDirty}
+            disabled={isExecuting || !isDirty}
             className="w-fit"
             id="billing-step5"
           >

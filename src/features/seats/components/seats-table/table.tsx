@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import { DataTable, DataTableViewOptions } from "@/components/ui/data-table";
 import { Input } from "@/components/ui/input";
 import { getColumns } from "./columns";
@@ -21,7 +20,7 @@ type Props = {
 };
 
 export function SeatsTable({ data, courseName }: Props) {
-  const columns = useMemo(() => getColumns(courseName), [courseName]);
+  const columns = getColumns(courseName);
 
   return (
     <DataTable
