@@ -2,18 +2,40 @@
 
 import { ChevronDownIcon } from "@radix-ui/react-icons";
 import {
+  type Column,
   type ColumnDef,
   type ColumnFiltersState,
+  type ColumnVisibilityState,
+  columnFacetingFeature,
+  columnFilteringFeature,
+  columnSizingFeature,
+  columnVisibilityFeature,
+  createFacetedRowModel,
+  createFacetedUniqueValues,
+  createFilteredRowModel,
+  createPaginatedRowModel,
+  createSortedRowModel,
+  filterFn_arrIncludes,
+  filterFn_equals,
+  filterFn_includesString,
+  filterFn_inDateRange,
+  filterFn_inNumberRange,
+  filterFn_weakEquals,
   flexRender,
-  getCoreRowModel,
-  getFilteredRowModel,
-  getPaginationRowModel,
-  getSortedRowModel,
+  globalFilteringFeature,
   type RowData,
+  type RowSelectionState,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  rowSortingFeature,
   type SortingState,
+  sortFn_alphanumeric,
+  sortFn_basic,
+  sortFn_datetime,
+  sortFn_text,
   type Table as TableInstance,
-  useReactTable,
-  type VisibilityState,
+  tableFeatures,
+  useTable,
 } from "@tanstack/react-table";
 import Link from "next/link";
 import * as React from "react";
@@ -37,21 +59,69 @@ import {
 } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 
-declare module "@tanstack/react-table" {
-  interface ColumnMeta<TData extends RowData, TValue> {
-    width?: string;
-    className?: string;
-  }
-}
+type DataTableColumnMeta = {
+  width?: string;
+  className?: string;
+};
 
-interface DataTableProps<TData, TValue> {
-  columns: ColumnDef<TData, TValue>[];
+// Every table in the app uses this one feature set. Table 9 only knows the
+// features and built-in sort and filter functions registered here: the
+// "auto" sort and filter of a column picks among the registered ones.
+const dataTableFeatures = tableFeatures({
+  columnFilteringFeature,
+  globalFilteringFeature,
+  columnFacetingFeature,
+  rowSortingFeature,
+  rowPaginationFeature,
+  rowSelectionFeature,
+  columnVisibilityFeature,
+  columnSizingFeature,
+  filteredRowModel: createFilteredRowModel(),
+  sortedRowModel: createSortedRowModel(),
+  paginatedRowModel: createPaginatedRowModel(),
+  facetedRowModel: createFacetedRowModel(),
+  facetedUniqueValues: createFacetedUniqueValues(),
+  filterFns: {
+    includesString: filterFn_includesString,
+    inNumberRange: filterFn_inNumberRange,
+    equals: filterFn_equals,
+    arrIncludes: filterFn_arrIncludes,
+    inDateRange: filterFn_inDateRange,
+    weakEquals: filterFn_weakEquals,
+  },
+  sortFns: {
+    alphanumeric: sortFn_alphanumeric,
+    datetime: sortFn_datetime,
+    text: sortFn_text,
+    basic: sortFn_basic,
+  },
+  columnMeta: {} as DataTableColumnMeta,
+});
+
+type DataTableFeatures = typeof dataTableFeatures;
+
+export type DataTableColumnDef<
+  TData extends RowData,
+  TValue = unknown,
+> = ColumnDef<DataTableFeatures, TData, TValue>;
+export type DataTableInstance<TData extends RowData> = TableInstance<
+  DataTableFeatures,
+  TData
+>;
+export type DataTableColumn<TData extends RowData, TValue = unknown> = Column<
+  DataTableFeatures,
+  TData,
+  TValue
+>;
+
+interface DataTableProps<TData extends RowData> {
+  columns: DataTableColumnDef<TData>[];
   data: TData[];
-  toolbar?: (table: TableInstance<TData>) => React.ReactNode;
-  banner?: (table: TableInstance<TData>) => React.ReactNode;
+  toolbar?: (table: DataTableInstance<TData>) => React.ReactNode;
+  banner?: (table: DataTableInstance<TData>) => React.ReactNode;
   emptyState?: React.ReactNode;
   initialSorting?: SortingState;
-  initialColumnVisibility?: VisibilityState;
+  initialColumnVisibility?: ColumnVisibilityState;
   getRowId?: (row: TData) => string;
   enableRowSelection?: (row: TData) => boolean;
   getRowHref?: (row: TData) => string;
@@ -60,7 +130,7 @@ interface DataTableProps<TData, TValue> {
   tableClassName?: string;
 }
 
-export function DataTable<TData, TValue>({
+export function DataTable<TData extends RowData>({
   columns,
   data,
   toolbar,
@@ -74,19 +144,28 @@ export function DataTable<TData, TValue>({
   rowClassName,
   countLabel,
   tableClassName,
-}: DataTableProps<TData, TValue>) {
+}: DataTableProps<TData>) {
   const [sorting, setSorting] = React.useState<SortingState>(initialSorting);
   const [columnFilters, setColumnFilters] = React.useState<ColumnFiltersState>(
     [],
   );
   const [columnVisibility, setColumnVisibility] =
-    React.useState<VisibilityState>(initialColumnVisibility);
-  const [rowSelection, setRowSelection] = React.useState({});
+    React.useState<ColumnVisibilityState>(initialColumnVisibility);
+  const [rowSelection, setRowSelection] = React.useState<RowSelectionState>({});
 
-  const table = useReactTable({
+  const table = useTable({
+    features: dataTableFeatures,
     data,
     columns,
     getRowId,
+    // Table 8 searched only the columns whose first value is text or a
+    // number; Table 9 searches every accessor column unless told otherwise.
+    getColumnCanGlobalFilter: (column) => {
+      const value = column.table
+        .getCoreRowModel()
+        .flatRows[0]?.getValue(column.id);
+      return typeof value === "string" || typeof value === "number";
+    },
     enableRowSelection: enableRowSelection
       ? (row) => enableRowSelection(row.original)
       : undefined,
@@ -94,11 +173,7 @@ export function DataTable<TData, TValue>({
     onColumnFiltersChange: setColumnFilters,
     onColumnVisibilityChange: setColumnVisibility,
     onRowSelectionChange: setRowSelection,
-    getCoreRowModel: getCoreRowModel(),
-    getPaginationRowModel: getPaginationRowModel(),
-    getSortedRowModel: getSortedRowModel(),
-    getFilteredRowModel: getFilteredRowModel(),
-    initialState: { pagination: { pageSize: 10 } },
+    initialState: { pagination: { pageIndex: 0, pageSize: 10 } },
     state: { sorting, columnFilters, columnVisibility, rowSelection },
   });
 
@@ -195,13 +270,13 @@ export function DataTable<TData, TValue>({
   );
 }
 
-export function DataTableSearch<TData>({
+export function DataTableSearch<TData extends RowData>({
   table,
   placeholder = "Filter...",
   className,
   disabled,
 }: {
-  table: TableInstance<TData>;
+  table: DataTableInstance<TData>;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
@@ -209,7 +284,7 @@ export function DataTableSearch<TData>({
   return (
     <Input
       placeholder={placeholder}
-      value={table.getState().globalFilter ?? ""}
+      value={table.atoms.globalFilter.get() ?? ""}
       onChange={(event) =>
         table.setGlobalFilter(event.target.value || undefined)
       }
@@ -219,10 +294,10 @@ export function DataTableSearch<TData>({
   );
 }
 
-export function DataTableViewOptions<TData>({
+export function DataTableViewOptions<TData extends RowData>({
   table,
 }: {
-  table: TableInstance<TData>;
+  table: DataTableInstance<TData>;
 }) {
   return (
     <DropdownMenu>

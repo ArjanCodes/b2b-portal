@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 
 import { SortHeader } from "@/components/ui/sort-header";
 import { DeleteInvite } from "./delete";
@@ -14,7 +14,9 @@ const InviteActions = ({ email }: { email: string }) => (
   </>
 );
 
-const createColumns = (canManage: boolean): ColumnDef<TableMember>[] => [
+const createColumns = (
+  canManage: boolean,
+): DataTableColumnDef<TableMember>[] => [
   {
     accessorKey: "name",
     header: ({ column }) => <SortHeader column={column} label="Name" />,
@@ -73,7 +75,7 @@ const createColumns = (canManage: boolean): ColumnDef<TableMember>[] => [
                 <InviteActions email={row.original.email} />
               </div>
             ),
-        } satisfies ColumnDef<TableMember>,
+        } satisfies DataTableColumnDef<TableMember>,
       ]
     : []),
 ];

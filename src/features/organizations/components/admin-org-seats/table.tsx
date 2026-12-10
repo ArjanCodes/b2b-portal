@@ -1,10 +1,10 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
 import { X } from "lucide-react";
 import { useState } from "react";
 import { ADMIN_TABLE, ListToolbar } from "@/components/admin/list-rows";
 import { Button } from "@/components/ui/button";
+import type { DataTableInstance } from "@/components/ui/data-table";
 import { DataTable, DataTableSearch } from "@/components/ui/data-table";
 import { DataTableFacetedFilter } from "@/features/organizations/components/admin-organizations-table/filter";
 import type { SeatState } from "@/features/seats/term";
@@ -36,12 +36,15 @@ const chips: { label: string; kind: SeatKind | null }[] = [
   { label: "Unassigned", kind: "unassigned" },
 ];
 
-const resetSelection = (table: Table<SeatRow>) => {
+const resetSelection = (table: DataTableInstance<SeatRow>) => {
   table.resetRowSelection();
   table.setPageIndex(0);
 };
 
-const Toolbar = (props: { table: Table<SeatRow>; data: SeatRow[] }) => {
+const Toolbar = (props: {
+  table: DataTableInstance<SeatRow>;
+  data: SeatRow[];
+}) => {
   const { table, data } = props;
   const kindColumn = table.getColumn("kind");
   const activeKind =
@@ -100,7 +103,10 @@ const Toolbar = (props: { table: Table<SeatRow>; data: SeatRow[] }) => {
   );
 };
 
-const BulkBar = (props: { table: Table<SeatRow>; organizationId: string }) => {
+const BulkBar = (props: {
+  table: DataTableInstance<SeatRow>;
+  organizationId: string;
+}) => {
   const { table, organizationId } = props;
   const [assignSeats, setAssignSeats] = useState<SeatRow[]>([]);
   const [assignOpen, setAssignOpen] = useState(false);

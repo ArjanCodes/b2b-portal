@@ -1,5 +1,5 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { InitialsAvatar } from "@/components/admin/initials-avatar";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { SortHeader } from "@/components/ui/sort-header";
 import {
   type CourseFilter,
@@ -11,7 +11,7 @@ import type { TableLearner } from "./table";
 
 export const learnerColumns = (
   organizationName: string,
-): ColumnDef<TableLearner>[] => [
+): DataTableColumnDef<TableLearner>[] => [
   {
     accessorKey: "name",
     meta: { width: "40%" },

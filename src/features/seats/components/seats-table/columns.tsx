@@ -1,4 +1,4 @@
-import type { ColumnDef } from "@tanstack/react-table";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { SortHeader } from "@/components/ui/sort-header";
 import { SeatAccess } from "@/features/seats/components/seat-access";
 import { formatDateTimeShort } from "@/lib/helpers/date";
@@ -7,7 +7,7 @@ import { UnassignSeat } from "./unassign";
 
 const DESKTOP_ONLY = { className: "hidden md:table-cell" };
 
-export const getColumns = (courseName: string): ColumnDef<Seat>[] => [
+export const getColumns = (courseName: string): DataTableColumnDef<Seat>[] => [
   {
     accessorKey: "name",
     meta: { className: "max-md:w-full" },

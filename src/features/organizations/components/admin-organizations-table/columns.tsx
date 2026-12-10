@@ -1,5 +1,5 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { ChevronRight } from "lucide-react";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { SortHeader } from "@/components/ui/sort-header";
 import { CurrencyLabel } from "@/features/organizations/components/currency-label";
 import { OrganizationStatusBadge } from "@/features/organizations/components/organization-status-badge";
@@ -14,7 +14,7 @@ const DateCell = (props: { date: Date | null }) => (
 
 const HIDE_ON_MOBILE = "hidden md:table-cell";
 
-export const columns: ColumnDef<TableOrganization>[] = [
+export const columns: DataTableColumnDef<TableOrganization>[] = [
   {
     accessorKey: "name",
     meta: { width: "auto" },

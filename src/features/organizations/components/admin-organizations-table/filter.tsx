@@ -1,4 +1,4 @@
-import type { Column } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import { Check } from "lucide-react";
 import type * as React from "react";
 import { FilterTrigger } from "@/components/admin/filter-menu";
@@ -11,6 +11,7 @@ import {
   CommandList,
   CommandSeparator,
 } from "@/components/ui/command";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import {
   Popover,
   PopoverContent,
@@ -18,8 +19,8 @@ import {
 } from "@/components/ui/popover";
 import { cn } from "@/lib/utils";
 
-interface DataTableFacetedFilterProps<TData, TValue> {
-  column?: Column<TData, TValue>;
+interface DataTableFacetedFilterProps<TData extends RowData, TValue> {
+  column?: DataTableColumn<TData, TValue>;
   title?: string;
   options: {
     label: string;
@@ -29,7 +30,7 @@ interface DataTableFacetedFilterProps<TData, TValue> {
   onFilterChange?: () => void;
 }
 
-export function DataTableFacetedFilter<TData, TValue>({
+export function DataTableFacetedFilter<TData extends RowData, TValue>({
   column,
   title,
   options,

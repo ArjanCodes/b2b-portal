@@ -1,6 +1,6 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import { SortHeader } from "@/components/ui/sort-header";
 import type { InvoiceView } from "@/features/billing/core";
 import { customerOrderStatus } from "@/features/billing/status";
@@ -39,7 +39,7 @@ const InvoiceAction = ({ invoice }: { invoice: InvoiceView }) => {
   );
 };
 
-export const columns: ColumnDef<InvoiceView>[] = [
+export const columns: DataTableColumnDef<InvoiceView>[] = [
   {
     accessorKey: "firstLineDescription",
     meta: { className: "max-md:w-full" },

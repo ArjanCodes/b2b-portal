@@ -1,5 +1,8 @@
-import type { ColumnDef, Table } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
+import type {
+  DataTableColumnDef,
+  DataTableInstance,
+} from "@/components/ui/data-table";
 import { SortHeader } from "@/components/ui/sort-header";
 import { formatDateShort } from "@/lib/helpers/date";
 import { AssignSeat } from "./assign";
@@ -19,13 +22,13 @@ const DESKTOP_ONLY = "hidden md:table-cell";
 const checkboxClassName =
   "size-4 cursor-pointer accent-primary disabled:cursor-not-allowed disabled:opacity-30";
 
-export const currentSelectionKind = (table: Table<SeatRow>) =>
+export const currentSelectionKind = (table: DataTableInstance<SeatRow>) =>
   selectionKind(
     table.getCoreRowModel().rows.map((row) => row.original),
-    Object.keys(table.getState().rowSelection),
+    Object.keys(table.atoms.rowSelection.get()),
   );
 
-export const columns: ColumnDef<SeatRow>[] = [
+export const columns: DataTableColumnDef<SeatRow>[] = [
   {
     id: "select",
     size: 44,
