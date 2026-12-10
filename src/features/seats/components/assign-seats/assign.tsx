@@ -2,7 +2,7 @@
 import type { Learner } from "@prisma/client";
 import { Loader2Icon, PlusIcon } from "lucide-react";
 import { useEffect } from "react";
-import { useFieldArray, useWatch } from "react-hook-form";
+import { useFieldArray, useFormState, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Form } from "@/components/ui/form";
@@ -51,16 +51,17 @@ export const AssignSeats = (props: Props) => {
     control: form.control,
   });
 
+  const { errors, isSubmitting } = useFormState({ control: form.control });
   const watchedSeats = useWatch({ control: form.control, name: "seats" });
   const selectedLearners = (watchedSeats ?? [])
     .map((seat) => seat.name)
     .filter(Boolean);
 
   useEffect(() => {
-    if (form.formState.errors.seats?.root) {
-      toast.error(form.formState.errors.seats?.root.message);
+    if (errors.seats?.root) {
+      toast.error(errors.seats?.root.message);
     }
-  }, [form.formState.errors.seats?.root]);
+  }, [errors.seats?.root]);
 
   return (
     <Form {...form}>
@@ -94,7 +95,7 @@ export const AssignSeats = (props: Props) => {
         <div className="mt-8 mb-2 flex flex-wrap items-center gap-4">
           <Button
             type="submit"
-            disabled={disabled || isExecuting || form.formState.isSubmitting}
+            disabled={disabled || isExecuting || isSubmitting}
             id="seat-step6"
           >
             {isExecuting ? (

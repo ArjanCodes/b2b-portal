@@ -2,6 +2,7 @@
 
 import { Loader2Icon, Pencil } from "lucide-react";
 import { useState } from "react";
+import { useFormState } from "react-hook-form";
 import { toast } from "sonner";
 import { RowAction } from "@/components/admin/row-action";
 import { Button } from "@/components/ui/button";
@@ -65,6 +66,7 @@ export const EditUser = (props: Props) => {
     setIsOpen(true);
   };
 
+  const { isDirty } = useFormState({ control: form.control });
   return (
     <>
       <RowAction
@@ -129,7 +131,7 @@ export const EditUser = (props: Props) => {
             <Button
               type="submit"
               form={formId}
-              disabled={!form.formState.isDirty || isExecuting}
+              disabled={!isDirty || isExecuting}
             >
               {isExecuting ? (
                 <Loader2Icon className="mr-2 size-4 animate-spin" />

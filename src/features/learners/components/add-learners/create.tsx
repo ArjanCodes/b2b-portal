@@ -1,7 +1,7 @@
 "use client";
 import { Loader2Icon, PlusIcon, Trash2Icon } from "lucide-react";
-import React, { useCallback, useEffect, useMemo } from "react";
-import { useFieldArray, useWatch } from "react-hook-form";
+import { useEffect } from "react";
+import { useFieldArray, useFormState, useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -28,9 +28,7 @@ type Props = {
   disabled?: boolean;
 };
 
-export const AddLearnersManual = React.memo(function AddLearnersManual(
-  props: Props,
-) {
+export function AddLearnersManual(props: Props) {
   const { courses, disabled } = props;
 
   const { form, onSubmit, isExecuting } = useActionForm(
@@ -52,73 +50,67 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
     control: form.control,
   });
 
-  const courseOptions = useMemo(() => {
-    return courses.map((course) => ({
-      label: course.name,
-      value: course.id,
-    }));
-  }, [courses]);
+  const courseOptions = courses.map((course) => ({
+    label: course.name,
+    value: course.id,
+  }));
 
-  const availabilityByCourse = useMemo(() => {
-    return courses.reduce(
-      (acc, course) => {
-        acc[course.id] = course.availableSeats;
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
-  }, [courses]);
+  const availabilityByCourse = courses.reduce(
+    (acc, course) => {
+      acc[course.id] = course.availableSeats;
+      return acc;
+    },
+    {} as Record<string, number>,
+  );
 
+  const { errors, isValid, dirtyFields, isSubmitting } = useFormState({
+    control: form.control,
+  });
   const watchedLearners = useWatch({
     control: form.control,
     name: "learners",
     defaultValue: [],
   });
 
-  const seatsTaken = useMemo(() => {
-    return watchedLearners.reduce(
-      (acc, learner) => {
-        learner.courseIds?.forEach((courseId) => {
-          acc[courseId] = (acc[courseId] || 0) + 1;
-        });
-        return acc;
-      },
-      {} as Record<string, number>,
-    );
-  }, [watchedLearners]);
-
-  const optionsForRow = useCallback(
-    (rowCourseIds: string[]) => {
-      return courseOptions
-        .filter((option) => {
-          const capacity = availabilityByCourse[option.value] ?? 0;
-          const taken = seatsTaken[option.value] ?? 0;
-          return taken < capacity || rowCourseIds.includes(option.value);
-        })
-        .map((option) => {
-          const capacity = availabilityByCourse[option.value] ?? 0;
-          const taken = seatsTaken[option.value] ?? 0;
-          const remaining = Math.max(capacity - taken, 0);
-          return {
-            ...option,
-            badge: (
-              <Badge variant="secondary" className="font-normal">
-                {remaining} left
-              </Badge>
-            ),
-          };
-        });
+  const seatsTaken = watchedLearners.reduce(
+    (acc, learner) => {
+      learner.courseIds?.forEach((courseId) => {
+        acc[courseId] = (acc[courseId] || 0) + 1;
+      });
+      return acc;
     },
-    [courseOptions, availabilityByCourse, seatsTaken],
+    {} as Record<string, number>,
   );
 
-  useEffect(() => {
-    if (form.formState.errors.learners?.root) {
-      toast.error(form.formState.errors.learners?.root.message);
-    }
-  }, [form.formState.errors.learners?.root]);
+  const optionsForRow = (rowCourseIds: string[]) => {
+    return courseOptions
+      .filter((option) => {
+        const capacity = availabilityByCourse[option.value] ?? 0;
+        const taken = seatsTaken[option.value] ?? 0;
+        return taken < capacity || rowCourseIds.includes(option.value);
+      })
+      .map((option) => {
+        const capacity = availabilityByCourse[option.value] ?? 0;
+        const taken = seatsTaken[option.value] ?? 0;
+        const remaining = Math.max(capacity - taken, 0);
+        return {
+          ...option,
+          badge: (
+            <Badge variant="secondary" className="font-normal">
+              {remaining} left
+            </Badge>
+          ),
+        };
+      });
+  };
 
-  const renderFormFields = useCallback(() => {
+  useEffect(() => {
+    if (errors.learners?.root) {
+      toast.error(errors.learners?.root.message);
+    }
+  }, [errors.learners?.root]);
+
+  const renderFormFields = () => {
     return fields.map((field, index) => (
       <div
         className="flex items-start gap-2 sm:gap-4"
@@ -196,10 +188,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
             variant="ghost"
             aria-label="Add learner row"
             className={index === fields.length - 1 ? "" : "invisible"}
-            disabled={
-              !form.formState.isValid &&
-              !form.formState.dirtyFields.learners?.[index - 1]
-            }
+            disabled={!isValid && !dirtyFields.learners?.[index - 1]}
             onClick={() => append({ name: "", email: "", courseIds: [] })}
             id={index === 0 ? "learner-step4" : undefined}
           >
@@ -208,16 +197,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
         </div>
       </div>
     ));
-  }, [
-    fields,
-    form.control,
-    form.formState.isValid,
-    form.formState.dirtyFields.learners,
-    optionsForRow,
-    disabled,
-    remove,
-    append,
-  ]);
+  };
 
   return (
     <Form {...form}>
@@ -227,7 +207,7 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
           <div className="my-2">
             <Button
               type="submit"
-              disabled={isExecuting || form.formState.isSubmitting}
+              disabled={isExecuting || isSubmitting}
               id="learner-step5"
             >
               {isExecuting ? (
@@ -242,4 +222,4 @@ export const AddLearnersManual = React.memo(function AddLearnersManual(
       </form>
     </Form>
   );
-});
+}

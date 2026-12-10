@@ -45,6 +45,10 @@ const nextConfig: NextConfig = {
       "./src/features/courses/content/**/*.md",
     ],
   },
+  // Memoizes components automatically, so leave out useMemo, useCallback
+  // and React.memo. Read react-hook-form state with useFormState/useWatch
+  // (see Gotchas in the project skill).
+  reactCompiler: true,
   experimental: {
     optimizePackageImports: ["lucide-react"],
   },

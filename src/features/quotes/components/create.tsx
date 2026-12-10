@@ -6,6 +6,7 @@ import { CheckIcon, Loader2Icon, LockIcon, PlusIcon } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { type ComponentProps, useEffect, useState, useTransition } from "react";
+import { useWatch } from "react-hook-form";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import {
@@ -169,7 +170,10 @@ export const CreateQuote = (props: Props) => {
     },
   );
 
-  const selectedOrganizationId = form.watch("organizationId");
+  const selectedOrganizationId = useWatch({
+    control: form.control,
+    name: "organizationId",
+  });
   const [requestedCurrency, setRequestedCurrency] = useState<Currency | null>(
     null,
   );
@@ -235,7 +239,10 @@ export const CreateQuote = (props: Props) => {
   };
 
   const pricedCourses = pricedCoursesIn(courses, currency);
-  const selectedProductId = form.watch("stripeProductId");
+  const selectedProductId = useWatch({
+    control: form.control,
+    name: "stripeProductId",
+  });
   const selected = pricedCourses.find(
     ({ course }) => course.stripeProductId === selectedProductId,
   );
@@ -257,8 +264,13 @@ export const CreateQuote = (props: Props) => {
       ? `No courses priced in ${CURRENCY_LABELS[currency]}`
       : "Select a course";
 
-  const quantity = wholeNumber(form.watch("quantity"), 0, 100);
-  const discountPct = wholeNumber(form.watch("discountPct"), 0, 100);
+  const rawQuantity = useWatch({ control: form.control, name: "quantity" });
+  const rawDiscountPct = useWatch({
+    control: form.control,
+    name: "discountPct",
+  });
+  const quantity = wholeNumber(rawQuantity, 0, 100);
+  const discountPct = wholeNumber(rawDiscountPct, 0, 100);
   const orgDiscountPct =
     props.discountPercentage ??
     organizationOf(selectedOrganizationId)?.discountPercentage ??

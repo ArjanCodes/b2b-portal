@@ -2,6 +2,7 @@
 
 import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
+import { useFormState } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -33,6 +34,7 @@ export const LoginForm = (props: { next?: string }) => {
     },
   );
 
+  const { errors } = useFormState({ control: form.control });
   return (
     <Form {...form}>
       <form noValidate onSubmit={onSubmit} className="space-y-6">
@@ -76,9 +78,9 @@ export const LoginForm = (props: { next?: string }) => {
             )}
           />
         </div>
-        {form.formState.errors.root ? (
+        {errors.root ? (
           <p role="alert" className="text-sm font-medium text-destructive">
-            {form.formState.errors.root.message}
+            {errors.root.message}
           </p>
         ) : null}
         <Button type="submit" disabled={isExecuting} className="w-full">

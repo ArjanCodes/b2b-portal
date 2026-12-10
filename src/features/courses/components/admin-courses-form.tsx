@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2Icon } from "lucide-react";
+import { useFormState } from "react-hook-form";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import {
@@ -52,7 +53,7 @@ export function CoursesForm(props: Props) {
     onSuccess: ({ input, form }) => form.reset(input),
   });
 
-  const isDirty = form.formState.isDirty;
+  const { isDirty } = useFormState({ control: form.control });
 
   return (
     <Form {...form}>

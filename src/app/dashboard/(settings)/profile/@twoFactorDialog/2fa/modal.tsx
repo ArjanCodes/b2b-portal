@@ -4,6 +4,7 @@ import { Loader2Icon } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { useFormState } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import { CopyToClipboardButton } from "@/components/ui/copy-to-clipboard";
 import {
@@ -54,6 +55,7 @@ export const TwoFactorAuthModal = (props: Props) => {
     router.replace("/dashboard/profile");
   };
 
+  const { isDirty, isValid } = useFormState({ control: form.control });
   return (
     <Dialog defaultOpen={true} open={open} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-md">
@@ -111,9 +113,7 @@ export const TwoFactorAuthModal = (props: Props) => {
           <Button
             form="verify-2fa"
             type="submit"
-            disabled={
-              isExecuting || !form.formState.isDirty || !form.formState.isValid
-            }
+            disabled={isExecuting || !isDirty || !isValid}
           >
             {isExecuting ? (
               <Loader2Icon className="mr-2 size-4 animate-spin" />

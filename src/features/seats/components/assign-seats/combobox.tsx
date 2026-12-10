@@ -5,7 +5,7 @@ import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Command as CommandPrimitive } from "cmdk";
 import { Check, Plus } from "lucide-react";
 import * as React from "react";
-import { useFormContext } from "react-hook-form";
+import { useFormContext, useWatch } from "react-hook-form";
 import {
   Command,
   CommandGroup,
@@ -28,21 +28,18 @@ export const LearnerComboboxInput = React.forwardRef<
   HTMLInputElement,
   LearnerComboboxFormInputProps
 >(({ learners, emptyText = "", className, onCreateNew, ...props }, ref) => {
-  const { setValue, watch } = useFormContext();
-  const watchedValue = watch(props.name);
+  const { setValue } = useFormContext();
+  const watchedValue = useWatch({ name: props.name });
 
   const [open, setOpen] = React.useState(false);
   const [search, setSearch] = React.useState("");
 
-  const options = React.useMemo(() => {
-    return (
-      learners?.map((learner) => ({
-        value: learner.name,
-        label: learner.name,
-        email: learner.email,
-      })) ?? []
-    );
-  }, [learners]);
+  const options =
+    learners?.map((learner) => ({
+      value: learner.name,
+      label: learner.name,
+      email: learner.email,
+    })) ?? [];
 
   return (
     <Popover open={open} onOpenChange={setOpen}>

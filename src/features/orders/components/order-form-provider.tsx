@@ -4,14 +4,13 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import type { Currency } from "@prisma/client";
 import { useParams, useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
+import { createContext, type ReactNode, useContext, useState } from "react";
 import {
-  createContext,
-  type ReactNode,
-  useContext,
-  useMemo,
-  useState,
-} from "react";
-import { type Resolver, type UseFormReturn, useForm } from "react-hook-form";
+  type Resolver,
+  type UseFormReturn,
+  useForm,
+  useWatch,
+} from "react-hook-form";
 import { toast } from "sonner";
 import type { z } from "zod";
 import {
@@ -165,79 +164,55 @@ export function OrderFormProvider(props: Props) {
     },
   );
 
-  const quantity = clampQuantity(Number(form.watch("quantity")));
+  const rawQuantity = useWatch({ control: form.control, name: "quantity" });
+  const quantity = clampQuantity(Number(rawQuantity));
   const promoDiscountPct =
     promoState.status === "valid" ? promoState.discountPercentage : 0;
 
-  const pricing = useMemo(
-    () =>
-      buildOrderPricing({
-        unitPriceCents,
-        quantity,
-        country,
-        vatIds,
-        orgDiscountPct,
-        promoDiscountPct,
-      }),
-    [
-      unitPriceCents,
-      quantity,
-      country,
-      vatIds,
-      orgDiscountPct,
-      promoDiscountPct,
-    ],
-  );
+  const pricing = buildOrderPricing({
+    unitPriceCents,
+    quantity,
+    country,
+    vatIds,
+    orgDiscountPct,
+    promoDiscountPct,
+  });
 
-  const value = useMemo<OrderFormContextValue>(
-    () => ({
-      form,
-      pricing,
-      currency,
-      orgDiscountPct,
-      submitStatus,
-      submit: async (values) => {
-        if (isCreatingQuote) {
-          return;
-        }
-        await executeCreateOrder({
-          ...values,
-          promoCode: submittablePromoCode(promoState.status, values.promoCode),
-        });
+  const value: OrderFormContextValue = {
+    form,
+    pricing,
+    currency,
+    orgDiscountPct,
+    submitStatus,
+    submit: async (values) => {
+      if (isCreatingQuote) {
+        return;
+      }
+      await executeCreateOrder({
+        ...values,
+        promoCode: submittablePromoCode(promoState.status, values.promoCode),
+      });
+    },
+    isCreatingQuote,
+    createQuote: async (values) => {
+      if (submitStatus === "submitting") {
+        return;
+      }
+      await executeCreateQuote({
+        ...values,
+        promoCode: submittablePromoCode(promoState.status, values.promoCode),
+      });
+    },
+    promo: {
+      ...promoState,
+      validate: async (code) => {
+        await executeValidatePromoCode({ promoCode: code.trim() });
       },
-      isCreatingQuote,
-      createQuote: async (values) => {
-        if (submitStatus === "submitting") {
-          return;
-        }
-        await executeCreateQuote({
-          ...values,
-          promoCode: submittablePromoCode(promoState.status, values.promoCode),
-        });
+      reset: () => {
+        setPromoState({ status: "idle", discountPercentage: 0 });
       },
-      promo: {
-        ...promoState,
-        validate: async (code) => {
-          await executeValidatePromoCode({ promoCode: code.trim() });
-        },
-        reset: () => {
-          setPromoState({ status: "idle", discountPercentage: 0 });
-        },
-      },
-    }),
-    [
-      form,
-      pricing,
-      currency,
-      orgDiscountPct,
-      submitStatus,
-      promoState,
-      executeCreateOrder,
-      isCreatingQuote,
-      executeCreateQuote,
-      executeValidatePromoCode,
-    ],
-  );
+    },
+  };
 
   return (
     <OrderFormContext.Provider value={value}>

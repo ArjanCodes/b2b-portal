@@ -6,6 +6,7 @@ import {
   SeatAccessPolicy,
 } from "@prisma/client";
 import { ExternalLink, Loader2Icon } from "lucide-react";
+import { useFormState } from "react-hook-form";
 import { AutosizeTextarea } from "@/components/ui/autosize-textarea";
 import { Button } from "@/components/ui/button";
 import { CountryDropdown } from "@/components/ui/country-dropdown";
@@ -119,6 +120,7 @@ export const UpdateOrganization = (props: Props) => {
       onSuccess: ({ form }) => form.reset(form.getValues()),
     },
   );
+  const { isDirty } = useFormState({ control: form.control });
 
   return (
     <>
@@ -524,7 +526,7 @@ export const UpdateOrganization = (props: Props) => {
             </Group>
           </form>
         </section>
-        {form.formState.isDirty ? (
+        {isDirty ? (
           <div className="sticky bottom-0 z-10 -mx-5 -mb-5 flex items-center justify-between gap-3 border-t bg-background px-5 py-3 lg:-mx-10 lg:-mb-10 lg:px-10">
             <span className="flex items-center gap-2 text-meta text-muted-foreground">
               <span className="size-1.5 rounded-full bg-warning" />

@@ -1,6 +1,6 @@
 "use client";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { ToggleWithCheck } from "@/components/ui/toggle-with-check";
 
 export const CoursesFilter = () => {
@@ -16,24 +16,21 @@ export const CoursesFilter = () => {
   const pathname = usePathname();
   const router = useRouter();
 
-  const handlePressChange = useCallback(
-    (pressed: boolean) => {
-      const search = new URLSearchParams(searchParams);
-      if (pressed) {
-        search.delete("filterOwned");
-      } else {
-        search.set("filterOwned", "true");
-      }
+  const handlePressChange = (pressed: boolean) => {
+    const search = new URLSearchParams(searchParams);
+    if (pressed) {
+      search.delete("filterOwned");
+    } else {
+      search.set("filterOwned", "true");
+    }
 
-      setShowAll(pressed);
-      setFilterOwned(!pressed);
+    setShowAll(pressed);
+    setFilterOwned(!pressed);
 
-      const searchStr = search.toString();
-      const url = searchStr ? `${pathname}?${searchStr}` : pathname;
-      router.replace(url);
-    },
-    [searchParams, pathname, router],
-  );
+    const searchStr = search.toString();
+    const url = searchStr ? `${pathname}?${searchStr}` : pathname;
+    router.replace(url);
+  };
 
   return (
     <div className="flex gap-2">

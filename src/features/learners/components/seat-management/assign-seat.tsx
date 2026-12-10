@@ -1,6 +1,7 @@
 "use client";
 
 import { Loader2 } from "lucide-react";
+import { useWatch } from "react-hook-form";
 import { Button } from "@/components/ui/button";
 import {
   Form,
@@ -48,6 +49,7 @@ export const AssignSeat = (props: Props) => {
     onSuccess: ({ form }) => form.reset({ learnerId, courseId: "" }),
   });
 
+  const courseId = useWatch({ control: form.control, name: "courseId" });
   return (
     <Form {...form}>
       <form
@@ -83,7 +85,7 @@ export const AssignSeat = (props: Props) => {
         <Button
           type="submit"
           variant="outline"
-          disabled={isAssigning || !form.watch("courseId")}
+          disabled={isAssigning || !courseId}
         >
           {isAssigning && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
           Assign seat
