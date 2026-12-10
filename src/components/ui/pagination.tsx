@@ -1,10 +1,11 @@
-import type { Table } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import {
   ChevronLeft,
   ChevronRight,
   ChevronsLeft,
   ChevronsRight,
 } from "lucide-react";
+import type { DataTableInstance } from "@/components/ui/data-table";
 import { Button } from "./button";
 import {
   Select,
@@ -14,8 +15,8 @@ import {
   SelectValue,
 } from "./select";
 
-interface DataTablePaginationProps<TData> {
-  table: Table<TData>;
+interface DataTablePaginationProps<TData extends RowData> {
+  table: DataTableInstance<TData>;
   countLabel?: string;
 }
 
@@ -33,11 +34,11 @@ const rangeLabel = (
   return `${start}-${end} of ${total} ${countLabel}`;
 };
 
-export function DataTablePagination<TData>({
+export function DataTablePagination<TData extends RowData>({
   table,
   countLabel,
 }: DataTablePaginationProps<TData>) {
-  const { pageIndex, pageSize } = table.getState().pagination;
+  const { pageIndex, pageSize } = table.atoms.pagination.get();
   const total = table.getFilteredRowModel().rows.length;
   const pageCount = Math.max(table.getPageCount(), 1);
 

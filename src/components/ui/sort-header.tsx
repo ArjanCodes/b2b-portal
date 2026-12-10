@@ -1,9 +1,10 @@
-import type { Column } from "@tanstack/react-table";
+import type { RowData } from "@tanstack/react-table";
 import { ArrowDown, ArrowUp, ChevronsUpDown } from "lucide-react";
+import type { DataTableColumn } from "@/components/ui/data-table";
 import { cn } from "@/lib/utils";
 
-export function SortHeader<TData, TValue>(props: {
-  column: Column<TData, TValue>;
+export function SortHeader<TData extends RowData, TValue>(props: {
+  column: DataTableColumn<TData, TValue>;
   label: string;
   align?: "right" | "center";
 }) {

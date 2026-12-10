@@ -1,5 +1,5 @@
-import type { ColumnDef } from "@tanstack/react-table";
 import { Badge } from "@/components/ui/badge";
+import type { DataTableColumnDef } from "@/components/ui/data-table";
 import {
   HoverCard,
   HoverCardContent,
@@ -11,7 +11,7 @@ import type { Learner } from "./table";
 
 const DESKTOP_ONLY = { className: "hidden md:table-cell" };
 
-export const columns: ColumnDef<Learner>[] = [
+export const columns: DataTableColumnDef<Learner>[] = [
   {
     accessorKey: "name",
     meta: { className: "max-md:w-full" },

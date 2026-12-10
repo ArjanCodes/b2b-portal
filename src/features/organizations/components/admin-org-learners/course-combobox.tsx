@@ -1,6 +1,5 @@
 "use client";
 
-import type { Table } from "@tanstack/react-table";
 import { Check } from "lucide-react";
 import { useState } from "react";
 import { FilterTrigger } from "@/components/admin/filter-menu";
@@ -12,6 +11,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
+import type { DataTableInstance } from "@/components/ui/data-table";
 import {
   Popover,
   PopoverContent,
@@ -45,7 +45,9 @@ const Option = (props: {
   </CommandItem>
 );
 
-export function CourseCombobox(props: { table: Table<TableLearner> }) {
+export function CourseCombobox(props: {
+  table: DataTableInstance<TableLearner>;
+}) {
   const { table } = props;
   const [open, setOpen] = useState(false);
   const column = table.getColumn("courses");
