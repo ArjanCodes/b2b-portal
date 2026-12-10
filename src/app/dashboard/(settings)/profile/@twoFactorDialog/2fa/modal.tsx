@@ -68,7 +68,7 @@ export const TwoFactorAuthModal = (props: Props) => {
               work). If you don&apos;t have a preferred app, we recommend using{" "}
               <Link
                 href="https://support.google.com/accounts/answer/1066447?sjid=15411179999775823337-EU"
-                className="text-primary"
+                className="text-primary underline underline-offset-2"
                 prefetch={false}
                 target="_blank"
               >
@@ -85,11 +85,11 @@ export const TwoFactorAuthModal = (props: Props) => {
             <div className="flex justify-center">
               <QRCodeViewer url={totpUri ?? ""} />
             </div>
-            <p className="text-center text-sm">
-              Copy the url below if you are unable to scan the QR code.
-            </p>
+            <label htmlFor="totp-uri" className="block text-center text-sm">
+              Copy the URL below if you are unable to scan the QR code.
+            </label>
             <div className="flex gap-2">
-              <Input type="password" value={totpUri} readOnly />
+              <Input id="totp-uri" type="password" value={totpUri} readOnly />
               <CopyToClipboardButton
                 title="Copy TOTP URI"
                 value={totpUri ?? ""}

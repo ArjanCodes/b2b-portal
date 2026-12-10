@@ -6,7 +6,7 @@ import {
   UserRoundPlusIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { Button, buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import {
   Card,
   CardContent,
@@ -61,6 +61,13 @@ export const CourseCard = async (props: Props) => {
   const { available: remainingSeats, assigned: activeSeats } =
     partitionSeats(seats);
   const ownedSeatCount = remainingSeats.length + activeSeats.length;
+  const canOrder = isActiveOrg(organization);
+  const purchase = (
+    <>
+      <ShoppingCart className="mr-2 size-4" />
+      {ownedSeatCount ? "Purchase more seats" : "Purchase seats"}
+    </>
+  );
 
   return (
     <Card
@@ -137,25 +144,26 @@ export const CourseCard = async (props: Props) => {
             No longer for sale
           </Button>
         ) : (
-          <Link
-            href={`/dashboard/courses/${id}/order`}
-            className={cn(
-              ownedSeatCount
-                ? buttonVariants({ variant: "ghost", size: "sm" })
-                : buttonVariants(),
-              "w-full",
-              ownedSeatCount ? "text-muted-foreground" : "",
-              isActiveOrg(organization) ? "" : "pointer-events-none opacity-50",
-            )}
+          // An organization waiting for approval can't order yet: a disabled
+          // button, not a faded link that the keyboard still reaches.
+          <Button
+            variant={ownedSeatCount ? "ghost" : "default"}
+            size={ownedSeatCount ? "sm" : "default"}
+            className={cn("w-full", ownedSeatCount && "text-muted-foreground")}
             id={
               id === config.onboarding.courseId
                 ? "order-step3"
                 : `purchase_${id}`
             }
+            disabled={!canOrder}
+            asChild={canOrder}
           >
-            <ShoppingCart className="mr-2 size-4" />
-            {ownedSeatCount ? "Purchase more seats" : "Purchase seats"}
-          </Link>
+            {canOrder ? (
+              <Link href={`/dashboard/courses/${id}/order`}>{purchase}</Link>
+            ) : (
+              purchase
+            )}
+          </Button>
         )}
       </CardFooter>
     </Card>

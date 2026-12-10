@@ -185,3 +185,52 @@ test("the learners page without learners names every control", async ({
 
   expect(await findUnnamedControls(page)).toEqual([]);
 });
+
+test("an organization waiting for approval sees a disabled purchase button, not a faded link", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization } = await seedQuoteScenario(fake);
+  await prisma.organization.update({
+    where: { id: organization.organization.id },
+    data: { status: "PENDING" },
+  });
+  await prisma.user.update({
+    where: { id: organization.admin.id },
+    data: { completedOnboardingTours: ["BILLING", "ORDER", "LEARNER", "SEAT"] },
+  });
+  await context.addCookies([organization.sessionCookie]);
+
+  await page.goto("/dashboard/courses");
+
+  await expect(
+    page.getByRole("button", { name: /Purchase (more )?seats/ }).first(),
+  ).toBeDisabled();
+  await expect(
+    page.getByRole("link", { name: /Purchase (more )?seats/ }),
+  ).toHaveCount(0);
+});
+
+test("the 2FA setup dialog labels the setup URL and underlines its link", async ({
+  context,
+  fake,
+  page,
+}) => {
+  const { organization } = await seedQuoteScenario(fake);
+  await context.addCookies([organization.sessionCookie]);
+
+  await page.goto("/dashboard/profile/2fa");
+  const dialog = page.getByRole("dialog", {
+    name: "Two Factor Authentication Set Up",
+  });
+
+  await expect(dialog.getByLabel(/Copy the URL below/i)).toHaveAttribute(
+    "readonly",
+    "",
+  );
+  await expect(
+    dialog.getByRole("link", { name: "Google Authenticator" }),
+  ).toHaveCSS("text-decoration-line", "underline");
+  expect(await findUnnamedControls(page)).toEqual([]);
+});
