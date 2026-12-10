@@ -14,7 +14,7 @@ import {
  *
  * The Scaleway SDK builds its URLs as `${apiURL}${path}`, so `apiURL` is the
  * bare origin of this server (`SCALEWAY_API_BASE_URL`) and the route below is
- * exactly what `Tem.v1alpha1.API#createEmail` hits:
+ * exactly what `Temv1alpha1.API#createEmail` hits:
  * `/transactional-email/v1alpha1/regions/<region>/emails`.
  *
  * Every accepted email is recorded rather than delivered, which is what turns
