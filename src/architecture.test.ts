@@ -590,18 +590,6 @@ describe("repository architecture boundaries", () => {
     expect([...runtimeCycles, ...crossFeatureCycles]).toEqual([]);
   });
 
-  it("keeps xlsx pinned to the SheetJS CDN URL in package.json", () => {
-    const pkg = JSON.parse(
-      fs.readFileSync(path.join(REPO_ROOT, "package.json"), "utf8"),
-    ) as { dependencies?: Record<string, string> };
-
-    const xlsxVersion = pkg.dependencies?.xlsx;
-    expect(
-      xlsxVersion?.startsWith("https://cdn.sheetjs.com/"),
-      `package.json dependency "xlsx" must point to https://cdn.sheetjs.com/... instead of npm (found: ${String(xlsxVersion)}).`,
-    ).toBe(true);
-  });
-
   it("keeps Playwright configured for serial execution (workers: 1, fullyParallel: false)", () => {
     const configPath = path.join(REPO_ROOT, "playwright.config.ts");
     const content = fs.readFileSync(configPath, "utf8");

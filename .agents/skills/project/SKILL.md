@@ -205,8 +205,6 @@ Some odd values are meant: a round avatar, the tour's overlay.
 - The SDKs the fakes copy (Setup): an update comes with the fake.
 - Node: `.node-version` and the `Dockerfile` change their major together;
   `@types/node` follows that version, not the newest.
-- `xlsx` comes from SheetJS's CDN, not npm (README): check
-  https://cdn.sheetjs.com for a newer version by hand.
 - Suppressions here: `biome-ignore`, `@ts-expect-error`, the `ignore*`
   entries in `knip.json`, and skipped tests (`.skip`, `.fixme`).
 

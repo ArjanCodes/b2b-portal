@@ -1,7 +1,7 @@
 "use server";
 
 import { parse as CSVParse } from "csv-parse/sync";
-import * as XLSX from "xlsx";
+import { readSheet } from "read-excel-file/node";
 
 import { DomainError } from "@/lib/errors";
 
@@ -55,19 +55,23 @@ export const parseXlsx = async (file: File, options: Options) => {
     throw new Error("Invalid file type");
   }
 
-  const buffer = await file.arrayBuffer();
-  const workbook = XLSX.read(buffer, { type: "array" });
-  const sheetName = workbook.SheetNames[0];
-  const sheet = workbook.Sheets[sheetName];
-  const data = XLSX.utils.sheet_to_json(sheet) as Record<string, unknown>[];
-
-  return data.map((row) => {
-    return options.selectedColumns.reduce<Record<string, string>>(
-      (acc, column) => {
-        acc[column] = normalizeCell(column, String(row[column] ?? ""));
-        return acc;
-      },
-      {},
-    );
+  // The first row holds the column names; blank rows are skipped.
+  const [header = [], ...rows] = await readSheet(await file.arrayBuffer(), {
+    trim: false,
   });
+  const columnIndex = new Map(header.map((title, i) => [String(title), i]));
+
+  return rows
+    .filter((row) => row.some((cell) => cell !== null && cell !== ""))
+    .map((row) => {
+      return options.selectedColumns.reduce<Record<string, string>>(
+        (acc, column) => {
+          const index = columnIndex.get(column);
+          const cell = index === undefined ? null : row[index];
+          acc[column] = normalizeCell(column, String(cell ?? ""));
+          return acc;
+        },
+        {},
+      );
+    });
 };

@@ -1,5 +1,6 @@
+import { readFileSync } from "node:fs";
+
 import { describe, expect, it } from "vitest";
-import * as XLSX from "xlsx";
 
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 
@@ -21,17 +22,21 @@ describe("parseUploadedFile", () => {
     ]);
   });
 
-  it("stores XLSX emails trimmed and lowercased", async () => {
-    const sheet = XLSX.utils.json_to_sheet([
-      { name: "Ada", email: " Ada.Lovelace@Example.COM " },
-    ]);
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, sheet, "Learners");
-    const buffer = XLSX.write(workbook, { type: "array", bookType: "xlsx" });
-    const file = new File([buffer], "learners.xlsx", { type: XLSX_MIME_TYPE });
+  it("reads the first XLSX sheet by column name, skipping blank rows", async () => {
+    // fixtures/learners.xlsx, sheet "Learners" (a second sheet, "Other", is ignored):
+    //   email                        | notes | name
+    //   " Ada.Lovelace@Example.COM " | first | Ada
+    //   (blank row)
+    //   grace@example.com            |       | 42
+    const file = new File(
+      [readFileSync(new URL("fixtures/learners.xlsx", import.meta.url))],
+      "learners.xlsx",
+      { type: XLSX_MIME_TYPE },
+    );
 
     expect(await parseUploadedFile(file, options)).toEqual([
       { name: "Ada", email: "ada.lovelace@example.com" },
+      { name: "42", email: "grace@example.com" },
     ]);
   });
 
