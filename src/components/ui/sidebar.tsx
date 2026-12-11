@@ -7,10 +7,7 @@ import * as React from "react";
 import { cn } from "@/lib/utils";
 import { Button } from "./button";
 
-const Sidebar = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
+function Sidebar({ className, ref, ...props }: React.ComponentProps<"div">) {
   return (
     <div
       className={cn("flex h-full max-h-screen flex-col gap-2", className)}
@@ -19,14 +16,13 @@ const Sidebar = React.forwardRef<
       {props.children}
     </div>
   );
-});
+}
 
-Sidebar.displayName = "Sidebar";
-
-const SidebarHeader = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
+function SidebarHeader({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       ref={ref}
@@ -37,14 +33,13 @@ const SidebarHeader = React.forwardRef<
       {...props}
     />
   );
-});
+}
 
-SidebarHeader.displayName = "SidebarHeader";
-
-const SidebarContent = React.forwardRef<
-  HTMLDivElement,
-  React.HTMLAttributes<HTMLDivElement>
->(({ className, ...props }, ref) => {
+function SidebarContent({
+  className,
+  ref,
+  ...props
+}: React.ComponentProps<"div">) {
   return (
     <div
       ref={ref}
@@ -52,28 +47,27 @@ const SidebarContent = React.forwardRef<
       {...props}
     />
   );
-});
+}
 
-SidebarContent.displayName = "SidebarContent";
-
-const SidebarItem = React.forwardRef<
-  HTMLLIElement,
-  React.HTMLAttributes<HTMLLIElement>
->(({ className, ...props }, ref) => {
+function SidebarItem({ className, ref, ...props }: React.ComponentProps<"li">) {
   return <li ref={ref} className={cn("", className)} {...props} />;
-});
+}
 
-SidebarItem.displayName = "SidebarItem";
-
-const SidebarLink = React.forwardRef<
-  HTMLAnchorElement,
-  Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> &
-    LinkProps & {
-      children?: React.ReactNode;
-      highlightSublinks?: boolean;
-      isActive?: boolean;
-    } & React.RefAttributes<HTMLAnchorElement>
->(({ className, href, highlightSublinks, isActive, ...props }, ref) => {
+function SidebarLink({
+  className,
+  href,
+  highlightSublinks,
+  isActive,
+  ref,
+  ...props
+}: Omit<React.AnchorHTMLAttributes<HTMLAnchorElement>, keyof LinkProps> &
+  LinkProps & {
+    children?: React.ReactNode;
+    highlightSublinks?: boolean;
+    isActive?: boolean;
+  } & React.RefAttributes<HTMLAnchorElement> & {
+    ref?: React.Ref<HTMLAnchorElement>;
+  }) {
   const pathname = usePathname();
 
   const active =
@@ -97,19 +91,22 @@ const SidebarLink = React.forwardRef<
       {...props}
     />
   );
-});
+}
 
-SidebarLink.displayName = "SidebarLink";
-
-const SidebarExpandableItem = React.forwardRef<
-  HTMLLIElement,
-  React.HTMLAttributes<HTMLLIElement> & {
-    icon: React.ReactNode;
-    label: string;
-    href: string;
-    isActive?: boolean;
-  }
->(({ className, icon, label, href, isActive = false, ...props }, ref) => {
+function SidebarExpandableItem({
+  className,
+  icon,
+  label,
+  href,
+  isActive = false,
+  ref,
+  ...props
+}: React.HTMLAttributes<HTMLLIElement> & {
+  icon: React.ReactNode;
+  label: string;
+  href: string;
+  isActive?: boolean;
+} & { ref?: React.Ref<HTMLLIElement> }) {
   const pathname = usePathname();
   const [isOpen, setIsOpen] = React.useState(true);
 
@@ -148,18 +145,20 @@ const SidebarExpandableItem = React.forwardRef<
       </ul>
     </li>
   );
-});
+}
 
-SidebarExpandableItem.displayName = "SidebarExpandableItem";
-
-const SidebarDropdownToggle = React.forwardRef<
-  HTMLButtonElement,
-  Omit<React.ComponentPropsWithoutRef<typeof Button>, "children"> & {
-    label: string;
-    isOpen: boolean;
-    setIsOpen: (isOpen: boolean) => void;
-  }
->(({ className, label, isOpen, setIsOpen, ...props }, ref) => {
+function SidebarDropdownToggle({
+  className,
+  label,
+  isOpen,
+  setIsOpen,
+  ref,
+  ...props
+}: Omit<React.ComponentProps<typeof Button>, "children"> & {
+  label: string;
+  isOpen: boolean;
+  setIsOpen: (isOpen: boolean) => void;
+}) {
   return (
     <Button
       ref={ref}
@@ -183,9 +182,7 @@ const SidebarDropdownToggle = React.forwardRef<
       />
     </Button>
   );
-});
-
-SidebarDropdownToggle.displayName = "SidebarDropdownToggle";
+}
 
 export {
   Sidebar,

@@ -31,9 +31,14 @@ The repo's own skills besides this one: `release`, `sandbox`, `ui-audit`,
   `prisma/schema.prisma`.
 - The dependency manifest: `package.json` (pnpm, `pnpm-lock.yaml`).
 - Before adding a dependency: the UI has shadcn/ui components in
-  `src/components/ui/`, Radix underneath, `lucide-react` icons, `sonner`
-  toasts, react-hook-form with zod for forms, and `@tanstack/react-table`
-  for tables. knip fails on a dependency nothing imports.
+  `src/components/ui/`, Radix underneath (the one `radix-ui` package,
+  `import { Dialog as DialogPrimitive } from "radix-ui"`), `lucide-react`
+  icons and no other set, `sonner` toasts, react-hook-form with zod for
+  forms, and `@tanstack/react-table` for tables. knip fails on a
+  dependency nothing imports.
+- Components take `ref` as a normal prop (React 19): no `forwardRef`,
+  props typed `React.ComponentProps<typeof X.Root>` or
+  `React.ComponentProps<"div">`.
 - `stripe`, `@scaleway/sdk` and `@scaleway/sdk-client` are pinned to the
   versions the fakes in `tests/fakes/` copy: an update comes with the
   fake updated to the new API version (`.github/dependabot.yml` leaves
