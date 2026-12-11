@@ -191,10 +191,6 @@ You can view the billing information, including the business name, billing email
 
 Admins can view all members of the organization and invite new ones, as an admin or a user.
 
-## Important Information
-
-- The xlsx package on npm is deprecated. We use the xlsx package from the [official website](https://cdn.sheetjs.com/) instead.
-
 ## Useful Commands
 
 Development:
