@@ -1,6 +1,6 @@
 "use client";
-import { Portal } from "@radix-ui/react-portal";
 import { motion, type Transition } from "motion/react";
+import { Portal } from "radix-ui";
 import type React from "react";
 import { useEffect, useState } from "react";
 import { config } from "@/config";
@@ -128,7 +128,7 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
       {config.featureFlags.onboardingEnabled &&
         pointerPosition &&
         isVisible && (
-          <Portal>
+          <Portal.Root>
             <motion.div
               data-name="tour-overlay"
               className="absolute inset-0"
@@ -161,7 +161,7 @@ const Tour = ({ children }: { children: React.ReactNode }) => {
                 </div>
               </motion.div>
             </motion.div>
-          </Portal>
+          </Portal.Root>
         )}
     </div>
   );

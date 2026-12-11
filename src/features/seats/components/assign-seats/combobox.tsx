@@ -1,9 +1,9 @@
 "use client";
 
 import type { Learner } from "@prisma/client";
-import * as PopoverPrimitive from "@radix-ui/react-popover";
 import { Command as CommandPrimitive } from "cmdk";
 import { Check, Plus } from "lucide-react";
+import { Popover as PopoverPrimitive } from "radix-ui";
 import * as React from "react";
 import { useFormContext, useWatch } from "react-hook-form";
 import {

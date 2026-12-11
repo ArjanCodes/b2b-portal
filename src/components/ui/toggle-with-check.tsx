@@ -1,6 +1,6 @@
 import type { VariantProps } from "class-variance-authority";
 import { CheckIcon } from "lucide-react";
-import React from "react";
+import type React from "react";
 import { Toggle, type toggleVariants } from "@/components/ui/toggle";
 import { cn } from "@/lib/utils";
 
