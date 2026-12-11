@@ -24,10 +24,14 @@ type LearnerComboboxFormInputProps =
     onCreateNew?: () => void;
   };
 
-export const LearnerComboboxInput = React.forwardRef<
-  HTMLInputElement,
-  LearnerComboboxFormInputProps
->(({ learners, emptyText = "", className, onCreateNew, ...props }, ref) => {
+export function LearnerComboboxInput({
+  learners,
+  emptyText = "",
+  className,
+  onCreateNew,
+  ref,
+  ...props
+}: LearnerComboboxFormInputProps & { ref?: React.Ref<HTMLInputElement> }) {
   const { setValue } = useFormContext();
   const watchedValue = useWatch({ name: props.name });
 
@@ -154,6 +158,4 @@ export const LearnerComboboxInput = React.forwardRef<
       </Command>
     </Popover>
   );
-});
-
-LearnerComboboxInput.displayName = "LearnerComboboxInput";
+}
