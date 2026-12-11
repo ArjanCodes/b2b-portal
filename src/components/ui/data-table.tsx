@@ -1,6 +1,5 @@
 "use client";
 
-import { ChevronDownIcon } from "@radix-ui/react-icons";
 import {
   type Column,
   type ColumnDef,
@@ -37,6 +36,7 @@ import {
   tableFeatures,
   useTable,
 } from "@tanstack/react-table";
+import { ChevronDownIcon } from "lucide-react";
 import Link from "next/link";
 import * as React from "react";
 

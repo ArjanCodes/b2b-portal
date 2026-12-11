@@ -1,11 +1,11 @@
 "use client";
 
 import {
-  CaretSortIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronsUpDownIcon,
   ChevronUpIcon,
-} from "@radix-ui/react-icons";
+} from "lucide-react";
 import { Select as SelectPrimitive } from "radix-ui";
 import type * as React from "react";
 
@@ -32,7 +32,7 @@ function SelectTrigger({
     >
       {children}
       <SelectPrimitive.Icon asChild>
-        <CaretSortIcon className="size-4 opacity-50" />
+        <ChevronsUpDownIcon className="size-4 opacity-50" />
       </SelectPrimitive.Icon>
     </SelectPrimitive.Trigger>
   );

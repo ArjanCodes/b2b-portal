@@ -1,8 +1,13 @@
 "use client";
 
 import type { Course, Currency } from "@prisma/client";
-import { CaretSortIcon } from "@radix-ui/react-icons";
-import { CheckIcon, Loader2Icon, LockIcon, PlusIcon } from "lucide-react";
+import {
+  CheckIcon,
+  ChevronsUpDownIcon,
+  Loader2Icon,
+  LockIcon,
+  PlusIcon,
+} from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useAction } from "next-safe-action/hooks";
 import { type ComponentProps, useEffect, useState, useTransition } from "react";
@@ -620,7 +625,7 @@ const OrganizationPicker = (props: {
             <span className="truncate">
               {current?.name ?? "Select an organization"}
             </span>
-            <CaretSortIcon className="size-4 shrink-0 opacity-50" />
+            <ChevronsUpDownIcon className="size-4 shrink-0 opacity-50" />
           </Button>
         </FormControl>
       </PopoverTrigger>
