@@ -15,15 +15,16 @@ work. Where it says something different, it wins.
 Read it before any work. A missing file or line means the default, the
 first value named here.
 
-- `skills`: where the shared skills come from, and which of them the
-  project uses or ignores ("Shared skills").
+- `skills`: where the shared skills come from, which of them the
+  project uses or ignores, and whether their update merges itself
+  (`updates`: `review`, `merge`) ("Shared skills").
 - `branch` (`main`): the branch work starts from and merges into. Where
   the skills say `main` or `origin/main`, they mean this branch.
 - `merge-method` (`merge`, `squash`, `rebase`): how a PR lands on that
   branch ("Merging PRs").
 - `involvement.plan` (`never`, `larger`, `always`): whether the
   maintainer approves a plan first ("Before and while you build").
-- `involvement.review` (`on-pr`, `before-pr`, `low-risk-only`) and
+- `involvement.review` (`on-pr`, `before-pr`, `all-but-low-risk`) and
   `involvement.merge` (`agent`, `maintainer`): where the maintainer looks
   at the work and who merges it ("Merging PRs").
 - `unattended`: what may merge without review, and how much one run
@@ -122,6 +123,11 @@ the workflow's `skills` line instead.
   baseline changed. Check it doesn't clash with the `project` skill, and
   merge when the maintainer asks. A diff that undoes something means a
   shared skill was edited here: move that edit first.
+- **With `updates: merge`** the workflow merges that PR itself, unless
+  `merge` is `maintainer`, once the PR's checks pass (the workflow approves
+  their runs). CI checks the code, not the rules: nobody reads the update
+  first, so when you find that an update clashes with the `project` skill,
+  fix the `project` skill (for review, as a change to the rules may need).
 - **No workflow yet?** Suggest it to the maintainer once, and don't add it
   unasked. Setting it up is in the baseline's README ("Keep the skills up
   to date").
@@ -184,7 +190,7 @@ Where the maintainer looks at the work, and who merges it, are the
   maintainer reviews and tries it in the worktree. Open a PR only when
   asked. Asking for it is the approval: merge it once every check
   passes, without asking again.
-- **`review: low-risk-only`**: open the PR when the work is done. When
+- **`review: all-but-low-risk`**: open the PR when the work is done. When
   all of it fits "Merge without review" in the `unattended-work` skill
   (a category the settings turn on, the size limit, nothing under
   "Always for review"), add the line `Merged without review
