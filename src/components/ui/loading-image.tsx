@@ -36,7 +36,6 @@ export const LoadingImage: React.FC<LoadingImageProps> = ({ ...props }) => {
       )}
       <Image
         {...props}
-        loading="eager"
         alt={props.alt}
         className={cn(
           props.className,

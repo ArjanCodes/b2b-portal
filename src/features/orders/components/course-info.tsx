@@ -51,6 +51,8 @@ export const CourseInfo = (props: Props) => {
           src={imageUrl ?? ""}
           width={1280}
           height={720}
+          sizes="(min-width: 1024px) 576px, (min-width: 768px) 55vw, 80vw"
+          loading="eager"
           alt={name}
           className="rounded-xl"
         />

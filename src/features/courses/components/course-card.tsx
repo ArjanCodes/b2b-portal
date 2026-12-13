@@ -32,10 +32,13 @@ type Props = {
   name: string;
   description: string;
   archived?: boolean;
+  /** The first card's image is often the largest on screen: don't defer it. */
+  eager?: boolean;
 };
 
 export const CourseCard = async (props: Props) => {
-  const { id, durationDays, imageUrl, name, description, archived } = props;
+  const { id, durationDays, imageUrl, name, description, archived, eager } =
+    props;
 
   const authed = await getCurrentSession();
 
@@ -89,6 +92,8 @@ export const CourseCard = async (props: Props) => {
                 alt={name}
                 width={1280}
                 height={720}
+                loading={eager ? "eager" : "lazy"}
+                sizes="(min-width: 1280px) 25vw, (min-width: 1024px) 66vw, (min-width: 768px) 55vw, 80vw"
                 className="w-full rounded-lg object-cover"
                 quality={85}
               />

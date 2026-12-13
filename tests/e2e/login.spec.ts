@@ -152,3 +152,25 @@ test.describe("login", () => {
     await expect(page).toHaveURL(/\/auth\/login$/);
   });
 });
+
+test("the sign-in background loads at the size shown, and not at all on a phone", async ({
+  page,
+}) => {
+  const requested: number[] = [];
+  page.on("request", (request) => {
+    const url = new URL(request.url());
+    if (url.searchParams.get("url") === "/bg-auth.jpg") {
+      requested.push(Number(url.searchParams.get("w")));
+    }
+  });
+
+  await page.setViewportSize({ width: 375, height: 667 });
+  await page.goto("/auth/login");
+  await page.waitForLoadState("networkidle");
+  expect(requested).toEqual([]);
+
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await expect(page.locator('img[src*="bg-auth"]')).toBeVisible();
+  await expect.poll(() => requested.length).toBeGreaterThan(0);
+  expect(Math.max(...requested)).toBeLessThan(1920);
+});

@@ -41,10 +41,11 @@ export default async function Page() {
             </h2>
           ) : null}
           <div className="grid gap-6 xl:grid-cols-3">
-            {(courses || []).map((course) => {
+            {(courses || []).map((course, index) => {
               return (
                 <CourseCard
                   key={course.id}
+                  eager={index === 0}
                   id={course.id}
                   durationDays={parseDurationDays(course.metadata)}
                   name={course.name}
