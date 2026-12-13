@@ -10,7 +10,7 @@ const Layout = (props: Props) => {
   return (
     <div className="flex h-screen w-full flex-col">
       <AuthHeader />
-      <div className="h-full w-full lg:grid lg:grid-cols-5">
+      <main className="h-full w-full lg:grid lg:grid-cols-5">
         <div className="relative col-span-3 flex items-center justify-center px-8 py-8">
           {children}
         </div>
@@ -18,13 +18,13 @@ const Layout = (props: Props) => {
           <Image
             loading="eager"
             src="/bg-auth.jpg"
-            alt="Image"
+            alt=""
             width="1920"
             height="1080"
             className="size-full object-cover dark:brightness-[0.5] dark:saturate-50"
           />
         </div>
-      </div>
+      </main>
     </div>
   );
 };
