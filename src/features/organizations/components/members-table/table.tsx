@@ -31,6 +31,7 @@ export function MemberTable({
       toolbar={(table) => (
         <DataTableSearch
           table={table}
+          label="Filter members"
           placeholder="Filter by name, email, or status..."
         />
       )}

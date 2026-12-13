@@ -116,8 +116,7 @@ export async function findUnnamedControls(page: Page) {
         return img.getAttribute("alt")?.trim() ?? "";
       }
 
-      const placeholder = el.getAttribute("placeholder")?.trim();
-      if (placeholder) return placeholder;
+      // A placeholder is not a name: it disappears once someone types.
 
       const title = el.getAttribute("title")?.trim();
       if (title) return title;

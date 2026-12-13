@@ -32,6 +32,7 @@ export function OrganizationsDataTable({
         <div className="flex flex-wrap items-center gap-2">
           <DataTableSearch
             table={table}
+            label="Filter organizations"
             placeholder="Filter by name or admin email"
             className="w-full sm:w-80"
           />

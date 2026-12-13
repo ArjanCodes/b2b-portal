@@ -4,6 +4,7 @@ import type { FakeServices } from "../fakes/fake-services";
 import {
   disconnectTestDb,
   findSidewaysOverflow,
+  findUnnamedControls,
   prisma,
   seedPendingOrganization,
   seedQuoteScenario,
@@ -92,7 +93,17 @@ test("admin pages with rows do not scroll or clip sideways at desktop and mobile
       expect
         .soft(await findSidewaysOverflow(page), `${label} at ${name}`)
         .toEqual([]);
+      expect
+        .soft(await findUnnamedControls(page), `${label} at ${name}`)
+        .toEqual([]);
     }
+  }
+
+  const organizationPath = `/admin/organizations/${scenario.organization.organization.id}`;
+  for (const tab of ["learners", "seats"]) {
+    await page.goto(`${organizationPath}/${tab}`);
+    await page.waitForLoadState("networkidle");
+    expect.soft(await findUnnamedControls(page), tab).toEqual([]);
   }
 
   await page.goto("/admin");
