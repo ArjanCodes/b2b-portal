@@ -20,7 +20,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { getCourseById } from "@/features/courses/db";
 import {
-  getLearnerById,
+  getLearnersByIds,
   getLearnersByOrganization,
 } from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
@@ -59,24 +59,29 @@ export default async function Page(props: Props) {
 
   const durationDays = parseDurationDays(course.metadata);
 
-  const tableData = await Promise.all(
-    assignedSeats.map(async (seat) => {
-      const learner = seat.learnerId
-        ? await getLearnerById(seat.learnerId)
-        : null;
-      return {
-        id: seat.id,
-        name: learner?.name || "Unknown",
-        email: learner?.email || "Unknown",
-        assignedAt:
-          seat.state === "assigned"
-            ? seat.assignedAt
-            : (seat.assignedAt ?? seat.expiresAt),
-        expiresAt: seat.expiresAt,
-        durationDays: seat.durationDays,
-      };
-    }),
+  const learnerIds = assignedSeats.flatMap((seat) =>
+    seat.learnerId ? [seat.learnerId] : [],
   );
+  const learnersById = new Map(
+    (learnerIds.length ? await getLearnersByIds(learnerIds) : []).map(
+      (learner) => [learner.id, learner],
+    ),
+  );
+
+  const tableData = assignedSeats.map((seat) => {
+    const learner = seat.learnerId ? learnersById.get(seat.learnerId) : null;
+    return {
+      id: seat.id,
+      name: learner?.name || "Unknown",
+      email: learner?.email || "Unknown",
+      assignedAt:
+        seat.state === "assigned"
+          ? seat.assignedAt
+          : (seat.assignedAt ?? seat.expiresAt),
+      expiresAt: seat.expiresAt,
+      durationDays: seat.durationDays,
+    };
+  });
 
   const learners = await getLearnersByOrganization(user.organizationId);
 
