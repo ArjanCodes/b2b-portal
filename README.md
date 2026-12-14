@@ -148,6 +148,8 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Place, or preview with `dryRun`
       - [x] List invoices
       - [x] Get an invoice, with its seats
+    - [x] Organization
+      - [x] Read its settings
 
 ## Authentication
 

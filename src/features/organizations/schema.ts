@@ -1,5 +1,5 @@
+import { z } from "@hono/zod-openapi";
 import { Currency } from "@prisma/client";
-import { z } from "zod";
 import { organizationStatusActions } from "@/features/organizations/status";
 import { emailSchema } from "@/lib/schema";
 
@@ -173,3 +173,28 @@ export const adminUpdateUserSchema = z.object({
   }),
   email: emailSchema,
 });
+
+export const OrganizationSchema = z
+  .object({
+    id: z.string().openapi({ example: "5f9f1b3b4f3c4b001f3c4b00" }),
+    name: z.string().openapi({ example: "Acme Corp" }),
+    currency: z.enum(Currency).openapi({
+      description: "The currency your orders are priced and invoiced in.",
+    }),
+    seatAccessPolicy: z
+      .enum(["invoice_finalized", "payment_received"])
+      .openapi({
+        description:
+          "When the seats of an order are created: once its invoice is finalized, or once it is paid.",
+      }),
+    invoiceFinalizationPolicy: z.enum(["automatic", "manual"]).openapi({
+      description:
+        "Whether the invoice of an order is finalized and sent right away, or waits for review first.",
+    }),
+    discountPct: z.number().min(0).max(100).openapi({
+      description:
+        "Your organization's standing discount on every order, in percent. 0 when there is none.",
+      example: 10,
+    }),
+  })
+  .openapi("Organization");
