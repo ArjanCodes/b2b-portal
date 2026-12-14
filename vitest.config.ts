@@ -11,6 +11,7 @@ export default defineConfig({
     setupFiles: ["tests/setup/unit-env.ts"],
     include: [
       "src/**/*.{test,spec}.{ts,tsx}",
+      "prisma/**/*.test.ts",
       "tests/fakes/**/*.test.ts",
       "lint/**/*.test.ts",
       "tests/setup/**/*.test.ts",

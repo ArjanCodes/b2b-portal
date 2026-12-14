@@ -314,6 +314,12 @@ The places this portal can be misused, for housekeeping question 7.
   SDK versions in `package.json`. When behaviour in a fake changes, change
   it to match the real API, not the app. Stripe Tax in the fake, and how
   to record real tax responses: `docs/stripe-tax-fake.md`.
+- An index added to `prisma/schema.prisma` (`@unique`, `@@unique`,
+  `@@index`) goes in `prisma/indexes.mts` too: that list is what the unit
+  tests and every deploy create (`start.mts` runs it before the server
+  starts), and `prisma/indexes.test.ts` fails when the two differ.
+  `prisma/indexes.mts` and `start.mts` run in the image with plain Node, so
+  no `@/` imports and no enums there.
 - Money is per organization currency: prices, quotes, orders and invoices
   use the organization's currency, and Stripe locks a customer to one.
 - Quotes for one-time invoices need Stripe's Invoicing Plus plan in live

@@ -316,7 +316,10 @@ the Kajabi offer (`revokeStripeOffer`) and frees the seat.
   app writes it, through each feature's `db.ts` (`no-raw-db-import`), and
   every tenant row carries `organizationId`, which comes from the session
   or the API key, never from the input. The maintenance scripts in
-  `src/scripts/` also write it, by hand and with an env file.
+  `src/scripts/` also write it, by hand and with an env file. Its indexes
+  are listed in `prisma/indexes.mts`, and the container creates the ones a
+  database lacks before the server starts (`start.mts`): a deploy whose
+  indexes can't be created fails and leaves the previous version running.
 - **Stripe** holds customers, tax ids, products and prices, invoices,
   quotes, coupons and promotion codes. The portal mirrors only what it
   needs: course prices (`Course.prices`, refreshed by

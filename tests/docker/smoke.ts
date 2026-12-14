@@ -56,6 +56,7 @@ export const runSmoke = async (options: SmokeOptions): Promise<SmokeResult> => {
   const { seedScenario } = await import("../sandbox/seed");
   const { prisma } = await import("../helpers/db");
   const { hashApiKey } = await import("../helpers/api-key");
+  const { missingIndexes } = await import("../../prisma/indexes.mts");
 
   const baseUrl = `http://127.0.0.1:${options.appPort}`;
   const checks: SmokeCheck[] = [];
@@ -77,12 +78,7 @@ export const runSmoke = async (options: SmokeOptions): Promise<SmokeResult> => {
   let startupMs: number | null = null;
 
   try {
-    const push = promisify(execFile)(
-      "pnpm",
-      ["exec", "prisma", "db", "push", "--skip-generate"],
-      { env: { ...process.env, ...env.sandboxEnv } },
-    );
-    await push;
+    // No `prisma db push`: the container creates the indexes when it starts.
     await fake.start();
     const demo = await seedScenario(fake, "default", true);
     const owner = demo.personas.owner;
@@ -152,6 +148,17 @@ export const runSmoke = async (options: SmokeOptions): Promise<SmokeResult> => {
       console.log(await containerLogs());
       return { image: options.image, ok: false, startupMs, checks };
     }
+
+    const missing = await missingIndexes((command) =>
+      prisma.$runCommandRaw(command),
+    );
+    check(
+      "indexes created at startup",
+      missing.length === 0,
+      missing.length === 0
+        ? "none missing"
+        : `missing ${missing.map(({ name }) => name).join(", ")}`,
+    );
 
     const user = (
       await docker("exec", CONTAINER, "id", "-u").catch(() => ({ stdout: "?" }))
