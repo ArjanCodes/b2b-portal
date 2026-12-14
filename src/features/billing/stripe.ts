@@ -77,6 +77,19 @@ export const listInvoices = async (
   );
 };
 
+/** The customer's newest invoices first, at most `limit` of them. */
+export const listLatestInvoices = async (customerId: string, limit: number) => {
+  return await collectPages(
+    (startingAfter) =>
+      stripe.invoices.list({
+        customer: customerId,
+        limit: Math.min(limit, STRIPE_PAGE_SIZE),
+        starting_after: startingAfter,
+      }),
+    limit,
+  );
+};
+
 export const listCurrencyLocks = async (customerId: string) => {
   const [draftQuotes, openQuotes, invoices, invoiceItems] = await Promise.all([
     stripe.quotes.list({ customer: customerId, status: "draft", limit: 1 }),
@@ -124,6 +137,23 @@ const enableInvoiceAutoAdvance = async (invoiceId: string) => {
 
 export const retrieveInvoice = async (invoiceId: string) => {
   return await stripe.invoices.retrieve(invoiceId);
+};
+
+/** The invoice, or null when Stripe has none with this id. */
+export const findInvoice = async (
+  invoiceId: string,
+): Promise<Stripe.Invoice | null> => {
+  try {
+    return await stripe.invoices.retrieve(invoiceId);
+  } catch (error) {
+    if (
+      error instanceof Stripe.errors.StripeError &&
+      error.code === "resource_missing"
+    ) {
+      return null;
+    }
+    throw error;
+  }
 };
 
 export const INVOICE_FULFILLED_METADATA_KEY = "fulfilled";

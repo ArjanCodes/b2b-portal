@@ -20,6 +20,13 @@ export const getCourseByStripeId = async (stripeProductId: string) => {
   });
 };
 
+export const getCoursesByStripeIds = async (stripeProductIds: string[]) => {
+  return db.course.findMany({
+    where: { stripeProductId: { in: stripeProductIds } },
+    select: { id: true, stripeProductId: true },
+  });
+};
+
 export const getCourses = async () => {
   return db.course.findMany({
     orderBy: { name: "asc" },

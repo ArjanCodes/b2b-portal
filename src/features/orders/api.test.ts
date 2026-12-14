@@ -322,3 +322,172 @@ describe("POST /orders with learners", () => {
     });
   });
 });
+
+describe("GET /orders", () => {
+  const listInvoices = (query = "") => app.request(`/api/v0/orders${query}`);
+
+  const seedInvoiceAt = (customerId: string, created: number) => {
+    const id = fake.stripe.seedInvoice(
+      customerId,
+      [{ priceId: prices.eur, quantity: 1 }],
+      { status: "open" },
+    );
+    const invoice = fake.stripe.getInvoice(id);
+    if (invoice) invoice.created = created;
+    return id;
+  };
+
+  it("lists the organization's newest invoices first, up to the limit", async () => {
+    const { organization } = await signInInGermany();
+    const customerId = organization.stripeCustomerId ?? "";
+    const oldest = seedInvoiceAt(customerId, 1_700_000_000);
+    const newest = seedInvoiceAt(customerId, 1_700_000_200);
+    const middle = seedInvoiceAt(customerId, 1_700_000_100);
+    seedInvoiceAt(fake.stripe.seedCustomer(), 1_700_000_300);
+
+    const all = await listInvoices();
+    const limited = await listInvoices("?limit=2");
+
+    expect(all.status).toBe(200);
+    expect((await all.json()).map((i: { id: string }) => i.id)).toEqual([
+      newest,
+      middle,
+      oldest,
+    ]);
+    const body = await limited.json();
+    expect(body.map((i: { id: string }) => i.id)).toEqual([newest, middle]);
+    expect(body[0]).toMatchObject({
+      status: "open",
+      currency: "eur",
+      createdAt: "2023-11-14T22:16:40.000Z",
+      paymentUrl: expect.stringMatching(/^https:\/\//),
+    });
+  });
+
+  it("lists nothing for an organization without a Stripe customer", async () => {
+    await signInAsMember({ stripeCustomerId: null });
+
+    const res = await listInvoices();
+
+    expect(res.status).toBe(200);
+    expect(await res.json()).toEqual([]);
+  });
+
+  it.each(["0", "101", "many"])("refuses a limit of %s", async (limit) => {
+    await signInInGermany();
+
+    const res = await listInvoices(`?limit=${limit}`);
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      fields: { limit: expect.any(String) },
+    });
+  });
+
+  it("refuses a caller without credentials", async () => {
+    const res = await listInvoices();
+
+    expect(res.status).toBe(401);
+  });
+});
+
+describe("GET /orders/{id}", () => {
+  const getInvoice = (id: string) => app.request(`/api/v0/orders/${id}`);
+
+  it("shows a placed order's status, lines, totals, payment link and seats", async () => {
+    const grantable = await seedGrantableCourse();
+    course = grantable.course;
+    const { organization } = await signInInGermany({
+      invoiceFinalizationPolicy: "AUTOMATIC",
+    });
+    await seedUser({ organizationId: organization.id, role: "ADMIN" });
+    const ann = await upsertLearner({
+      name: "Ann",
+      email: "ann@example.com",
+      organizationId: organization.id,
+    });
+    const placed = await (
+      await order({ quantity: 2, reference: "PO-2041", learnerIds: [ann.id] })
+    ).json();
+    await fulfillInvoiceSeats(
+      await retrieveInvoice(placed.invoice.id),
+      organization,
+    );
+
+    const res = await getInvoice(placed.invoice.id);
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body).toMatchObject({
+      id: placed.invoice.id,
+      number: placed.invoice.number,
+      status: "open",
+      currency: "eur",
+      reference: "PO-2041",
+      subtotal: placed.unitPrice * 2,
+      discount: placed.discount.amount,
+      tax: placed.tax.amount,
+      total: placed.total,
+      amountDue: placed.total,
+      amountPaid: 0,
+      paymentUrl: placed.invoice.paymentUrl,
+      pdfUrl: expect.stringMatching(/^https:\/\//),
+      lines: [
+        {
+          courseId: course.id,
+          quantity: 2,
+          amount: placed.unitPrice * 2,
+        },
+      ],
+    });
+    expect(body.seats).toEqual([
+      expect.objectContaining({ courseId: course.id, learnerId: ann.id }),
+      expect.objectContaining({ courseId: course.id, learnerId: null }),
+    ]);
+  });
+
+  it("shows a draft without a number, payment link or seats", async () => {
+    await signInInGermany({ invoiceFinalizationPolicy: "MANUAL" });
+    const placed = await (await order({})).json();
+
+    const res = await getInvoice(placed.invoice.id);
+
+    expect(await res.json()).toMatchObject({
+      status: "draft",
+      number: null,
+      paymentUrl: null,
+      pdfUrl: null,
+      seats: [],
+    });
+  });
+
+  it("does not find another organization's invoice", async () => {
+    const other = fake.stripe.seedInvoice(
+      fake.stripe.seedCustomer(),
+      [{ priceId: prices.eur, quantity: 1 }],
+      { status: "open" },
+    );
+    await signInInGermany();
+
+    const res = await getInvoice(other);
+
+    expect(res.status).toBe(404);
+    expect(await res.json()).toEqual({ message: "Invoice not found" });
+  });
+
+  it("does not find an unknown invoice", async () => {
+    await signInInGermany();
+
+    const res = await getInvoice("in_unknown");
+
+    expect(res.status).toBe(404);
+  });
+
+  it("refuses an id that is not an invoice id", async () => {
+    await signInInGermany();
+
+    const res = await getInvoice("cus_123");
+
+    expect(res.status).toBe(400);
+  });
+});

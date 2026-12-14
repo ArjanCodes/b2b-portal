@@ -130,3 +130,92 @@ export const OrderSchema = z
       }),
   })
   .openapi("Order");
+
+export const InvoiceListQuerySchema = z.object({
+  limit: z.coerce
+    .number()
+    .int()
+    .min(1, { error: "Limit must be at least 1" })
+    .max(100, { error: "Limit must be at most 100" })
+    .default(20)
+    .openapi({
+      param: { name: "limit", in: "query" },
+      description: "How many invoices to return, 1 to 100.",
+      example: 20,
+    }),
+});
+
+export const InvoiceIdParamSchema = z.object({
+  id: z
+    .string()
+    .regex(/^in_[A-Za-z0-9]+$/, { error: "Must be an invoice id" })
+    .openapi({ param: { name: "id", in: "path" }, example: "in_1QxYz" }),
+});
+
+const DateTimeSchema = z.string().openapi({ format: "date-time" });
+
+export const InvoiceSummarySchema = z
+  .object({
+    id: z.string().openapi({ example: "in_1QxYz" }),
+    number: z.string().nullable().openapi({
+      description: "Null while the invoice is a draft.",
+      example: "ACB-0042",
+    }),
+    status: InvoiceStatusSchema.openapi({
+      description:
+        "`draft` while the order waits for review, `open` while it awaits payment, `paid` once paid, `void` when cancelled and `uncollectible` when it went unpaid.",
+    }),
+    currency: z.string().openapi({ example: "eur" }),
+    total: AmountSchema.openapi({
+      description: "What the invoice charges, tax included.",
+    }),
+    amountDue: AmountSchema.openapi({ description: "What is left to pay." }),
+    reference: z.string().nullable().openapi({
+      description: "Your own reference given with the order.",
+      example: "PO-2041",
+    }),
+    createdAt: DateTimeSchema,
+    dueDate: DateTimeSchema.nullable(),
+    paymentUrl: z.string().nullable().openapi({
+      description: "Where to pay the invoice; null while it is a draft.",
+    }),
+  })
+  .openapi("InvoiceSummary");
+
+export const InvoiceSchema = InvoiceSummarySchema.extend({
+  subtotal: AmountSchema.openapi({
+    description: "The lines together, before the discount and tax.",
+  }),
+  discount: AmountSchema,
+  tax: AmountSchema,
+  amountPaid: AmountSchema,
+  pdfUrl: z.string().nullable().openapi({
+    description: "The invoice as a PDF; null while it is a draft.",
+  }),
+  lines: z.array(
+    z.object({
+      courseId: z.string().nullable().openapi({
+        description: "The course the line orders seats for, if any.",
+      }),
+      description: z.string().nullable(),
+      quantity: z.number().int().nullable(),
+      amount: AmountSchema.openapi({
+        description: "The line's amount, before the discount and tax.",
+      }),
+    }),
+  ),
+  seats: z
+    .array(
+      z.object({
+        id: z.string(),
+        courseId: z.string(),
+        learnerId: z.string().nullable(),
+        assignedAt: z.date().nullable(),
+        expiresAt: z.date().nullable(),
+      }),
+    )
+    .openapi({
+      description:
+        "The seats the invoice created: none until it is finalized or paid, as your organization's seat access policy says.",
+    }),
+}).openapi("Invoice");

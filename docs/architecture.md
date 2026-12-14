@@ -113,8 +113,8 @@ flowchart LR
   check the session, the organization, its status and the role.
 - **Public API** (`src/api/index.ts`, mounted by
   `src/app/api/v0/[[...route]]/route.ts`): Hono with OpenAPI. Courses, their
-  seats, learners, orders and the caller's organization. Rate limit, then `authMiddleware` (session or
-  `X-APP-ID` and `X-API-KEY`).
+  seats, learners, orders and the caller's organization. Rate limit, then
+  `authMiddleware` (session or `X-APP-ID` and `X-API-KEY`).
 - **Stripe webhook** (`src/app/api/stripe/route.ts`): verifies the
   signature, then hands invoice and customer events to
   `src/features/billing/api.ts`.
