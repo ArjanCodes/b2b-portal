@@ -10,6 +10,7 @@ import { courseRouter } from "@/features/courses/api";
 import { learnersRouter } from "@/features/learners/api";
 import { ordersRouter } from "@/features/orders/api";
 import { organizationRouter } from "@/features/organizations/api";
+import { quotesRouter } from "@/features/quotes/api";
 
 // Register routes without /api/v0 so OpenAPIHono emits /courses and /learners; the prefix lives in servers[0].url.
 const v0 = new OpenAPIHono<Env>({
@@ -27,6 +28,7 @@ v0.route("/courses", courseRouter);
 v0.route("/learners", learnersRouter);
 v0.route("/orders", ordersRouter);
 v0.route("/organization", organizationRouter);
+v0.route("/quotes", quotesRouter);
 
 registerSecuritySchemes(v0);
 

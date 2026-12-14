@@ -45,7 +45,7 @@ export const retrieveQuote = async (
   quoteId: string,
 ): Promise<Stripe.Quote | null> => {
   try {
-    return await stripe.quotes.retrieve(quoteId);
+    return await stripe.quotes.retrieve(quoteId, { expand: ["line_items"] });
   } catch (error) {
     if (
       error instanceof Stripe.errors.StripeError &&

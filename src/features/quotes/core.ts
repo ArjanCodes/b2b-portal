@@ -223,6 +223,21 @@ export async function invoiceAcceptedQuote(
   return invoice;
 }
 
+// The statuses are what the public API answers with; the actions show only the message.
+class QuoteNotFoundError extends DomainError {
+  readonly status = 404;
+  constructor() {
+    super("Quote not found");
+  }
+}
+
+class QuoteNotOpenError extends DomainError {
+  readonly status = 409;
+  constructor() {
+    super("This quote is no longer open");
+  }
+}
+
 export async function retrieveQuoteOf(
   organization: Organization,
   quoteId: string,
@@ -231,7 +246,7 @@ export async function retrieveQuoteOf(
   const quote = stripeCustomerId ? await retrieveQuote(quoteId) : null;
 
   if (!quote || customerIdOf(quote) !== stripeCustomerId) {
-    throw new DomainError("Quote not found");
+    throw new QuoteNotFoundError();
   }
 
   return quote;
@@ -244,7 +259,7 @@ export async function retrieveOpenQuoteOf(
   const quote = await retrieveQuoteOf(organization, quoteId);
 
   if (!isOpenQuote(quote)) {
-    throw new DomainError("This quote is no longer open");
+    throw new QuoteNotOpenError();
   }
 
   return quote;

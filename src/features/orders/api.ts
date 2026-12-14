@@ -73,7 +73,7 @@ const placeOrderRoute = createRoute({
 
 const fromUnix = (seconds: number) => new Date(seconds * 1000).toISOString();
 
-const toInvoiceSummary = (invoice: Stripe.Invoice) => {
+export const toInvoiceSummary = (invoice: Stripe.Invoice) => {
   const view = toInvoiceView(invoice);
   return {
     id: view.id,
