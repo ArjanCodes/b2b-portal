@@ -3,6 +3,7 @@ import { courseRouter } from "@/features/courses/api";
 import { upsertLearner } from "@/features/learners/db";
 import { claimAndGrantSeat } from "@/features/seats/core";
 import {
+  countLearnerReads,
   seedEmptySeats,
   seedGrantableCourse,
   signInAsMember,
@@ -57,5 +58,26 @@ describe("GET /courses/:id/seats", () => {
       learner: null,
       assignedAt: null,
     });
+  });
+
+  it("reads the learners of all the seats in one query", async () => {
+    const { organization } = await signInAsMember();
+    const { course } = await seedGrantableCourse();
+    const seats = await seedEmptySeats(organization.id, course.id, 4);
+    for (const [index, seat] of seats.entries()) {
+      const learner = await upsertLearner({
+        name: `Learner ${index}`,
+        email: `learner${index}@example.com`,
+        organizationId: organization.id,
+      });
+      await claimAndGrantSeat({ seatId: seat.id, learner, course });
+    }
+
+    const reads = await countLearnerReads(async () => {
+      const res = await courseRouter.request(`/${course.id}/seats`);
+      expect(res.status).toBe(200);
+    });
+
+    expect(reads).toBe(1);
   });
 });

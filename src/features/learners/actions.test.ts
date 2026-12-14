@@ -7,6 +7,7 @@ import {
 import { upsertLearner } from "@/features/learners/db";
 import { claimAndGrantSeat } from "@/features/seats/core";
 import {
+  countLearnerReads,
   db,
   kajabiOffersOf,
   seedEmptySeats,
@@ -120,6 +121,28 @@ describe("createLearnerAction", () => {
       { name: "Bob New", email: "bob@example.com" },
       { name: "Cy New", email: "cy@example.com" },
     ]);
+  });
+
+  it("looks up the existing learners in one query, however many are added", async () => {
+    const { organization } = await signInAsMember();
+    await upsertLearner({
+      name: "Ada Existing",
+      email: "ada@example.com",
+      organizationId: organization.id,
+    });
+
+    const reads = await countLearnerReads(async () => {
+      const result = await createLearnerAction({
+        learners: ["ada", "bob", "cy", "dee", "eve"].map((name) => ({
+          name,
+          email: `${name}@example.com`,
+          courseIds: [],
+        })),
+      });
+      expect(result.serverError).toBeUndefined();
+    });
+
+    expect(reads).toBe(1);
   });
 
   it("refuses when every learner already exists", async () => {
