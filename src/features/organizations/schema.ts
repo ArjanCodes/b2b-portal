@@ -139,7 +139,7 @@ export const deleteUserSchema = z.object({
   email: emailSchema,
 });
 
-export const sendPasswordResetSchema = z.object({
+export const activateOrganizationsAndInviteAdminsSchema = z.object({
   users: z.array(
     z.object({
       organizationId: z.string(),

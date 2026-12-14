@@ -3,7 +3,7 @@
 import { Send } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { ConfirmActionDialog } from "@/components/ui/confirm-action-dialog";
-import { sendPasswordResetAction } from "@/features/organizations/actions/admin";
+import { activateOrganizationsAndInviteAdminsAction } from "@/features/organizations/actions/admin";
 import { useConfirmAction } from "@/hooks/use-confirm-action";
 
 type Props = {
@@ -17,7 +17,7 @@ export const SendInviteToAdmin = (props: Props) => {
   const { organizationId, adminEmail, onOpenChange } = props;
 
   const { open, setOpen, executeAsync, isExecuting } = useConfirmAction(
-    sendPasswordResetAction,
+    activateOrganizationsAndInviteAdminsAction,
     {
       successMessage: `Invite sent to ${adminEmail}`,
       errorMessage: `An error occurred sending the invite to ${adminEmail}`,
