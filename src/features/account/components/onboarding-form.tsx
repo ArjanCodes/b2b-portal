@@ -28,7 +28,7 @@ export const OnboardingForm = (props: Props) => {
         <Label htmlFor="enable-onboarding" className="text-sm font-medium">
           Enable onboarding
         </Label>
-        <p className="text-[0.8rem] text-muted-foreground">
+        <p className="text-meta text-muted-foreground">
           Turn on/off all onboarding features
         </p>
       </div>

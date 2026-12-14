@@ -62,7 +62,7 @@ const Group = (props: {
     )}
   >
     <div>
-      <h2 className="text-[15px] font-semibold">{props.title}</h2>
+      <h2 className="text-base font-semibold">{props.title}</h2>
       {props.description ? (
         <p className="mt-1 text-meta text-muted-foreground">
           {props.description}

@@ -78,7 +78,7 @@ export const AtAGlance = (props: Props) => {
   return (
     <section className="grid gap-4 rounded-xl border bg-card p-4 px-[18px]">
       <div className="flex items-center justify-between gap-4">
-        <h2 className="text-[15px] font-semibold">At a glance</h2>
+        <h2 className="text-base font-semibold">At a glance</h2>
         <Link
           href={organizationSectionHref(organization.id, "details")}
           className="inline-flex items-center gap-0.5 text-meta text-secondary-foreground hover:text-foreground"

@@ -424,7 +424,7 @@ export const CreateQuote = (props: Props) => {
                     </SelectContent>
                   </Select>
                   {currency && currencyLock ? (
-                    <p className="text-[0.8rem] text-muted-foreground">
+                    <p className="text-meta text-muted-foreground">
                       Locked to {CURRENCY_LABELS[currency]} by{" "}
                       {LOCK_COPY[currencyLock.kind].reason}.{" "}
                       <a

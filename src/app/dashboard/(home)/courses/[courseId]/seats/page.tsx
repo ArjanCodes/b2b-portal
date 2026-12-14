@@ -18,6 +18,7 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { LoadingImage } from "@/components/ui/loading-image";
+import { PageTitle } from "@/components/ui/page-header";
 import { getCourseById } from "@/features/courses/db";
 import {
   getLearnersByIds,
@@ -123,9 +124,7 @@ export default async function Page(props: Props) {
             />
           </div>
           <div className="flex min-w-0 flex-col gap-2">
-            <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
-              {course.name}
-            </h1>
+            <PageTitle>{course.name}</PageTitle>
             <div
               className="flex w-fit items-center gap-2 text-sm text-muted-foreground"
               id="seat-step2"

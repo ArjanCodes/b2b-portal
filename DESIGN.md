@@ -103,6 +103,12 @@ typography:
     fontSize: 24px
     fontWeight: 400
     lineHeight: 32px
+  text-title:
+    fontFamily: Inter
+    fontSize: 28px
+    fontWeight: 600
+    lineHeight: 1.1
+    letterSpacing: -0.022em
   text-3xl:
     fontFamily: Inter
     fontSize: 30px
@@ -185,7 +191,7 @@ Tokens live in `src/app/globals.css` as HSL triplets. Tailwind reads them throug
 
 ## Typography
 
-The font is Inter, loaded with `next/font/google` as `--font-sans`. The fallback is the system sans stack. One monospace use exists (`font-mono`). The scale uses only the Tailwind sizes found in `src/`: `text-xs`, `meta` (13px, defined in `globals.css` for secondary text in rows and lists, and known to `cn()`), `sm`, `base`, `lg`, `xl`, `2xl`, `3xl`, `4xl`, `7xl` and `9xl`. `text-sm` is the most common. Weights in use are light, normal, medium, semibold, bold and extrabold.
+The font is Inter, loaded with `next/font/google` as `--font-sans`. The fallback is the system sans stack. One monospace use exists (`font-mono`). The scale uses only the Tailwind sizes found in `src/`: `text-xs`, `meta` (13px, for secondary text in rows and lists and helper text under fields), `sm`, `base`, `lg`, `xl`, `2xl`, `title` (28px, tight leading and letter spacing, for the page title), `3xl`, `4xl`, `7xl` and `9xl`. `meta` and `title` are defined in `globals.css` and known to `cn()`. `text-sm` is the most common. Page titles come from `PageTitle` in `src/components/ui/page-header.tsx`, through `PageHeader` or alone where the title sits next to an image or a badge. No text size is set by hand (`text-[…]`) outside the emails. Weights in use are light, normal, medium, semibold, bold and extrabold.
 
 ## Layout
 

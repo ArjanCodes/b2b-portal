@@ -1,4 +1,5 @@
 import { LoadingImage } from "@/components/ui/loading-image";
+import { PageTitle } from "@/components/ui/page-header";
 import { MarkdownDescriptionDialog } from "@/features/courses/components/markdown-description-dialog";
 import { termLabel } from "@/features/seats/term-label";
 import { UnitPrice } from "./unit-price";
@@ -19,9 +20,7 @@ export const CourseInfo = (props: Props) => {
     <div className="grid items-center grid-cols-1 gap-8 pb-6 xl:grid-cols-2">
       <div className="order-2 min-w-0 w-full space-y-4 xl:order-1">
         <div className="min-w-0 space-y-4">
-          <h1 className="wrap-break-word text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
-            {name}
-          </h1>
+          <PageTitle>{name}</PageTitle>
           <p className="wrap-break-word max-w-prose text-base text-muted-foreground">
             {description}{" "}
             {markdownDescription && (

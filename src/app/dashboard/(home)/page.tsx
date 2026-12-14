@@ -1,7 +1,7 @@
 import { OnboardingTour } from "@prisma/client";
 import { GetStarted } from "@/components/dashboard/home/get-started";
 import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
-import { PageHeader } from "@/components/ui/page-header";
+import { PageHeader, PageTitle } from "@/components/ui/page-header";
 import { CourseCard } from "@/features/courses/components/course-card";
 import { getCoursesByIds } from "@/features/courses/db";
 import { getLearnersByOrganization } from "@/features/learners/db";
@@ -59,9 +59,7 @@ export default async function Page() {
         </div>
       ) : (
         <div className="container mx-auto my-4 w-full lg:my-8">
-          <h1 className="text-center text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
-            Getting started
-          </h1>
+          <PageTitle className="text-center">Getting started</PageTitle>
           <p className="mt-2 text-center text-sm text-muted-foreground">
             Complete the following steps to kickstart your journey.
           </p>

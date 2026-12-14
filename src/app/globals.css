@@ -55,6 +55,9 @@
   --color-danger: hsl(var(--danger));
 
   --text-meta: 13px;
+  --text-title: 28px;
+  --text-title--line-height: 1.1;
+  --text-title--letter-spacing: -0.022em;
 
   --radius-lg: var(--radius);
   --radius-md: calc(var(--radius) - 2px);

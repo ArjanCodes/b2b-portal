@@ -1,3 +1,4 @@
+import { PageTitle } from "@/components/ui/page-header";
 import { countUsersByOrganization, hasSysAdminUsers } from "@/features/auth/db";
 import { getCourses } from "@/features/courses/db";
 import { loadOrganizationOpenItems } from "@/features/inbox/load";
@@ -57,9 +58,9 @@ export const OrganizationOverview = async (props: Props) => {
     <div className="grid grid-cols-1 gap-6">
       <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
         <div className="flex max-w-full min-w-0 flex-wrap items-center gap-3">
-          <h1 className="max-w-full truncate text-[28px] leading-[1.1] font-semibold tracking-[-0.022em]">
+          <PageTitle className="max-w-full truncate">
             {organization.name}
-          </h1>
+          </PageTitle>
           <OrganizationStatusBadge status={status} />
         </div>
         <OverviewActions
