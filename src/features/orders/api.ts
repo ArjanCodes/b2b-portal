@@ -1,4 +1,5 @@
-import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
+import { createRoute, OpenAPIHono, type z } from "@hono/zod-openapi";
+import type { Organization } from "@prisma/client";
 import { HTTPException } from "hono/http-exception";
 import type Stripe from "stripe";
 import {
@@ -11,6 +12,11 @@ import type { Env } from "@/api/types";
 import { finalizesAutomatically, toInvoiceView } from "@/features/billing/core";
 import { findInvoice, listLatestInvoices } from "@/features/billing/stripe";
 import { getCourseById, getCoursesByStripeIds } from "@/features/courses/db";
+import {
+  claimOrderKey,
+  releaseOrderKey,
+  storeOrderKeyResponse,
+} from "@/features/orders/db";
 import { resolveOrderLine } from "@/features/orders/line";
 import {
   placeOrder,
@@ -25,10 +31,12 @@ import {
   InvoiceStatusSchema,
   InvoiceSummarySchema,
   OrderCreateSchema,
+  OrderIdempotencyHeadersSchema,
   OrderSchema,
 } from "@/features/orders/schema";
 import { getInvoiceSeats } from "@/features/seats/db";
 import { checkOrderLearners } from "@/features/seats/order-learners";
+import { sha256Hex } from "@/lib/auth/crypto";
 
 const seatsWaitWarning = (waitsFor: SeatsWaitFor, learners: number) => {
   const until =
@@ -50,8 +58,9 @@ const placeOrderRoute = createRoute({
   tags: ["Orders"],
   summary: "Order course seats",
   description:
-    "Orders seats for a course, priced in your organization's currency with its discount and tax, as the order page in the dashboard does. With `dryRun` it only previews the order. Otherwise it places it and returns the invoice: a draft while the order waits for review, or sent with a payment link when your organization's invoices are finalized automatically. The seats are created once the invoice is finalized or paid, as your organization's seat access policy says, and the learners given in `learnerIds` are assigned to them then. A warning says when the seats wait for review or payment.",
+    "Orders seats for a course, priced in your organization's currency with its discount and tax, as the order page in the dashboard does. With `dryRun` it only previews the order. Otherwise it places it and returns the invoice: a draft while the order waits for review, or sent with a payment link when your organization's invoices are finalized automatically. The seats are created once the invoice is finalized or paid, as your organization's seat access policy says, and the learners given in `learnerIds` are assigned to them then. A warning says when the seats wait for review or payment. Send an `Idempotency-Key` to make retrying safe: a retry with the same key returns the order already placed instead of placing another.",
   request: {
+    headers: OrderIdempotencyHeadersSchema,
     body: {
       description: "The order",
       content: { "application/json": { schema: OrderCreateSchema } },
@@ -68,6 +77,16 @@ const placeOrderRoute = createRoute({
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
     401: unauthorizedResponse,
+    409: {
+      description:
+        "Another request with the same `Idempotency-Key` is placing its order right now: retry it shortly",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
+    422: {
+      description:
+        "The `Idempotency-Key` was already used for a different order",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
   },
 });
 
@@ -177,15 +196,20 @@ const getInvoiceRoute = createRoute({
   },
 });
 
-const ordersRouter = new OpenAPIHono<Env>();
+type OrderRequest = z.infer<typeof OrderCreateSchema>;
+type OrderResponse = z.infer<typeof OrderSchema>;
 
-ordersRouter.use(authMiddleware);
-
-ordersRouter.openapi(placeOrderRoute, async (c) => {
-  const organization = c.get("organization");
-  const { courseId, quantity, reference, promoCode, learnerIds, dryRun } =
-    c.req.valid("json");
-
+async function submitOrder(
+  organization: Organization,
+  {
+    courseId,
+    quantity,
+    reference,
+    promoCode,
+    learnerIds,
+    dryRun,
+  }: OrderRequest,
+): Promise<OrderResponse> {
   const line = await resolveOrderLine(
     organization,
     await getCourseById(courseId),
@@ -214,29 +238,81 @@ ordersRouter.openapi(placeOrderRoute, async (c) => {
       : "draft";
   const waitsFor = seatsWaitFor(organization, invoiceStatus);
 
-  return c.json(
-    {
-      dryRun,
-      courseId: line.course.id,
-      currency: line.price.currency,
-      quantity: pricing.quantity,
-      unitPrice: pricing.unitPrice,
-      discount: pricing.discount,
-      subtotal: pricing.subtotal,
-      tax: pricing.tax,
-      total: pricing.total,
-      learnerIds,
-      warnings: waitsFor ? [seatsWaitWarning(waitsFor, learnerIds.length)] : [],
-      invoice: invoice && {
-        id: invoice.id,
-        number: invoice.number,
-        status: invoiceStatus,
-        total: invoice.total,
-        paymentUrl: invoice.hosted_invoice_url ?? null,
-      },
+  return {
+    dryRun,
+    courseId: line.course.id,
+    currency: line.price.currency,
+    quantity: pricing.quantity,
+    unitPrice: pricing.unitPrice,
+    discount: pricing.discount,
+    subtotal: pricing.subtotal,
+    tax: pricing.tax,
+    total: pricing.total,
+    learnerIds,
+    warnings: waitsFor ? [seatsWaitWarning(waitsFor, learnerIds.length)] : [],
+    invoice: invoice && {
+      id: invoice.id,
+      number: invoice.number,
+      status: invoiceStatus,
+      total: invoice.total,
+      paymentUrl: invoice.hosted_invoice_url ?? null,
     },
-    200,
-  );
+  };
+}
+
+/**
+ * Places the order once per idempotency key: a request with a key already
+ * used gets the first order's response, and nothing is placed again.
+ */
+async function submitOrderOnce(
+  organization: Organization,
+  key: string,
+  request: OrderRequest,
+): Promise<OrderResponse> {
+  const ref = { organizationId: organization.id, key };
+  const claim = await claimOrderKey(ref, sha256Hex(JSON.stringify(request)));
+
+  switch (claim.status) {
+    case "placed":
+      return OrderSchema.parse(claim.response);
+    case "held":
+      throw new HTTPException(409, {
+        message:
+          "An order with this idempotency key is being placed. Retry the request shortly.",
+      });
+    case "mismatch":
+      throw new HTTPException(422, {
+        message: "This idempotency key was already used for a different order.",
+      });
+  }
+
+  let response: OrderResponse;
+  try {
+    response = await submitOrder(organization, request);
+  } catch (error) {
+    await releaseOrderKey(ref, claim.claimedAt);
+    throw error;
+  }
+  await storeOrderKeyResponse(ref, claim.claimedAt, response);
+  return response;
+}
+
+const ordersRouter = new OpenAPIHono<Env>();
+
+ordersRouter.use(authMiddleware);
+
+ordersRouter.openapi(placeOrderRoute, async (c) => {
+  const organization = c.get("organization");
+  const request = c.req.valid("json");
+  const key = c.req.valid("header")["idempotency-key"];
+
+  // A dry run places nothing, so it needs no key.
+  const response =
+    key && !request.dryRun
+      ? await submitOrderOnce(organization, key, request)
+      : await submitOrder(organization, request);
+
+  return c.json(response, 200);
 });
 
 ordersRouter.openapi(listInvoicesRoute, async (c) => {

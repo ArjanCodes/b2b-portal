@@ -8,7 +8,8 @@ language js
     `expiresAt`,
     `markedAt`,
     `fulfilledAt`,
-    `claimedAt`
+    `claimedAt`,
+    `placedAt`
   },
   $props <: some or {
     `lt: $_`,
@@ -19,6 +20,11 @@ language js
   not and {
     $key <: `createdAt`,
     $pair <: within `$_.invoiceLineFulfillment.$_($_)`
+  },
+  // Required there: a claim always has its lease.
+  not and {
+    $key <: `claimedAt`,
+    $pair <: within `$_.orderIdempotencyKey.$_($_)`
   },
   not $filename <: r".*\.test\.ts",
   register_diagnostic(span=$pair, message="Prisma on MongoDB matches null for lt/lte on a nullable DateTime field. Add not: null to the same filter, for example expiresAt: { not: null, lte: now }.", severity="error")

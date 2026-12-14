@@ -57,6 +57,19 @@ export const OrderCreateSchema = z
   })
   .openapi("OrderCreate");
 
+export const OrderIdempotencyHeadersSchema = z.object({
+  "idempotency-key": z
+    .string()
+    .min(1, { error: "The idempotency key must not be empty" })
+    .max(255, { error: "The idempotency key must be at most 255 characters" })
+    .optional()
+    .openapi({
+      description:
+        "A unique value, such as a UUID, that makes the order safe to retry. A second request with the same key places nothing and returns the first order, as long as it asks for the same order. Keys are your organization's own, and a dry run ignores them.",
+      example: "2f1e7c9a-6b0d-4c8e-9a51-3d2b7e4f8c10",
+    }),
+});
+
 export const InvoiceStatusSchema = z.enum([
   "draft",
   "open",
