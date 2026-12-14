@@ -51,9 +51,10 @@ export const CoursesList = async (props: Props) => {
           </p>
         </div>
       )}
-      {(courses || []).map((course) => (
+      {(courses || []).map((course, index) => (
         <CourseCard
           key={course.id}
+          eager={index === 0}
           id={course.id}
           durationDays={parseDurationDays(course.metadata)}
           imageUrl={course.imageUrl ?? ""}

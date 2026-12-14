@@ -15,9 +15,10 @@ const Layout = (props: Props) => {
           {children}
         </div>
         <div className="hidden bg-muted lg:col-span-2 lg:block">
+          {/* Lazy, so a phone, where it is hidden, never downloads it. */}
           <Image
-            loading="eager"
             src="/bg-auth.jpg"
+            sizes="40vw"
             alt=""
             width="1920"
             height="1080"
