@@ -71,6 +71,8 @@ The `default` scenario seeds these personas. All of them use the password `Sandb
 
 ## General Architecture
 
+How the parts fit together, the main flows and where things live: [docs/architecture.md](docs/architecture.md).
+
 The application is a Next.js monolith built with Prisma and MongoDB, with the frontend and backend in the same codebase. The frontend is built with React and Tailwind CSS.
 
 Server components fetch data from the database, and server actions mutate it — remote procedures called from the frontend, marked with the `"use server"` directive. Client components add interactivity and client-side state, and are marked with `"use client"`. See more about server components, client components, and server actions [here](https://nextjs.org/docs/app/building-your-application/data-fetching).

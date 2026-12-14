@@ -289,7 +289,7 @@ The places this portal can be misused, for housekeeping question 7.
   Kajabi and Scaleway through their clients in `src/lib/integrations/`.
 - The concepts: organization, member, learner, seat, course, order,
   quote, invoice, API key.
-- The flows that matter most: ordering seats and paying (checkout or
+- The flows that matter most: ordering seats and paying (a Stripe
   invoice, then the Stripe webhook fulfills it), assigning a seat to a
   learner (the Kajabi grant), a quote accepted and paid, signing up and
   onboarding an organization. `docs/seat-fulfillment-model.md` is the
