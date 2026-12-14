@@ -140,7 +140,8 @@ export const createCustomerQuoteAction = activeOrganizationActionClient
 
     const { course, price, promoDiscountPct } = await resolveOrderLine(
       organization,
-      parsedInput,
+      await getCourseByStripeId(parsedInput.stripeProductId),
+      { promoCode: parsedInput.promoCode, invalidPromo: "ignore" },
     );
 
     const quote = await createFinalizedQuote(
