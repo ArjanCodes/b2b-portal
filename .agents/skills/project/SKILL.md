@@ -30,6 +30,10 @@ The repo's own skills besides this one: `release`, `sandbox`, `ui-audit`,
   client. Run `pnpm db:generate` again after you edit
   `prisma/schema.prisma`.
 - The dependency manifest: `package.json` (pnpm, `pnpm-lock.yaml`).
+  pnpm's own settings live in `pnpm-workspace.yaml`, not in `package.json`
+  or `.npmrc`. An install fails on a new dependency's build script until
+  `allowBuilds` there says `true` or `false` for it; `permissions` says
+  what else a package may do (agent skills are denied).
 - Before adding a dependency: the UI has shadcn/ui components in
   `src/components/ui/`, Radix underneath (the one `radix-ui` package,
   `import { Dialog as DialogPrimitive } from "radix-ui"`), `lucide-react`
@@ -198,7 +202,7 @@ Some odd values are meant: a round avatar, the tour's overlay.
 - What has a newer version: `pnpm outdated </dev/null`.
 - Known vulnerabilities: `pnpm audit --prod </dev/null` (`audit.yaml`
   runs it at `--audit-level=high` every Monday and on lockfile changes).
-  Is every advisory in `pnpm.auditConfig.ignoreGhsas` (`package.json`)
+  Is every advisory in `audit.ignore` (`pnpm-workspace.yaml`)
   still needed?
 - Dependabot opens one grouped PR a month for npm patch and minor
   versions, one for the actions and one for the Docker base image. So

@@ -2,15 +2,7 @@
   "name": "b2b-portal",
   "version": "0.7.5",
   "private": true,
-  "packageManager": "pnpm@10.33.4",
-  "pnpm": {
-    "auditConfig": {
-      "ignoreGhsas": [
-        "GHSA-ggr8-5vv4-36mx",
-        "GHSA-7589-6fvf-x4pw"
-      ]
-    }
-  },
+  "packageManager": "pnpm@12.29.0",
   "scripts": {
     "dev": "next dev -p 3000",
     "build": "next build",
