@@ -29,6 +29,7 @@ invoice finalized or paid, through a webhook that is safe to run twice.
 | Order                                          | Not stored: a Stripe invoice with seat lines, created by `createOrderAction`.                                                                                                                                                                                     |
 | Quote                                          | Not stored: a Stripe quote that becomes an invoice when accepted.                                                                                                                                                                                                 |
 | `InvoiceFulfillment`, `InvoiceLineFulfillment` | The ledger that makes turning an invoice into seats happen once.                                                                                                                                                                                                  |
+| `InvoiceSeatAssignment`                        | The learners an API order named, assigned to the invoice's seats once they exist: the i-th learner gets the i-th seat.                                                                                                                                            |
 | `Event`                                        | A business event (`order_placed`, `quote_accepted`, …), stored once and sent to Teams and the admin activity feed.                                                                                                                                                |
 | API key                                        | `Organization.apiKey` with its `appId`: the credentials of the public API.                                                                                                                                                                                        |
 
@@ -44,6 +45,7 @@ classDiagram
   class Event
   class InvoiceFulfillment
   class InvoiceLineFulfillment
+  class InvoiceSeatAssignment
   class StripeInvoice["Stripe invoice (order)"]
   class StripeQuote["Stripe quote"]
   Organization "1" *-- "*" User : users
@@ -57,6 +59,8 @@ classDiagram
   StripeQuote --> StripeInvoice : accepted into
   InvoiceFulfillment --> StripeInvoice : stripeInvoiceId
   InvoiceLineFulfillment --> StripeInvoice : lineKey
+  InvoiceSeatAssignment --> StripeInvoice : stripeInvoiceId
+  InvoiceSeatAssignment --> Learner : learnerIds
   Event --> Organization : organizationId
 ```
 
@@ -221,6 +225,7 @@ sequenceDiagram
   W->>B: when the event matches seatAccessPolicy
   B->>M: claim each invoice line (InvoiceLineFulfillment)
   B->>M: create the line's empty seats, fenced on the claim
+  B->>M: assign the order's learners, if any (InvoiceSeatAssignment)
   B->>St: set metadata fulfilled on the invoice
   B-->>U: seats available email
 ```
@@ -233,6 +238,15 @@ Stripe redelivers events, so each line is claimed with a lease
 (`claimInvoiceLine`, `INVOICE_LINE_LEASE_MS`) and only the owner of the
 claim can commit its seats. The model and its proof are in
 [seat-fulfillment-model.md](seat-fulfillment-model.md).
+
+An order placed through the API (`POST /api/v0/orders`) may name learners.
+`placeOrder` stores them in `InvoiceSeatAssignment` before it finalizes the
+invoice, and `assignOrderLearners` (`src/features/seats/order-learners.ts`)
+assigns them once the lines' seats exist: the i-th learner always claims the
+i-th seat of the invoice, so a redelivery gives nobody a second seat. A
+failed Kajabi grant keeps the seat and fails the delivery, so Stripe's retry
+grants it again. The response warns when the seats wait for review or
+payment.
 
 ### A quote accepted and paid
 
@@ -311,7 +325,8 @@ locks in memory; each race is closed by a single-document conditional
 write in MongoDB:
 
 - a seat is claimed with `updateMany` where `learnerId` is null
-  (`claimSeatById`); the loser tries the next free seat;
+  (`claimSeatById`); the loser tries the next free seat, except for an
+  order's learners, who each pair with one seat of the invoice;
 - an invoice line is claimed by inserting its `InvoiceLineFulfillment`
   row against a unique index, with a lease and a fencing token;
 - an event is stored once per `dedupeKey` (unique per organization).

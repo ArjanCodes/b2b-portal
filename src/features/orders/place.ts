@@ -12,6 +12,7 @@ import {
   type OrderPricing,
 } from "@/features/orders/pricing";
 import { getOrderCustomer } from "@/features/orders/stripe";
+import { recordOrderLearners } from "@/features/seats/order-learners";
 import { DomainError } from "@/lib/errors";
 import { logger } from "@/lib/helpers/logger";
 
@@ -42,13 +43,18 @@ export async function previewOrder(
 }
 
 /**
- * Invoices the order, tells the team, and finalizes it when the organization's
- * policy says so. Returns the invoice as it stands after that, with its line.
+ * Invoices the order, remembers the learners to assign its seats to, tells
+ * the team, and finalizes it when the organization's policy says so. Returns
+ * the invoice as it stands after that, with its line.
  */
 export async function placeOrder(
   organization: Organization,
   line: OrderLine,
-  { quantity, reference }: { quantity: number; reference?: string },
+  {
+    quantity,
+    reference,
+    learnerIds = [],
+  }: { quantity: number; reference?: string; learnerIds?: string[] },
 ): Promise<Stripe.Invoice> {
   const { course, price, promoDiscountPct } = line;
 
@@ -69,6 +75,14 @@ export async function placeOrder(
     `Order created for ${quantity} x ${course.name} for organization ${organization.id}`,
   );
 
+  // Before finalizing: the finalized webhook creates the seats and reads this.
+  await recordOrderLearners({
+    organizationId: organization.id,
+    stripeInvoiceId: invoice.id,
+    courseId: course.id,
+    learnerIds,
+  });
+
   await notifyOrderPlaced({
     organizationId: organization.id,
     organizationName: organization.name,
@@ -81,4 +95,20 @@ export async function placeOrder(
   await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 
   return await retrieveInvoice(invoice.id);
+}
+
+export type SeatsWaitFor = "finalization" | "payment";
+
+/**
+ * What the order's seats, and so its learners' assignments, still wait for,
+ * given the invoice's status after placing it: null once nothing does.
+ */
+export function seatsWaitFor(
+  organization: Pick<Organization, "seatAccessPolicy">,
+  invoiceStatus: Stripe.Invoice.Status,
+): SeatsWaitFor | null {
+  if (organization.seatAccessPolicy === "PAYMENT_RECEIVED") {
+    return invoiceStatus === "paid" ? null : "payment";
+  }
+  return invoiceStatus === "draft" ? "finalization" : null;
 }

@@ -3,6 +3,7 @@ import type { Variant } from "./seat-assignment";
 
 type LineId = "l1" | "l2";
 type CourseId = "c1" | "c2";
+type LearnerId = "L1" | "L2";
 type FaultKind = "throw" | "crash";
 
 type LineClaim =
@@ -19,6 +20,8 @@ type At =
   | "createEmptySeatsForCourse"
   | "sendSeatsAvailableEmail"
   | "releaseInvoiceLine"
+  | "claimSeatById"
+  | "grantStripeOffer"
   | "claimInvoiceFulfilledMarker"
   | "invoices.update"
   | "releaseInvoiceFulfilledMarker"
@@ -31,12 +34,16 @@ type Delivery = {
   missing: number;
   status: 200 | 400;
   everyLineFulfilled: boolean;
+  learner: number;
+  grantFailed: boolean;
 };
 
 export type FulfillmentState = {
   seats: Partial<Record<CourseId, number>>;
   emails: Partial<Record<LineId, number>>;
   claims: Partial<Record<LineId, LineClaim>>;
+  holders: Partial<Record<number, LearnerId>>;
+  access: LearnerId[];
   markedBy: number | null;
   metadataFulfilled: boolean;
   acked: boolean;
@@ -49,6 +56,8 @@ export type FulfillmentScenario = {
   name: string;
   story: string;
   lines: { id: LineId; course: CourseId; quantity: number }[];
+  /** The learners the order named, paired in order with the first line's seats. */
+  learners: LearnerId[];
   maxAttempts: number;
   faults: number;
   faultKinds: FaultKind[];
@@ -89,7 +98,13 @@ export const fulfillmentModel = (
     const delivery = state.deliveries[index];
     const line = lineAt(delivery.line);
     const name = `delivery ${delivery.attempt}`;
-    const where = line ? `${line.id}` : "invoice";
+    const learner = scenario.learners[delivery.learner];
+    const where =
+      delivery.at === "claimSeatById" || delivery.at === "grantStripeOffer"
+        ? learner
+        : line
+          ? `${line.id}`
+          : "invoice";
     const claim = line ? state.claims[line.id] : undefined;
     const ownsClaim =
       claim?.status === "claimed" && claim.owner === delivery.attempt;
@@ -125,7 +140,25 @@ export const fulfillmentModel = (
         respond(own, 400);
         return;
       }
+      if (scenario.learners.length > 0) {
+        own.learner = 0;
+        goto(own, "claimSeatById", own.line);
+        return;
+      }
       goto(own, "claimInvoiceFulfilledMarker", own.line);
+    };
+
+    const nextLearner = (own: Delivery) => {
+      if (own.learner + 1 < scenario.learners.length) {
+        own.learner++;
+        goto(own, "claimSeatById");
+        return;
+      }
+      if (own.grantFailed) {
+        respond(own, 400);
+        return;
+      }
+      goto(own, "claimInvoiceFulfilledMarker");
     };
 
     const canFault = state.faultsLeft > 0;
@@ -333,6 +366,52 @@ export const fulfillmentModel = (
           ...throws(", rethrows, responds 400", (_, own) => respond(own, 400)),
           ...faults,
         ];
+      case "claimSeatById": {
+        const seat = delivery.learner;
+        const course = scenario.lines[0].course;
+        const exists = (state.seats[course] ?? 0) > seat;
+        const holder = state.holders[seat];
+        const pairs = exists && (holder === undefined || holder === learner);
+        return [
+          step(
+            `claimSeatById(seat ${seat}, ${learner}) ${!exists ? "finds no seat, skips the learner" : holder === undefined ? "won" : holder === learner ? `finds it held by ${learner}, grants again` : `finds it held by ${holder}, skips the learner`}`,
+            (draft, own) => {
+              if (!pairs) {
+                nextLearner(own);
+                return;
+              }
+              draft.holders[seat] = learner;
+              goto(own, "grantStripeOffer");
+            },
+          ),
+          ...respondOnThrow,
+          ...faults,
+        ];
+      }
+      case "grantStripeOffer": {
+        const grant = (draft: FulfillmentState) => {
+          if (!draft.access.includes(learner)) draft.access.push(learner);
+        };
+        return [
+          step(`grantStripeOffer(${learner}) ok`, (draft, own) => {
+            grant(draft);
+            nextLearner(own);
+          }),
+          ...throws(" or fails, counted as failed", (_, own) => {
+            own.grantFailed = true;
+            nextLearner(own);
+          }),
+          ...throws(
+            ": Kajabi applied it but the response was lost, counted as failed",
+            (draft, own) => {
+              grant(draft);
+              own.grantFailed = true;
+              nextLearner(own);
+            },
+          ),
+          ...faults,
+        ];
+      }
       case "claimInvoiceFulfilledMarker": {
         const free = state.markedBy === null;
         return [
@@ -431,6 +510,8 @@ export const fulfillmentModel = (
             missing: 0,
             status: 200,
             everyLineFulfilled: true,
+            learner: 0,
+            grantFailed: false,
           });
         }),
       },
@@ -442,6 +523,8 @@ export const fulfillmentModel = (
       seats: {},
       emails: {},
       claims: {},
+      holders: {},
+      access: [],
       markedBy: null,
       metadataFulfilled: false,
       acked: false,
@@ -481,6 +564,29 @@ export const fulfillmentModel = (
         holds: (state) => fullyMinted(state, scenario),
       },
       {
+        name: "OneSeatPerLearner",
+        meaning:
+          "No learner the order named ever holds two of the invoice's seats.",
+        scope: "always",
+        holds: (state) => {
+          const held = Object.values(state.holders);
+          return new Set(held).size === held.length;
+        },
+      },
+      {
+        name: "LearnersAssigned",
+        meaning:
+          "Once Stripe stops redelivering, every learner the order named holds a seat and has Kajabi access. The pre-8742afc code had no such learners.",
+        scope: "end",
+        holds: (state) =>
+          variant === "pre-8742afc" ||
+          scenario.learners.every(
+            (learner) =>
+              Object.values(state.holders).includes(learner) &&
+              state.access.includes(learner),
+          ),
+      },
+      {
         name: "OneEmailPerLine",
         meaning: "The seats-available email goes out at most once per line.",
         scope: "always",
@@ -498,9 +604,11 @@ export const fulfillmentModel = (
         .map((line) => `${line.id}=${describeClaim(state.claims[line.id])}`)
         .join(", ")}; emails ${scenario.lines
         .map((line) => `${line.id}=${state.emails[line.id] ?? 0}`)
-        .join(
-          ", ",
-        )}; metadata.fulfilled=${state.metadataFulfilled}; Stripe ${state.acked ? "got 200 and stopped" : `stopped after ${state.attempts} attempts`}`,
+        .join(", ")}; seat holders ${
+        Object.entries(state.holders)
+          .map(([seat, learner]) => `${seat}=${learner}`)
+          .join(", ") || "none"
+      }; Kajabi access [${state.access.join(", ")}]; metadata.fulfilled=${state.metadataFulfilled}; Stripe ${state.acked ? "got 200 and stopped" : `stopped after ${state.attempts} attempts`}`,
   };
 };
 
@@ -515,6 +623,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     story:
       "invoice.paid for two lines; any one step throws once, and Stripe redelivers after the 400 (issues #109, #76).",
     lines: twoCourses,
+    learners: [],
     maxAttempts: 2,
     faults: 1,
     faultKinds: ["throw"],
@@ -526,6 +635,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     story:
       "invoice.paid for two lines; the process dies once between any two steps, and Stripe redelivers after the timeout.",
     lines: twoCourses,
+    learners: [],
     maxAttempts: 2,
     faults: 1,
     faultKinds: ["crash"],
@@ -537,6 +647,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     story:
       "Stripe redelivers invoice.paid while the first delivery still runs, one step throws once, and a last retry comes later.",
     lines: twoCourses,
+    learners: [],
     maxAttempts: 3,
     faults: 1,
     faultKinds: ["throw"],
@@ -548,6 +659,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     story:
       "The process dies once holding a line claim; a retry may come before or after the lease expires, and a last retry comes after (issue #254).",
     lines: twoCourses,
+    learners: [],
     maxAttempts: 3,
     faults: 1,
     faultKinds: ["crash"],
@@ -559,6 +671,7 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
     story:
       "A delivery is slow, not dead: its lease expires while it still runs, a redelivery takes its lines over, and one step throws or the process dies once (issue #254).",
     lines: twoCourses,
+    learners: [],
     maxAttempts: 3,
     faults: 1,
     faultKinds: ["throw", "crash"],
@@ -573,10 +686,47 @@ export const fulfillmentScenarios: FulfillmentScenario[] = [
       { id: "l1", course: "c1", quantity: 2 },
       { id: "l2", course: "c1", quantity: 1 },
     ],
+    learners: [],
     maxAttempts: 1,
     faults: 0,
     faultKinds: [],
     overlappingDeliveries: false,
     leaseExpiresAnytime: false,
+  },
+  {
+    name: "order-learners-retry",
+    story:
+      "An API order named two learners for its two seats; any one step, a Kajabi grant included, throws once, and Stripe redelivers after the 400 (issue #431).",
+    lines: [{ id: "l1", course: "c1", quantity: 2 }],
+    learners: ["L1", "L2"],
+    maxAttempts: 2,
+    faults: 1,
+    faultKinds: ["throw"],
+    overlappingDeliveries: false,
+    leaseExpiresAnytime: false,
+  },
+  {
+    name: "order-learners-crash",
+    story:
+      "An API order named two learners; the process dies once between any two steps, and Stripe redelivers after the timeout (issue #431).",
+    lines: [{ id: "l1", course: "c1", quantity: 2 }],
+    learners: ["L1", "L2"],
+    maxAttempts: 2,
+    faults: 1,
+    faultKinds: ["crash"],
+    overlappingDeliveries: false,
+    leaseExpiresAnytime: false,
+  },
+  {
+    name: "order-learners-overlapping",
+    story:
+      "An API order named two learners; Stripe redelivers while the first delivery still runs, a lease may expire, one step throws or the process dies once, and a last retry comes later (issue #431).",
+    lines: [{ id: "l1", course: "c1", quantity: 2 }],
+    learners: ["L1", "L2"],
+    maxAttempts: 3,
+    faults: 1,
+    faultKinds: ["throw", "crash"],
+    overlappingDeliveries: true,
+    leaseExpiresAnytime: true,
   },
 ];
