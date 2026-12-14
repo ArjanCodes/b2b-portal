@@ -23,6 +23,7 @@ const MODEL_OWNERS: Record<string, string> = {
   invoiceFulfillment: "billing",
   invoiceLineFulfillment: "billing",
   invoiceSeatAssignment: "seats",
+  orderIdempotencyKey: "orders",
   event: "events",
 };
 

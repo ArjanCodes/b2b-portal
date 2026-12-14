@@ -297,6 +297,31 @@ model InvoiceSeatAssignment {
   @@map("invoice_seat_assignments")
 }
 
+/// An idempotency key an API client sent with an order, so a retried request
+/// returns the first order instead of placing another.
+///
+/// The row is the claim: creating it is one insert against the unique index,
+/// so of two concurrent requests with the same key exactly one places the
+/// order. `response` is the placed order's response, stored with `placedAt`
+/// and returned to every later request with the key; `requestHash` refuses a
+/// key reused for a different order. `claimedAt` is the claim's lease and its
+/// owner's fencing token: a request that died before it stored a response
+/// leaves a claim a later request may take over. Keys are per organization,
+/// and no relation field, like the ledger above.
+model OrderIdempotencyKey {
+  id             String   @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId String   @db.ObjectId
+  key            String
+  requestHash    String
+  claimedAt      DateTime
+  placedAt       DateTime?
+  response       Json?
+  createdAt      DateTime @default(now())
+
+  @@unique([organizationId, key])
+  @@map("order_idempotency_keys")
+}
+
 enum EventType {
   account_created
   account_activated

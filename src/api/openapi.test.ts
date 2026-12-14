@@ -30,4 +30,13 @@ describe("the v0 OpenAPI document", () => {
     );
     expect(missing).toEqual([]);
   });
+
+  it("documents the idempotency key of an order", async () => {
+    const response = await app.request("/api/v0/openapi.json");
+    const document = (await response.json()) as Document;
+
+    expect(document.paths["/orders"]?.post?.parameters).toContainEqual(
+      expect.objectContaining({ name: "idempotency-key", in: "header" }),
+    );
+  });
 });

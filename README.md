@@ -144,8 +144,9 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Get by ID
       - [x] Assign
       - [x] Unassign
-    - [ ] Orders
+    - [x] Orders
       - [x] Place, or preview with `dryRun`
+      - [x] Retry a placed order safely with an `Idempotency-Key`
       - [x] List invoices
       - [x] Get an invoice, with its seats
     - [x] Organization

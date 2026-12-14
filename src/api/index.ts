@@ -47,7 +47,12 @@ const app = new Hono()
     cors({
       origin: "*",
       allowMethods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-      allowHeaders: ["Content-Type", "X-API-KEY", "X-APP-ID"],
+      allowHeaders: [
+        "Content-Type",
+        "X-API-KEY",
+        "X-APP-ID",
+        "Idempotency-Key",
+      ],
       credentials: true,
     }),
   )

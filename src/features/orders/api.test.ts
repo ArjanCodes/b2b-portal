@@ -183,6 +183,172 @@ describe("POST /orders", () => {
   });
 });
 
+describe("POST /orders with an idempotency key", () => {
+  const orderWithKey = (key: string, body: Record<string, unknown> = {}) =>
+    app.request("/api/v0/orders", {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "Idempotency-Key": key },
+      body: JSON.stringify({ courseId: course.id, quantity: 3, ...body }),
+    });
+
+  it("places one order for two requests with the same key and returns it twice", async () => {
+    const { organization } = await signInInGermany();
+
+    const first = await orderWithKey("order-1");
+    const retry = await orderWithKey("order-1");
+
+    expect(first.status).toBe(200);
+    expect(retry.status).toBe(200);
+    const body = await first.json();
+    expect(await retry.json()).toEqual(body);
+    expect(invoicesOf(organization)).toMatchObject([{ id: body.invoice.id }]);
+    expect(
+      await db.event.findMany({ where: { organizationId: organization.id } }),
+    ).toHaveLength(1);
+  });
+
+  it("places one order for concurrent requests with the same key", async () => {
+    const { organization } = await signInInGermany();
+
+    const responses = await Promise.all([
+      orderWithKey("order-1"),
+      orderWithKey("order-1"),
+      orderWithKey("order-1"),
+    ]);
+
+    const [invoice] = invoicesOf(organization);
+    expect(invoicesOf(organization)).toHaveLength(1);
+    for (const res of responses) {
+      if (res.status === 200) {
+        expect((await res.json()).invoice.id).toBe(invoice?.id);
+      } else {
+        expect(res.status).toBe(409);
+      }
+    }
+  });
+
+  it("places separate orders for different keys", async () => {
+    const { organization } = await signInInGermany();
+
+    await orderWithKey("order-1");
+    await orderWithKey("order-2");
+
+    expect(invoicesOf(organization)).toHaveLength(2);
+  });
+
+  it("keeps each organization's keys apart", async () => {
+    const { organization: first } = await signInInGermany();
+    const placedFirst = await (await orderWithKey("order-1")).json();
+    const { organization: second } = await signInInGermany();
+
+    const res = await orderWithKey("order-1");
+
+    expect(res.status).toBe(200);
+    const body = await res.json();
+    expect(body.invoice.id).not.toBe(placedFirst.invoice.id);
+    expect(invoicesOf(first)).toHaveLength(1);
+    expect(invoicesOf(second)).toMatchObject([{ id: body.invoice.id }]);
+  });
+
+  it("refuses a key already used for a different order", async () => {
+    const { organization } = await signInInGermany();
+    await orderWithKey("order-1", { quantity: 3 });
+
+    const res = await orderWithKey("order-1", { quantity: 4 });
+
+    expect(res.status).toBe(422);
+    expect(await res.json()).toEqual({
+      message: "This idempotency key was already used for a different order.",
+    });
+    expect(invoicesOf(organization)).toHaveLength(1);
+  });
+
+  it("frees the key when the order is refused, so a corrected retry places it", async () => {
+    const { organization } = await signInInGermany();
+
+    const refused = await orderWithKey("order-1", { promoCode: "NOPE" });
+    const corrected = await orderWithKey("order-1");
+
+    expect(refused.status).toBe(400);
+    expect(corrected.status).toBe(200);
+    expect(invoicesOf(organization)).toHaveLength(1);
+  });
+
+  it("refuses a retry while the first request is still placing the order", async () => {
+    const requestHash = await placedRequestHash();
+    const { organization } = await signInInGermany();
+    await db.orderIdempotencyKey.create({
+      data: {
+        organizationId: organization.id,
+        key: "order-1",
+        requestHash,
+        claimedAt: new Date(),
+        placedAt: null,
+      },
+    });
+
+    const res = await orderWithKey("order-1");
+
+    expect(res.status).toBe(409);
+    expect(invoicesOf(organization)).toEqual([]);
+  });
+
+  it("takes over the key of a request that died before it answered", async () => {
+    const requestHash = await placedRequestHash();
+    const { organization } = await signInInGermany();
+    await db.orderIdempotencyKey.create({
+      data: {
+        organizationId: organization.id,
+        key: "order-1",
+        requestHash,
+        claimedAt: new Date(Date.now() - 60 * 60 * 1000),
+        placedAt: null,
+      },
+    });
+
+    const res = await orderWithKey("order-1");
+    const retry = await orderWithKey("order-1");
+
+    expect(res.status).toBe(200);
+    expect((await retry.json()).invoice.id).toBe((await res.json()).invoice.id);
+    expect(invoicesOf(organization)).toHaveLength(1);
+  });
+
+  it("ignores the key in a dry run", async () => {
+    const { organization } = await signInInGermany();
+
+    await orderWithKey("order-1", { dryRun: true });
+    const res = await orderWithKey("order-1");
+
+    expect((await res.json()).invoice).not.toBeNull();
+    expect(invoicesOf(organization)).toHaveLength(1);
+  });
+
+  it("refuses an empty key", async () => {
+    await signInInGermany();
+
+    const res = await orderWithKey("");
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      fields: { "idempotency-key": expect.any(String) },
+    });
+  });
+
+  // The hash a placed order stores for the same request, read back from a
+  // throwaway organization so the test doesn't restate how it is computed.
+  async function placedRequestHash() {
+    const { organization } = await signInInGermany();
+    await orderWithKey("probe");
+    const row = await db.orderIdempotencyKey.findUniqueOrThrow({
+      where: {
+        organizationId_key: { organizationId: organization.id, key: "probe" },
+      },
+    });
+    return row.requestHash;
+  }
+});
+
 describe("POST /orders with learners", () => {
   let organization: Organization;
 

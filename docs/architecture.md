@@ -30,6 +30,7 @@ invoice finalized or paid, through a webhook that is safe to run twice.
 | Quote                                          | Not stored: a Stripe quote that becomes an invoice when accepted.                                                                                                                                                                                                 |
 | `InvoiceFulfillment`, `InvoiceLineFulfillment` | The ledger that makes turning an invoice into seats happen once.                                                                                                                                                                                                  |
 | `InvoiceSeatAssignment`                        | The learners an API order named, assigned to the invoice's seats once they exist: the i-th learner gets the i-th seat.                                                                                                                                            |
+| `OrderIdempotencyKey`                          | An `Idempotency-Key` an API order was placed with, per organization, and the response it got: a retry with the key gets that response instead of a second order.                                                                                                  |
 | `Event`                                        | A business event (`order_placed`, `quote_accepted`, …), stored once and sent to Teams and the admin activity feed.                                                                                                                                                |
 | API key                                        | `Organization.apiKey` with its `appId`: the credentials of the public API.                                                                                                                                                                                        |
 
@@ -46,6 +47,7 @@ classDiagram
   class InvoiceFulfillment
   class InvoiceLineFulfillment
   class InvoiceSeatAssignment
+  class OrderIdempotencyKey
   class StripeInvoice["Stripe invoice (order)"]
   class StripeQuote["Stripe quote"]
   Organization "1" *-- "*" User : users
@@ -61,6 +63,7 @@ classDiagram
   InvoiceLineFulfillment --> StripeInvoice : lineKey
   InvoiceSeatAssignment --> StripeInvoice : stripeInvoiceId
   InvoiceSeatAssignment --> Learner : learnerIds
+  OrderIdempotencyKey --> Organization : organizationId
   Event --> Organization : organizationId
 ```
 
@@ -247,6 +250,13 @@ i-th seat of the invoice, so a redelivery gives nobody a second seat. A
 failed Kajabi grant keeps the seat and fails the delivery, so Stripe's retry
 grants it again. The response warns when the seats wait for review or
 payment.
+
+A client that sends an `Idempotency-Key` with the order can retry it safely.
+The first request claims the key by inserting an `OrderIdempotencyKey` row
+(unique per organization and key), places the order and stores its response
+there; a retry gets that response back, a concurrent one a 409, and the key
+sent with a different order a 422. A request that fails frees the key, and
+the claim of one that died is taken over after a lease.
 
 ### A quote accepted and paid
 
