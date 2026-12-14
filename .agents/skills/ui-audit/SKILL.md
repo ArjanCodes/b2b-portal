@@ -45,8 +45,17 @@ pnpm exec tsx .agents/skills/ui-audit/axe-check.ts <abs out dir> owner \
   /dashboard /dashboard/learners /dashboard/organization/billing
 ```
 
-It opens each page logged in, waits until it's ready (as `sandbox:shots`
-does), loads axe-core from cdnjs into it and prints the violations as
+For the pages without a login, use the persona `none`: logged in, they
+redirect away.
+
+```sh
+pnpm exec tsx .agents/skills/ui-audit/axe-check.ts <abs out dir> none \
+  /auth/login /auth/signup /api/v0/reference
+```
+
+It opens each page as the persona, waits until it's ready (as `sandbox:shots`
+does; the API reference, which isn't a Next.js page, once its requests
+are done), loads axe-core from cdnjs into it and prints the violations as
 `<impact> <rule> <selectors>`. A violation in the sidebar or header shows
 on every page: report it once.
 

@@ -20,7 +20,8 @@ export const readyDemo = async (): Promise<Demo> => {
 };
 
 type ContextOptions = {
-  persona: string;
+  // null opens the pages without a login (sign in, the API reference)
+  persona: string | null;
   viewport: Viewport;
   theme: Theme;
   recordTo?: string;
@@ -31,8 +32,8 @@ export const openContext = async (
   demo: Demo,
   { persona, viewport, theme, recordTo }: ContextOptions,
 ): Promise<BrowserContext> => {
-  const cookie = demo.personas[persona]?.cookie;
-  if (!cookie) {
+  const cookie = persona === null ? null : demo.personas[persona]?.cookie;
+  if (cookie === undefined) {
     throw new Error(
       `Unknown persona "${persona}". Known: ${Object.keys(demo.personas).join(", ")}`,
     );
@@ -45,7 +46,7 @@ export const openContext = async (
     reducedMotion: "reduce",
     recordVideo: recordTo ? { dir: recordTo, size } : undefined,
   });
-  await context.addCookies([{ ...cookie, url: demo.baseUrl }]);
+  if (cookie) await context.addCookies([{ ...cookie, url: demo.baseUrl }]);
   // tsx keeps names with a __name helper that page.evaluate bodies lack
   await context.addInitScript("globalThis.__name = (fn) => fn;");
   await context.addInitScript((value) => {
@@ -73,17 +74,34 @@ const nextFrames = (page: Page) =>
 
 // Waits for animations that end, such as the admin pages' fade-in
 // (src/app/admin/template.tsx), so screenshots and axe see the final colours.
-// Endless ones (a spinner) are skipped.
+// Endless ones (a spinner) are skipped, and so are scroll-driven ones (the
+// API reference has them), which end only when the page scrolls.
 const animationsDone = () =>
   Promise.all(
     document
       .getAnimations()
-      .filter((a) => a.effect?.getComputedTiming().endTime !== Infinity)
+      .filter(
+        (a) =>
+          a.timeline instanceof DocumentTimeline &&
+          a.effect?.getComputedTiming().endTime !== Infinity,
+      )
       .map((a) => a.finished.catch(() => undefined)),
   ).then(() => undefined);
 
+// The API reference is Scalar, not a Next.js page: it never hydrates, and
+// it's ready once its scripts have fetched the OpenAPI document.
+const isNextPage = () => "__next_f" in window;
+
+const imagesLoaded = () =>
+  [...document.images].every((image) => image.complete);
+
 export const settle = async (page: Page): Promise<void> => {
-  await page.waitForFunction(isReady);
+  if (await page.evaluate(isNextPage)) {
+    await page.waitForFunction(isReady);
+  } else {
+    await page.waitForLoadState("networkidle");
+    await page.waitForFunction(imagesLoaded);
+  }
   await page.evaluate(() => document.fonts.ready);
   // An animation starts after hydration, so give it a frame to register.
   await nextFrames(page);
