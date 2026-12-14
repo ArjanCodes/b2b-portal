@@ -5,6 +5,15 @@ const referenceRouter = new Hono();
 
 referenceRouter.get(
   "/",
+  // Scalar writes a bare <html>; declare the language for screen readers.
+  async (c, next) => {
+    await next();
+    const html = await c.res.text();
+    c.res = new Response(html.replace("<html>", '<html lang="en">'), {
+      status: c.res.status,
+      headers: c.res.headers,
+    });
+  },
   Scalar({
     theme: "deepSpace" as const,
     hideDownloadButton: false,

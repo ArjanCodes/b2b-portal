@@ -121,9 +121,9 @@ const SignupForm = () => {
 
           <div className="grid gap-3 lg:grid-cols-2">
             <div className="lg:col-span-2">
-              <h3 className="text-sm font-medium leading-none">
+              <h2 className="text-sm font-medium leading-none">
                 Billing address
-              </h3>
+              </h2>
             </div>
             <FormField
               control={form.control}
