@@ -42,7 +42,7 @@ const SummaryCard = (props: {
         {label}
         <ChevronRight className="ml-auto size-4" />
       </span>
-      <span className="text-[28px] leading-none font-semibold tracking-[-0.02em] tabular-nums">
+      <span className="text-title leading-none font-semibold tabular-nums">
         {count}
       </span>
       <span className="text-meta text-secondary-foreground">{detail}</span>

@@ -90,7 +90,7 @@ export const BillingCurrency = ({
           ))}
         </SelectContent>
       </Select>
-      <p className="text-[0.8rem] text-muted-foreground">
+      <p className="text-meta text-muted-foreground">
         {readOnly
           ? "Only organization admins can change the billing currency."
           : lockKind

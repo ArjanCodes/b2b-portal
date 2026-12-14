@@ -85,7 +85,7 @@ export const OrderQuantity = () => {
               <Plus className="size-4" />
             </Button>
           </div>
-          <div className="text-[0.8rem] text-muted-foreground">
+          <div className="text-meta text-muted-foreground">
             <DiscountHoverCard
               organizationDiscount={orgDiscountPct}
               currentDiscountType={pricing.discount.type}

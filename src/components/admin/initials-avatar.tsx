@@ -12,7 +12,7 @@ export function InitialsAvatar({
     <span
       aria-hidden
       className={cn(
-        "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[12px] font-semibold",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-full text-xs font-semibold",
         invited
           ? "border border-dashed border-input bg-transparent text-muted-foreground"
           : "bg-muted-foreground/15 text-secondary-foreground",
