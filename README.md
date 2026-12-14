@@ -145,6 +145,7 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Assign
       - [x] Unassign
     - [ ] Orders
+      - [x] Place, or preview with `dryRun`
 
 ## Authentication
 

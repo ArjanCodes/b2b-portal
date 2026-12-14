@@ -7,7 +7,7 @@ export const openApiDocument = {
   info: {
     title: "ArjanCodes Business API",
     description:
-      "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses and seats. This API is designed to be used by authenticated users who have access to an organization's data.",
+      "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses, seats and orders. This API is designed to be used by authenticated users who have access to an organization's data.",
     version: "0.1.0",
     contact: {
       name: "ArjanCodes Business support",
@@ -39,6 +39,11 @@ export const openApiDocument = {
       name: "Learners",
       description:
         "Learners are users within your organization. You can create, view, and manage learners who can be assigned to course seats.",
+    },
+    {
+      name: "Orders",
+      description:
+        "Order seats for a course, or preview what an order costs first. This requires valid API credentials.",
     },
   ],
   security: [

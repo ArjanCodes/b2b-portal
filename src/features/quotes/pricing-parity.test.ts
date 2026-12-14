@@ -4,15 +4,6 @@ import { FakeServices } from "../../../tests/fakes/fake-services";
 
 vi.mock("@/emails/seats-available", () => ({ default: vi.fn() }));
 
-const { courses } = vi.hoisted(() => ({
-  courses: new Map<string, unknown>(),
-}));
-
-vi.mock("@/features/courses/db", () => ({
-  getCourseByStripeId: async (stripeProductId: string) =>
-    courses.get(stripeProductId) ?? null,
-}));
-
 type PromoCase =
   | { kind: "none" }
   | { kind: "percent"; percentOff: number }
@@ -120,7 +111,6 @@ function seedPromo(promo: PromoCase): string | undefined {
 
 function seedCase(c: Case) {
   fake.reset();
-  courses.clear();
 
   const customerId = fake.stripe.seedCustomer({
     name: "Parity BV",
@@ -131,7 +121,7 @@ function seedCase(c: Case) {
     currency: c.currency,
     unitAmount: UNIT_PRICE[c.currency],
   });
-  courses.set(productId, {
+  const course = {
     id: "course_parity",
     name: "Course",
     stripeProductId: productId,
@@ -143,19 +133,21 @@ function seedCase(c: Case) {
         currency: c.currency,
       },
     ],
-  } as Course);
+  } as Course;
 
   return {
     organization: organizationFor(c, customerId),
-    input: { stripeProductId: productId, promoCode: seedPromo(c.promo) },
+    course,
+    promoCode: seedPromo(c.promo),
   };
 }
 
 async function directOrder(c: Case) {
-  const { organization, input } = seedCase(c);
+  const { organization, course: seeded, promoCode } = seedCase(c);
   const { course, price, promoDiscountPct } = await resolveOrderLine(
     organization,
-    input,
+    seeded,
+    { promoCode, invalidPromo: "ignore" },
   );
   const created = await constructInvoice({
     organization,
@@ -181,10 +173,11 @@ async function directOrder(c: Case) {
 }
 
 async function customerQuote(c: Case) {
-  const { organization, input } = seedCase(c);
+  const { organization, course, promoCode } = seedCase(c);
   const { price, promoDiscountPct } = await resolveOrderLine(
     organization,
-    input,
+    course,
+    { promoCode, invalidPromo: "ignore" },
   );
   const finalized = await quotes.createFinalizedQuote(
     await quotes.buildQuoteParams({

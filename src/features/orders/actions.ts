@@ -2,16 +2,12 @@
 
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import {
-  constructInvoice,
-  finalizeAndSendInvoiceIfNeeded,
-  notifyOrderPlaced,
-} from "@/features/billing/core";
+import { getCourseByStripeId } from "@/features/courses/db";
 import { resolveOrderLine } from "@/features/orders/line";
+import { placeOrder } from "@/features/orders/place";
 import { createOrderActionSchema } from "@/features/orders/schema";
 import { resolvePromoCode } from "@/features/orders/stripe";
 import { DomainError } from "@/lib/errors";
-import { logger } from "@/lib/helpers/logger";
 import {
   ActionError,
   activeOrganizationActionClient,
@@ -24,42 +20,16 @@ export const createOrderAction = activeOrganizationActionClient
     const { organization } = ctx;
     const { quantity, reference } = parsedInput;
 
-    const { course, price, promoDiscountPct } = await resolveOrderLine(
+    const line = await resolveOrderLine(
       organization,
-      parsedInput,
+      await getCourseByStripeId(parsedInput.stripeProductId),
+      { promoCode: parsedInput.promoCode, invalidPromo: "ignore" },
     );
 
-    logger.info(
-      `Creating order for ${quantity} x ${course.name} for organization ${organization.id}`,
-    );
-
-    const invoice = await constructInvoice({
-      organization,
-      course,
-      price,
+    const invoice = await placeOrder(organization, line, {
       quantity,
       reference,
-      promoDiscountPct,
     });
-
-    if (!invoice) {
-      throw new ActionError("Failed to create invoice");
-    }
-
-    logger.info(
-      `Order created for ${quantity} x ${course.name} for organization ${organization.id}`,
-    );
-
-    await notifyOrderPlaced({
-      organizationId: organization.id,
-      organizationName: organization.name,
-      invoiceFinalizationPolicy: organization.invoiceFinalizationPolicy,
-      invoiceId: invoice.id,
-      quantity,
-      productName: course.name,
-    });
-
-    await finalizeAndSendInvoiceIfNeeded(invoice, organization);
 
     revalidatePath("/dashboard");
 

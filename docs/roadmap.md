@@ -6,7 +6,7 @@ changes to it, are in [decisions.md](decisions.md).
 
 ## Next
 
-- [ ] **Complete the public API.** The API (`/api/v0`) covers courses,
+- [ ] **Complete the public API.** (#429) The API (`/api/v0`) covers courses,
       seats and learners, but not what a customer does in the dashboard
       around money. Above all, add ordering course seats: one endpoint
       that takes what the order page takes (a course, a number of seats,
