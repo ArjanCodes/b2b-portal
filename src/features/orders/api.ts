@@ -1,9 +1,16 @@
 import { createRoute, OpenAPIHono } from "@hono/zod-openapi";
-import { unauthorizedResponse, ValidationErrorSchema } from "@/api/errors";
+import { HTTPException } from "hono/http-exception";
+import type Stripe from "stripe";
+import {
+  ErrorSchema,
+  unauthorizedResponse,
+  ValidationErrorSchema,
+} from "@/api/errors";
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import type { Env } from "@/api/types";
-import { finalizesAutomatically } from "@/features/billing/core";
-import { getCourseById } from "@/features/courses/db";
+import { finalizesAutomatically, toInvoiceView } from "@/features/billing/core";
+import { findInvoice, listLatestInvoices } from "@/features/billing/stripe";
+import { getCourseById, getCoursesByStripeIds } from "@/features/courses/db";
 import { resolveOrderLine } from "@/features/orders/line";
 import {
   placeOrder,
@@ -12,10 +19,15 @@ import {
   seatsWaitFor,
 } from "@/features/orders/place";
 import {
+  InvoiceIdParamSchema,
+  InvoiceListQuerySchema,
+  InvoiceSchema,
   InvoiceStatusSchema,
+  InvoiceSummarySchema,
   OrderCreateSchema,
   OrderSchema,
 } from "@/features/orders/schema";
+import { getInvoiceSeats } from "@/features/seats/db";
 import { checkOrderLearners } from "@/features/seats/order-learners";
 
 const seatsWaitWarning = (waitsFor: SeatsWaitFor, learners: number) => {
@@ -56,6 +68,112 @@ const placeOrderRoute = createRoute({
       content: { "application/json": { schema: ValidationErrorSchema } },
     },
     401: unauthorizedResponse,
+  },
+});
+
+const fromUnix = (seconds: number) => new Date(seconds * 1000).toISOString();
+
+const toInvoiceSummary = (invoice: Stripe.Invoice) => {
+  const view = toInvoiceView(invoice);
+  return {
+    id: view.id,
+    number: invoice.number,
+    status: InvoiceStatusSchema.parse(view.status),
+    currency: view.currency,
+    total: view.amountTotal,
+    amountDue: view.amountDue,
+    reference: view.reference,
+    createdAt: fromUnix(view.createdAt),
+    dueDate: view.dueDate === null ? null : fromUnix(view.dueDate),
+    paymentUrl: view.hostedInvoiceUrl,
+  };
+};
+
+const sumAmounts = (items: { amount: number }[] | null | undefined) =>
+  (items ?? []).reduce((sum, item) => sum + item.amount, 0);
+
+const toInvoiceDetail = async (
+  invoice: Stripe.Invoice,
+  organizationId: string,
+) => {
+  const lines = invoice.lines?.data ?? [];
+  const productIds = lines.flatMap((line) => {
+    const product = line.pricing?.price_details?.product;
+    return product ? [product] : [];
+  });
+  const [courses, seats] = await Promise.all([
+    productIds.length ? getCoursesByStripeIds(productIds) : [],
+    getInvoiceSeats({ organizationId, stripeInvoiceId: invoice.id }),
+  ]);
+  const courseIdByProduct = new Map(
+    courses.map((course) => [course.stripeProductId, course.id]),
+  );
+
+  return {
+    ...toInvoiceSummary(invoice),
+    subtotal: invoice.subtotal,
+    discount: sumAmounts(invoice.total_discount_amounts),
+    tax: sumAmounts(invoice.total_taxes),
+    amountPaid: invoice.amount_paid,
+    pdfUrl: invoice.invoice_pdf ?? null,
+    lines: lines.map((line) => {
+      const product = line.pricing?.price_details?.product;
+      return {
+        courseId: (product && courseIdByProduct.get(product)) ?? null,
+        description: line.description,
+        quantity: line.quantity,
+        amount: line.amount,
+      };
+    }),
+    seats,
+  };
+};
+
+const listInvoicesRoute = createRoute({
+  method: "get",
+  path: "/",
+  tags: ["Orders"],
+  summary: "List invoices",
+  description:
+    "Lists your organization's invoices, newest first: the orders placed through the API or the dashboard, and the quotes accepted.",
+  request: { query: InvoiceListQuerySchema },
+  responses: {
+    200: {
+      description: "Your organization's newest invoices",
+      content: {
+        "application/json": { schema: InvoiceSummarySchema.array() },
+      },
+    },
+    400: {
+      description: "Invalid limit",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+  },
+});
+
+const getInvoiceRoute = createRoute({
+  method: "get",
+  path: "/{id}",
+  tags: ["Orders"],
+  summary: "Get an invoice",
+  description:
+    "Retrieves one of your organization's invoices: its status, lines, totals, payment link and the seats it created.",
+  request: { params: InvoiceIdParamSchema },
+  responses: {
+    200: {
+      description: "The invoice",
+      content: { "application/json": { schema: InvoiceSchema } },
+    },
+    400: {
+      description: "Invalid invoice id",
+      content: { "application/json": { schema: ValidationErrorSchema } },
+    },
+    401: unauthorizedResponse,
+    404: {
+      description: "Invoice not found",
+      content: { "application/json": { schema: ErrorSchema } },
+    },
   },
 });
 
@@ -119,6 +237,29 @@ ordersRouter.openapi(placeOrderRoute, async (c) => {
     },
     200,
   );
+});
+
+ordersRouter.openapi(listInvoicesRoute, async (c) => {
+  const { stripeCustomerId } = c.get("organization");
+  const { limit } = c.req.valid("query");
+
+  const invoices = stripeCustomerId
+    ? await listLatestInvoices(stripeCustomerId, limit)
+    : [];
+
+  return c.json(invoices.map(toInvoiceSummary), 200);
+});
+
+ordersRouter.openapi(getInvoiceRoute, async (c) => {
+  const organization = c.get("organization");
+  const { id } = c.req.valid("param");
+
+  const invoice = organization.stripeCustomerId ? await findInvoice(id) : null;
+  if (!invoice || invoice.customer !== organization.stripeCustomerId) {
+    throw new HTTPException(404, { message: "Invoice not found" });
+  }
+
+  return c.json(await toInvoiceDetail(invoice, organization.id), 200);
 });
 
 export { ordersRouter };

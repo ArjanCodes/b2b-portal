@@ -146,6 +146,8 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Unassign
     - [ ] Orders
       - [x] Place, or preview with `dryRun`
+      - [x] List invoices
+      - [x] Get an invoice, with its seats
 
 ## Authentication
 
