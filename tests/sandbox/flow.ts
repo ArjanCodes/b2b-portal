@@ -9,7 +9,8 @@ export { visit } from "./browser";
 type FlowOptions = {
   name: string;
   out: string;
-  persona?: string;
+  // null: without a login
+  persona?: string | null;
   viewport?: (typeof VIEWPORTS)[number]["name"];
   theme?: Theme;
 };

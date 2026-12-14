@@ -2,12 +2,18 @@ import { readyDemo } from "../../../tests/sandbox/browser";
 import { runFlow, visit } from "../../../tests/sandbox/flow";
 
 // Usage: pnpm exec tsx .agents/skills/ui-audit/axe-check.ts <out dir> <persona> <route>...
+// The persona "none" opens the routes without a login.
 const AXE = "https://cdnjs.cloudflare.com/ajax/libs/axe-core/4.10.2/axe.min.js";
 
 const main = async () => {
   const [out, persona, ...routes] = process.argv.slice(2);
   await readyDemo();
-  await runFlow({ name: `axe-${persona}`, out, persona }, async ({ page }) => {
+  const flow = {
+    name: `axe-${persona}`,
+    out,
+    persona: persona === "none" ? null : persona,
+  };
+  await runFlow(flow, async ({ page }) => {
     for (const route of routes) {
       await visit(page, route);
       await page.addScriptTag({ url: AXE });
