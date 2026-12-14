@@ -150,6 +150,9 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Get an invoice, with its seats
     - [x] Organization
       - [x] Read its settings
+    - [x] Quotes
+      - [x] List and get
+      - [x] Accept
 
 ## Authentication
 

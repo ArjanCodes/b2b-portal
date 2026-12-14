@@ -46,6 +46,11 @@ export const openApiDocument = {
         "Order seats for a course, or preview what an order costs first, and follow your invoices to the seats they created. This requires valid API credentials.",
     },
     {
+      name: "Quotes",
+      description:
+        "Read the quotes made for your organization and accept one into an invoice. This requires valid API credentials.",
+    },
+    {
       name: "Organization",
       description:
         "Read your organization's settings that decide what an order costs and when its seats are created. This requires valid API credentials.",
