@@ -43,7 +43,7 @@ export const openApiDocument = {
     {
       name: "Orders",
       description:
-        "Order seats for a course, or preview what an order costs first. This requires valid API credentials.",
+        "Order seats for a course, or preview what an order costs first, and follow your invoices to the seats they created. This requires valid API credentials.",
     },
   ],
   security: [

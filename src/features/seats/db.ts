@@ -257,6 +257,21 @@ export const getInvoiceSeatsForCourse = async (
   });
 };
 
+/** The seats an invoice created, in the order they were created. */
+export const getInvoiceSeats = async (key: InvoiceKey) => {
+  return db.seat.findMany({
+    where: key,
+    orderBy: { id: "asc" },
+    select: {
+      id: true,
+      courseId: true,
+      learnerId: true,
+      assignedAt: true,
+      expiresAt: true,
+    },
+  });
+};
+
 export const deleteUnclaimedSeatsByIds = async (ids: string[]) => {
   return db.seat.deleteMany({
     where: { id: { in: ids }, learnerId: null, assignedAt: null },
