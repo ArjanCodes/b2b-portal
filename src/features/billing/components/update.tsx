@@ -121,16 +121,16 @@ export const UpdateBillingForm = (props: Props) => {
             render={({ field }) => (
               <FormItem id="billing-step3">
                 <FormLabel>Tax ID</FormLabel>
-                <FormControl>
-                  <div className="relative">
+                <div className="relative">
+                  <FormControl>
                     <Input
                       placeholder="Tax ID"
                       disabled={readOnly}
                       {...field}
                     />
-                    <StatusIcon status={taxIdVerified} />
-                  </div>
-                </FormControl>
+                  </FormControl>
+                  <StatusIcon status={taxIdVerified} />
+                </div>
 
                 <FormDescription
                   className={cn(

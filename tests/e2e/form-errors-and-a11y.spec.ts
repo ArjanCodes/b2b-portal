@@ -234,3 +234,25 @@ test("the 2FA setup dialog labels the setup URL and underlines its link", async 
   ).toHaveCSS("text-decoration-line", "underline");
   expect(await findUnnamedControls(page)).toEqual([]);
 });
+
+test("the pages before sign-in have one main landmark and headings that go down one level at a time", async ({
+  page,
+}) => {
+  for (const path of [
+    "/auth/login",
+    "/auth/signup",
+    "/auth/reset-password",
+    "/auth/accept-invitation",
+  ]) {
+    await page.goto(path);
+    await expect(page.getByRole("main"), path).toHaveCount(1);
+    const levels = await page
+      .locator("h1, h2, h3, h4, h5, h6")
+      .evaluateAll((headings) => headings.map((h) => Number(h.tagName[1])));
+    const jumps = levels.filter(
+      (level, i) => i > 0 && level > levels[i - 1] + 1,
+    );
+    expect(jumps, path).toEqual([]);
+  }
+  await expect(page.getByRole("img", { name: "Image" })).toHaveCount(0);
+});

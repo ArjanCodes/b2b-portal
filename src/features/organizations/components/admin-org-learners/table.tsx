@@ -30,6 +30,7 @@ export function Learners(props: {
         <div className="flex flex-wrap items-center gap-2">
           <DataTableSearch
             table={table}
+            label="Filter learners"
             placeholder="Search name or email"
             className="w-full sm:w-[260px]"
           />

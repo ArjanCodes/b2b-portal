@@ -78,7 +78,7 @@ test("hides and disables admin-only controls for a user-role member while keepin
     await expect(page.getByLabel("Business name")).toHaveValue("Acme Learning");
     await expect(page.getByLabel("Business name")).toBeDisabled();
     await expect(page.getByLabel("Billing email")).toBeDisabled();
-    await expect(page.getByPlaceholder("Tax ID")).toBeDisabled();
+    await expect(page.getByLabel("Tax ID")).toBeDisabled();
     await expect(page.getByLabel("Address Line 1")).toBeDisabled();
     await expect(
       page.getByRole("button", { name: "Save changes" }),

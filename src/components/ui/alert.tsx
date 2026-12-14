@@ -34,15 +34,12 @@ function Alert({
   );
 }
 
-function AlertTitle({
-  className,
-  ref,
-  ...props
-}: React.HTMLAttributes<HTMLHeadingElement> & {
-  ref?: React.Ref<HTMLParagraphElement>;
-}) {
+function AlertTitle({ className, ref, ...props }: React.ComponentProps<"p">) {
+  // Not a heading: an alert's title is not part of the page's outline, and a
+  // fixed level breaks it wherever the alert sits. Not a div either: the
+  // alert nudges a div after its icon up for a description-only alert.
   return (
-    <h5
+    <p
       ref={ref}
       className={cn("mb-1 font-medium leading-none tracking-tight", className)}
       {...props}
