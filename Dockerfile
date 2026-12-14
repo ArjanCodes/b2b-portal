@@ -39,8 +39,10 @@ RUN mkdir .next && chown nextjs:nodejs .next
 COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 COPY --chown=nextjs:nodejs prisma ./prisma/
+COPY --chown=nextjs:nodejs start.mts ./
 USER nextjs
 ENV PORT=8080
 ENV HOSTNAME="0.0.0.0"
 EXPOSE $PORT
-CMD ["node", "server.js"]
+# start.mts creates the schema's indexes, then runs server.js.
+CMD ["node", "start.mts"]

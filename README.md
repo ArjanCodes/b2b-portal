@@ -228,8 +228,12 @@ build (`pnpm exec playwright install chromium`); after that it is offline.
 Database (Prisma + MongoDB):
 
 - `pnpm db:generate`: Generate the Prisma client. Required after editing `schema.prisma` or on a fresh clone.
-- `pnpm db:push`: Push the schema to MongoDB.
+- `pnpm db:push`: Push the schema to a local MongoDB. The devserver and production get their indexes on deploy (below).
 - `pnpm db:studio`: Open Prisma Studio.
+
+Indexes reach the devserver and production databases on every deploy, with no manual step. The container runs `start.mts`, which creates the indexes (and collections) from `prisma/indexes.mts` that the database lacks, and only then starts the server. If an index can't be created, for example because existing documents break a unique index, the container exits: the deploy fails, the previous version keeps the traffic, and the new revision's log in Cloud Run says `Could not create the index` with the name of each one.
+
+An index added to `prisma/schema.prisma` goes in `prisma/indexes.mts` too; `prisma/indexes.test.ts` fails when the two differ. To see what a database lacks before a deploy does, uncomment `ensureDatabaseIndexes` in `src/scripts/runner.ts` (a dry run by default).
 
 Tooling:
 

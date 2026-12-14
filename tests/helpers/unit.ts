@@ -1,9 +1,10 @@
 import { randomBytes } from "node:crypto";
-import { type Currency, Prisma } from "@prisma/client";
+import type { Currency, Prisma } from "@prisma/client";
 import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { createEmptySeats } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import db from "@/lib/db";
+import { ensureIndexes, indexes } from "../../prisma/indexes.mts";
 import { cookieJar } from "./next-headers";
 import { fake } from "./unit-fake";
 
@@ -25,29 +26,19 @@ export async function resetDatabase() {
   cookieJar.clear();
 }
 
-async function createUniqueIndexes() {
-  for (const model of Prisma.dmmf.datamodel.models) {
-    const column = (name: string) =>
-      model.fields.find((field) => field.name === name)?.dbName ?? name;
-    const unique = [
-      ...model.fields.filter((f) => f.isUnique).map((f) => [f.name]),
-      ...model.uniqueFields,
-    ];
+// The unique indexes a deploy creates (start.mts), so tests see production's
+// constraints. The other indexes change no behaviour and would only cost
+// time in every test file's database.
+const uniqueIndexes = Object.fromEntries(
+  Object.entries(indexes).map(([collection, specs]) => [
+    collection,
+    specs.filter((spec) => spec.unique),
+  ]),
+);
 
-    if (unique.length === 0) continue;
-
-    await db.$runCommandRaw({
-      createIndexes: model.dbName ?? model.name,
-      indexes: unique.map((fields) => ({
-        key: Object.fromEntries(fields.map((f) => [column(f), 1])),
-        name: fields.join("_"),
-        unique: true,
-      })),
-    });
-  }
-}
-
-beforeAll(createUniqueIndexes);
+beforeAll(async () => {
+  await ensureIndexes((command) => db.$runCommandRaw(command), uniqueIndexes);
+});
 
 beforeEach(resetDatabase);
 

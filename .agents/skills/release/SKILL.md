@@ -76,3 +76,10 @@ Never move or reuse a published tag: production may already run it. Fix
 the cause in a PR, and release the next patch version. A deploy that
 failed leaves the previous version running: say so, and don't retry the
 workflow without the maintainer.
+
+The container creates the schema's MongoDB indexes when it starts
+(`start.mts`, `prisma/indexes.mts`), so a release needs no database step.
+When the deploy job fails because the container didn't start, look in the
+new revision's log in Cloud Run for `Could not create the index`: it
+names each index and why, such as existing documents with the same
+values. Those documents are the maintainer's to fix, not yours.
