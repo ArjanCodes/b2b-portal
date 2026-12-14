@@ -146,6 +146,8 @@ This is a list of features that are implemented and planned to be implemented in
       - [x] Unassign
     - [ ] Orders
       - [x] Place, or preview with `dryRun`
+    - [x] Organization
+      - [x] Read its settings
 
 ## Authentication
 

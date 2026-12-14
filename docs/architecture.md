@@ -113,7 +113,7 @@ flowchart LR
   check the session, the organization, its status and the role.
 - **Public API** (`src/api/index.ts`, mounted by
   `src/app/api/v0/[[...route]]/route.ts`): Hono with OpenAPI. Courses, their
-  seats, learners and orders. Rate limit, then `authMiddleware` (session or
+  seats, learners, orders and the caller's organization. Rate limit, then `authMiddleware` (session or
   `X-APP-ID` and `X-API-KEY`).
 - **Stripe webhook** (`src/app/api/stripe/route.ts`): verifies the
   signature, then hands invoice and customer events to
@@ -130,29 +130,29 @@ flowchart LR
 
 ## Where things live
 
-| Responsibility                                  | Where                                                                                                                    |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
-| Customer pages                                  | `src/app/dashboard`                                                                                                      |
-| Admin pages                                     | `src/app/admin`                                                                                                          |
-| Sign-in, signup, reset, 2FA pages               | `src/app/auth`                                                                                                           |
-| Sessions, passwords, 2FA, API keys, role checks | `src/lib/auth/`, `src/lib/authenticator.ts`                                                                              |
-| Action clients and their checks                 | `src/lib/safe-action.ts`                                                                                                 |
-| Public API app, middleware, OpenAPI             | `src/api/`                                                                                                               |
-| Public API routes                               | `src/features/courses/api.ts`, `src/features/seats/api.ts`, `src/features/learners/api.ts`, `src/features/orders/api.ts` |
-| Stripe webhook                                  | `src/app/api/stripe/route.ts`, `src/features/billing/api.ts`                                                             |
-| Orders and prices                               | `src/features/orders/`                                                                                                   |
-| Invoices, coupons, fulfillment                  | `src/features/billing/`                                                                                                  |
-| Quotes                                          | `src/features/quotes/`                                                                                                   |
-| Seats and Kajabi grants                         | `src/features/seats/`                                                                                                    |
-| Learners                                        | `src/features/learners/`                                                                                                 |
-| Organizations, members, invitations, status     | `src/features/organizations/`                                                                                            |
-| Business events and Teams cards                 | `src/features/events/`                                                                                                   |
-| Admin inbox (what waits for an admin)           | `src/features/inbox/`                                                                                                    |
-| Emails                                          | `src/emails/`, sent with `src/lib/integrations/scaleway.ts`                                                              |
-| Environment and config                          | `src/env.ts`, `src/config.ts`, `instrumentation.ts`                                                                      |
-| Database schema                                 | `prisma/schema.prisma`                                                                                                   |
-| Lint rules for the design                       | `lint/`                                                                                                                  |
-| Fakes, sandbox, models, e2e                     | `tests/fakes/`, `tests/sandbox/`, `tests/models/`, `tests/e2e/`                                                          |
+| Responsibility                                  | Where                                                                                                                                                         |
+| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Customer pages                                  | `src/app/dashboard`                                                                                                                                           |
+| Admin pages                                     | `src/app/admin`                                                                                                                                               |
+| Sign-in, signup, reset, 2FA pages               | `src/app/auth`                                                                                                                                                |
+| Sessions, passwords, 2FA, API keys, role checks | `src/lib/auth/`, `src/lib/authenticator.ts`                                                                                                                   |
+| Action clients and their checks                 | `src/lib/safe-action.ts`                                                                                                                                      |
+| Public API app, middleware, OpenAPI             | `src/api/`                                                                                                                                                    |
+| Public API routes                               | `src/features/courses/api.ts`, `src/features/seats/api.ts`, `src/features/learners/api.ts`, `src/features/orders/api.ts`, `src/features/organizations/api.ts` |
+| Stripe webhook                                  | `src/app/api/stripe/route.ts`, `src/features/billing/api.ts`                                                                                                  |
+| Orders and prices                               | `src/features/orders/`                                                                                                                                        |
+| Invoices, coupons, fulfillment                  | `src/features/billing/`                                                                                                                                       |
+| Quotes                                          | `src/features/quotes/`                                                                                                                                        |
+| Seats and Kajabi grants                         | `src/features/seats/`                                                                                                                                         |
+| Learners                                        | `src/features/learners/`                                                                                                                                      |
+| Organizations, members, invitations, status     | `src/features/organizations/`                                                                                                                                 |
+| Business events and Teams cards                 | `src/features/events/`                                                                                                                                        |
+| Admin inbox (what waits for an admin)           | `src/features/inbox/`                                                                                                                                         |
+| Emails                                          | `src/emails/`, sent with `src/lib/integrations/scaleway.ts`                                                                                                   |
+| Environment and config                          | `src/env.ts`, `src/config.ts`, `instrumentation.ts`                                                                                                           |
+| Database schema                                 | `prisma/schema.prisma`                                                                                                                                        |
+| Lint rules for the design                       | `lint/`                                                                                                                                                       |
+| Fakes, sandbox, models, e2e                     | `tests/fakes/`, `tests/sandbox/`, `tests/models/`, `tests/e2e/`                                                                                               |
 
 ## Flows
 
