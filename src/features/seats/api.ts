@@ -9,7 +9,7 @@ import {
 import { authMiddleware } from "@/api/middleware/v0/auth";
 import type { Env } from "@/api/types";
 import { getCourseById } from "@/features/courses/db";
-import { getLearnerById } from "@/features/learners/db";
+import { getLearnersByIds } from "@/features/learners/db";
 import { assignSeatsToCourse, unassignSeat } from "@/features/seats/core";
 import {
   getSeat,
@@ -36,34 +36,41 @@ const withSeatMetadata = <T extends { metadata: Prisma.JsonValue }>(
   metadata: seat.metadata as Record<string, unknown> | null,
 });
 
-const formatSeatForApi = async (seat: ClassifiedSeat<Seat>) => {
-  if (seat.state === "available") {
+// One learner query for all the seats, whatever their number.
+const formatSeatsForApi = async (seats: ClassifiedSeat<Seat>[]) => {
+  const learnerIds = seats.flatMap((seat) =>
+    seat.state !== "available" && seat.learnerId ? [seat.learnerId] : [],
+  );
+  const learners = new Map(
+    (learnerIds.length ? await getLearnersByIds(learnerIds) : []).map(
+      (learner) => [learner.id, learner],
+    ),
+  );
+
+  return seats.map((seat) => {
+    const learner =
+      seat.state !== "available" && seat.learnerId
+        ? learners.get(seat.learnerId)
+        : undefined;
+
+    if (!learner) {
+      return {
+        id: seat.id,
+        learner: null,
+        assignedAt: null,
+      };
+    }
+
     return {
       id: seat.id,
-      learner: null,
-      assignedAt: null,
+      learner: {
+        id: learner.id,
+        name: learner.name,
+        email: learner.email,
+      },
+      assignedAt: seat.assignedAt,
     };
-  }
-
-  const learner = seat.learnerId ? await getLearnerById(seat.learnerId) : null;
-
-  if (!learner) {
-    return {
-      id: seat.id,
-      learner: null,
-      assignedAt: null,
-    };
-  }
-
-  return {
-    id: seat.id,
-    learner: {
-      id: learner.id,
-      name: learner.name,
-      email: learner.email,
-    },
-    assignedAt: seat.assignedAt,
-  };
+  });
 };
 
 const updateSeatMetadata = async (
@@ -237,7 +244,7 @@ seatsRouter
 
     const dbSeats = await getSeatsForCourse(c.get("organization").id, courseId);
 
-    const seats = await Promise.all(dbSeats.map(formatSeatForApi));
+    const seats = await formatSeatsForApi(dbSeats);
 
     return c.json(seats, 200);
   })
@@ -278,7 +285,9 @@ seatsRouter
       });
     }
 
-    return c.json(await formatSeatForApi(seat), 200);
+    const [formatted] = await formatSeatsForApi([seat]);
+
+    return c.json(formatted, 200);
   })
   .openapi(updateRoute, async (c) => {
     const { id, seatId } = c.req.valid("param");

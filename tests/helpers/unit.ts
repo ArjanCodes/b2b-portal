@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 import { type Currency, Prisma } from "@prisma/client";
-import { afterAll, beforeAll, beforeEach } from "vitest";
+import { afterAll, beforeAll, beforeEach, vi } from "vitest";
 import { createEmptySeats } from "@/features/seats/db";
 import { auth } from "@/lib/authenticator";
 import db from "@/lib/db";
@@ -208,4 +208,26 @@ export function kajabiOffersOf(email: string) {
   const contact = fake.kajabi.findContactByEmail(email);
 
   return contact ? fake.kajabi.offersForContact(contact.id) : [];
+}
+
+const readMethods = [
+  "findMany",
+  "findFirst",
+  "findFirstOrThrow",
+  "findUnique",
+  "findUniqueOrThrow",
+] as const;
+
+/**
+ * Runs `action` and returns how many times it read learners from the
+ * database, so a test can tell one lookup for all rows from one per row.
+ */
+export async function countLearnerReads(action: () => Promise<unknown>) {
+  const spies = readMethods.map((method) => vi.spyOn(db.learner, method));
+  try {
+    await action();
+    return spies.reduce((sum, spy) => sum + spy.mock.calls.length, 0);
+  } finally {
+    for (const spy of spies) spy.mockRestore();
+  }
 }

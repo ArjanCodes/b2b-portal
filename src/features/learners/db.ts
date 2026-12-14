@@ -46,6 +46,16 @@ export const getLearnersByIds = async (ids: string[]) => {
   });
 };
 
+export const getLearnersByEmails = async (
+  emails: string[],
+  organizationId: string,
+) => {
+  return db.learner.findMany({
+    where: { organizationId, email: { in: emails } },
+    select: { email: true },
+  });
+};
+
 export const getLearnerByEmail = async (
   email: string,
   organizationId: string,

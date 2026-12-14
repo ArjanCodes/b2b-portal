@@ -12,6 +12,7 @@ import {
   deleteLearnerById,
   getLearnerByEmail,
   getLearnerById,
+  getLearnersByEmails,
   updateLearnerById,
 } from "@/features/learners/db";
 import {
@@ -44,11 +45,16 @@ async function createNewLearners(
   learners: Parameters<typeof categorizeLearnersByCourse>[0],
   organizationId: string,
 ) {
-  const existingLearners = await Promise.all(
-    learners.map((learner) => getLearnerByEmail(learner.email, organizationId)),
+  const existingEmails = new Set(
+    (
+      await getLearnersByEmails(
+        learners.map((learner) => learner.email),
+        organizationId,
+      )
+    ).map((learner) => learner.email),
   );
   const newLearnerData = learners.filter(
-    (_, index) => !existingLearners[index],
+    (learner) => !existingEmails.has(learner.email),
   );
 
   if (newLearnerData.length === 0) {
