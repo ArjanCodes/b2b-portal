@@ -119,8 +119,10 @@ What this repo adds to the `guidelines` skill.
 - **Customer data:** the repo is private, the data is not ours. No real
   organization or learner names, email addresses or invoice details in
   issues and PRs: use the sandbox's personas.
-- **No roadmap files:** this repo has no `docs/roadmap.md` or
-  `docs/decisions.md`. The order of the work is in the issues.
+- **Roadmap:** `docs/roadmap.md` is the order of the work, and
+  `docs/decisions.md` holds the reasons for it ("Tracking work in GitHub
+  issues" in `guidelines`). The MCP server it names lives in its own
+  repo, `ArjanCodes/b2b-portal-mcp`.
 - **Merging:** `main` has no required status checks (branch protection
   needs a paid plan for this private repo), so never use `gh pr merge
   --auto`: it merges before CI ends. Wait for every check, then merge.
