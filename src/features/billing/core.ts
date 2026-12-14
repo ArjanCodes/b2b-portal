@@ -33,6 +33,7 @@ import { getCourseByStripeId } from "@/features/courses/db";
 import { retrieveProduct } from "@/features/courses/stripe";
 import { recordEvent } from "@/features/events/core";
 import { createMissingSeatsForCourse } from "@/features/seats/db";
+import { assignOrderLearners } from "@/features/seats/order-learners";
 import { parseDurationDays } from "@/features/seats/term";
 import { DomainError } from "@/lib/errors";
 import { bestEffort } from "@/lib/helpers/best-effort";
@@ -289,15 +290,21 @@ export async function constructInvoice(params: {
   return await createInvoiceWithLineItems(invoiceData, price, quantity);
 }
 
+/** Whether a placed order's invoice is sent right away, not left for review. */
+export function finalizesAutomatically(
+  organization: Pick<Organization, "invoiceFinalizationPolicy">,
+) {
+  return (
+    config.featureFlags.automaticallyFinalizeInvoice &&
+    organization.invoiceFinalizationPolicy === "AUTOMATIC"
+  );
+}
+
 export async function finalizeAndSendInvoiceIfNeeded(
   invoice: Stripe.Invoice,
   organization: Organization,
 ) {
-  const shouldAutoFinalize =
-    config.featureFlags.automaticallyFinalizeInvoice &&
-    organization.invoiceFinalizationPolicy === "AUTOMATIC";
-
-  if (!shouldAutoFinalize) {
+  if (!finalizesAutomatically(organization)) {
     return;
   }
 
@@ -474,6 +481,8 @@ export async function fulfillInvoiceSeats(
       `Invoice ${invoice.id} lines ${heldLines.join(", ")} are being fulfilled by another delivery`,
     );
   }
+
+  await assignOrderLearners(key);
 
   const markerClaimedAt = await claimInvoiceFulfilledMarker(key);
   if (!markerClaimedAt) {

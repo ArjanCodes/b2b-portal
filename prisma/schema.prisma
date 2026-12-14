@@ -277,6 +277,26 @@ model InvoiceLineFulfillment {
   @@map("invoice_line_fulfillments")
 }
 
+/// The learners an order asked to assign its seats to, written when the order
+/// is placed and read when the invoice's seats are created.
+///
+/// The learner at position `i` of `learnerIds` gets the `i`-th seat of the
+/// invoice for the course, by seat id. That fixed pairing is what keeps a
+/// redelivered or concurrent fulfillment from giving one learner two seats:
+/// every delivery claims the same seat for the same learner, and a seat claim
+/// is one conditional write. No relation fields, like the ledger above.
+model InvoiceSeatAssignment {
+  id              String   @id @default(auto()) @map("_id") @db.ObjectId
+  organizationId  String   @db.ObjectId
+  stripeInvoiceId String
+  courseId        String   @db.ObjectId
+  learnerIds      String[] @db.ObjectId
+  createdAt       DateTime @default(now())
+
+  @@unique([organizationId, stripeInvoiceId])
+  @@map("invoice_seat_assignments")
+}
+
 enum EventType {
   account_created
   account_activated

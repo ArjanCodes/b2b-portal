@@ -231,6 +231,32 @@ export const createMissingSeatsForCourse = async (
   return missing;
 };
 
+type InvoiceKey = { organizationId: string; stripeInvoiceId: string };
+
+export const createInvoiceSeatAssignment = async (
+  data: InvoiceKey & { courseId: string; learnerIds: string[] },
+) => {
+  await db.invoiceSeatAssignment.create({ data });
+};
+
+export const getInvoiceSeatAssignment = async (key: InvoiceKey) => {
+  return db.invoiceSeatAssignment.findUnique({
+    where: { organizationId_stripeInvoiceId: key },
+  });
+};
+
+/** The invoice's seats for a course, in the fixed order learners pair with. */
+export const getInvoiceSeatsForCourse = async (
+  key: InvoiceKey,
+  courseId: string,
+) => {
+  return db.seat.findMany({
+    where: { ...key, courseId },
+    orderBy: { id: "asc" },
+    select: { id: true, learnerId: true },
+  });
+};
+
 export const deleteUnclaimedSeatsByIds = async (ids: string[]) => {
   return db.seat.deleteMany({
     where: { id: { in: ids }, learnerId: null, assignedAt: null },

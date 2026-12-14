@@ -37,6 +37,18 @@ export const OrderCreateSchema = z
       .string()
       .optional()
       .openapi({ description: "A promotion code.", example: "SPRING25" }),
+    learnerIds: z
+      .array(z.string().regex(OBJECT_ID, { error: "Must be a learner id" }))
+      .max(100)
+      .refine((ids) => new Set(ids).size === ids.length, {
+        error: "A learner can be given only once",
+      })
+      .default([])
+      .openapi({
+        description:
+          "Learners of your organization to assign the seats to, at most one per seat, once the seats exist. A dry run checks them too.",
+        example: ["5f9f1b3b4f3c4b001f3c4b01"],
+      }),
     dryRun: z.boolean().default(false).openapi({
       description:
         "Preview the order without placing it: nothing is created or charged.",
@@ -80,6 +92,23 @@ export const OrderSchema = z
       amount: AmountSchema,
     }),
     total: AmountSchema,
+    learnerIds: z.array(z.string()).openapi({
+      description: "The learners the seats will be assigned to.",
+    }),
+    warnings: z
+      .array(
+        z.object({
+          code: z.enum([
+            "seats_wait_for_finalization",
+            "seats_wait_for_payment",
+          ]),
+          message: z.string(),
+        }),
+      )
+      .openapi({
+        description:
+          "Why the seats, and the learners' assignments, don't follow right away: the invoice waits for review, or your organization's seat access policy waits for payment.",
+      }),
     invoice: z
       .object({
         id: z.string().openapi({ example: "in_1QxYz" }),

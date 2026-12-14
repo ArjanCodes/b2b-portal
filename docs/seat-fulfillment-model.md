@@ -17,6 +17,7 @@ TLC needs a Java runtime on every developer machine and in CI. The state spaces 
 - `ensureInvoiceFulfillment` and the organization and policy lookups are left out. They write nothing a later step reads, except the ledger row, which always exists before a marker claim.
 - A Kajabi grant is modeled as `ok`, `rejected`, `thrown`, or `appliedButLost` (Kajabi applied it, the response was lost). `grantOffer` turns a thrown fetch into `{ success: false }`, so `rejected` and `thrown` differ only where the code treats them differently.
 - Stripe retries are bounded to two or three attempts and one fault per run. "Stripe stops redelivering" means it got a 2xx or ran out of attempts.
+- The learners an API order names (`order-learners-*` scenarios, issue #431) are written before the invoice is finalized, so every delivery reads them. Their seat claim (`claimSeatById` on the learner's paired seat, then the re-read when it fails) is one step: nothing releases that seat in between. A grant that fails or whose response is lost counts as failed, and the delivery answers 400. Nobody else assigns the invoice's seats in these scenarios; the code skips a learner whose seat went to someone else.
 
 ## Invoice line claim lifecycle
 

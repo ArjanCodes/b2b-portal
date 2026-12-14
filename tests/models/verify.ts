@@ -153,6 +153,24 @@ const cases: Case[] = [
       OneEmailPerLine: replays.i109email,
     },
   }),
+  fulfillmentCase("order-learners-retry", {
+    current: {},
+    "pre-8742afc": { NoExtraSeats: replays.i109 },
+  }),
+  fulfillmentCase("order-learners-crash", {
+    current: {},
+    "pre-8742afc": {
+      NoExtraSeats: replays.i109,
+      OneEmailPerLine: replays.i109email,
+    },
+  }),
+  fulfillmentCase("order-learners-overlapping", {
+    current: {},
+    "pre-8742afc": {
+      NoExtraSeats: replays.i109,
+      OneEmailPerLine: replays.i109email,
+    },
+  }),
   fulfillmentCase("same-course-lines", {
     current: {
       PaidSeatsMinted: findings.sameCourseLines,

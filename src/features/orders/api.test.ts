@@ -1,11 +1,18 @@
 import type { Course, Organization } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { app } from "@/api";
+import { fulfillInvoiceSeats } from "@/features/billing/core";
+import { retrieveInvoice } from "@/features/billing/stripe";
+import { upsertLearner } from "@/features/learners/db";
 import {
   db,
   fake,
+  kajabiOffersOf,
+  seedEmptySeats,
+  seedGrantableCourse,
   seedOrganization,
   seedPricedCourse,
+  seedUser,
   signInAsMember,
 } from "../../../tests/helpers/unit";
 
@@ -54,6 +61,14 @@ describe("POST /orders", () => {
       subtotal: 2_598_000,
       tax: { type: "exclusive", pct: 19, amount: 493_620 },
       total: 3_091_620,
+      learnerIds: [],
+      warnings: [
+        {
+          code: "seats_wait_for_finalization",
+          message:
+            "The seats are created once the invoice is finalized after review.",
+        },
+      ],
       invoice: null,
     });
     expect(invoicesOf(organization)).toEqual([]);
@@ -165,5 +180,145 @@ describe("POST /orders", () => {
 
     expect(res.status).toBe(401);
     expect(fake.stripe.listInvoices()).toEqual([]);
+  });
+});
+
+describe("POST /orders with learners", () => {
+  let organization: Organization;
+
+  const seedLearner = (name: string, organizationId = organization.id) =>
+    upsertLearner({
+      name,
+      email: `${name.toLowerCase()}@example.com`,
+      organizationId,
+    });
+
+  const signIn = async (data: Partial<Organization> = {}) => {
+    ({ organization } = await signInInGermany(data));
+  };
+
+  it("assigns the learners once the invoice's seats are created", async () => {
+    const grantable = await seedGrantableCourse();
+    course = grantable.course;
+    await signIn({ invoiceFinalizationPolicy: "AUTOMATIC" });
+    await seedUser({ organizationId: organization.id, role: "ADMIN" });
+    const [ann, bob] = [await seedLearner("Ann"), await seedLearner("Bob")];
+
+    const res = await order({ learnerIds: [ann.id, bob.id] });
+
+    const body = await res.json();
+    expect(body).toMatchObject({
+      learnerIds: [ann.id, bob.id],
+      warnings: [],
+      invoice: { status: "open" },
+    });
+
+    await fulfillInvoiceSeats(
+      await retrieveInvoice(body.invoice.id),
+      organization,
+    );
+
+    expect(
+      (
+        await db.seat.findMany({
+          where: { stripeInvoiceId: body.invoice.id },
+          orderBy: { id: "asc" },
+        })
+      ).map((seat) => seat.learnerId),
+    ).toEqual([ann.id, bob.id, null]);
+    expect(kajabiOffersOf(bob.email)).toEqual([grantable.offerId]);
+  });
+
+  it.each([
+    [
+      "for review",
+      { invoiceFinalizationPolicy: "MANUAL" },
+      "seats_wait_for_finalization",
+      "The seats are created, and the learners assigned, once the invoice is finalized after review.",
+    ],
+    [
+      "for payment",
+      {
+        invoiceFinalizationPolicy: "AUTOMATIC",
+        seatAccessPolicy: "PAYMENT_RECEIVED",
+      },
+      "seats_wait_for_payment",
+      "The seats are created, and the learners assigned, once the invoice is paid.",
+    ],
+  ] as const)(
+    "warns that the assignments wait %s, in a dry run too",
+    async (_, policies, code, message) => {
+      await signIn(policies);
+      const ann = await seedLearner("Ann");
+
+      for (const dryRun of [true, false]) {
+        const res = await order({ learnerIds: [ann.id], dryRun });
+
+        expect(await res.json()).toMatchObject({
+          learnerIds: [ann.id],
+          warnings: [{ code, message }],
+        });
+      }
+    },
+  );
+
+  it.each([
+    [
+      "more learners than seats",
+      async () => [
+        (await seedLearner("Ann")).id,
+        (await seedLearner("Bob")).id,
+        (await seedLearner("Cid")).id,
+        (await seedLearner("Dee")).id,
+      ],
+      "4 learners given for 3 seats",
+    ],
+    [
+      "an unknown learner",
+      async () => ["5f9f1b3b4f3c4b001f3c4b01"],
+      "Unknown learners: 5f9f1b3b4f3c4b001f3c4b01",
+    ],
+    [
+      "another organization's learner",
+      async () => {
+        const other = await seedOrganization();
+        const learner = await seedLearner("Eve", other.id);
+        return [learner.id];
+      },
+      "Unknown learners:",
+    ],
+    [
+      "a learner who already holds a seat for the course",
+      async () => {
+        const ann = await seedLearner("Ann");
+        const [seat] = await seedEmptySeats(organization.id, course.id, 1);
+        await db.seat.update({
+          where: { id: seat.id },
+          data: { learnerId: ann.id, assignedAt: new Date() },
+        });
+        return [ann.id];
+      },
+      "Learners already holding a seat for this course:",
+    ],
+  ])("refuses %s and places nothing", async (_, learnerIds, message) => {
+    await signIn();
+
+    const res = await order({ learnerIds: await learnerIds() });
+
+    expect(res.status).toBe(400);
+    expect((await res.json()).message).toContain(message);
+    expect(invoicesOf(organization)).toEqual([]);
+  });
+
+  it("refuses a learner given twice", async () => {
+    await signIn();
+    const ann = await seedLearner("Ann");
+
+    const res = await order({ learnerIds: [ann.id, ann.id] });
+
+    expect(res.status).toBe(400);
+    expect(await res.json()).toMatchObject({
+      fields: { learnerIds: "A learner can be given only once" },
+    });
   });
 });
