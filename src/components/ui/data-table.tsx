@@ -272,17 +272,21 @@ export function DataTable<TData extends RowData>({
 
 export function DataTableSearch<TData extends RowData>({
   table,
+  label,
   placeholder = "Filter...",
   className,
   disabled,
 }: {
   table: DataTableInstance<TData>;
+  /** The accessible name: the placeholder disappears once someone types. */
+  label: string;
   placeholder?: string;
   className?: string;
   disabled?: boolean;
 }) {
   return (
     <Input
+      aria-label={label}
       placeholder={placeholder}
       value={table.atoms.globalFilter.get() ?? ""}
       onChange={(event) =>

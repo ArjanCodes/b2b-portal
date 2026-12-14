@@ -39,6 +39,7 @@ export function SeatsTable({ data, courseName }: Props) {
       toolbar={(table) => (
         <div className="flex items-center">
           <Input
+            aria-label="Filter seats by email"
             placeholder="Filter emails..."
             value={(table.getColumn("email")?.getFilterValue() as string) ?? ""}
             onChange={(event) =>

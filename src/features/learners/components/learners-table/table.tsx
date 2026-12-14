@@ -34,6 +34,7 @@ export function LearnersTable({ data }: { data: Learner[] }) {
           {data.length ? (
             <DataTableSearch
               table={table}
+              label="Filter learners"
               placeholder="Filter by name or email..."
             />
           ) : null}

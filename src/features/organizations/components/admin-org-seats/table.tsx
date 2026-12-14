@@ -59,6 +59,7 @@ const Toolbar = (props: {
       action={
         <DataTableSearch
           table={table}
+          label="Filter seats"
           placeholder="Search learner or email"
           className="w-full max-w-none sm:w-[260px]"
         />
