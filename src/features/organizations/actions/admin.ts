@@ -35,6 +35,7 @@ import {
 } from "@/features/organizations/db";
 import { createAndSendInvitation } from "@/features/organizations/invitations";
 import {
+  activateOrganizationsAndInviteAdminsSchema,
   addOrganizationSchema,
   adminCurrencySwitchBlockerSchema,
   adminReinviteUserSchema,
@@ -45,7 +46,6 @@ import {
   createUserSchema,
   deleteOrganizationSchema,
   deleteUserSchema,
-  sendPasswordResetSchema,
   updateOrganizationStatusSchema,
 } from "@/features/organizations/schema";
 import { transitionOrganizationStatus } from "@/features/organizations/status";
@@ -554,8 +554,8 @@ export const adminUpdateUserAction = sysAdminActionClient
     return { invitationResent: true };
   });
 
-export const sendPasswordResetAction = sysAdminActionClient
-  .inputSchema(sendPasswordResetSchema)
+export const activateOrganizationsAndInviteAdminsAction = sysAdminActionClient
+  .inputSchema(activateOrganizationsAndInviteAdminsSchema)
   .action(async ({ parsedInput }) => {
     const { users } = parsedInput;
     for (const u of users) {
@@ -567,7 +567,7 @@ export const sendPasswordResetAction = sysAdminActionClient
           : null;
 
       if (!user) {
-        logger.error(`User not found for organization: ${u.organizationId}`);
+        logger.error(`Admin not found for organization: ${u.organizationId}`);
         throw new ActionError("User not found");
       }
 
@@ -577,12 +577,12 @@ export const sendPasswordResetAction = sysAdminActionClient
       });
       logger.info(`Organization activated: ${user.organizationId}`);
 
-      logger.info(`Generating password reset token for user: ${user.id}`);
-      const passwordResetToken = await generateNewAccountResetToken(user.id);
+      logger.info(`Generating account activation token for admin: ${user.id}`);
+      const activationToken = await generateNewAccountResetToken(user.id);
 
       const emailHtml = await render(
         ExistingCustomerInviteMail({
-          resetPasswordUrl: `${config.url}/auth/activate-account/${passwordResetToken}`,
+          resetPasswordUrl: `${config.url}/auth/activate-account/${activationToken}`,
         }),
       );
 
@@ -591,5 +591,8 @@ export const sendPasswordResetAction = sysAdminActionClient
         subject: "Join ArjanCodes Business",
         html: emailHtml,
       });
+      logger.info(
+        `Invitation sent to the admin of organization: ${user.organizationId}`,
+      );
     }
   });

@@ -6,6 +6,7 @@ import {
 } from "@prisma/client";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import {
+  activateOrganizationsAndInviteAdminsAction,
   adminCurrencySwitchBlockerAction,
   adminReinviteUserAction,
   adminSendPasswordResetLinkAction,
@@ -16,7 +17,6 @@ import {
   createUserAction,
   deleteOrganizationAction,
   deleteUserAction,
-  sendPasswordResetAction,
   updateOrganizationStatusAction,
 } from "@/features/organizations/actions/admin";
 import {
@@ -719,9 +719,9 @@ describe("customer admins", () => {
         }),
     ],
     [
-      "sendPasswordResetAction",
+      "activateOrganizationsAndInviteAdminsAction",
       async () =>
-        sendPasswordResetAction({
+        activateOrganizationsAndInviteAdminsAction({
           users: [
             {
               organizationId: organization.id,
