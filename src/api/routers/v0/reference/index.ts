@@ -22,7 +22,7 @@ referenceRouter.get(
     metaData: {
       title: "ArjanCodes Business API Reference",
       description:
-        "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses and seats. This API is designed to be used by authenticated users who have access to an organization's data.",
+        "The ArjanCodes Business API provides access to a variety of resources for managing your organization's courses, seats and orders. This API is designed to be used by authenticated users who have access to an organization's data.",
     },
   }),
 );

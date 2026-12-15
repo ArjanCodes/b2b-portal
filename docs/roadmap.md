@@ -6,19 +6,7 @@ changes to it, are in [decisions.md](decisions.md).
 
 ## Next
 
-- [ ] **Complete the public API.** (#429) The API (`/api/v0`) covers courses,
-      seats and learners, but not what a customer does in the dashboard
-      around money. Above all, add ordering course seats: one endpoint
-      that takes what the order page takes (a course, a number of seats,
-      a reference and a promo code) and either previews the order
-      (`dryRun`: lines, prices in the organization's currency, tax and
-      discount) or places it, returning the invoice id and its payment
-      link. It may take the
-      learners to assign once the seats exist, with a warning when the
-      organization's seat access policy means they won't be assigned
-      right away. Then read access to orders and invoices, quotes and
-      their acceptance, and the organization itself, so a client can
-      follow an order to its seats.
+- [x] **Complete the public API.** (#429) #437, #438, #439, #440, #441, #442.
 - [ ] **Complete the MCP server.** `ArjanCodes/b2b-portal-mcp` can list
       courses, read a course's seats and assign seats. Give an assistant
       everything the API can do: preview and place orders (always
