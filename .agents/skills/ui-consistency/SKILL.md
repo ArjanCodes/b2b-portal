@@ -5,43 +5,39 @@ description: Keep one consistent look in the UI — shared controls, theme colou
 
 # UI consistency
 
-The `housekeeping` skill sends here (question 8) when a change touches
-what a person sees. Compare the change with the nearest thing of the same
-kind: another menu, dialog, row or button.
+Compare the change with the nearest thing of the same kind: another menu,
+dialog, row or button.
 
 ## The questions
 
-- **A control that exists already:** does the new code style again what a
-  shared control or class does? Use that.
-- **Colours:** a variable or token of the theme, never a colour written
-  out in a rule. A shadow is a colour too.
-- **The same kind of thing, the same values:** corner radius, font size
-  and weight, padding and gaps, shadow, how long a transition takes, icon
-  size. The value most used for that kind of thing is the standard, and a
-  value of its own (0.15s beside 0.12s) needs a reason.
+- **Controls:** where a shared control or class does the job, use it;
+  do not style the same thing again.
+- **Colours:** use a theme variable or token, never a colour written out
+  in a rule. A shadow is a colour too.
+- **Values:** the same kind of thing uses the same corner radius, font
+  size and weight, padding and gaps, shadow, transition time and icon
+  size. The value used most for that kind is the standard. A different
+  value (0.15s beside 0.12s) needs a reason.
 - **States:** hover, keyboard focus, disabled and selected, as its
   neighbours have them.
 - **Motion:** the same kind of thing appears and leaves the same way, in
   the same time.
-- **Waiting:** something that's usually quick doesn't flash a spinner;
-  something that takes long says what it's waiting for, never just
-  "Working…".
-- **Both themes:** does it read in light and in dark? A value that only
-  suits one of them is a variable missing.
-- **Words:** labels in sentence case, "…" as one character, and the same
-  word for the same thing everywhere.
-- **Errors:** a message says what couldn't be done, then why.
+- **Waiting:** an action that usually takes under a second shows no
+  spinner. A long one says what it waits for, never only "Working…".
+- **Themes:** it reads in light and in dark. A value that suits only one
+  theme is a missing variable.
+- **Words:** labels in sentence case, "…" as one character, and one word
+  for one thing everywhere.
+- **Errors:** a message says what could not be done, then why.
 
-A diff shows values, not how they look together. When the change is about
-looks, look at it, in both themes.
+A diff shows values, not looks: look at a visual change in both themes.
 
 ## In a full pass
 
-Count what the stylesheets and components use (font sizes and weights,
-radii, shadows, transitions, icon sizes, colours written out) and read the
-tail of each list, where the odd ones are. Look at where a value is used
-before calling it stray: some are meant (a round avatar). The stray ones
-go in one issue together. Moving a whole kind of value to a shared
-variable, or anything that changes how a screen looks at a glance, gets an
-issue of its own. Issues follow "Filing issues" in the `housekeeping`
-skill.
+`sh .agents/skills/ui-consistency/ui-values.sh` counts each value per
+kind, most used first. Read the end of each list, where the odd ones
+are. Before you call a value stray, look where it is used: some are
+meant (a round avatar). Put the stray ones in one issue. Moving a whole
+kind of value to a shared variable, or a change to how a screen looks at
+a glance, gets its own issue. Issues follow "Filing issues" in the
+`housekeeping` skill.
