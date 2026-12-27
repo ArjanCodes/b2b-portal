@@ -73,6 +73,7 @@ let passwordLib: typeof import("@/lib/auth/password");
 let rsc: typeof import("@/lib/auth/rsc");
 let safeAction: typeof import("@/lib/safe-action");
 let sessionLib: typeof import("@/lib/auth/session");
+let auth: typeof import("@/lib/authenticator").auth;
 let apiAuth: typeof import("@/api/middleware/v0/auth");
 let loggerError: MockInstance<
   typeof import("@/lib/helpers/logger").logger.error
@@ -93,6 +94,7 @@ beforeAll(async () => {
   rsc = await import("@/lib/auth/rsc");
   safeAction = await import("@/lib/safe-action");
   sessionLib = await import("@/lib/auth/session");
+  auth = (await import("@/lib/authenticator")).auth;
   apiAuth = await import("@/api/middleware/v0/auth");
   const { logger } = await import("@/lib/helpers/logger");
   loggerError = vi
@@ -324,15 +326,11 @@ describe("2FA session lifecycle and lockout prevention", () => {
 
     await assertAllGatesAllow(targetOrg.id);
 
-    const legacySession = await db.session.create({
-      data: {
-        userId: targetUser.id,
-        expiresAt: new Date(Date.now() + 60_000),
-        impersonatedBy: sysAdmin.id,
-        twoFactorVerified: false,
-      },
+    const { token: legacyToken } = await auth.createSession(targetUser.id, {
+      impersonatedBy: sysAdmin.id,
+      twoFactorVerified: false,
     });
-    cookieJar.set("auth_session", legacySession.id);
+    cookieJar.set("auth_session", legacyToken);
 
     await assertAllGatesAllow(targetOrg.id);
   });
@@ -410,8 +408,8 @@ describe("2FA session lifecycle and lockout prevention", () => {
       authActions.loginAction({ email: user.email, password: TEST_PASSWORD }),
     ).rejects.toThrow(new RedirectSignal("/auth/login/2fa"));
 
-    const pendingSessionId = cookieJar.get("auth_session");
-    expect(pendingSessionId).toBeTruthy();
+    const pendingSessionToken = cookieJar.get("auth_session");
+    if (!pendingSessionToken) throw new Error("Expected a pending session");
 
     await expect(authActions.logoutAction()).rejects.toThrow(
       new RedirectSignal("/auth/login"),
@@ -419,7 +417,7 @@ describe("2FA session lifecycle and lockout prevention", () => {
 
     expect(cookieJar.get("auth_session")).toBeUndefined();
     const deleted = await db.session.findUnique({
-      where: { id: pendingSessionId },
+      where: { id: sha256Hex(pendingSessionToken) },
     });
     expect(deleted).toBeNull();
   });

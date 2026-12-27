@@ -6,7 +6,7 @@ import {
 import type { Adapter } from "./adapter";
 import type { Cookie, CookieAttributes } from "./cookie";
 import { CookieController } from "./cookie";
-import { generateIdFromEntropySize } from "./crypto";
+import { generateIdFromEntropySize, sha256Hex } from "./crypto";
 import type {
   RegisteredAuthenticator,
   RegisteredDatabaseSessionAttributes,
@@ -121,11 +121,12 @@ export class Authenticator<
     return sessions;
   }
 
+  // The cookie carries the token; only its hash, the session id, is stored.
   public async validateSession(
-    sessionId: string,
+    token: string,
   ): Promise<{ user: User; session: Session } | { user: null; session: null }> {
     const [databaseSession, databaseUser] =
-      await this.adapter.getSessionAndUser(sessionId);
+      await this.adapter.getSessionAndUser(sessionIdFromToken(token));
     if (!databaseSession) {
       return { session: null, user: null };
     }
@@ -168,11 +169,9 @@ export class Authenticator<
   public async createSession(
     userId: UserId,
     attributes: RegisteredDatabaseSessionAttributes,
-    options?: {
-      sessionId?: string;
-    },
-  ): Promise<Session> {
-    const sessionId = options?.sessionId ?? generateIdFromEntropySize(25);
+  ): Promise<{ session: Session; token: string }> {
+    const token = generateIdFromEntropySize(25);
+    const sessionId = sessionIdFromToken(token);
     const sessionExpiresAt = createDate(this.sessionExpiresIn);
     await this.adapter.setSession({
       id: sessionId,
@@ -188,7 +187,7 @@ export class Authenticator<
       expiresAt: sessionExpiresAt,
       ...this.getSessionAttributes(attributes),
     };
-    return session;
+    return { session, token };
   }
 
   public async updateLastActive(userId: UserId): Promise<void> {
@@ -230,6 +229,10 @@ export class Authenticator<
   public createBlankSessionCookie(): Cookie {
     return this.sessionCookieController.createBlankCookie();
   }
+}
+
+function sessionIdFromToken(token: string): string {
+  return sha256Hex(token);
 }
 
 export interface SessionCookieOptions {

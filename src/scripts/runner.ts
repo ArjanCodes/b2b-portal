@@ -36,6 +36,7 @@ console.log(
   // const { migrateOrganizationStatus } = await import("./migrate-organization-status"); await migrateOrganizationStatus(true);
   // const { recordStripeTax } = await import("./record-stripe-tax"); await recordStripeTax();
   // const { ensureDatabaseIndexes } = await import("./ensure-indexes"); await ensureDatabaseIndexes(true);
+  // const { endLegacySessions } = await import("./end-legacy-sessions"); await endLegacySessions(true);
   // const { backdateSeatExpiry } = await import("./backdate-seat-expiry"); await backdateSeatExpiry("<seatId>");
 
   process.exit(0);

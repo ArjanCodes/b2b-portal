@@ -36,21 +36,24 @@ import {
 import { prisma } from "./db";
 
 /**
- * The app's own session defaults, read off an `Authenticator` instead of being
- * copied here. `src/lib/authenticator` (the configured instance) cannot be
- * imported: it pulls in the app's database client and env parsing. Its
- * constructor arguments can be, though, and it overrides neither the cookie
- * name nor the session lifetime, so a throwaway instance reports both. The
- * constructor only stores the adapter, so it is never called.
+ * The app's own session defaults and session creation, through an
+ * `Authenticator` instead of being copied here. `src/lib/authenticator` (the
+ * configured instance) and `DatabaseAdapter` cannot be imported: they pull in
+ * the app's database client and env parsing. The configured instance
+ * overrides neither the cookie name nor the session lifetime, so this one
+ * matches it; its adapter only writes the session row, as `createSession`
+ * needs nothing else.
  */
-const referenceAuth = new Authenticator({} as Adapter);
+const referenceAuth = new Authenticator({
+  setSession: async ({ id, userId, expiresAt, attributes }) => {
+    await prisma.session.create({
+      data: { id, userId, expiresAt, ...attributes },
+    });
+  },
+} as Pick<Adapter, "setSession"> as Adapter);
 
 /** Name of the app's session cookie (`auth_session`). */
 export const SESSION_COOKIE_NAME = referenceAuth.sessionCookieName;
-
-/** How long a session lives (30 days), as the app itself computes it. */
-const SESSION_TTL_MS =
-  (referenceAuth.createSessionCookie("probe").attributes.maxAge ?? 0) * 1000;
 
 /** Password given to every seeded admin unless a spec asks for another one. */
 export const DEFAULT_ADMIN_PASSWORD = "Sandbox-Passw0rd!";
@@ -129,11 +132,11 @@ export type SeededOrganization = SeededSession & {
 };
 
 export type SeededSession = {
-  /** Id of the session row; also the value carried by the session cookie. */
+  /** Id of the session row: the hash of the token the cookie carries. */
   sessionId: string;
   /** Pass to `context.addCookies([seeded.sessionCookie])` in browser specs. */
   sessionCookie: SessionCookie;
-  /** `auth_session=<id>`; pass as the `cookie` header from a request context. */
+  /** `auth_session=<token>`; pass as the `cookie` header from a request context. */
   cookieHeader: string;
 };
 
@@ -142,19 +145,15 @@ export async function seedSession(
   userId: string,
   options?: { twoFactorVerified?: boolean },
 ): Promise<SeededSession> {
-  const session = await prisma.session.create({
-    data: {
-      userId,
-      expiresAt: new Date(Date.now() + SESSION_TTL_MS),
-      twoFactorVerified: options?.twoFactorVerified ?? false,
-    },
+  const { session, token } = await referenceAuth.createSession(userId, {
+    twoFactorVerified: options?.twoFactorVerified ?? false,
   });
 
   return {
     sessionId: session.id,
     sessionCookie: {
       name: SESSION_COOKIE_NAME,
-      value: session.id,
+      value: token,
       domain: new URL(BASE_URL).hostname,
       path: "/",
       httpOnly: true,
@@ -163,7 +162,7 @@ export async function seedSession(
       secure: false,
       sameSite: "Lax",
     },
-    cookieHeader: `${SESSION_COOKIE_NAME}=${session.id}`,
+    cookieHeader: `${SESSION_COOKIE_NAME}=${token}`,
   };
 }
 

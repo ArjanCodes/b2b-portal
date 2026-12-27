@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from "vitest";
+import { sha256Hex } from "@/lib/auth/crypto";
 import { generateTOTP } from "@/lib/auth/totp";
 
 class RedirectSignal extends Error {
@@ -143,9 +144,9 @@ async function login(email: string) {
   await expect(
     authActions.loginAction({ email, password: TEST_PASSWORD }),
   ).rejects.toThrow(new RedirectSignal("/auth/login/2fa"));
-  const sessionId = cookieJar.get("auth_session");
-  if (!sessionId) throw new Error("Expected a pending session");
-  return sessionId;
+  const sessionToken = cookieJar.get("auth_session");
+  if (!sessionToken) throw new Error("Expected a pending session");
+  return sessionToken;
 }
 
 async function guessWrong(secret: string, times: number) {
@@ -157,9 +158,9 @@ async function guessWrong(secret: string, times: number) {
   }
 }
 
-async function isVerified(sessionId: string) {
+async function isVerified(sessionToken: string) {
   const session = await db.session.findUniqueOrThrow({
-    where: { id: sessionId },
+    where: { id: sha256Hex(sessionToken) },
   });
   return session.twoFactorVerified;
 }
@@ -191,11 +192,11 @@ describe("2FA wrong code limit per user", () => {
     await login(user.email);
     await guessWrong(twoFactorSecret, TWO_FACTOR_ATTEMPT_LIMIT - 1);
 
-    const sessionId = await login(user.email);
+    const sessionToken = await login(user.email);
     await expect(
       authActions.verifyTotpAction({ code: correctCode(twoFactorSecret) }),
     ).rejects.toThrow(new RedirectSignal("/dashboard"));
-    expect(await isVerified(sessionId)).toBe(true);
+    expect(await isVerified(sessionToken)).toBe(true);
 
     switchToNewIp();
     const nextSession = await login(user.email);
@@ -208,7 +209,7 @@ describe("2FA wrong code limit per user", () => {
 
   it("accepts a correct code again once the window has passed", async () => {
     const { user, twoFactorSecret } = await seedTwoFactorUser();
-    const sessionId = await login(user.email);
+    const sessionToken = await login(user.email);
     await guessWrong(twoFactorSecret, TWO_FACTOR_ATTEMPT_LIMIT);
 
     await db.twoFactorAttempt.updateMany({
@@ -221,12 +222,12 @@ describe("2FA wrong code limit per user", () => {
     await expect(
       authActions.verifyTotpAction({ code: correctCode(twoFactorSecret) }),
     ).rejects.toThrow(new RedirectSignal("/dashboard"));
-    expect(await isVerified(sessionId)).toBe(true);
+    expect(await isVerified(sessionToken)).toBe(true);
   });
 
   it("does not extend the lock with refused tries near the end of the window", async () => {
     const { user, twoFactorSecret } = await seedTwoFactorUser();
-    const sessionId = await login(user.email);
+    const sessionToken = await login(user.email);
     await guessWrong(twoFactorSecret, TWO_FACTOR_ATTEMPT_LIMIT);
 
     await db.twoFactorAttempt.updateMany({
@@ -259,7 +260,7 @@ describe("2FA wrong code limit per user", () => {
     await expect(
       authActions.verifyTotpAction({ code: correctCode(twoFactorSecret) }),
     ).rejects.toThrow(new RedirectSignal("/dashboard"));
-    expect(await isVerified(sessionId)).toBe(true);
+    expect(await isVerified(sessionToken)).toBe(true);
   });
 
   it("removes a refused try without throwing when a correct code already cleared the rows", async () => {

@@ -99,15 +99,11 @@ export async function signInAs(
   user: { id: string },
   session: { impersonatedBy?: string } = {},
 ) {
-  const { id } = await db.session.create({
-    data: {
-      userId: user.id,
-      expiresAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
-      twoFactorVerified: true,
-      ...session,
-    },
+  const { token } = await auth.createSession(user.id, {
+    twoFactorVerified: true,
+    ...session,
   });
-  cookieJar.set(auth.sessionCookieName, id);
+  cookieJar.set(auth.sessionCookieName, token);
 }
 
 const AMOUNTS: Record<Currency, number> = { eur: 129_900, usd: 139_900 };

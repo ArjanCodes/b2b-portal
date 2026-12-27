@@ -1,6 +1,5 @@
 "use server";
 
-import { ObjectId } from "bson";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { render } from "react-email";
@@ -459,14 +458,11 @@ export const impersonateUser = sysAdminActionClient
     logger.info(`Impersonation cookie created for user ${userId}`);
 
     // Skip startSession so impersonation does not update the user's lastActive.
-    const session = await auth.createSession(
-      userId,
-      { impersonatedBy: ctx.user.id, twoFactorVerified: true },
-      {
-        sessionId: new ObjectId().toString(),
-      },
-    );
-    await setSessionCookie(session.id);
+    const { token } = await auth.createSession(userId, {
+      impersonatedBy: ctx.user.id,
+      twoFactorVerified: true,
+    });
+    await setSessionCookie(token);
 
     logger.info(`Session cookie updated for user ${userId}`);
 
