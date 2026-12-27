@@ -48,8 +48,9 @@ model User {
   @@map("users")
 }
 
+// The id is the SHA-256 of the random token in the session cookie.
 model Session {
-  id                String   @id @default(auto()) @map("_id") @db.ObjectId
+  id                String   @id @map("_id")
   userId            String   @db.ObjectId
   expiresAt         DateTime
   twoFactorVerified Boolean  @default(false)
