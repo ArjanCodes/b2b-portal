@@ -102,25 +102,6 @@ export class Authenticator<
     );
   }
 
-  public async getUserSessions(userId: UserId): Promise<Session[]> {
-    const databaseSessions = await this.adapter.getUserSessions(userId);
-    const sessions: Session[] = [];
-    for (const databaseSession of databaseSessions) {
-      if (!isWithinExpirationDate(databaseSession.expiresAt)) {
-        continue;
-      }
-      // @ts-expect-error _SessionAttributes is generic inside the class; Session uses the augmented Register type.
-      sessions.push({
-        id: databaseSession.id,
-        expiresAt: databaseSession.expiresAt,
-        userId: databaseSession.userId,
-        fresh: false,
-        ...this.getSessionAttributes(databaseSession.attributes),
-      });
-    }
-    return sessions;
-  }
-
   // The cookie carries the token; only its hash, the session id, is stored.
   public async validateSession(
     token: string,
@@ -200,26 +181,6 @@ export class Authenticator<
 
   public async invalidateUserSessions(userId: UserId): Promise<void> {
     await this.adapter.deleteUserSessions(userId);
-  }
-
-  public async deleteExpiredSessions(): Promise<void> {
-    await this.adapter.deleteExpiredSessions();
-  }
-
-  public readSessionCookie(cookieHeader: string): string | null {
-    const sessionId = this.sessionCookieController.parse(cookieHeader);
-    return sessionId;
-  }
-
-  public readBearerToken(authorizationHeader: string): string | null {
-    const [authScheme, token] = authorizationHeader.split(" ") as [
-      string,
-      string | undefined,
-    ];
-    if (authScheme !== "Bearer") {
-      return null;
-    }
-    return token ?? null;
   }
 
   public createSessionCookie(sessionId: string): Cookie {
