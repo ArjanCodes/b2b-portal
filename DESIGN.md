@@ -32,11 +32,6 @@ colors:
   border: "hsl(214.3 31.8% 91.4%)"
   input: "hsl(214.3 31.8% 91.4%)"
   ring: "hsl(222.2 84% 4.9%)"
-  chart-1: "hsl(220 70% 50%)"
-  chart-2: "hsl(160 60% 45%)"
-  chart-3: "hsl(30 80% 55%)"
-  chart-4: "hsl(280 65% 60%)"
-  chart-5: "hsl(340 75% 55%)"
   # Dark theme (.dark)
   dark-background: "hsl(222.2 84% 4.9%)"
   dark-foreground: "hsl(210 40% 98%)"
@@ -63,11 +58,6 @@ colors:
   dark-border: "hsl(217.2 32.6% 17.5%)"
   dark-input: "hsl(215 25% 27%)"
   dark-ring: "hsl(163 94% 41%)"
-  dark-chart-1: "hsl(220 70% 50%)"
-  dark-chart-2: "hsl(160 60% 45%)"
-  dark-chart-3: "hsl(30 80% 55%)"
-  dark-chart-4: "hsl(280 65% 60%)"
-  dark-chart-5: "hsl(340 75% 55%)"
 typography:
   text-xs:
     fontFamily: Inter
@@ -181,13 +171,8 @@ Tokens live in `src/app/globals.css` as HSL triplets. Tailwind reads them throug
 | `border` | 214.3 31.8% 91.4% | 217.2 32.6% 17.5% | |
 | `input` | 214.3 31.8% 91.4% | 215 25% 27% | |
 | `ring` | 222.2 84% 4.9% | 163 94% 41% | |
-| `chart-1` | 220 70% 50% | 220 70% 50% | |
-| `chart-2` | 160 60% 45% | 160 60% 45% | |
-| `chart-3` | 30 80% 55% | 30 80% 55% | |
-| `chart-4` | 280 65% 60% | 280 65% 60% | |
-| `chart-5` | 340 75% 55% | 340 75% 55% | |
 
-`stale`, `success`, `info`, `warning` and `danger` are status colours: use them for text, borders and tinted backgrounds (`bg-warning/3`), never a Tailwind palette colour. The light values reach 4.5:1 on `card` for small text. `destructive` stays for filled destructive buttons. Toasts fill with a status colour and use `text-background`. Chart tokens are `chart-1` to `chart-5`. They stay the same in both themes.
+`stale`, `success`, `info`, `warning` and `danger` are status colours: use them for text, borders and tinted backgrounds (`bg-warning/3`), never a Tailwind palette colour. The light values reach 4.5:1 on `card` for small text. `destructive` stays for filled destructive buttons. Toasts fill with a status colour and use `text-background`. `globals.css` also sets `--chart-1` to `--chart-5`, left over from shadcn/ui. `@theme` doesn't map them, so there is no `chart-*` class, and nothing uses them.
 
 ## Typography
 

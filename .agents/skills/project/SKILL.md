@@ -134,7 +134,7 @@ What this repo adds to the `guidelines` skill.
 - `src/features/<domain>/`: one vertical per domain (seats, orders,
   quotes, billing, …). Read `src/features/README.md` before you add
   files. Files are `db.ts`, `actions.ts`, `api.ts`, `core.ts`,
-  `schema.ts`, `stripe.ts`/`kajabi.ts`, `components/`; create only what
+  `load.ts`, `schema.ts`, `stripe.ts`, `components/`; create only what
   has content.
 - Features talk through small interfaces: nothing reaches into another
   feature's `db.ts`, and `core.ts` imports no surface
