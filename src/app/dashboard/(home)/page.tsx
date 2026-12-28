@@ -4,18 +4,18 @@ import { WelcomeCard } from "@/components/dashboard/home/welcome-card";
 import { PageHeader, PageTitle } from "@/components/ui/page-header";
 import { CourseCard } from "@/features/courses/components/course-card";
 import { getCoursesByIds } from "@/features/courses/db";
-import { getLearnersByOrganization } from "@/features/learners/db";
+import { countLearnersByOrganization } from "@/features/learners/db";
 import { Video } from "@/features/onboarding/video";
-import { getSeatsByOrganization } from "@/features/seats/db";
+import { getSeatCoursesByOrganization } from "@/features/seats/db";
 import { parseDurationDays } from "@/features/seats/term";
 import { requireOrganization } from "@/lib/auth/rsc";
 
 export default async function Page() {
   const { user, organization } = await requireOrganization();
 
-  const [seats, learners] = await Promise.all([
-    getSeatsByOrganization(organization.id),
-    getLearnersByOrganization(organization.id),
+  const [seats, learnerCount] = await Promise.all([
+    getSeatCoursesByOrganization(organization.id),
+    countLearnersByOrganization(organization.id),
   ]);
 
   const courseIds = new Set(seats.map((seat) => seat.courseId));
@@ -30,12 +30,12 @@ export default async function Page() {
 
   return (
     <main className="p-4 xl:gap-8 xl:p-6">
-      {(!!courses.length && !!seats.length && !!learners.length) ||
+      {(!!courses.length && !!seats.length && !!learnerCount) ||
       hideOnboarding ? (
         <div className="space-y-6">
           <PageHeader title={`Welcome back, ${user.name}!`} />
           <WelcomeCard />
-          {courses.length && seats.length && learners.length ? (
+          {courses.length && seats.length && learnerCount ? (
             <h2 className="text-xl leading-none font-semibold tracking-tight">
               Courses you own
             </h2>
@@ -68,9 +68,9 @@ export default async function Page() {
           </div>
           <div className="mx-auto mt-8 w-full max-w-2xl">
             <GetStarted
-              courses={courses}
-              learners={learners}
-              seats={seats}
+              courseCount={courses.length}
+              learnerCount={learnerCount}
+              seatCount={seats.length}
               completedOnboardingTours={user.completedOnboardingTours || []}
               organization={organization}
             />

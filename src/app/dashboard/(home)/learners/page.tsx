@@ -73,11 +73,11 @@ export default async function Page() {
         <CardContent className="flex flex-col gap-4">
           <AddLearnersManual
             courses={courses
-              .filter((course) => course.seats.length > 0)
+              .filter((course) => course._count.seats > 0)
               .map((course) => ({
                 name: course.name,
                 id: course.id,
-                availableSeats: course.seats.length,
+                availableSeats: course._count.seats,
               }))}
             disabled={!isActiveOrg(organization)}
           />

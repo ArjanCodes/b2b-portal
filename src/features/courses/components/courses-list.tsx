@@ -1,45 +1,34 @@
 import type { Currency } from "@prisma/client";
 import { isListedCourse } from "@/features/courses/core";
-import { getCoursesWithAvailableSeats } from "@/features/courses/db";
-import { getSeatsByOrganization } from "@/features/seats/db";
+import type { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { parseDurationDays } from "@/features/seats/term";
-import { requireUser } from "@/lib/auth/rsc";
 import { CourseCard } from "./course-card";
 
 type Props = {
+  allCourses: Awaited<ReturnType<typeof getCoursesWithAvailableSeats>>;
+  /** Courses the organization holds a seat for that has not expired. */
+  ownedCourseIds: Set<string>;
   filterOwned?: boolean;
   currency: Currency;
 };
 
-export const CoursesList = async (props: Props) => {
-  const { user } = await requireUser();
-
-  await new Promise((resolve) => setTimeout(resolve, 300));
-
-  const filterOwned = props.filterOwned;
-
-  const seats = await getSeatsByOrganization(user.organizationId);
-
-  const ownedCourseIds = new Set(
-    seats
-      .filter((seat) => seat.state !== "expired")
-      .map((seat) => seat.courseId),
-  );
-
-  const allCourses = await getCoursesWithAvailableSeats(user.organizationId);
-
+export const CoursesList = ({
+  allCourses,
+  ownedCourseIds,
+  ...props
+}: Props) => {
   const courses = allCourses.filter((course) =>
     isListedCourse(course, {
       ownedCourseIds,
       currency: props.currency,
-      onlyOwned: Boolean(filterOwned),
+      onlyOwned: Boolean(props.filterOwned),
     }),
   );
 
   // Prisma cannot order by a filtered relation count.
   courses.sort((a, b) => {
     if (a.archived !== b.archived) return a.archived ? 1 : -1;
-    return b.seats.length - a.seats.length;
+    return b._count.seats - a._count.seats;
   });
 
   return (

@@ -20,10 +20,7 @@ import {
 import { LoadingImage } from "@/components/ui/loading-image";
 import { PageTitle } from "@/components/ui/page-header";
 import { getCourseById } from "@/features/courses/db";
-import {
-  getLearnersByIds,
-  getLearnersByOrganization,
-} from "@/features/learners/db";
+import { getLearnersByOrganization } from "@/features/learners/db";
 import { shouldShowTour } from "@/features/onboarding/core";
 import { AssignSeats } from "@/features/seats/components/assign-seats";
 import { BulkAssign } from "@/features/seats/components/file-upload";
@@ -50,7 +47,10 @@ export default async function Page(props: Props) {
     notFound();
   }
 
-  const seats = await getSeatsForCourse(user.organizationId, course.id);
+  const [seats, learners] = await Promise.all([
+    getSeatsForCourse(user.organizationId, course.id),
+    getLearnersByOrganization(user.organizationId),
+  ]);
   const { assigned: activeSeats, expired: expiredSeats } =
     partitionSeats(seats);
 
@@ -60,13 +60,8 @@ export default async function Page(props: Props) {
 
   const durationDays = parseDurationDays(course.metadata);
 
-  const learnerIds = assignedSeats.flatMap((seat) =>
-    seat.learnerId ? [seat.learnerId] : [],
-  );
   const learnersById = new Map(
-    (learnerIds.length ? await getLearnersByIds(learnerIds) : []).map(
-      (learner) => [learner.id, learner],
-    ),
+    learners.map((learner) => [learner.id, learner]),
   );
 
   const tableData = assignedSeats.map((seat) => {
@@ -83,8 +78,6 @@ export default async function Page(props: Props) {
       durationDays: seat.durationDays,
     };
   });
-
-  const learners = await getLearnersByOrganization(user.organizationId);
 
   const showOnboarding =
     shouldShowTour(user, session, "SEAT") &&

@@ -14,7 +14,7 @@ import {
   unassignSeat,
 } from "@/features/seats/core";
 import {
-  getSeatsByOrganization,
+  getSeatCoursesByOrganization,
   getSeatsForLearner,
 } from "@/features/seats/db";
 import { partitionSeats } from "@/features/seats/term";
@@ -66,7 +66,7 @@ export async function getAvailableCoursesForLearner(
 ) {
   const [allCourses, organizationSeats] = await Promise.all([
     getCourses(),
-    getSeatsByOrganization(organizationId),
+    getSeatCoursesByOrganization(organizationId),
   ]);
   const { available } = partitionSeats(organizationSeats);
 

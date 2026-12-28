@@ -1,24 +1,23 @@
-import type {
-  Course,
-  Learner,
-  OnboardingTour,
-  Organization,
-  Seat,
-} from "@prisma/client";
+import type { OnboardingTour, Organization } from "@prisma/client";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { TaskCard } from "./task-card";
 
 type Props = {
-  courses: Course[];
-  learners: Learner[];
-  seats: Seat[];
+  courseCount: number;
+  learnerCount: number;
+  seatCount: number;
   completedOnboardingTours: OnboardingTour[];
   organization: Organization;
 };
 
 export const GetStarted = (props: Props) => {
-  const { completedOnboardingTours, courses, seats, learners, organization } =
-    props;
+  const {
+    completedOnboardingTours,
+    courseCount,
+    seatCount,
+    learnerCount,
+    organization,
+  } = props;
 
   return (
     <div className="space-y-5">
@@ -33,7 +32,7 @@ export const GetStarted = (props: Props) => {
         />
       )}
 
-      {completedOnboardingTours.includes("ORDER") || courses.length ? null : (
+      {completedOnboardingTours.includes("ORDER") || courseCount ? null : (
         <TaskCard
           title="Order first course"
           description="To get started, order your first course. Your account needs to be approved before you can order a course."
@@ -51,8 +50,7 @@ export const GetStarted = (props: Props) => {
         />
       )}
 
-      {completedOnboardingTours.includes("LEARNER") ||
-      learners.length ? null : (
+      {completedOnboardingTours.includes("LEARNER") || learnerCount ? null : (
         <TaskCard
           title="Create first learner"
           description="Add the people who will take your courses. You can do this while your account is in review."
@@ -61,7 +59,7 @@ export const GetStarted = (props: Props) => {
         />
       )}
 
-      {completedOnboardingTours.includes("SEAT") || seats.length ? null : (
+      {completedOnboardingTours.includes("SEAT") || seatCount ? null : (
         <TaskCard
           title="Assign first seat"
           description="To get started, assign your first seat. Your account needs to be approved before you can assign a seat."
@@ -69,7 +67,7 @@ export const GetStarted = (props: Props) => {
           href="/dashboard/courses"
           disabled={
             !completedOnboardingTours.includes("LEARNER") ||
-            !courses.length ||
+            !courseCount ||
             !isActiveOrg(organization)
           }
           disabledMessage={

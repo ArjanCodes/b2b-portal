@@ -56,6 +56,21 @@ export const getSeatsByOrganization = async (organizationId: string) => {
   return classifySeats(seats);
 };
 
+/** Each seat's course and state, for pages that need no more of the seat. */
+export const getSeatCoursesByOrganization = async (organizationId: string) => {
+  const seats = await db.seat.findMany({
+    where: { organizationId },
+    select: {
+      courseId: true,
+      learnerId: true,
+      assignedAt: true,
+      expiresAt: true,
+    },
+  });
+
+  return classifySeats(seats);
+};
+
 export const countSeatsByOrganization = async (organizationId: string) => {
   const seats = await db.seat.findMany({
     where: { organizationId },
