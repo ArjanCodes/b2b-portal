@@ -101,7 +101,7 @@ export const getLearnersWithSeats = async (organizationId: string) => {
       createdAt: true,
       seats: {
         include: {
-          course: true,
+          course: { select: { id: true, name: true } },
         },
       },
     },
@@ -130,7 +130,7 @@ export const getLearnerWithAssignedSeats = async (
       email: true,
       seats: {
         include: {
-          course: true,
+          course: { select: { id: true, name: true } },
         },
         where: {
           assignedAt: {

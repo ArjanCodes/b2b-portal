@@ -63,11 +63,15 @@ export const getCoursesWithAvailableSeats = async (organizationId: string) => {
       imageUrl: true,
       archived: true,
       prices: true,
-      seats: {
-        where: {
-          organizationId,
-          assignedAt: null,
-          learnerId: null,
+      _count: {
+        select: {
+          seats: {
+            where: {
+              organizationId,
+              assignedAt: null,
+              learnerId: null,
+            },
+          },
         },
       },
     },

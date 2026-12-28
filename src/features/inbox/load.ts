@@ -7,6 +7,7 @@ import {
   type InboxOrganization,
 } from "@/features/inbox/core";
 import {
+  countOrganizationsByStatus,
   getOrganizationsByStatus,
   getOrganizationsByStripeCustomerIdMap,
 } from "@/features/organizations/db";
@@ -138,9 +139,9 @@ const loadStripeInboxCount = async () => {
 
 export const loadInboxCount = cache(async () => {
   const [pendingOrganizations, stripeInboxCount] = await Promise.all([
-    getOrganizationsByStatus("PENDING"),
+    countOrganizationsByStatus("PENDING"),
     loadStripeInboxCount(),
   ]);
 
-  return pendingOrganizations.length + stripeInboxCount;
+  return pendingOrganizations + stripeInboxCount;
 });

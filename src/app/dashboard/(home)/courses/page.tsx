@@ -1,4 +1,3 @@
-import { Suspense } from "react";
 import { StartTour } from "@/components/tour/start-tour";
 import {
   Breadcrumb,
@@ -9,11 +8,11 @@ import {
   BreadcrumbSeparator,
 } from "@/components/ui/breadcrumb";
 import { PageHeader } from "@/components/ui/page-header";
-import { Skeleton } from "@/components/ui/skeleton";
 import { CoursesFilter } from "@/features/courses/components/courses-filter";
 import { CoursesList } from "@/features/courses/components/courses-list";
+import { getCoursesWithAvailableSeats } from "@/features/courses/db";
 import { shouldShowTour } from "@/features/onboarding/core";
-import { getSeatsByOrganization } from "@/features/seats/db";
+import { getSeatCoursesByOrganization } from "@/features/seats/db";
 import { isActiveOrg } from "@/lib/auth/policy";
 import { requireOrganization } from "@/lib/auth/rsc";
 
@@ -28,7 +27,18 @@ export default async function Page({
 
   const filterOwned = (await searchParams)?.filterOwned;
 
-  const seats = await getSeatsByOrganization(user.organizationId);
+  // Read together and render without streaming: the list is quick to load, and
+  // a streamed list showed each course twice for a moment while React revealed it.
+  const [seats, allCourses] = await Promise.all([
+    getSeatCoursesByOrganization(user.organizationId),
+    getCoursesWithAvailableSeats(user.organizationId),
+  ]);
+
+  const ownedCourseIds = new Set(
+    seats
+      .filter((seat) => seat.state !== "expired")
+      .map((seat) => seat.courseId),
+  );
 
   const showOnboarding =
     shouldShowTour(user, session, "ORDER") &&
@@ -54,21 +64,12 @@ export default async function Page({
         description="Browse all available courses or filter to the ones you own."
       />
       {seats.length ? <CoursesFilter /> : null}
-      <Suspense
-        key={filterOwned ? "filterOwned" : "showAll"}
-        fallback={
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2 xl:grid-cols-3">
-            {["s1", "s2", "s3", "s4", "s5", "s6"].map((key) => (
-              <Skeleton className="h-[450px] w-full rounded-xl" key={key} />
-            ))}
-          </div>
-        }
-      >
-        <CoursesList
-          filterOwned={filterOwned}
-          currency={organization.currency}
-        />
-      </Suspense>
+      <CoursesList
+        allCourses={allCourses}
+        ownedCourseIds={ownedCourseIds}
+        filterOwned={filterOwned}
+        currency={organization.currency}
+      />
       {showOnboarding ? <StartTour tour="ORDER" /> : null}
     </main>
   );

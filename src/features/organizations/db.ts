@@ -125,6 +125,12 @@ export const getOrganizationsByStatus = async (status: OrganizationStatus) => {
   });
 };
 
+export const countOrganizationsByStatus = async (
+  status: OrganizationStatus,
+) => {
+  return db.organization.count({ where: { status } });
+};
+
 export const deleteOrganization = async (id: string) => {
   const organization = await db.organization.delete({
     where: {
