@@ -21,7 +21,10 @@ come from `unattended` in the settings
 
 - `sh .agents/skills/unattended-work/pick.sh` lists the issues a run may
   take, oldest first, the number of PRs this run may open, and whether
-  the review queue is full. Take them in that order.
+  the review queue is full.
+- Take first the issues whose PR can merge without review: they fit
+  "Merge without review" or have the `automerge` label. Then the ones
+  that will need review. Oldest first within each.
 - Assign yourself to the issue you take (`gh issue edit <N> --add-assignee
   @me`), so a parallel run skips it. One issue, one PR.
 - When the review queue is full, take only issues that fit "Merge without
