@@ -331,8 +331,8 @@ importers:
         specifier: ^6.48.0
         version: 6.48.0
       mongodb-memory-server:
-        specifier: ^11.4.0
-        version: 11.4.0(bare-buffer@3.7.3)
+        specifier: ^12.1.0
+        version: 12.1.0(bare-buffer@3.7.3)
       postcss:
         specifier: ^8.5.33
         version: 8.5.33
@@ -3654,16 +3654,16 @@ packages:
     resolution: {integrity: sha512-5I/pX3C2gPEz1EDdYMdZwBx1b/jE/f+J+KItSUJ02uQZ66bbe7kHKjv2uqCHJWaMCagem3dyfWqoAcv+XYZ6aw==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server-core@11.4.0:
-    resolution: {integrity: sha512-I4pmBybIQeTzeIfVO/CGyrgqVMZM/rBeYSvVgJTcYD9W+AUj4G8vNHvTPyX89/qI1ip1GiQoaqZxySylRbBHxQ==}
+  mongodb-memory-server-core@12.1.0:
+    resolution: {integrity: sha512-Y/+rlP/0k2tVG+g6cRp5Xv8Mj/8pwBsgBd8XmSQrSvNITpGdIjFhrgt/0lgPkO8gs/JqErZJCM3Du1D206uL4A==}
     engines: {node: '>=20.19.0'}
 
-  mongodb-memory-server@11.4.0:
-    resolution: {integrity: sha512-yi/NFqse40EcRkCLMp+jPiPvGdDwFSRHQdIT7SfA/JPdg5avl7Gj36/0CCMp8NoVfr2bOMi5dwGQI0aeSdR4AQ==}
+  mongodb-memory-server@12.1.0:
+    resolution: {integrity: sha512-URd78JJmwM5gzid/cJz/QH6RR53nOYQTygTxVEOGs+FIiiicY37oKwv9ak9xU2LBuNL70SZJobzuaPlxnPBsdg==}
     engines: {node: '>=20.19.0'}
 
-  mongodb@7.5.0:
-    resolution: {integrity: sha512-5FnrEDLnvp6ycUOGLNLLU33BfCx2qmp2mJjGPDwKLruYsVzXVSK5fsGpoDXvsXJwBfBsD7ebMRdawbDxC2814g==}
+  mongodb@7.10.1:
+    resolution: {integrity: sha512-U6YbQgk4cW3Rj0JfCK/aIqIYeJiQufvj4IsLPrNY4jNyBCbxkSkkiv+Jy5sEY6lx1iWSgKAbr2yS2EL1gTWOPg==}
     engines: {node: '>=20.19.0'}
     peerDependencies:
       '@aws-sdk/credential-providers': ^3.806.0
@@ -7559,7 +7559,7 @@ snapshots:
       '@types/whatwg-url': 13.0.0
       whatwg-url: 15.1.0
 
-  mongodb-memory-server-core@11.4.0(bare-buffer@3.7.3):
+  mongodb-memory-server-core@12.1.0(bare-buffer@3.7.3):
     dependencies:
       async-mutex: 0.5.0
       camelcase: 6.3.0
@@ -7567,7 +7567,7 @@ snapshots:
       find-cache-dir: 3.3.2
       follow-redirects: 1.16.3(debug@4.4.3)
       https-proxy-agent: 7.0.6
-      mongodb: 7.5.0
+      mongodb: 7.10.1
       new-find-package-json: 2.0.0
       semver: 7.8.6
       tar-stream: 3.3.0(bare-buffer@3.7.3)
@@ -7586,9 +7586,9 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb-memory-server@11.4.0(bare-buffer@3.7.3):
+  mongodb-memory-server@12.1.0(bare-buffer@3.7.3):
     dependencies:
-      mongodb-memory-server-core: 11.4.0(bare-buffer@3.7.3)
+      mongodb-memory-server-core: 12.1.0(bare-buffer@3.7.3)
       tslib: 2.9.1
     transitivePeerDependencies:
       - '@aws-sdk/credential-providers'
@@ -7603,7 +7603,7 @@ snapshots:
       - socks
       - supports-color
 
-  mongodb@7.5.0:
+  mongodb@7.10.1:
     dependencies:
       '@mongodb-js/saslprep': 1.6.3
       bson: 7.3.4
