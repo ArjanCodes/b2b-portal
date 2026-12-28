@@ -7,16 +7,21 @@ one place instead of scattered `actions/`, `api/`, `lib/crud/`, `validations/` d
 
 Files are **emergent** — create only what has content.
 
-| File                      | Holds                                                                                          |
-| ------------------------- | ---------------------------------------------------------------------------------------------- |
-| `db.ts`                   | Prisma access for the owned entity (was `lib/crud/<x>.ts`)                                     |
-| `actions.ts`              | next-safe-action mutations — dashboard + admin merged (`"use server"`)                         |
-| `api.ts` _(or `api/`)_    | Hono handler + helpers + router for the public v0 surface                                      |
-| `core.ts`                 | surface-agnostic business operations & rules                                                   |
-| `stripe.ts` / `kajabi.ts` | this feature's calls to that provider (using the `lib/` client)                                |
-| `schema.ts`               | zod validation (was `validations/<x>/*`)                                                       |
-| `components/`             | dialogs, tables, forms (multi-file UI units may be grouped in a subfolder with a local barrel) |
-| `types.ts`                | shared feature types, if any                                                                   |
+| File          | Holds                                                                                            |
+| ------------- | ------------------------------------------------------------------------------------------------ |
+| `db.ts`       | Prisma access for the owned entity (was `lib/crud/<x>.ts`)                                       |
+| `actions.ts`  | next-safe-action mutations — dashboard + admin merged (`"use server"`)                           |
+| `actions/`    | the same, split into one file per topic (organizations: `admin.ts`, `members.ts`, `api-keys.ts`) |
+| `api.ts`      | Hono handler + helpers + router for the public v0 surface                                        |
+| `core.ts`     | surface-agnostic business operations & rules                                                     |
+| `load.ts`     | a page's server-side loader that joins this feature's reads with other features' into rows       |
+| `stripe.ts`   | this feature's Stripe calls (using the `lib/` client)                                            |
+| `schema.ts`   | zod validation (was `validations/<x>/*`)                                                         |
+| `components/` | dialogs, tables, forms (multi-file UI units may be grouped in a subfolder with a local barrel)   |
+
+Kajabi has no per-feature file: seats are the only feature that calls it,
+from `seats/offer-fulfillment.ts`. A feature may hold other files named for
+what they do (`seats/term.ts`, `orders/pricing.ts`).
 
 A multi-file component cluster under `components/` (e.g. a table + its `columns.tsx` + row
 actions) may live in its own subfolder with a one-line `index.ts` barrel re-exporting the

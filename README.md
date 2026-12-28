@@ -112,7 +112,7 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] Add
   - [x] Edit
   - [x] Delete
-- [ ] Organizations
+- [x] Organizations
   - [x] Settings
   - [x] API Credentials
   - [x] Seats
@@ -135,15 +135,22 @@ This is a list of features that are implemented and planned to be implemented in
   - [x] API Key
   - [x] Revoke API Key
   - [x] Documentation
-  - [ ] Routes
-    - [ ] Courses
+  - [x] Routes
+    - [x] Courses
       - [x] List
       - [x] Get by ID
     - [x] Seats
       - [x] List
       - [x] Get by ID
       - [x] Assign
+      - [x] Update
       - [x] Unassign
+    - [x] Learners
+      - [x] List
+      - [x] Get by ID
+      - [x] Create
+      - [x] Update
+      - [x] Delete
     - [x] Orders
       - [x] Place, or preview with `dryRun`
       - [x] Retry a placed order safely with an `Idempotency-Key`
@@ -183,7 +190,7 @@ The user can update their profile information, email address, password, and two-
 
 ## Organizations
 
-The application is built for business customers, so the organization is the main entity in the application. The organization is created when the user registers. The organization can have multiple users, and in the future the users will have different roles and permissions.
+The application is built for business customers, so the organization is the main entity in the application. The organization is created when the user registers. The organization can have multiple users, each an admin or a user (see [Users](#users)).
 
 ### Settings
 
@@ -217,7 +224,12 @@ Quality checks (CI runs these in order: `db:generate` → `lint` → `typecheck`
 - `pnpm typecheck`: Type-check with `tsc --noEmit`.
 - `pnpm test`: Run the test suite once (Vitest).
 - `pnpm test:watch`: Run the tests in watch mode.
-- `pnpm test:e2e`: Run the Playwright suite (`tests/`) against a self-contained sandbox.
+- `pnpm test:models`: Model-check seat claims and invoice fulfillment under every interleaving (`tests/models/`).
+- `pnpm verify`: Run `db:generate`, `lint`, `typecheck` and `test` in that order, stopping at the first failure.
+- `pnpm test:e2e`: Run the Playwright suites (`tests/e2e` in a browser, `tests/api` against the public API) against a self-contained sandbox.
+- `pnpm test:e2e:ui`: Open the same suites in Playwright's UI mode.
+- `pnpm audit`: List known vulnerabilities in the production dependencies, failing at high severity.
+- `pnpm docker:measure`: Time cold and cached Docker builds and smoke-test the image (needs Docker; not in CI).
 
 The end-to-end suite needs no `.env` and no external services. `tests/setup/server.ts`
 boots an in-memory MongoDB replica set, runs `prisma db push`, builds the app and

@@ -1,6 +1,6 @@
 # Architecture
 
-Describes the code as of `e02e13f` (2026-12-14). The `architecture` skill
+Describes the code as of `4c7fc15` (2026-12-28). The `architecture` skill
 keeps it up to date.
 
 ## In one paragraph
@@ -21,7 +21,7 @@ invoice finalized or paid, through a webhook that is safe to run twice.
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Organization`                                 | A business customer. Has a currency, a billing address, a Stripe customer, a status (`PENDING`, `ACTIVE`, `DISABLED`) and the policies that decide when seats appear (`seatAccessPolicy`) and whether invoices finalize themselves (`invoiceFinalizationPolicy`). |
 | `User`                                         | A **member** of one organization, `ADMIN` or `USER` role. `isSysAdmin` marks the portal's own admins.                                                                                                                                                             |
-| `Session`                                      | A signed-in browser. Records whether 2FA was passed and who is impersonating.                                                                                                                                                                                     |
+| `Session`                                      | A signed-in browser, stored under the SHA-256 of the random token in its cookie. Records whether 2FA was passed and who is impersonating.                                                                                                                         |
 | `Invitation`                                   | A pending invite of a member by email.                                                                                                                                                                                                                            |
 | `Course`                                       | A course for sale: one Stripe product, its `prices` per currency. The product's `offer_id` metadata names the Kajabi offer.                                                                                                                                       |
 | `Seat`                                         | One place on a course, bought by an organization. Free, **assigned** to a learner, or expired after `durationDays`.                                                                                                                                               |
@@ -123,8 +123,9 @@ flowchart LR
   `src/features/billing/api.ts`.
 - **Features** (`src/features/<domain>/`): one folder per domain, with
   `core.ts` for the rules, `db.ts` for Prisma, `stripe.ts` for that
-  domain's Stripe calls. `src/features/README.md` has the layout;
-  `src/architecture.test.ts` and the rules in `lint/` enforce it.
+  domain's Stripe calls and, in a few, `load.ts` for a page's loader.
+  `src/features/README.md` has the layout; `src/architecture.test.ts` and
+  the rules in `lint/` enforce it.
 - **Integrations** (`src/lib/integrations/`): the only clients for
   Stripe, Kajabi, Scaleway and Teams. Their base URLs can point at the
   fakes in `tests/fakes/`.
@@ -170,7 +171,7 @@ sequenceDiagram
   participant M as MongoDB
   B->>P: request with session cookie
   P->>A: getCurrentSession()
-  A->>M: find Session and User
+  A->>M: find Session by the token's hash, and its User
   A-->>P: user, session (or redirect to /auth/login)
   P->>A: organization, status, role checks
   P->>F: read or mutate, organizationId from the session
@@ -226,11 +227,13 @@ sequenceDiagram
   St->>W: invoice.finalized or invoice.paid
   W->>W: verify signature
   W->>B: when the event matches seatAccessPolicy
-  B->>M: claim each invoice line (InvoiceLineFulfillment)
-  B->>M: create the line's empty seats, fenced on the claim
+  loop each invoice line
+    B->>M: claim the line (InvoiceLineFulfillment)
+    B->>M: create the line's empty seats, fenced on the claim
+    B-->>U: seats available email
+  end
   B->>M: assign the order's learners, if any (InvoiceSeatAssignment)
-  B->>St: set metadata fulfilled on the invoice
-  B-->>U: seats available email
+  B->>St: set metadata fulfilled on the invoice, once
 ```
 
 There is no card checkout: every order is a Stripe invoice. With
@@ -323,8 +326,8 @@ the Kajabi offer (`revokeStripeOffer`) and frees the seat.
 - **Stripe** holds customers, tax ids, products and prices, invoices,
   quotes, coupons and promotion codes. The portal mirrors only what it
   needs: course prices (`Course.prices`, refreshed by
-  `sync-prices-from-stripe.ts`) and the billing address and tax id, kept
-  in step by the `customer.*` webhook events.
+  `src/scripts/sync-prices-from-stripe.ts`) and the billing address and
+  tax id, kept in step by the `customer.*` webhook events.
 - **Kajabi** holds contacts and their access to offers.
 - **In memory, per instance**: the rate-limit counters
   (`src/lib/middleware/rate-limit.ts`) and the Kajabi access token.
