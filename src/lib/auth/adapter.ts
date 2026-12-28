@@ -14,13 +14,11 @@ export interface Adapter {
   getSessionAndUser(
     sessionId: string,
   ): Promise<[session: DatabaseSession | null, user: DatabaseUser | null]>;
-  getUserSessions(userId: UserId): Promise<DatabaseSession[]>;
   updateLastActive(userId: string): Promise<void>;
   setSession(session: DatabaseSession): Promise<void>;
   updateSessionExpiration(sessionId: string, expiresAt: Date): Promise<void>;
   deleteSession(sessionId: string): Promise<void>;
   deleteUserSessions(userId: UserId): Promise<void>;
-  deleteExpiredSessions(): Promise<void>;
 }
 export interface DatabaseUser {
   id: UserId;
@@ -88,14 +86,6 @@ export class DatabaseAdapter implements Adapter {
       return [null, null];
     }
   }
-  async getUserSessions(userId: UserId): Promise<DatabaseSession[]> {
-    const result = await this.sessionModel.findMany({
-      where: {
-        userId,
-      },
-    });
-    return result.map(transformIntoDatabaseSession);
-  }
   async updateLastActive(userId: string): Promise<void> {
     await this.userModel.update({
       where: {
@@ -126,15 +116,6 @@ export class DatabaseAdapter implements Adapter {
       },
       data: {
         expiresAt,
-      },
-    });
-  }
-  async deleteExpiredSessions() {
-    await this.sessionModel.deleteMany({
-      where: {
-        expiresAt: {
-          lte: new Date(),
-        },
       },
     });
   }

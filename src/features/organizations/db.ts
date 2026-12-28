@@ -100,10 +100,6 @@ export const updateOrganizationById = async (
   return organization;
 };
 
-export const getOrganizations = async () => {
-  return db.organization.findMany();
-};
-
 export const getOrganizationsDirectory = async () => {
   return db.organization.findMany({
     include: {

@@ -132,10 +132,6 @@ export const getUserNamesByIds = async (ids: string[]) => {
   return new Map(users.map((user) => [user.id, user.name]));
 };
 
-export const getUsers = async () => {
-  return db.user.findMany();
-};
-
 // Oldest first: the first admin is the organization's owner.
 export const getUsersByOrganization = async (organizationId: string) => {
   return db.user.findMany({

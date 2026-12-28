@@ -31,7 +31,6 @@ import { getSeatById, getSeatsForCourse } from "@/features/seats/db";
 import { partitionSeats } from "@/features/seats/term";
 import { undoSeatAssignment } from "@/features/seats/undo-assignment";
 import { isActiveOrg } from "@/lib/auth/policy";
-import { auth } from "@/lib/authenticator";
 import { parseUploadedFile } from "@/lib/helpers/file-parsers";
 import { logger } from "@/lib/helpers/logger";
 import {
@@ -333,7 +332,6 @@ export const adminDeleteLearnerAction = sysAdminActionClient
 
     await releaseSeatsForLearnerDeletion(learnerId, organizationId);
 
-    await auth.invalidateUserSessions(learnerId);
     const deletedLearner = await deleteLearnerById(learnerId);
 
     logger.info(`Learner deleted ${learnerId}`);
